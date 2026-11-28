@@ -44,13 +44,16 @@ function makeUtil(){
     return util;
 }
 
-// The static-quote path with the VM engine and the DB absent: staticProtocolFee reads only
-// the schedule, the format version and (for inline DEPLOY) the decoded code bytes.
+// The static-quote path with the VM engine absent: staticProtocolFee reads only the schedule,
+// the format version, (for inline DEPLOY) the decoded code bytes, and the GAS token row, which
+// the stub DB answers as present so the handler's charged branch is the one compared.
 function makeCtx(util, { base64CodeEra = true } = {}){
     return {
         config:                 util.config,
         util:                   util,
+        indexerDb:              { suppressIndexIdCreation: false, getTokenInfo: async () => ({ TICK_ID: 1 }) },
         protocolChanges:        { isEnabled: async (n) => (n === 'DEPLOY_BASE64_CODE' ? base64CodeEra : true) },
+        gasTokenPresent:       Actions.prototype.gasTokenPresent,
         decodeDeployCodeBytes: Actions.prototype.decodeDeployCodeBytes,
         staticProtocolFee:     Actions.prototype.staticProtocolFee
     };
