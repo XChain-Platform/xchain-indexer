@@ -13603,6 +13603,38 @@
       "list meta activation registry row exports the list meta byte limits through protocol constants",
       "list meta activation registry row is a height gate inert on mainnet and armed on testnet at the v0.21.3 heights"
     ],
+    "9ddec03aeb1ea935": [
+      "admission binding: the direct-hub-DB call-presence member ARMED at height 0 above the activation a string height is a height, so the caller cannot pass one and read inert",
+      "admission binding: the direct-hub-DB call-presence member ARMED at height 0 above the activation an absent row, a non-digit value, a null value and a query error all read as NOT covered",
+      "admission binding: the direct-hub-DB call-presence member ARMED at height 0 above the activation at B=0 coverage is the persisted floor at or above B - margin, read from configs",
+      "admission binding: the direct-hub-DB call-presence member ARMED at height 0 above the activation the floor is read for THIS coin",
+      "admission binding: the direct-hub-DB call-presence member ARMED at height 0 above the activation the hub-clock escape is retired and t(B) is never read",
+      "admission binding: the direct-hub-DB call-presence member ARMED at height 0 above the activation the timeout keeps its byte-identical prefix and appends the height form",
+      "admission binding: the direct-hub-DB call-presence member ARMED at height 0 armed at 0, a null floor at a negative target is still NOT covered (Number(null) is 0, and 0 >= -4)",
+      "admission binding: the direct-hub-DB call-presence member ARMED at height 0 the one-argument shape stays inert and never touches config (the pre-train harness)",
+      "admission binding: the direct-hub-DB call-presence member ARMED at height 799000 above the activation a string height is a height, so the caller cannot pass one and read inert",
+      "admission binding: the direct-hub-DB call-presence member ARMED at height 799000 above the activation an absent row, a non-digit value, a null value and a query error all read as NOT covered",
+      "admission binding: the direct-hub-DB call-presence member ARMED at height 799000 above the activation at B=799000 coverage is the persisted floor at or above B - margin, read from configs",
+      "admission binding: the direct-hub-DB call-presence member ARMED at height 799000 above the activation the floor is read for THIS coin",
+      "admission binding: the direct-hub-DB call-presence member ARMED at height 799000 above the activation the hub-clock escape is retired and t(B) is never read",
+      "admission binding: the direct-hub-DB call-presence member ARMED at height 799000 above the activation the timeout keeps its byte-identical prefix and appends the height form",
+      "admission binding: the direct-hub-DB call-presence member ARMED at height 799000 below the activation at B=798999 the coverage read is the clock form, scoped to this coin",
+      "admission binding: the direct-hub-DB call-presence member ARMED at height 799000 below the activation at B=798999 the floor is never read",
+      "admission binding: the direct-hub-DB call-presence member ARMED at height 799000 below the activation at B=798999 the hub-clock escape still opens and the verdict is the clock instant",
+      "admission binding: the direct-hub-DB call-presence member ARMED at height 799000 the one-argument shape stays inert and never touches config (the pre-train harness)",
+      "admission binding: the direct-hub-DB call-presence member INERT (no env) below the activation at B=0 the coverage read is the clock form, scoped to this coin",
+      "admission binding: the direct-hub-DB call-presence member INERT (no env) below the activation at B=0 the floor is never read",
+      "admission binding: the direct-hub-DB call-presence member INERT (no env) below the activation at B=0 the hub-clock escape still opens and the verdict is the clock instant",
+      "admission binding: the direct-hub-DB call-presence member INERT (no env) below the activation at B=798999 the coverage read is the clock form, scoped to this coin",
+      "admission binding: the direct-hub-DB call-presence member INERT (no env) below the activation at B=798999 the floor is never read",
+      "admission binding: the direct-hub-DB call-presence member INERT (no env) below the activation at B=798999 the hub-clock escape still opens and the verdict is the clock instant",
+      "admission binding: the direct-hub-DB call-presence member INERT (no env) below the activation at B=799000 the coverage read is the clock form, scoped to this coin",
+      "admission binding: the direct-hub-DB call-presence member INERT (no env) below the activation at B=799000 the floor is never read",
+      "admission binding: the direct-hub-DB call-presence member INERT (no env) below the activation at B=799000 the hub-clock escape still opens and the verdict is the clock instant",
+      "admission binding: the direct-hub-DB call-presence member INERT (no env) the one-argument shape stays inert and never touches config (the pre-train harness)",
+      "direct call-presence health floor reports null when a failed hub read can recover at any instant",
+      "direct call-presence health floor reports null when forward-stamped content can satisfy the wait"
+    ],
     "9df80166549d3912": [
       "ATTEST hub-mirror response applier @regression @tier3 per-block cap (ATTEST_MAX_MIRROR_APPLIES_PER_BLOCK) applies the deferred rows at B+1, in the same order, with no stored state",
       "ATTEST hub-mirror response applier @regression @tier3 per-block cap (ATTEST_MAX_MIRROR_APPLIES_PER_BLOCK) is the admission cap's own per-block figure, so it never throttles a legal rate",
@@ -16956,6 +16988,9 @@
       "dropRefRowsFromFirst uses the lowest ref seq regardless of input order",
       "policy ref settle reasons exist with distinct text"
     ],
+    "cd24dc40b48541b7": [
+      "consensus identity absent assertion under compare exits 1 with and without compare when the identity has an absent gate"
+    ],
     "cd60b7cf534fec7b": [
       "HubDbSync per-connection drain positions @regression @tier1 a bootstrap pages from its wire position with no MAX(id) cursor read",
       "HubDbSync per-connection drain positions @regression @tier1 advances only after a row is handled and leaves a failed row retryable",
@@ -18925,38 +18960,6 @@
       "DEX fill quantization parity, indexer half (#3145/#3146) @regression @tier1 tick quantization (indexer-only until offers carry decimals) order_match.js still snaps BOTH derived amounts onto their own tick grid",
       "DEX fill quantization parity, indexer half (#3145/#3146) @regression @tier1 tick quantization (indexer-only until offers carry decimals) sub-ULP artifact recovers to a whole unit: bcround(0.999999999999999999, 8) -> 1.00000000",
       "DEX fill quantization parity, indexer half (#3145/#3146) @regression @tier1 tick quantization (indexer-only until offers carry decimals) uses each side's OWN decimals, never one shared value"
-    ],
-    "9ddec03aeb1ea935": [
-      "admission binding: the direct-hub-DB call-presence member ARMED at height 0 above the activation a string height is a height, so the caller cannot pass one and read inert",
-      "admission binding: the direct-hub-DB call-presence member ARMED at height 0 above the activation an absent row, a non-digit value, a null value and a query error all read as NOT covered",
-      "admission binding: the direct-hub-DB call-presence member ARMED at height 0 above the activation at B=0 coverage is the persisted floor at or above B - margin, read from configs",
-      "admission binding: the direct-hub-DB call-presence member ARMED at height 0 above the activation the floor is read for THIS coin",
-      "admission binding: the direct-hub-DB call-presence member ARMED at height 0 above the activation the hub-clock escape is retired and t(B) is never read",
-      "admission binding: the direct-hub-DB call-presence member ARMED at height 0 above the activation the timeout keeps its byte-identical prefix and appends the height form",
-      "admission binding: the direct-hub-DB call-presence member ARMED at height 0 armed at 0, a null floor at a negative target is still NOT covered (Number(null) is 0, and 0 >= -4)",
-      "admission binding: the direct-hub-DB call-presence member ARMED at height 0 the one-argument shape stays inert and never touches config (the pre-train harness)",
-      "admission binding: the direct-hub-DB call-presence member ARMED at height 799000 above the activation a string height is a height, so the caller cannot pass one and read inert",
-      "admission binding: the direct-hub-DB call-presence member ARMED at height 799000 above the activation an absent row, a non-digit value, a null value and a query error all read as NOT covered",
-      "admission binding: the direct-hub-DB call-presence member ARMED at height 799000 above the activation at B=799000 coverage is the persisted floor at or above B - margin, read from configs",
-      "admission binding: the direct-hub-DB call-presence member ARMED at height 799000 above the activation the floor is read for THIS coin",
-      "admission binding: the direct-hub-DB call-presence member ARMED at height 799000 above the activation the hub-clock escape is retired and t(B) is never read",
-      "admission binding: the direct-hub-DB call-presence member ARMED at height 799000 above the activation the timeout keeps its byte-identical prefix and appends the height form",
-      "admission binding: the direct-hub-DB call-presence member ARMED at height 799000 below the activation at B=798999 the coverage read is the clock form, scoped to this coin",
-      "admission binding: the direct-hub-DB call-presence member ARMED at height 799000 below the activation at B=798999 the floor is never read",
-      "admission binding: the direct-hub-DB call-presence member ARMED at height 799000 below the activation at B=798999 the hub-clock escape still opens and the verdict is the clock instant",
-      "admission binding: the direct-hub-DB call-presence member ARMED at height 799000 the one-argument shape stays inert and never touches config (the pre-train harness)",
-      "admission binding: the direct-hub-DB call-presence member INERT (no env) below the activation at B=0 the coverage read is the clock form, scoped to this coin",
-      "admission binding: the direct-hub-DB call-presence member INERT (no env) below the activation at B=0 the floor is never read",
-      "admission binding: the direct-hub-DB call-presence member INERT (no env) below the activation at B=0 the hub-clock escape still opens and the verdict is the clock instant",
-      "admission binding: the direct-hub-DB call-presence member INERT (no env) below the activation at B=798999 the coverage read is the clock form, scoped to this coin",
-      "admission binding: the direct-hub-DB call-presence member INERT (no env) below the activation at B=798999 the floor is never read",
-      "admission binding: the direct-hub-DB call-presence member INERT (no env) below the activation at B=798999 the hub-clock escape still opens and the verdict is the clock instant",
-      "admission binding: the direct-hub-DB call-presence member INERT (no env) below the activation at B=799000 the coverage read is the clock form, scoped to this coin",
-      "admission binding: the direct-hub-DB call-presence member INERT (no env) below the activation at B=799000 the floor is never read",
-      "admission binding: the direct-hub-DB call-presence member INERT (no env) below the activation at B=799000 the hub-clock escape still opens and the verdict is the clock instant",
-      "admission binding: the direct-hub-DB call-presence member INERT (no env) the one-argument shape stays inert and never touches config (the pre-train harness)",
-      "direct call-presence health floor reports null when a failed hub read can recover at any instant",
-      "direct call-presence health floor reports null when forward-stamped content can satisfy the wait"
     ],
     "e61d439e6f2e1f69": [
       "Dispenser supplementary GET_ADDRESS @regression @tier1 records the intended invalid verdict without issuing an utf8mb3 lookup"
@@ -21477,8 +21480,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1714,
-      "titleCount": 16618,
+      "fileCount": 1715,
+      "titleCount": 16621,
       "files": {
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
         "test/regression/api/json_body_limit_matches_preflight_ceiling.test.js": "92271c169965fc3a",
@@ -22275,6 +22278,7 @@
         "test/unit/consensus/capability_snapshot_proof/wiring.test.js": "bc089c9f6525a81c",
         "test/unit/consensus/consensus_identity/absent_sentinel.test.js": "1c6dd4642cc2afbc",
         "test/unit/consensus/consensus_identity/arming_env_compare.test.js": "5cffe9363bb1aaac",
+        "test/unit/consensus/consensus_identity/assert_no_absent_compare.test.js": "cd24dc40b48541b7",
         "test/unit/consensus/consensus_identity/pin_shape_compare.test.js": "1e89d0e95cbfdf59",
         "test/unit/consensus/consensus_identity_cli.test.js": "a4a7ea4599ccdbcc",
         "test/unit/consensus/consensus_params.test.js": "64b41c6b97257367",
