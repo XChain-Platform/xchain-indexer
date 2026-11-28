@@ -53,6 +53,10 @@ describe('Database._migrationMode() @regression @tier1', function () {
 
     it('only honors the tag on a comment line, and a non-auto/manual value falls through to manual', function () {
         assert.strictEqual(modeOf('-- xchain:migration mode=yolo\n'), 'manual');
+        for(const value of ['auto|manual', 'auto-after-review', 'auto,manual', 'auto/manual', 'auto?'])
+            assert.strictEqual(modeOf('-- xchain:migration mode=' + value + '\nSELECT 1;'), 'manual');
+        assert.strictEqual(modeOf(
+            '-- xchain:migration mode=auto deploy-precondition=required\nSELECT 1;'), 'auto');
     });
 
     it('ignores a mode= tag below the first SQL statement (body prose cannot arm auto)', function () {
@@ -96,7 +100,7 @@ describe('committed migrations declare intent @regression @tier1', function () {
             // SQL statement) fails CI instead of default-landing as `manual` while looking tagged
             // (the dead-tag gap this test exists to catch).
             const declaredModes = [...raw.matchAll(/^\s*--\s*xchain:migration\b([^\n]*)$/gim)]
-                .flatMap((header) => [...header[1].matchAll(/\bmode\s*=\s*([A-Za-z]+)\b/gi)])
+                .flatMap((header) => [...header[1].matchAll(/\bmode\s*=\s*(\S+)/gi)])
                 .map((token) => token[1].toLowerCase());
             assert.ok(declaredModes.length > 0,
                 file + ' has no explicit mode tag. Every migration must declare intent so a ' +
@@ -106,6 +110,8 @@ describe('committed migrations declare intent @regression @tier1', function () {
             assert.strictEqual(declaredModes.length, 1,
                 file + ' must carry exactly one mode token across its xchain:migration header lines.');
             const declared = declaredModes[0];
+            assert.ok(declared === 'auto' || declared === 'manual',
+                file + ' declares mode=' + declared + '; the value must be exactly `auto` or `manual`.');
             assert.strictEqual(modeOf(raw), declared,
                 file + ' declares mode=' + declared + ' but _migrationMode reads it as ' + modeOf(raw) +
                 ' - the tag sits where the runner cannot see it (it must be in the leading comment ' +

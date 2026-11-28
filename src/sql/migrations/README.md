@@ -2,9 +2,10 @@
 
 This directory, **`src/sql/migrations/`**, is the only migration home. It is the only
 directory `Database.runMigrations()` scans, records in the `schema_migrations`
-ledger, and enforces immutability/checksum on. New migrations go there, tagged
-`-- xchain:migration mode=auto|manual` (auto applies at boot; manual applies via
-`node src/db/migration/migrate.js --file <name>`, the `npm run migrate` script).
+ledger, and enforces immutability/checksum on. New migrations go there, tagged either
+`-- xchain:migration mode=auto` (applies at boot) or `-- xchain:migration mode=manual`
+(applies via `node src/db/migration/migrate.js --file <name>`, the `npm run migrate`
+script). The value must be exactly `auto` or `manual`; every other value is manual.
 
 An applied migration file is frozen byte for byte: its sha256 is its identity in
 `schema_migrations`, so an edit, even to a comment, trips the checksum guard on

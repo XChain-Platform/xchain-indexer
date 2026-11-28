@@ -72,6 +72,22 @@ describe('native coin fee quote @regression @tier1', function () {
                 assert.strictEqual(q.gasCost, 1000);
                 assert.strictEqual(q.xchainFee, '0.01000000');
                 assert.strictEqual(q.requiredFeeSats, 10000);
+
+                let absent = makeCtx(util, makeDb({ prices: LTC_PRICES, gasToken: null }));
+                let free = await absent.ctx.computeFeeQuote.call(absent.ctx,
+                    { action: 'EXECUTE', params: ['0', 'contract1', 'method'], source: 'src' });
+                assert.strictEqual(free.gasTokenAbsent, true);
+                assert.strictEqual(free.requiredFeeSats, 0);
+                assert.strictEqual(free.valid, null);
+
+                const fault = new Error('token read failed');
+                let brokenDb = makeDb({ prices: LTC_PRICES, tokenError: fault });
+                brokenDb.suppressIndexIdCreation = 'prior';
+                let broken = makeCtx(util, brokenDb);
+                await assert.rejects(() => broken.ctx.computeFeeQuote.call(broken.ctx,
+                    { action: 'EXECUTE', params: ['0', 'contract1', 'method'], source: 'src' }),
+                /token read failed/);
+                assert.strictEqual(brokenDb.suppressIndexIdCreation, 'prior');
             });
 
             it('EXECUTE after activation: quotes dry-run gas plus the safety margin', async function () {
@@ -94,6 +110,20 @@ describe('native coin fee quote @regression @tier1', function () {
                 assert.strictEqual(q.xchainFee, '0.60000000');
                 assert.strictEqual(q.requiredFeeNative, '0.00600000');
                 assert.strictEqual(q.requiredFeeSats, 600000);
+
+                let absent = makeCtx(util, makeDb({ prices: LTC_PRICES, gasToken: null }),
+                    { dryRun: { xchainFee: null } });
+                let free;
+                process.env[EXECUTE_METER_ENV] = '0';
+                try {
+                    free = await absent.ctx.computeFeeQuote.call(absent.ctx,
+                        { action: 'EXECUTE', params: ['0', 'contract1', 'method'], source: 'src' });
+                } finally {
+                    if(before === undefined) delete process.env[EXECUTE_METER_ENV];
+                    else process.env[EXECUTE_METER_ENV] = before;
+                }
+                assert.strictEqual(free.gasTokenAbsent, true);
+                assert.strictEqual(free.requiredFeeSats, 0);
             });
 
             it('EXECUTE after activation: refuses to quote when the dry run is unavailable', async function () {
@@ -126,6 +156,11 @@ describe('native coin fee quote @regression @tier1', function () {
                     assert.strictEqual(q.gasCost, 100000, 'v' + version + ' charges no per-byte component');
                     assert.strictEqual(q.xchainFee, '1.00000000');
                 }
+                let absent = makeCtx(util, makeDb({ prices: LTC_PRICES, gasToken: null }));
+                let free = await absent.ctx.computeFeeQuote.call(absent.ctx,
+                    { action: 'DEPLOY', params: ['2', 'a'.repeat(64), '500000', ''], source: 'src' });
+                assert.strictEqual(free.gasTokenAbsent, true);
+                assert.strictEqual(free.requiredFeeSats, 0);
             });
         });
     });

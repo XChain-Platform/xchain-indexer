@@ -18926,7 +18926,7 @@
       "DEX fill quantization parity, indexer half (#3145/#3146) @regression @tier1 tick quantization (indexer-only until offers carry decimals) sub-ULP artifact recovers to a whole unit: bcround(0.999999999999999999, 8) -> 1.00000000",
       "DEX fill quantization parity, indexer half (#3145/#3146) @regression @tier1 tick quantization (indexer-only until offers carry decimals) uses each side's OWN decimals, never one shared value"
     ],
-    "e5cbf116f2dffcb9": [
+    "9ddec03aeb1ea935": [
       "admission binding: the direct-hub-DB call-presence member ARMED at height 0 above the activation a string height is a height, so the caller cannot pass one and read inert",
       "admission binding: the direct-hub-DB call-presence member ARMED at height 0 above the activation an absent row, a non-digit value, a null value and a query error all read as NOT covered",
       "admission binding: the direct-hub-DB call-presence member ARMED at height 0 above the activation at B=0 coverage is the persisted floor at or above B - margin, read from configs",
@@ -18954,7 +18954,9 @@
       "admission binding: the direct-hub-DB call-presence member INERT (no env) below the activation at B=799000 the coverage read is the clock form, scoped to this coin",
       "admission binding: the direct-hub-DB call-presence member INERT (no env) below the activation at B=799000 the floor is never read",
       "admission binding: the direct-hub-DB call-presence member INERT (no env) below the activation at B=799000 the hub-clock escape still opens and the verdict is the clock instant",
-      "admission binding: the direct-hub-DB call-presence member INERT (no env) the one-argument shape stays inert and never touches config (the pre-train harness)"
+      "admission binding: the direct-hub-DB call-presence member INERT (no env) the one-argument shape stays inert and never touches config (the pre-train harness)",
+      "direct call-presence health floor reports null when a failed hub read can recover at any instant",
+      "direct call-presence health floor reports null when forward-stamped content can satisfy the wait"
     ],
     "e61d439e6f2e1f69": [
       "Dispenser supplementary GET_ADDRESS @regression @tier1 records the intended invalid verdict without issuing an utf8mb3 lookup"
@@ -22237,7 +22239,7 @@
         "test/unit/consensus/admission_binding.test.js": "989a461516486cec",
         "test/unit/consensus/admission_binding.test/attest_bind_predicate.test.js": "3d40ffcb0bc38a1d",
         "test/unit/consensus/admission_binding.test/attest_response_canonical.test.js": "daaa06423dba0a37",
-        "test/unit/consensus/admission_binding.test/call_presence.test.js": "e5cbf116f2dffcb9",
+        "test/unit/consensus/admission_binding.test/call_presence.test.js": "9ddec03aeb1ea935",
         "test/unit/consensus/admission_binding.test/mirrored_selects.test.js": "fd03a37494ac54b9",
         "test/unit/consensus/anchor_reward_derive/archive_fold_term.test.js": "7b26338ac8262f8c",
         "test/unit/consensus/anchor_reward_derive/archive_fold_term_domains.test.js": "4d62d7857b6949e7",

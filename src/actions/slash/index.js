@@ -231,9 +231,14 @@ class Slash {
             // engine by its capability-scoped snapshot. Both return [{pubkey,...}] at the block.
             // Read at the BURIED height (see above); the message still names the declared one,
             // matching actions/attest/, so the reject bytes do not move with the buffer.
-            let validators = (capability === CONFIG_CAPABILITY)
-                ? await this.indexerDb.getActiveValidators(slot.resolveBlock)
-                : await this.indexerDb.getValidatorsByCapability(capability, slot.resolveBlock);
+            // Treat a non-finite height as an empty set so wire data never reaches SQL.
+            // Preserve every earlier reject, including the derived-capability check above.
+            let validators = [];
+            if(Number.isFinite(slot.resolveBlock)){
+                validators = (capability === CONFIG_CAPABILITY)
+                    ? await this.indexerDb.getActiveValidators(slot.resolveBlock)
+                    : await this.indexerDb.getValidatorsByCapability(capability, slot.resolveBlock);
+            }
             let inSet = Array.isArray(validators) &&
                 validators.some(v => String(v.pubkey || '').toLowerCase() === offender);
             if(!inSet)

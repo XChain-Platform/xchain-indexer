@@ -18,13 +18,15 @@ function batchRun(fees, extra){
         subCommands: [{ action: 'DEPOSIT', status: 'valid' }, { action: 'EXECUTE', status: 'valid' }] }, extra);
 }
 
-async function quoteAt(activation, dryRun, feeOutputSats){
+async function quoteAt(activation, dryRun, feeOutputSats, gasToken){
     const before = process.env[EXECUTE_GATE];
     if(activation === null) delete process.env[EXECUTE_GATE];
     else process.env[EXECUTE_GATE] = String(activation);
     try {
         let util = makeUtil('DOGE', FEE_DEST);
-        let built = makeCtx(util, makeDb({ prices: DOGE_PRICES, blockIndex: 100 }), { dryRun });
+        let dbOptions = { prices: DOGE_PRICES, blockIndex: 100 };
+        if(gasToken !== undefined) dbOptions.gasToken = gasToken;
+        let built = makeCtx(util, makeDb(dbOptions), { dryRun });
         let request = { action: 'BATCH', params: WIRE, source: 'src' };
         if(feeOutputSats !== undefined) request.feeOutputSats = feeOutputSats;
         return { quote: await built.ctx.computeFeeQuote.call(built.ctx, request), built, util };
@@ -49,16 +51,16 @@ describe('mandatory-native BATCH fee quote @regression @tier1', function () {
         let run = batchRun([{ action: 'DEPOSIT', xchainFee: '1' }, { action: 'EXECUTE', xchainFee: '9' }]);
         let { quote, util } = await quoteAt(100, run);
         let floorSats = Number(util.bcformat(util.bcmul(quote.minAcceptable, 100000000, 0), 0));
-        let recommended = await validateLegs(util, quote.requiredFeeSats, '10.00000000');
-        let exact = await validateLegs(util, floorSats, '10.00000000');
-        let short = await validateLegs(util, floorSats - 1, '10.00000000');
+        let recommended = await validateLegs(util, quote.requiredFeeSats, '0.01000000');
+        let exact = await validateLegs(util, floorSats, '0.01000000');
+        let short = await validateLegs(util, floorSats - 1, '0.01000000');
         assert(quote.requiredFeeSats >= floorSats, 'the recommendation never sits below the floor');
         assert.strictEqual(recommended.first.valid, true);
         assert.strictEqual(recommended.second.valid, true);
         assert.strictEqual(exact.first.valid, true);
         assert.strictEqual(exact.second.valid, true);
         assert.strictEqual(short.second.valid, false);
-        assert.strictEqual(quote.xchainFee, '11.00000000');
+        assert.strictEqual(quote.xchainFee, '1.01000000');
         let airdropRun = batchRun([{ action: 'AIRDROP', xchainFees: ['1', '1'] }],
             { subCommands: [{ action: 'AIRDROP', status: 'valid' }] });
         let airdrop = await quoteAt(100, airdropRun);
@@ -85,8 +87,20 @@ describe('mandatory-native BATCH fee quote @regression @tier1', function () {
         assert.strictEqual(below.quote.denied, true);
         assert.strictEqual(below.quote.deniedSubAction, 'EXECUTE');
         assert.strictEqual(below.built.calls.dryRuns, 0);
-        assert.strictEqual(active.quote.xchainFee, '1.60000000');
-        assert.strictEqual(active.quote.gasSafetyMarginPercent, 20);
+        assert.strictEqual(active.quote.xchainFee, '1.01000000');
+        assert.strictEqual(active.quote.gasSafetyMarginPercent, undefined);
+
+        let outOfGasRun = batchRun([{ action: 'DEPOSIT', xchainFee: '1' },
+            { action: 'EXECUTE', xchainFee: '0.01' }], { subCommands: [
+            { position: 0, action: 'DEPOSIT', status: 'valid' },
+            { position: 1, action: 'EXECUTE', status: 'out_of_resource' }
+        ] });
+        let outOfGas = await quoteAt(100, outOfGasRun);
+        assert.strictEqual(outOfGas.quote.subCommands[1].status, 'out_of_resource');
+        assert.match(outOfGas.quote.note, /standalone EXECUTE/);
+
+        let absent = await quoteAt(100, run, undefined, null);
+        assert.strictEqual(absent.quote.xchainFee, '1.00000000');
     });
 
     it('returns no-verdict for an incomplete whole-batch run', async function () {

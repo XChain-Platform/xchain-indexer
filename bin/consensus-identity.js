@@ -556,6 +556,13 @@ async function main() {
         console.error(`armed_map_fingerprint UNREADABLE: ${identity.armed_map_fingerprint_unreadable_reason}`);
         process.exitCode = 1;
     }
+    // Check before compare so a pin carrying the same absent row cannot pass.
+    if (opts.assertNoAbsent && identity.absent_gates.length) {
+        console.error(`ABSENT GATES (${identity.absent_gates.length}): the digest is over a rules set `
+            + 'this build has lost:');
+        for (const key of identity.absent_gates) console.error(`  ${key}`);
+        process.exitCode = 1;
+    }
     if (opts.compare) {
         runComparison(opts.compare, identity);
         return;
@@ -564,15 +571,6 @@ async function main() {
     // never be mistaken for a tip that read back empty.
     if (opts.stateHash) identity.tip = await readStateHash(opts);
 
-    // Checked before either output branch, so --json, --out and the human summary
-    // all carry the same exit code, matching the hub's --assert-no-absent. This is
-    // a backstop: a moved gate carrier already exits 2 inside codeIdentity().
-    if (opts.assertNoAbsent && identity.absent_gates.length) {
-        console.error(`ABSENT GATES (${identity.absent_gates.length}): the digest is over a rules set `
-            + 'this build has lost:');
-        for (const key of identity.absent_gates) console.error(`  ${key}`);
-        process.exitCode = 1;
-    }
     // Fail an unread tip in every output mode, so a scripted --json reading never takes a missing ledger read for a pass.
     if (identity.tip && identity.tip.error) {
         console.error(`tip state_hash UNREAD: ${identity.tip.error}`);

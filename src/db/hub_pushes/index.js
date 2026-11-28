@@ -201,13 +201,14 @@ module.exports = {
     async recordHubPushAttempt(id, errMsg, maxAttempts){
         let max = Number(maxAttempts);
         if(!Number.isFinite(max) || max <= 0) max = 10;
+        // Keep status first because MariaDB evaluates single-table SET assignments left to right.
         let query = `UPDATE pending_hub_pushes
-                     SET attempts = attempts + 1,
+                     SET status = IF(attempts + 1 >= ?, 'failed', 'pending'),
+                         attempts = attempts + 1,
                          last_attempted_at = NOW(),
-                         last_error = ?,
-                         status = IF(attempts + 1 >= ?, 'failed', 'pending')
+                         last_error = ?
                      WHERE id = ?`;
-        await this.poolQuery(query, [errMsg, max, id]);
+        await this.poolQuery(query, [max, errMsg, id]);
     },
 
 };

@@ -84,18 +84,15 @@ function graceWiring() {
         // predicate opens at min(blockTime, horizonBound) + grace. The field name still
         // travels in the call site, which is the pairing this scan exists to pin.
         const anchor = /\banchorBarrierClearsAt\(\s*\n?\s*blockTime,\s*anchorHorizonBound,\s*blockToParse,\s*'([A-Za-z]+)'\)/.exec(expr);
-        // The direct-hub-DB call barrier has no HubDbSync to read a grace off, so it
-        // keys on the indexer's own resolved field through its own helper. Map it to
-        // that field so this test still pins WHICH grace the barrier uses. Its helper
-        // takes the block height too (row 5): null above the admission activation,
-        // the clock form below it, so it is height-aware like the mirrored members.
+        // Keep this legacy-call branch so restoring the old defer-site call makes the expected
+        // null mapping fail instead of silently reintroducing a false clear-time floor.
         const direct = /\bdirectCallBarrierClearsAt\(blockTime,\s*blockToParse\)/.test(expr);
         const content = /\bpriceTimeClearsAt\(blockTime,\s*blockToParse\)/.test(expr);
         let field = null, kind = 'null';
         if (height)      { field = height[1]; kind = 'height-aware'; }
         else if (anchor) { field = anchor[1]; kind = 'bound-aware'; }
         else if (plain)  { field = plain[1];  kind = 'clock'; }
-        else if (direct) { field = 'directCallGraceS'; kind = 'height-aware'; }
+        else if (direct) { field = 'directCallGraceS'; kind = 'legacy-call'; }
         else if (content){ kind = 'content-floor'; }
         pairs.push([reason, field, kind]);
     }
@@ -135,11 +132,9 @@ const EXPECTED = [
     ['policy_sync_barrier',             null,                          'null'],          // forward-stamped content
     ['list_share_sync_barrier',         null,                          'null'],
     ['remote_token_retry_barrier',      null,                          'null'],          // action-scoped height retry
-    // Direct-hub-DB twin of call_sync_barrier. A null here (no watermark to key on)
-    // is what makes such a barrier wedge forever: it leaves no time-keyed escape at
-    // all. This one has one, resolved onto the indexer from the SAME frozen call
-    // grace hub_db_sync uses.
-    ['call_presence_barrier',           'directCallGraceS',            'height-aware'],
+    // The hub-clock escape remains inside the wait as a later backstop, but forward-stamped
+    // content or hub recovery can open the direct barrier before it.
+    ['call_presence_barrier',           null,                          'null'],
     ['anchor_attest_barrier',           'anchorAttestWatermarkGraceS', 'bound-aware'],
     ['attest_response_sync_barrier',    'attestResponseWatermarkGraceS', 'height-aware'],
     ['snapshot_sync_barrier',           null,                          'null'],          // presence, not wall clock
@@ -176,7 +171,7 @@ describe('barrier stallClearsAt grace-field mapping @regression', function () {
             'no behavioural assertion can see the slip. A re-keyed barrier that lost its ' +
             'height-aware helper reads as a clock barrier here, which is the other half.');
         const recoverable = ['oracle_sync_barrier', 'match_sync_barrier', 'call_sync_barrier',
-                             'bridge_sync_barrier', 'policy_sync_barrier'];
+                             'call_presence_barrier', 'bridge_sync_barrier', 'policy_sync_barrier'];
         for (const reason of recoverable) {
             assert.strictEqual(waitingOnFutureBlock(reason, null, 1000), false, reason);
             assert.ok(nextBarrierHold(null, 42, reason, null, 1000), reason + ' must accrue a hold');
@@ -190,8 +185,8 @@ describe('barrier stallClearsAt grace-field mapping @regression', function () {
         // 'future_block_wait', keeps nextBarrierHold() at null and makes the 900 s ceiling
         // unreachable on exactly the barrier whose stall is now remediable.
         const reKeyed = EXPECTED.filter(e => e[2] === 'height-aware' || e[2] === 'bound-aware');
-        assert.strictEqual(reKeyed.length, 3,
-            'three generic EXPECTED entries are re-keyed onto a height; ' +
+        assert.strictEqual(reKeyed.length, 2,
+            'two generic EXPECTED entries are re-keyed onto a height; ' +
             'a change here means a barrier gained or lost its height keying');
         assert.ok(/\bbarrierClearsAtHeightAware\(blockTime, graceField, blockHeight\)\{[\s\S]{0,400}?\bmirrorAdmissionActiveAt\(blockHeight\)\) return null;/.test(INDEXER_SRC),
             'the height-aware helper must return null while the admission consumer is armed');

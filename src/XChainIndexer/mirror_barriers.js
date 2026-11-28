@@ -237,15 +237,9 @@ module.exports = {
             } catch(err){
                 getLogger().warn('Deferring block ' + blockToParse + ' (direct call-presence barrier): ', err);
                 this.stallReason = 'call_presence_barrier';
-                // The barrier now HAS a time-keyed escape (hub clock >= block_time +
-                // call grace), so this stall does have a first-clearable instant and
-                // /status can say so instead of reporting an open-ended stall on a
-                // future-stamped block. Keyed on this node's wall clock while the
-                // barrier itself reads the hub's: the two are the same host in the
-                // single-host topology this barrier serves, and this value gates no
-                // wait, no read and no write (health verdict only, see barrierClearsAt).
-                // Null above the admission activation, where no clock instant opens it.
-                this.stallClearsAt = this.directCallBarrierClearsAt(blockTime, blockToParse);
+                // Forward-stamped call rows, or a hub that recovers, can satisfy this wait
+                // at any instant. The hub-clock escape is a later backstop, not a floor.
+                this.stallClearsAt = null;
                 this.capabilityProofBarrierSkipped = false;
                 return true;
             }

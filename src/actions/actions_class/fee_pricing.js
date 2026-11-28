@@ -172,6 +172,18 @@ module.exports = {
         return this.config['COIN'] !== 'BTC';
     },
 
+    // Probe the GAS token without interning an unknown ticker on this read-only surface.
+    async gasTokenPresent(blockIndex, actionIndex){
+        let prior = this.indexerDb.suppressIndexIdCreation;
+        this.indexerDb.suppressIndexIdCreation = true;
+        try {
+            return !!(await this.indexerDb.getTokenInfo(
+                this.config['GAS'], blockIndex, actionIndex, { supply: false }));
+        } finally {
+            this.indexerDb.suppressIndexIdCreation = prior;
+        }
+    },
+
     // Decode a DEPLOY's inline CODE_ENCODING to its UTF-8 source byte count, byte-identically to
     // deploy.js (same DEPLOY_BASE64_CODE flag-day gate, same canonical-base64 round-trip, same
     // lenient pre-activation hex). Only the SIZE is wanted, but the decode has to match exactly:
@@ -249,6 +261,8 @@ module.exports = {
 
         if(gasCost === null || !Number.isFinite(Number(gasCost)))
             return null;
+        if(!await this.gasTokenPresent(blockIndex, null))
+            return { gasCost: 0, xchainFee: '0.00000000', gasTokenAbsent: true };
         return { gasCost: gasCost, xchainFee: this.util.bcmul(gasCost, this.config['GAS_PRICE'], 8) };
     }
 };

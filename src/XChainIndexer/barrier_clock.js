@@ -19,8 +19,9 @@
  * mirror-barrier hold fold with its ceiling remedy. The height-aware and
  * bound-aware clearsAt wrappers (barrierClearsAtHeightAware, anchorBarrierClearsAt)
  * live in ./mirror_barriers.js beside the barriers that report through them;
- * landingClearsAt is in ./price_barriers.js, and the direct-hub-DB height-aware twin,
- * directCallBarrierClearsAt, is below. Installed onto XChainIndexer.prototype by ../XChainIndexer.js.
+ * landingClearsAt is in ./price_barriers.js. The direct call escape diagnostic,
+ * directCallBarrierClearsAt, is below. Installed onto XChainIndexer.prototype by
+ * ../XChainIndexer.js.
  *
  ********************************************************************/
 
@@ -57,20 +58,10 @@ module.exports = {
         return (blockTime + graceS) * 1000;
     },
 
-    // Wall-clock instant (epoch ms) the DIRECT call-presence barrier's hub-clock escape can
-    // FIRST open for a block, or null when that cannot be determined. The mirrored twin of
-    // barrierClearsAt, which cannot serve this path because it returns null without a
-    // HubDbSync. Health verdict only: it gates no wait, no read and no write.
-    //
-    // Null above the mirror-admission activation at `blockHeight`: the barrier is then
-    // height-keyed and no clock instant opens it, so a hold accumulates and the 900 s ceiling
-    // can fire exactly as it does for the mirrored twins. A caller that passes no height gets
-    // today's clock verdict, which keeps the existing one-argument shape meaningful.
+    // Report the direct call-presence barrier's hub-clock escape as a diagnostic.
+    // Do not use this later backstop as stallClearsAt: forward-stamped content or a
+    // recovered hub can satisfy the wait earlier, so the escape is not a health floor.
     directCallBarrierClearsAt(blockTime, blockHeight){
-        // Guarded on the RAW height before mirrorAdmissionActiveAt is reached, so the
-        // pre-train one-argument shape (and a hand-built harness with no config) reads inert
-        // without touching this.config. Number(null) is 0, and 0 is above an activation armed
-        // at height 0, which is why the guard is on the raw value and never a coerced one.
         if(blockHeight !== null && blockHeight !== undefined && this.mirrorAdmissionActiveAt(blockHeight)) return null;
         blockTime = Number(blockTime);
         if(!this.hubDb || !Number.isFinite(blockTime)) return null;
