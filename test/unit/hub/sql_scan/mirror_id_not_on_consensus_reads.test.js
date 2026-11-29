@@ -35,6 +35,8 @@ const MIRRORED_TABLES = [
 ];
 const INDIRECT_SITES = [
     'attests/validator_stats.js',
+    // Diagnostic pass labels only (noteMirrorBacklogRead), never SQL.
+    'bridge_settlements/index.js',
     'contracts/delegation_rotation.js',
     'database/controllers_vm.js',
     'database/migration_tables.js',

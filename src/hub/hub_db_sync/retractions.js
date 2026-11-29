@@ -64,9 +64,21 @@ function verifyEd25519(payload, sigHex, pubkeyHex) {
     }
 }
 
+// Parse an action-index-shaped value without Number()'s coercion of empty strings, booleans,
+// arrays or unsafe integers into invented bounds.
+function parseRetractionIndex(value) {
+    if (typeof value === 'number') return Number.isSafeInteger(value) ? value : null;
+    if (typeof value !== 'string') return null;
+    let trimmed = value.trim();
+    if (trimmed === '') return null;
+    let n = Number(trimmed);
+    return Number.isSafeInteger(n) ? n : null;
+}
+
 // The action-index range and generation fence one deletion event names. `bounded` is
 // the CLOSED range of a deferred retraction (to_action_index present); `fenced` is the
-// item-5308 push_generation fence. Null when from_action_index is not a number.
+// item-5308 push_generation fence. Reject a supplied invalid bound while preserving the
+// legacy open-ended or unfenced meaning only when that optional bound is omitted.
 // `fenced` comes from the event's retraction_generation alone, never from local columns, and a
 // fenced DELETE names a_/b_push_generation or push_generation unconditionally, so on a table
 // missing its fence column it fails with ER_BAD_FIELD_ERROR and the row stays mirrored: it never
@@ -74,15 +86,22 @@ function verifyEd25519(payload, sigHex, pubkeyHex) {
 // 2026-07-19), whose headers all state the same failure; the 2026-07-19 header's opening line
 // disputing its 2026-07-17 siblings predates their correction and stays frozen with the file.
 function parseRetractionRange(event) {
-    let from = Number(event.from_action_index);
-    if (!Number.isFinite(from)) return null;
-    let to = (event.to_action_index !== undefined && event.to_action_index !== null)
-             ? Number(event.to_action_index) : null;
-    let bounded = (to !== null && Number.isFinite(to));
-    let gen = (event.retraction_generation !== undefined && event.retraction_generation !== null)
-              ? Number(event.retraction_generation) : null;
-    let fenced = (gen !== null && Number.isFinite(gen) && gen >= 0);
-    return { from: from, to: to, bounded: bounded, gen: gen, fenced: fenced };
+    let from = parseRetractionIndex(event.from_action_index);
+    if (from === null || from < 0) return { error: 'invalid from_action_index' };
+
+    let to = null;
+    if (event.to_action_index !== undefined && event.to_action_index !== null) {
+        to = parseRetractionIndex(event.to_action_index);
+        if (to === null || to < from) return { error: 'invalid to_action_index' };
+    }
+
+    let gen = null;
+    if (event.retraction_generation !== undefined && event.retraction_generation !== null) {
+        gen = parseRetractionIndex(event.retraction_generation);
+        if (gen === null || gen < 0) return { error: 'invalid retraction_generation' };
+    }
+
+    return { from, to, bounded: to !== null, gen, fenced: gen !== null };
 }
 
 module.exports = {
@@ -103,7 +122,11 @@ module.exports = {
     // per-leg (a_push_generation / b_push_generation), matching the hub's per-leg retraction.
     async applyRetraction(event) {
         let range = parseRetractionRange(event);
-        if (range === null) return;                        // malformed, skip
+        if (range.error) {
+            getLogger().error('HubDbSync: refusing malformed retraction of ' + event.table +
+                ' (source_chain ' + event.source_chain + '): ' + range.error);
+            return;
+        }
         // Receive-side guards (see the constructor note for why they exist).
         // 1. Quorum-class tables (their insertions carry 2f+1 proof) never accept an
         //    unfenced open delete: every current source stamps the item-5308 fence, so

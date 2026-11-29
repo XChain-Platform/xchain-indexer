@@ -67,7 +67,7 @@ module.exports = {
     // Resolve a page of stored block times with one decoder statement. The block-table
     // read returns each requested height beside the prior timestamps its MTP needs;
     // grouping and median calculation stay in memory so read count is page-constant.
-    async protocolTimesForStoredBlocks(blockIndexes){
+    async protocolTimesForStoredBlocks(blockIndexes, { strict = false } = {}){
         let keys = [];
         let seen = new Set();
         for(let value of (Array.isArray(blockIndexes) ? blockIndexes : [])){
@@ -80,7 +80,13 @@ module.exports = {
         let network = (this.config) ? this.config['NETWORK'] : undefined;
         let span = protocolTime.isProtocolTimeMtpActive(network)
             ? protocolTime.MEDIAN_TIME_SPAN : 0;
-        let rows = await this.getStoredBlockTimeWindows(keys, span);
+        const chunkSize = strict ? 200 : keys.length;
+        let rows = [];
+        for(let offset = 0; offset < keys.length; offset += chunkSize){
+            const chunk = keys.slice(offset, offset + chunkSize);
+            const chunkRows = await this.getStoredBlockTimeWindows(chunk, span, { strict });
+            if(Array.isArray(chunkRows)) rows.push(...chunkRows);
+        }
         let windows = new Map(keys.map(key => [key, []]));
         for(let row of (Array.isArray(rows) ? rows : [])){
             let requested = Number(row.requested_block_index);

@@ -95,11 +95,12 @@ function addProbeNativeFee(data, amount){
             this.bcadd(disclosure.nativeFeeOwed, amount, 8), 8);
 }
 
-// A probe reads no AIRDROP tally, so it lists each tallied leg's own XCHAIN fee for the quote
-// to replay the in-order draw against a proposed output (actions_class/fee_pricing.js).
-// Runs with `this` bound to the Utility instance; writes nothing outside a probe.
+// Record each tallied AIRDROP leg's own XCHAIN fee on a dry run so the quote can replay the
+// in-order draw against a proposed output (actions_class/fee_pricing.js). Decoded transactions
+// never carry DRY_RUN, so the collector cannot change consensus state.
+// Run with `this` bound to the Utility instance.
 function addProbeLegFee(data, fees, xchainAmount){
-    if(data['FEE_PROBE'] !== true || !fees['NATIVE_FEE_LEDGER'] || typeof fees['NATIVE_FEE_LEDGER'] !== 'object')
+    if(data['DRY_RUN'] !== true || !fees['NATIVE_FEE_LEDGER'] || typeof fees['NATIVE_FEE_LEDGER'] !== 'object')
         return;
     if(!Array.isArray(data['PROBE_NATIVE_FEE_LEGS'])) data['PROBE_NATIVE_FEE_LEGS'] = [];
     data['PROBE_NATIVE_FEE_LEGS'].push(this.bcformat(xchainAmount, 8));

@@ -2486,6 +2486,18 @@
       "LIST tick coin rules isBridgeMirrorLeg rejects missing data and configuration pieces",
       "LIST tick coin rules isBridgeMirrorLeg rejects non-genesis legs and legs from other sources"
     ],
+    "2312808aa9fcab70": [
+      "dispenser delay protocol-time gate @regression @tier1 batches historical list edit heights and skips expiration-only rows",
+      "dispenser delay protocol-time gate @regression @tier1 does not mature a close delay when the gated stored block cannot be resolved",
+      "dispenser delay protocol-time gate @regression @tier1 does not mature a list delay when the gated stored block cannot be resolved",
+      "dispenser delay protocol-time gate @regression @tier1 getDispenserInfo hands its caller's height to the list-delay gate",
+      "dispenser delay protocol-time gate @regression @tier1 keeps the raw cancellation timestamp when no current block context exists",
+      "dispenser delay protocol-time gate @regression @tier1 keeps the raw edit timestamp when no current block context exists",
+      "dispenser delay protocol-time gate @regression @tier1 leaves mainnet on raw timestamps while the height gate is unarmed",
+      "dispenser delay protocol-time gate @regression @tier1 uses the cancellation block protocol time for a gated close delay",
+      "dispenser delay protocol-time gate @regression @tier1 uses the database processing height when the caller omits the current height",
+      "dispenser delay protocol-time gate @regression @tier1 uses the edit block protocol time for a gated list delay"
+    ],
     "236d4672f067c253": [
       "DESTROY bridge supply-path closures @regression @consensus is case-folded on the origin prefix, which every tick lookup already is",
       "DESTROY bridge supply-path closures @regression @consensus is case-folded, so the lower-case spelling of the gas tick is refused too",
@@ -3692,6 +3704,18 @@
       "migrate CLI status report @regression reports an applied file whose content changed as CHANGED and still exits 0",
       "migrate CLI status report @regression reports every migration pending when the ledger table does not exist",
       "migrate CLI status report @regression sets exitCode 1 and closes the pool when the ledger query fails"
+    ],
+    "30f9b3236494d282": [
+      "bridge settlement mirror read metrics bridge_policy preserves rows when metric collection fails",
+      "bridge settlement mirror read metrics bridge_policy records every returned mirror row",
+      "bridge settlement mirror read metrics bridge_policy records nothing when the strict read fails",
+      "bridge settlement mirror read metrics bridge_policy records zero for an empty mirror",
+      "bridge settlement mirror read metrics bridge_policy warns once at the backlog threshold",
+      "bridge settlement mirror read metrics bridge_transfers preserves rows when metric collection fails",
+      "bridge settlement mirror read metrics bridge_transfers records every returned mirror row",
+      "bridge settlement mirror read metrics bridge_transfers records nothing when the strict read fails",
+      "bridge settlement mirror read metrics bridge_transfers records zero for an empty mirror",
+      "bridge settlement mirror read metrics bridge_transfers warns once at the backlog threshold"
     ],
     "311bc22d541bf998": [
       "Tier 1 - Validation functions @tier1 getFormatVersion(format) never throws for string, number, null, undefined inputs",
@@ -5421,14 +5445,6 @@
       "static fee quote <-> handler acceptance fee parity @regression @tier1 util.vmGasCost() is the one arithmetic never substitutes a default for a missing schedule key",
       "static fee quote <-> handler acceptance fee parity @regression @tier1 util.vmGasCost() is the one arithmetic prices each VM gas family off the schedule",
       "static fee quote <-> handler acceptance fee parity @regression @tier1 util.vmGasCost() is the one arithmetic returns null for an unknown family rather than a free action"
-    ],
-    "455a3a8ce30affbc": [
-      "bulk decoder protocol-time read builds one strict statement for every requested landing block",
-      "bulk decoder protocol-time read computes each testnet median from the bulk rows in memory",
-      "bulk decoder protocol-time read requests only landing rows on a raw-time network",
-      "getpricebatches decoder read count @regression @tier1 keeps database reads constant for 2 batches",
-      "getpricebatches decoder read count @regression @tier1 keeps database reads constant for 20 batches",
-      "getpricebatches decoder read count @regression @tier1 preserves the response shape and values for a fixed fixture"
     ],
     "45970d1fc868c9cc": [
       "ANCHOR v1 archive head same-author re-issue refusal @regression @tier3 indexes the conflicting head valid below the gate without reading the stored heads",
@@ -7163,13 +7179,6 @@
       "ISSUE v6 COOLDOWN_BLOCKS range @regression 4294967295 stays valid",
       "ISSUE v6 COOLDOWN_BLOCKS range @regression 4294967296 is invalid: COOLDOWN_BLOCKS (format) and records no event"
     ],
-    "57b9f89aaea7e18e": [
-      "planListShareInputs passes the cap to the due-version planner",
-      "planListShareInputs reads only the tail for a list ahead of its numeric applied count",
-      "planListShareInputs returns a sequence-gap halt without throwing",
-      "planListShareInputs returns an empty plan for no heads without reading a tail",
-      "planListShareInputs returns only rows admitted at the current block"
-    ],
     "57d04e89a493ffe1": [
       "quote request params preserve wire fields @regression @tier1 allows wire primitives and null fields through every RPC boundary",
       "quote request params preserve wire fields @regression @tier1 builds a literal BATCH wire with empty null fields",
@@ -8471,17 +8480,6 @@
       "Issue: caret-dot TICK rejection and ticker-intern gating @regression @tier1 Defect B2: the parent lookup interns nothing on its own still resolves an EXISTING parent through the suppressed lookup, so valid children are unaffected",
       "Issue: caret-dot TICK rejection and ticker-intern gating @regression @tier1 Defect B2: the parent lookup interns nothing on its own suppresses the parent-name intern even though no error has been set yet"
     ],
-    "6643e508ad4d2185": [
-      "dispenser delay protocol-time gate @regression @tier1 does not mature a close delay when the gated stored block cannot be resolved",
-      "dispenser delay protocol-time gate @regression @tier1 does not mature a list delay when the gated stored block cannot be resolved",
-      "dispenser delay protocol-time gate @regression @tier1 getDispenserInfo hands its caller's height to the list-delay gate",
-      "dispenser delay protocol-time gate @regression @tier1 keeps the raw cancellation timestamp when no current block context exists",
-      "dispenser delay protocol-time gate @regression @tier1 keeps the raw edit timestamp when no current block context exists",
-      "dispenser delay protocol-time gate @regression @tier1 leaves mainnet on raw timestamps while the height gate is unarmed",
-      "dispenser delay protocol-time gate @regression @tier1 uses the cancellation block protocol time for a gated close delay",
-      "dispenser delay protocol-time gate @regression @tier1 uses the database processing height when the caller omits the current height",
-      "dispenser delay protocol-time gate @regression @tier1 uses the edit block protocol time for a gated list delay"
-    ],
     "664d7dab95e93926": [
       "public pre-flight (computePreflight) @regression @tier1 FEE_DESTINATION decoupling (the fix) passes the probe fee destination on the NATIVE settlement path",
       "public pre-flight (computePreflight) @regression @tier1 FEE_DESTINATION decoupling (the fix) reports a verdict even when no FEE_DESTINATION is configured",
@@ -9728,6 +9726,14 @@
       "TICK_ID (^N) and ticker name resolve identically @regression @tier1 createTicker: name and ^id return the same id, and ^id never INSERTs a phantom row",
       "TICK_ID (^N) and ticker name resolve identically @regression @tier1 getTickerId: a name lookup and its ^id resolve to the same numeric id",
       "TICK_ID (^N) and ticker name resolve identically @regression @tier1 getTickerId: multi-digit ^id is not truncated (regression for substring bug)"
+    ],
+    "6f0d954b20a89da0": [
+      "health: train activation surfacing @regression keeps a required height of 0 as 0 rather than collapsing it to null",
+      "health: train activation surfacing @regression keeps an evaluated height of 0 as 0 rather than collapsing it to null",
+      "health: train activation surfacing @regression publishes a halt verdict with its reason",
+      "health: train activation surfacing @regression publishes the PENDING halt with the height and the version needed, while still healthy",
+      "health: train activation surfacing @regression reports UNEVALUATED rather than clear before the first block is graded",
+      "health: train activation surfacing @regression reports a clear verdict with the active rule set"
     ],
     "6f3bf3f9c5f1d95a": [
       "XCHAIN_ESC locked leaf: strict reads @regression a faulting live-set read THROWS rather than rebuilding balances_root with no locked leaves",
@@ -15787,13 +15793,6 @@
       "Tier 1 - BigNumber math operations @tier1 comparison functions: bcgt, bclt, bcgte, bclte never throw for valid numeric inputs",
       "Tier 1 - BigNumber math operations @tier1 setNumberFormats(data) never throws for any data object with string values"
     ],
-    "bce604b98b5b940c": [
-      "health: train activation surfacing @regression keeps a required height of 0 as 0 rather than collapsing it to null",
-      "health: train activation surfacing @regression publishes a halt verdict with its reason",
-      "health: train activation surfacing @regression publishes the PENDING halt with the height and the version needed, while still healthy",
-      "health: train activation surfacing @regression reports UNEVALUATED rather than clear before the first block is graded",
-      "health: train activation surfacing @regression reports a clear verdict with the active rule set"
-    ],
     "bd218ee490230e52": [
       "ATTEST responsible-set is BTC-anchored (#3233) @regression @tier1 BTC below the anchor takes the legacy unweighted branch",
       "ATTEST responsible-set is BTC-anchored (#3233) @regression @tier1 BTC: still evaluates the gate, because there the local height IS a BTC height",
@@ -18698,6 +18697,15 @@
       "rollcall signer request validation rejects invalid epoch and maximum block times",
       "rollcall signer request validation rejects non-array key inputs"
     ],
+    "e2eacc95f5647bbf": [
+      "bulk decoder protocol-time read builds one strict statement for every requested landing block",
+      "bulk decoder protocol-time read chunks strict consensus reads and preserves every resolved height",
+      "bulk decoder protocol-time read computes each testnet median from the bulk rows in memory",
+      "bulk decoder protocol-time read requests only landing rows on a raw-time network",
+      "getpricebatches decoder read count @regression @tier1 keeps database reads constant for 2 batches",
+      "getpricebatches decoder read count @regression @tier1 keeps database reads constant for 20 batches",
+      "getpricebatches decoder read count @regression @tier1 preserves the response shape and values for a fixed fixture"
+    ],
     "e2f8842a152f0b7d": [
       "12 Randomized action sequences preserve ledger invariants @tier3 holds every invariant after every block (5 runs \u00d7 10 blocks)",
       "12 Randomized action sequences preserve ledger invariants @tier3 replays a pinned seed (regression anchor for the generator itself)"
@@ -21085,6 +21093,15 @@
       "Database.hasCapability() threshold source @regression @tier1 treats a 0 override as a real threshold (not a falsy fallback)",
       "Database.hasCapability() threshold source @regression @tier1 uses the caller-supplied override over local config"
     ],
+    "fccf1d10b65296df": [
+      "planListShareInputs indexes applied counts once when every shared list is caught up",
+      "planListShareInputs keeps the first count when duplicate normalized identities are returned",
+      "planListShareInputs passes the cap to the due-version planner",
+      "planListShareInputs reads only the tail for a list ahead of its numeric applied count",
+      "planListShareInputs returns a sequence-gap halt without throwing",
+      "planListShareInputs returns an empty plan for no heads without reading a tail",
+      "planListShareInputs returns only rows admitted at the current block"
+    ],
     "fd03a37494ac54b9": [
       "admission binding: the mirrored selects issue the C33 form above the activation and today's text below it ARMED at height 0 a select handed no height reads as below the activation (the pre-train call shape)",
       "admission binding: the mirrored selects issue the C33 form above the activation and today's text below it ARMED at height 0 a string height is a height and a null one is not (Number(null) is 0)",
@@ -21480,8 +21497,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1715,
-      "titleCount": 16621,
+      "fileCount": 1716,
+      "titleCount": 16636,
       "files": {
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
         "test/regression/api/json_body_limit_matches_preflight_ceiling.test.js": "92271c169965fc3a",
@@ -22054,7 +22071,7 @@
         "test/unit/api/health/counter_fields.test.js": "1354a54621fd3c55",
         "test/unit/api/health/health.test.js": "c0c129f3b4d9b2b5",
         "test/unit/api/health/health_committed_height.test.js": "f742ecb1d380895a",
-        "test/unit/api/health/health_train_activation.test.js": "bce604b98b5b940c",
+        "test/unit/api/health/health_train_activation.test.js": "6f0d954b20a89da0",
         "test/unit/api/health/hub_consensus_hash_mismatch.test.js": "2d2977d7cebb17c1",
         "test/unit/api/health/indexer_metrics.test.js": "fabee4ab4b425a8a",
         "test/unit/api/health/price_landing_grace_wiring.test.js": "758b3f698abbb764",
@@ -22090,7 +22107,7 @@
         "test/unit/api/rpc/open_reads.test.js": "489760ef82cae36e",
         "test/unit/api/rpc/params.test.js": "a6ea5381cd6e8bb6",
         "test/unit/api/rpc/price_anchor_rollcall_reorg.test.js": "1a49868c7c9dc670",
-        "test/unit/api/rpc/price_batches_reads.test.js": "455a3a8ce30affbc",
+        "test/unit/api/rpc/price_batches_reads.test.js": "e2eacc95f5647bbf",
         "test/unit/api/rpc/price_landing_clear_rpc.test.js": "61613e389850439a",
         "test/unit/api/rpc/prototype_method_dispatch.test.js": "ee581ba43130a351",
         "test/unit/api/rpc/shared_list_params.test.js": "2add00a3c2a3b74f",
@@ -22160,6 +22177,7 @@
         "test/unit/bridge/bridge_settle.test.js": "910f0e2007f1aedd",
         "test/unit/bridge/bridge_settle.test/due_set_and_checkpoints.test.js": "1017207e60c137f5",
         "test/unit/bridge/bridge_settle.test/gas_tick_case.test.js": "15ca3c63388ae707",
+        "test/unit/bridge/bridge_settle.test/mirror_read_metrics.test.js": "30f9b3236494d282",
         "test/unit/bridge/bridge_settle.test/policy_apply_order.test.js": "92057fbff5be7e05",
         "test/unit/bridge/bridge_settle.test/policy_barrier.test.js": "543039eae6bde8a7",
         "test/unit/bridge/bridge_settle.test/proof_after_quorum.test.js": "e3ac61fb28a09639",
@@ -22540,7 +22558,7 @@
         "test/unit/db/markets/db_dispense_native_tick_match.test.js": "d0606b4e6fd77999",
         "test/unit/db/markets/db_dispenser_cancel_delay_per_block.test.js": "00c7dc0e5924cc2d",
         "test/unit/db/markets/db_dispenser_caps_counts.test.js": "9f5d2796c9488281",
-        "test/unit/db/markets/db_dispenser_delay_protocol_time.test.js": "6643e508ad4d2185",
+        "test/unit/db/markets/db_dispenser_delay_protocol_time.test.js": "2312808aa9fcab70",
         "test/unit/db/markets/db_dispenser_send_amount_compare.test.js": "f1ddf65d011713e5",
         "test/unit/db/markets/db_find_cancelled_dispensers_probe_shape.test.js": "d9ee41171af5848b",
         "test/unit/db/markets/db_find_swap_matches_ownership_null.test.js": "dd59b59221db9c53",
@@ -22812,7 +22830,7 @@
         "test/unit/list_share/parts/list_share_apply_harness.test.js": "0c9c710c5df0a0a1",
         "test/unit/list_share/parts/list_share_canonical_meta.test.js": "8731dae92a6e667d",
         "test/unit/list_share/parts/list_share_inject.test.js": "af031034239d664c",
-        "test/unit/list_share/parts/list_share_inputs.test.js": "57b9f89aaea7e18e",
+        "test/unit/list_share/parts/list_share_inputs.test.js": "fccf1d10b65296df",
         "test/unit/list_share/parts/list_share_meta_gate.test.js": "0d145f72ec00a309",
         "test/unit/list_share/parts/list_share_record.test.js": "02e7b2c23202395a",
         "test/unit/list_share/parts/list_share_reread.test.js": "66cd41f8bb0bfd3b",
@@ -23585,7 +23603,7 @@
     },
     "test:regression": {
       "fileCount": 1312,
-      "titleCount": 13142,
+      "titleCount": 13144,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -24098,7 +24116,7 @@
         "test/unit/api/apiview_fallback_affordance.test.js": "158fe8328bb55251",
         "test/unit/api/cross_chain_offer_decimals.test.js": "bc58bb65b07ae6a5",
         "test/unit/api/health/health_committed_height.test.js": "f742ecb1d380895a",
-        "test/unit/api/health/health_train_activation.test.js": "bce604b98b5b940c",
+        "test/unit/api/health/health_train_activation.test.js": "6f0d954b20a89da0",
         "test/unit/api/health/price_landing_grace_wiring.test.js": "758b3f698abbb764",
         "test/unit/api/health/proof_wait_grace_wiring.test.js": "dc4a83d1ac938fa7",
         "test/unit/api/reads/api_bridge_reads.test.js": "d5091677642a6150",
@@ -24411,7 +24429,7 @@
         "test/unit/db/markets/db_dispense_native_tick_match.test.js": "d0606b4e6fd77999",
         "test/unit/db/markets/db_dispenser_cancel_delay_per_block.test.js": "00c7dc0e5924cc2d",
         "test/unit/db/markets/db_dispenser_caps_counts.test.js": "9f5d2796c9488281",
-        "test/unit/db/markets/db_dispenser_delay_protocol_time.test.js": "6643e508ad4d2185",
+        "test/unit/db/markets/db_dispenser_delay_protocol_time.test.js": "2312808aa9fcab70",
         "test/unit/db/markets/db_dispenser_send_amount_compare.test.js": "f1ddf65d011713e5",
         "test/unit/db/markets/db_find_cancelled_dispensers_probe_shape.test.js": "d9ee41171af5848b",
         "test/unit/db/markets/db_find_swap_matches_ownership_null.test.js": "dd59b59221db9c53",
@@ -24903,7 +24921,7 @@
     },
     "test:regression:fast": {
       "fileCount": 710,
-      "titleCount": 7362,
+      "titleCount": 7363,
       "files": {
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
         "test/regression/attest_price_refused_rows.test.js": "a192e40202bd4a39",
@@ -25285,7 +25303,7 @@
         "test/unit/db/markets/db_dispense_native_tick_match.test.js": "d0606b4e6fd77999",
         "test/unit/db/markets/db_dispenser_cancel_delay_per_block.test.js": "00c7dc0e5924cc2d",
         "test/unit/db/markets/db_dispenser_caps_counts.test.js": "9f5d2796c9488281",
-        "test/unit/db/markets/db_dispenser_delay_protocol_time.test.js": "6643e508ad4d2185",
+        "test/unit/db/markets/db_dispenser_delay_protocol_time.test.js": "2312808aa9fcab70",
         "test/unit/db/markets/db_dispenser_send_amount_compare.test.js": "f1ddf65d011713e5",
         "test/unit/db/markets/db_find_cancelled_dispensers_probe_shape.test.js": "d9ee41171af5848b",
         "test/unit/db/markets/db_find_swap_matches_ownership_null.test.js": "dd59b59221db9c53",
@@ -25619,7 +25637,7 @@
     },
     "test:regression:full": {
       "fileCount": 1312,
-      "titleCount": 13142,
+      "titleCount": 13144,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -26132,7 +26150,7 @@
         "test/unit/api/apiview_fallback_affordance.test.js": "158fe8328bb55251",
         "test/unit/api/cross_chain_offer_decimals.test.js": "bc58bb65b07ae6a5",
         "test/unit/api/health/health_committed_height.test.js": "f742ecb1d380895a",
-        "test/unit/api/health/health_train_activation.test.js": "bce604b98b5b940c",
+        "test/unit/api/health/health_train_activation.test.js": "6f0d954b20a89da0",
         "test/unit/api/health/price_landing_grace_wiring.test.js": "758b3f698abbb764",
         "test/unit/api/health/proof_wait_grace_wiring.test.js": "dc4a83d1ac938fa7",
         "test/unit/api/reads/api_bridge_reads.test.js": "d5091677642a6150",
@@ -26445,7 +26463,7 @@
         "test/unit/db/markets/db_dispense_native_tick_match.test.js": "d0606b4e6fd77999",
         "test/unit/db/markets/db_dispenser_cancel_delay_per_block.test.js": "00c7dc0e5924cc2d",
         "test/unit/db/markets/db_dispenser_caps_counts.test.js": "9f5d2796c9488281",
-        "test/unit/db/markets/db_dispenser_delay_protocol_time.test.js": "6643e508ad4d2185",
+        "test/unit/db/markets/db_dispenser_delay_protocol_time.test.js": "2312808aa9fcab70",
         "test/unit/db/markets/db_dispenser_send_amount_compare.test.js": "f1ddf65d011713e5",
         "test/unit/db/markets/db_find_cancelled_dispensers_probe_shape.test.js": "d9ee41171af5848b",
         "test/unit/db/markets/db_find_swap_matches_ownership_null.test.js": "dd59b59221db9c53",

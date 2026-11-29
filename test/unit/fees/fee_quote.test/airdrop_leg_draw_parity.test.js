@@ -16,11 +16,13 @@
 // single band over the summed fee.
 
 const assert = require('assert');
+const Actions = require('../../../../src/actions/index.js');
 const { FEE_DEST, makeUtil, makeDb, makeCtx, BTC_PRICES } = require('./helpers/quote_ctx.js');
 const { readDryRunVerdict, dryRunOutcome } = require('../../../../src/actions/actions_class/dry_run_support.js');
 
 // At BTC_PRICES 500 XCHAIN prices to 0.01 BTC, so two such legs expect 0.02 in all.
 const TWO_EQUAL = ['500.00000000', '500.00000000'];
+const DUST_PRICES = { 'XCHAIN/USD': '0.10000000', 'BTC/USD': '100000.00000000' };
 
 function sumOf(util, legs){
     return legs.reduce((sum, fee) => util.bcformat(util.bcadd(sum, fee, 8), 8), '0');
@@ -30,6 +32,22 @@ async function quote(legs, sats){
     let util = makeUtil('BTC', FEE_DEST);
     let { ctx } = makeCtx(util, makeDb({ prices: BTC_PRICES }));
     return ctx.priceFeeQuote.call(ctx, { blockIndex: 100, blockTime: 1000 }, sumOf(util, legs), sats, legs);
+}
+
+async function dustQuote(sats){
+    let util = makeUtil('BTC', FEE_DEST);
+    let { ctx } = makeCtx(util, makeDb({ prices: DUST_PRICES }));
+    return ctx.priceFeeQuote.call(ctx, { blockIndex: 100, blockTime: 1000 }, '0.001', sats);
+}
+
+async function dustChainAccepts(sats){
+    let util = makeUtil('BTC', FEE_DEST);
+    let db = makeDb({ prices: DUST_PRICES });
+    let value = util.bcformat(util.bcdiv(sats, 100000000, 8), 8);
+    let verdict = await util.validateNativeCoinFee(
+        { BLOCK_INDEX: 100, BLOCK_TIME: 1000 }, { AMOUNT: '0.001' }, db,
+        [{ address: FEE_DEST, value }]);
+    return verdict.valid;
 }
 
 // The chain's verdict: every leg through the real validateNativeCoinFee, in order, over one tally.
@@ -76,7 +94,7 @@ async function assertComputeFeeQuoteUsesDisclosure(){
     assert.strictEqual(ok.valid, true, JSON.stringify(ok));
 }
 
-describe('multi-leg AIRDROP fee quote replays the in-order leg draw @regression @tier1', function () {
+function registerQuoteParityTests(){
     it('refuses 0.019 for two 0.01 legs and reports the in-order minimum 0.0195', async function () {
         let q = await quote(TWO_EQUAL, 1900000);
         assert.strictEqual(q.valid, false);
@@ -111,8 +129,26 @@ describe('multi-leg AIRDROP fee quote replays the in-order leg draw @regression 
         assert.strictEqual(plain.valid, true);
         assert.strictEqual(plain.error, null);
         assert.strictEqual(plain.minAcceptable, '0.01900000');
-    });
 
+        let zero = await dustQuote(0);
+        assert.strictEqual(zero.valid, false);
+        assert.strictEqual(zero.minAcceptable, '0.00000001');
+        assert.match(zero.error, /^native fee output too small/);
+        assert.strictEqual(await dustChainAccepts(0), false);
+        assert.strictEqual((await dustQuote(1)).valid, true);
+        assert.strictEqual(await dustChainAccepts(1), true);
+        let recommended = await dustQuote(undefined);
+        assert.strictEqual(recommended.requiredFeeNative, '0.00000001');
+        assert.strictEqual(recommended.requiredFeeSats, 1);
+        assert.strictEqual(recommended.requiredFeeSatsExact, '1');
+        let free = await ctx.priceFeeQuote.call(ctx, { blockIndex: 100 }, '0', 0);
+        assert.strictEqual(free.valid, true);
+        assert.strictEqual(free.requiredFeeSats, 0);
+        assert.strictEqual(free.minAcceptable, '0.00000000');
+    });
+}
+
+function registerDisclosureTests(){
     it('judges a computeFeeQuote AIRDROP output by the run\'s per-leg disclosure', async function () {
         await assertComputeFeeQuoteUsesDisclosure();
     });
@@ -125,5 +161,20 @@ describe('multi-leg AIRDROP fee quote replays the in-order leg draw @regression 
         let bare = { status: null, feeRecord: null };
         await readDryRunVerdict(actions, { STATUS: 'valid' }, bare);
         assert.strictEqual(dryRunOutcome(100, 1000, bare, null, null).nativeFeeLegs, null);
+
+        let run = { xchainFee: '1000.00000000', nativeFeeLegs: TWO_EQUAL };
+        let raw = makeCtx(makeUtil('BTC', FEE_DEST), makeDb({ prices: BTC_PRICES }), { dryRun: run }).ctx;
+        raw.actionAliases = {};
+        raw.computeFeeQuoteDryRun = Actions.prototype.computeFeeQuoteDryRun;
+        let priced = await raw.computeFeeQuoteDryRun.call(raw, {
+            action: 'AIRDROP', params: ['2', 'TEST', '10', '1', 'TEST', '10', '1'], source: 'src'
+        });
+        assert.strictEqual(priced.feeSupported, true);
+        assert.strictEqual(priced.minAcceptable, '0.01950000');
     });
+}
+
+describe('multi-leg AIRDROP fee quote replays the in-order leg draw @regression @tier1', function () {
+    registerQuoteParityTests();
+    registerDisclosureTests();
 });
