@@ -51,6 +51,9 @@ function dbFor(rows, protocolTimeFor) {
         },
         doQuery: sinon.stub().resolves(rows),
         protocolTimeForStoredBlock: sinon.stub().callsFake(async index => protocolTimeFor(index)),
+        protocolTimesForStoredBlocks: sinon.stub().callsFake(async indexes => new Map(
+            indexes.map(index => [Number(index), protocolTimeFor(index)])
+                .filter(([, value]) => value !== null && value !== undefined))),
     };
 }
 
@@ -74,7 +77,9 @@ describe('dispenser delay decoder coupling guard @regression @tier1', function (
         const edit = await dispensers.getDispenserEdits.call(db, 1, 700, 20);
 
         assert.strictEqual(edit.allow_list, 5);
-        sinon.assert.calledOnceWithExactly(db.protocolTimeForStoredBlock, 7);
+        sinon.assert.calledOnceWithExactly(
+            db.protocolTimesForStoredBlocks, [7], { strict: true });
+        sinon.assert.notCalled(db.protocolTimeForStoredBlock);
     });
 
     it('measures the close delay from protocol time, not the decoder raw stamp', async function () {
@@ -108,6 +113,7 @@ describe('dispenser delay decoder coupling guard @regression @tier1', function (
 
         assert.strictEqual(edit.allow_list, false);
         sinon.assert.notCalled(db.protocolTimeForStoredBlock);
+        sinon.assert.notCalled(db.protocolTimesForStoredBlocks);
     });
 
     it('stamps decoder rows with the resolved protocol time at the one entry seam', function () {

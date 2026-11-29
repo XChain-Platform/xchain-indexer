@@ -82,7 +82,9 @@ describe('/status train_activation', function(){
             required_rule_set: null,
             required_at_height: null,
             classification: null,
-            reason: 'no block has been evaluated against the train activation gate yet'
+            reason: 'no block has been evaluated against the train activation gate yet',
+            network: null,
+            evaluated_height: null
         });
     });
 
@@ -93,14 +95,18 @@ describe('/status train_activation', function(){
             requiredRuleSet: '2.0.0',
             requiredAtHeight: 970000,
             classification: 'major',
-            reason: 'will halt at 970000'
+            reason: 'will halt at 970000',
+            network: 'testnet',
+            height: 969900
         }), {
             status: 'pending',
             active_rule_set: '1.0.0',
             required_rule_set: '2.0.0',
             required_at_height: 970000,
             classification: 'major',
-            reason: 'will halt at 970000'
+            reason: 'will halt at 970000',
+            network: 'testnet',
+            evaluated_height: 969900
         });
     });
 
@@ -111,14 +117,18 @@ describe('/status train_activation', function(){
             requiredRuleSet: '2.0.0',
             requiredAtHeight: 970000,
             classification: 'consensus-hotfix',
-            reason: 'activation height reached'
+            reason: 'activation height reached',
+            network: 'testnet',
+            height: 970000
         }), {
             status: 'halt',
             active_rule_set: '1.0.0',
             required_rule_set: '2.0.0',
             required_at_height: 970000,
             classification: 'consensus-hotfix',
-            reason: 'activation height reached'
+            reason: 'activation height reached',
+            network: 'testnet',
+            evaluated_height: 970000
         });
     });
 
@@ -131,7 +141,9 @@ describe('/status train_activation', function(){
             required_rule_set: null,
             required_at_height: null,
             classification: null,
-            reason: 'no block has been evaluated against the train activation gate yet'
+            reason: 'no block has been evaluated against the train activation gate yet',
+            network: null,
+            evaluated_height: null
         });
     });
 });

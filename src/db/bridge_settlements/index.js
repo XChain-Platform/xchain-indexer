@@ -29,6 +29,8 @@
  *
  ********************************************************************/
 
+const diag = require('../../actions/anchor/diagnostic_events.js');
+
 module.exports = {
 
     // LOCAL. Has this chain already applied (id, kind)? `kind` is inside the unique key, so a
@@ -152,12 +154,20 @@ module.exports = {
     // ORDERED ON QUORUM-AGREED ROW CONTENT and never on the hub-assigned AUTO_INCREMENT `id`,
     // which is per-hub: two indexers mirroring different hubs must settle the same prefix, and
     // an id-ordered query would give them different ones.
+    // Measure residual cost because the apply cap does not bound this read or the settled-id
+    // list built from it, and finalized rows remain on the mirror. Report the history size
+    // through noteMirrorBacklogRead, including repeated reads during policy selection.
     async getFinalizedBridgeTransfersForChain(network, destChain, bind){
-        return await this.doQueryStrict(
+        const readStart = Date.now();
+        const rows = await this.doQueryStrict(
             `SELECT * FROM bridge_transfers
          WHERE status = 'finalized' AND network = ? AND ${bind.sql} AND dest_chain = ?
          ORDER BY snapshot_block ASC, transfer_id ASC`,
             [String(network)].concat(bind.args, [String(destChain)]));
+        diag.noteMirrorBacklogRead({
+            pass: 'bridge_transfers', rows: rows.length, ms: Date.now() - readStart
+        });
+        return rows;
     },
 
     // MIRROR. Every finalized, effective policy snapshot for this network.
@@ -166,11 +176,19 @@ module.exports = {
     // THIS chain's column decides, and a row whose map never named this chain has that column
     // NULL and binds by the clock, which is the fail-closed direction for a chain added later.
     // The caller sorts; see duePolicySnapshots for why the total order cannot be expressed here.
+    // Measure residual cost because the apply cap does not bound this read or its settled-id
+    // lists, and finalized rows remain on the mirror. Report the growing history size through
+    // noteMirrorBacklogRead.
     async getFinalizedPolicySnapshots(network, bind){
-        return await this.doQueryStrict(
+        const readStart = Date.now();
+        const rows = await this.doQueryStrict(
             `SELECT * FROM policy_snapshots
          WHERE status = 'finalized' AND network = ? AND ${bind.sql}`,
             [String(network)].concat(bind.args));
+        diag.noteMirrorBacklogRead({
+            pass: 'bridge_policy', rows: rows.length, ms: Date.now() - readStart
+        });
+        return rows;
     },
 
 };

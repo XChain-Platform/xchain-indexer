@@ -132,7 +132,7 @@ function isTxLockBusy(e){
 // Returns dryRunOutcome's { blockIndex, blockTime, status, error, xchainFee, guardGasFee, sourceFeeBalance,
 // subCommands, legs, oracleFeesOwed, nativeFeeOwed, coinPaymentsOwed, nativeFeeLegs }: xchainFee is the
 // staged fee ('0' for a valid zero-fee action, null for a withheld BATCH sum or none staged); the
-// trailing fields are probe disclosures, else null (nativeFeeLegs: each tallied AIRDROP leg's fee;
+// trailing fields are probe disclosures, else null (nativeFeeLegs: each eligible AIRDROP leg's fee;
 // batchFees: each BATCH sub-command's staged fee after it runs in sequence).
 async function dryRunAction({ action, params, source, feeOutputs, probeFeeDestination, timeoutMs, acquireTimeoutMs, label, guardInert, feeProbe, batchFeeQuote, feeBalanceTick, rawData }){
     let dryRunError = null, sourceFeeBalance = null;

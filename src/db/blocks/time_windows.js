@@ -24,7 +24,7 @@ function timeWindowBranch(rowCount) {
 }
 
 module.exports = {
-    async getStoredBlockTimeWindows(blockIndexes, previousCount) {
+    async getStoredBlockTimeWindows(blockIndexes, previousCount, { strict = false } = {}) {
         const seen = new Set();
         const keys = [];
         for (const value of (Array.isArray(blockIndexes) ? blockIndexes : [])) {
@@ -42,10 +42,9 @@ module.exports = {
         try {
             return await this.doQueryStrict(query, params);
         } catch (e) {
-            // This bulk read serves an API report and never selects a consensus
-            // verdict. Preserve the older-schema empty result locally while the
-            // shared forward-path guard remains fail-loud.
-            if(e && (e.errno === 1146 || e.errno === 1054)) return [];
+            // Keep API reports compatible with older schemas, but fail loud when a
+            // consensus caller requests the same bulk reader in strict mode.
+            if(!strict && e && (e.errno === 1146 || e.errno === 1054)) return [];
             rethrowIfInfraFault(e);
             return [];
         }
