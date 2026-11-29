@@ -219,8 +219,8 @@ module.exports = {
         // each armed poll on first sight, exactly as on a fresh process.
         if(this.indexerDb && typeof this.indexerDb.clearPollTallyWatermark === 'function') this.indexerDb.clearPollTallyWatermark();
 
-        // Destructive rollback is done and committed; clear the in-progress marker so
-        // /health reflects a caught-up node again (#1812).
+        // Destructive rollback is done and committed; clear the in-progress marker and
+        // its deadline fields so /health reflects a caught-up node again.
         this.clearRollbackStall();
     },
 
