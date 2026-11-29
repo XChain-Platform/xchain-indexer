@@ -124,7 +124,9 @@ module.exports = {
             // Carry blockTime: it is what priceFeeQuote anchors the whole price read on (round
             // selection, staleness, flag-day gate). Without it this raw surface would silently
             // fall back to wall clock and quote off a different price set than the chain.
-            let priced = await this.priceFeeQuote({ blockIndex: run.blockIndex, blockTime: run.blockTime }, run.xchainFee, undefined);
+            let priced = await this.priceFeeQuote(
+                { blockIndex: run.blockIndex, blockTime: run.blockTime },
+                run.xchainFee, undefined, run.nativeFeeLegs);
             if(priced.valid !== false){
                 result.feeSupported      = true;
                 result.oracleRound       = priced.oracleRound;

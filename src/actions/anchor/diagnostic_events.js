@@ -57,12 +57,12 @@ function counters() {
             }),
             mirrorRows: registry.gauge({
                 name: 'xchain_indexer_cross_chain_mirror_rows_read',
-                help: 'Finalized mirror rows the last per-block cross-chain read returned, before the cap',
+                help: 'Finalized mirror rows the last per-block cross-chain or bridge read returned, before the cap',
                 labelNames: ['pass']
             }),
             mirrorReadSeconds: registry.histogram({
                 name: 'xchain_indexer_cross_chain_mirror_read_seconds',
-                help: 'Time spent on the full mirror read of a per-block cross-chain pass',
+                help: 'Time spent on the full mirror read of a per-block cross-chain or bridge pass',
                 labelNames: ['pass']
             })
         };
@@ -71,11 +71,11 @@ function counters() {
 }
 
 /**
- * Record how large a per-block cross-chain mirror read was. Observation only: it never
+ * Record how large a per-block cross-chain or bridge mirror read was. Observation only: it never
  * throws, and no caller may feed what it measures back into block processing.
  *
  * @param {object} d
- * @param {string} d.pass  which pass read (cross_settle, xexec_dispatch, xcall_result)
+ * @param {string} d.pass  pass label, including bridge_transfers and bridge_policy
  * @param {number} d.rows  rows the mirror query returned, before the per-block cap
  * @param {number} d.ms    milliseconds the mirror query took
  */

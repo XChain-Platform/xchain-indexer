@@ -30,7 +30,9 @@ describe('stallFields() train activation report', function(){
             required_rule_set: null,
             required_at_height: null,
             classification: null,
-            reason: 'no block has been evaluated against the train activation gate yet'
+            reason: 'no block has been evaluated against the train activation gate yet',
+            network: null,
+            evaluated_height: null
         });
     });
 
@@ -41,7 +43,9 @@ describe('stallFields() train activation report', function(){
             requiredRuleSet: '2.0.0',
             requiredAtHeight: 970000,
             classification: 'major',
-            reason: 'upgrade required'
+            reason: 'upgrade required',
+            network: 'testnet',
+            height: 969500
         };
 
         assert.deepStrictEqual(stallFields({ trainActivation }).train_activation, {
@@ -50,20 +54,24 @@ describe('stallFields() train activation report', function(){
             required_rule_set: '2.0.0',
             required_at_height: 970000,
             classification: 'major',
-            reason: 'upgrade required'
+            reason: 'upgrade required',
+            network: 'testnet',
+            evaluated_height: 969500
         });
     });
 
     it('defaults absent optional fields to null without erasing height zero', function(){
         assert.deepStrictEqual(stallFields({
-            trainActivation: { status: 'halt', requiredAtHeight: 0 }
+            trainActivation: { status: 'halt', requiredAtHeight: 0, network: 'regtest', height: 0 }
         }).train_activation, {
             status: 'halt',
             active_rule_set: null,
             required_rule_set: null,
             required_at_height: 0,
             classification: null,
-            reason: null
+            reason: null,
+            network: 'regtest',
+            evaluated_height: 0
         });
     });
 });
