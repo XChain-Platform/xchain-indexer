@@ -99,6 +99,36 @@ describe('planListShareInputs', () => {
         assert.deepStrictEqual((await plan(db, { cap: 1 })).due, [first]);
     });
 
+    it('indexes applied counts once when every shared list is caught up', async () => {
+        let countReads = 0;
+        const heads = Array.from({ length: 1000 }, (_, index) => ({
+            home_chain: 'CHAIN-' + index, home_list_index: index, max_seq: 3
+        }));
+        const counts = heads.slice().reverse().map(head => ({
+            get src_chain(){ countReads++; return head.home_chain; },
+            src_action_index: head.home_list_index,
+            applied_seq: 3
+        }));
+        const { db, reads } = fakeDb({ heads, counts });
+
+        assert.deepStrictEqual(await plan(db), { due: [] });
+        assert.strictEqual(countReads, 1000);
+        assert.deepStrictEqual(reads, [['heads', 'regtest', 'BTC'], ['counts']]);
+    });
+
+    it('keeps the first count when duplicate normalized identities are returned', async () => {
+        const { db, reads } = fakeDb({
+            heads: [{ home_chain: 'DOGE', home_list_index: 5, max_seq: 2 }],
+            counts: [
+                { src_chain: 'DOGE', src_action_index: '5', applied_seq: 2 },
+                { src_chain: 'DOGE', src_action_index: 5, applied_seq: 0 }
+            ]
+        });
+
+        assert.deepStrictEqual(await plan(db), { due: [] });
+        assert.deepStrictEqual(reads, [['heads', 'regtest', 'BTC'], ['counts']]);
+    });
+
     it('returns a sequence-gap halt without throwing', async () => {
         const { db } = fakeDb({
             heads: [{ home_chain: 'DOGE', home_list_index: 5, max_seq: 3 }],

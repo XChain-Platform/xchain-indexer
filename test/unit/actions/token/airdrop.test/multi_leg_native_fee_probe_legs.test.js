@@ -8,9 +8,9 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
-// The fee probe draws no AIRDROP tally, so it lists each charged leg's own fee for the quote to
-// replay the chain's in-order draw. The list exists only on a probe with a tally: a block's
-// AIRDROP, a BATCH leg and an XCHAIN-balance fee never carry it.
+// Record each eligible AIRDROP leg's own fee during a dry run so the quote can replay the
+// chain's in-order draw. Decoded transactions and BATCH legs never carry the disclosure;
+// an XCHAIN-balance dry run carries it even though that payment mode has no native tally.
 
 process.env.INDEXER_COIN = 'BTC';
 process.env.INDEXER_NETWORK = 'mainnet';
@@ -22,10 +22,13 @@ const { nativeFeeAirdrop } = require('./helpers/native_fee_legs.js');
 const PARAMS = ['2', 'TEST', '10', '1', 'TEST', '10', '1', null];
 
 async function runAirdrop(opts = {}) {
-    const { indexer, handler, data } = nativeFeeAirdrop({ nativeFeeValue: '0.01000000' });
+    const { indexer, handler, data } = nativeFeeAirdrop({
+        nativeFeeValue: opts.nativeFeeValue || '0.01000000'
+    });
     indexer.config['NETWORK'] = 'regtest';
     data['NETWORK'] = 'regtest';
     if(opts.probe) data['FEE_PROBE'] = true;
+    if(opts.dryRun) data['DRY_RUN'] = true;
     if(opts.batch) data['BATCH_VALUE_LEDGER'] = { nativeFeeConsumed: '0', coinAmountConsumed: '0', oracleFeeConsumed: {} };
     if(opts.xchain) data['TX_OUTPUTS'] = [];
     const statuses = [];
@@ -40,16 +43,23 @@ describe('Airdrop FEE_PROBE per-leg native fee disclosure @regression @tier1', f
     });
 
     it('lists each tallied leg\'s own fee under a probe while drawing nothing', async function () {
-        const outcome = await runAirdrop({ probe: true });
+        const outcome = await runAirdrop({ probe: true, dryRun: true });
         assert.deepStrictEqual(outcome.statuses, ['valid', 'valid']);
         assert.deepStrictEqual(outcome.legs, ['0.00100000', '0.00100000']);
+        const raw = await runAirdrop({ dryRun: true, nativeFeeValue: '0.02000000' });
+        assert.deepStrictEqual(raw.legs, ['0.00100000', '0.00100000']);
+        const xchain = await runAirdrop({ dryRun: true, xchain: true });
+        assert.deepStrictEqual(xchain.statuses, ['valid', 'valid']);
+        assert.deepStrictEqual(xchain.legs, ['0.00100000', '0.00100000']);
     });
 
     it('adds no disclosure to a block AIRDROP, a BATCH leg or an XCHAIN-balance fee', async function () {
         const block = await runAirdrop();
         assert.deepStrictEqual(block.statuses, ['valid', 'invalid: fee output has zero value']);
         assert.strictEqual(block.legs, undefined);
-        assert.strictEqual((await runAirdrop({ probe: true, batch: true })).legs, undefined);
-        assert.strictEqual((await runAirdrop({ probe: true, xchain: true })).legs, undefined);
+        assert.strictEqual((await runAirdrop({ probe: true, dryRun: true, batch: true })).legs, undefined);
+        const xchain = await runAirdrop({ xchain: true });
+        assert.deepStrictEqual(xchain.statuses, ['valid', 'valid']);
+        assert.strictEqual(xchain.legs, undefined);
     });
 });

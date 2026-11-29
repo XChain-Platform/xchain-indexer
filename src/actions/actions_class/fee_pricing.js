@@ -50,13 +50,19 @@ function firstRefusedLeg(util, paidCoin, legBands){
     return 0;
 }
 
+// Floor a positive fee's payable minimum at one satoshi because the chain refuses a
+// zero-value fee output even when the computed tolerance minimum rounds to zero.
+function chainPayableMinimum(util, minAcceptable){
+    return util.bcgt(minAcceptable, 0) ? minAcceptable : '0.00000001';
+}
+
 // The least output every leg of that draw accepts: the most, over legs, of what the legs before
 // it drain (accumulated as the ledger does) plus its own minimum. The chain refuses an emptied
 // output outright, so a leg whose minimum rounds to zero still needs one satoshi left.
 function inOrderMinimum(util, legBands){
     let consumed = '0', minimum = util.bcnum(0);
     for(let band of legBands){
-        let floor = util.bcgt(band.minAcceptable, 0) ? band.minAcceptable : '0.00000001';
+        let floor = chainPayableMinimum(util, band.minAcceptable);
         let legMinimum = util.bcadd(consumed, floor, 8);
         if(util.bcgt(legMinimum, minimum)) minimum = legMinimum;
         consumed = util.bcformat(util.bcadd(consumed, band.expectedNative, 8), 8);
@@ -76,7 +82,9 @@ function chargedLegBands(util, nativeFeeLegs, bandOf){
 // on-chain validator enforces: below min for one band, the in-order draw for charged AIRDROP
 // legs. Also returns minAcceptable, the least output that rule accepts.
 function judgeFeeOutput(util, feeOutputSats, band, legBands){
-    let minAcceptable = legBands ? inOrderMinimum(util, legBands) : band.minAcceptable;
+    let minAcceptable = legBands
+        ? inOrderMinimum(util, legBands)
+        : chainPayableMinimum(util, band.minAcceptable);
     let valid = true, error = null;
     if(feeOutputSats !== undefined && feeOutputSats !== null && String(feeOutputSats) !== ''){
         let paidCoin = util.bcdiv(util.bcnum(feeOutputSats), 100000000, 8);
@@ -91,8 +99,8 @@ function judgeFeeOutput(util, feeOutputSats, band, legBands){
     return { valid, error, minAcceptable };
 }
 
-// The recommended output: the summed band's expected fee, raised to the in-order minimum on the
-// rare multi-leg quote where per-leg rounding lifts that minimum above it.
+// The recommended output: the summed band's expected fee, raised to the payable minimum when a
+// dust fee rounds below one satoshi or per-leg rounding lifts a multi-leg minimum above it.
 function recommendedOutput(util, band, minAcceptable){
     let native = util.bclt(band.expectedNative, minAcceptable) ? minAcceptable : band.expectedNative;
     return { native: util.bcformat(native, 8), satsExact: util.bcformat(util.bcmul(native, 100000000, 0), 0) };
@@ -172,6 +180,18 @@ module.exports = {
         return this.config['COIN'] !== 'BTC';
     },
 
+    // Probe the GAS token without interning an unknown ticker on this read-only surface.
+    async gasTokenPresent(blockIndex, actionIndex){
+        let prior = this.indexerDb.suppressIndexIdCreation;
+        this.indexerDb.suppressIndexIdCreation = true;
+        try {
+            return !!(await this.indexerDb.getTokenInfo(
+                this.config['GAS'], blockIndex, actionIndex, { supply: false }));
+        } finally {
+            this.indexerDb.suppressIndexIdCreation = prior;
+        }
+    },
+
     // Decode a DEPLOY's inline CODE_ENCODING to its UTF-8 source byte count, byte-identically to
     // deploy.js (same DEPLOY_BASE64_CODE flag-day gate, same canonical-base64 round-trip, same
     // lenient pre-activation hex). Only the SIZE is wanted, but the decode has to match exactly:
@@ -249,6 +269,8 @@ module.exports = {
 
         if(gasCost === null || !Number.isFinite(Number(gasCost)))
             return null;
+        if(!await this.gasTokenPresent(blockIndex, null))
+            return { gasCost: 0, xchainFee: '0.00000000', gasTokenAbsent: true };
         return { gasCost: gasCost, xchainFee: this.util.bcmul(gasCost, this.config['GAS_PRICE'], 8) };
     }
 };

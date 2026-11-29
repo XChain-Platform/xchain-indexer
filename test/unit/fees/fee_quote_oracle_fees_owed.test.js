@@ -37,7 +37,8 @@ function makeCtx(run, coin){
         config:    util.config,
         util:      util,
         actionAliases: {},
-        indexerDb: { getLatestBlockIndex: async () => 100, getBlockTime: async () => 1000 },
+        indexerDb: { getLatestBlockIndex: async () => 100, getBlockTime: async () => 1000,
+                     suppressIndexIdCreation: false, getTokenInfo: async () => ({ TICK_ID: 1 }) },
         _preflightMemo: new PreflightMemo(4),
         _feeQuotePending: 0,
         dryRunAction: async () => Object.assign({ blockIndex: 100, blockTime: 1000, status: 'valid', error: null,
@@ -46,6 +47,7 @@ function makeCtx(run, coin){
         // Pricing is not under test here; it answers a sized protocol-fee output.
         priceFeeQuote: async (base) => Object.assign(base, { valid: true, error: null, requiredFeeSats: 1000 }),
         nativeFeeMandatory: Actions.prototype.nativeFeeMandatory,
+        gasTokenPresent: Actions.prototype.gasTokenPresent,
         batchProbeForbiddenSubAction: Actions.prototype.batchProbeForbiddenSubAction,
         staticFeeQuote:   Actions.prototype.staticFeeQuote,
         computeFeeQuote:  Actions.prototype.computeFeeQuote,

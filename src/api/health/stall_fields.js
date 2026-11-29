@@ -23,6 +23,8 @@
 
 // The train activation verdict as health reports it: the gate's own fields
 // when a block has been evaluated, an explicit 'unevaluated' shape before.
+// Publish the network and evaluated height so fleet monitors compare rule sets
+// only between nodes in the same activation context.
 function trainActivationReport(indexer){
     return indexer.trainActivation
         ? {
@@ -32,13 +34,18 @@ function trainActivationReport(indexer){
             required_at_height: (indexer.trainActivation.requiredAtHeight === undefined)
                                     ? null : indexer.trainActivation.requiredAtHeight,
             classification:     indexer.trainActivation.classification || null,
-            reason:             indexer.trainActivation.reason || null
+            reason:             indexer.trainActivation.reason || null,
+            network:            (indexer.trainActivation.network == null)
+                                    ? null : String(indexer.trainActivation.network),
+            evaluated_height:   Number.isFinite(indexer.trainActivation.height)
+                                    ? indexer.trainActivation.height : null
           }
         // Before the first block is evaluated there is no verdict yet, which
         // is not the same as a clear one. Say so rather than inventing 'clear'.
         : { status: 'unevaluated', active_rule_set: null, required_rule_set: null,
             required_at_height: null, classification: null,
-            reason: 'no block has been evaluated against the train activation gate yet' };
+            reason: 'no block has been evaluated against the train activation gate yet',
+            network: null, evaluated_height: null };
 }
 
 // The stall reason as the status surfaces publish it: the indexer's own, else the

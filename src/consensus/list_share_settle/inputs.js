@@ -20,13 +20,20 @@ async function planListShareInputs(db, { network, coin, blockIndex, cap }){
     const mirror = db.mirrorDb();
     const heads = await mirror.getListSnapshotHeads(network, coin);
     const counts = await db.getAppliedListShareCounts();
+    const countByChain = new Map();
+    for(const row of counts){
+        const chain = row.src_chain;
+        const index = Number(row.src_action_index);
+        if(Number.isNaN(index)) continue;
+        if(!countByChain.has(chain)) countByChain.set(chain, new Map());
+        const countByIndex = countByChain.get(chain);
+        if(!countByIndex.has(index)) countByIndex.set(index, row);
+    }
     const lists = [];
 
     for(const head of heads){
-        const count = counts.find(row =>
-            row.src_chain === head.home_chain &&
-            Number(row.src_action_index) === Number(head.home_list_index)
-        );
+        const countByIndex = countByChain.get(head.home_chain);
+        const count = countByIndex && countByIndex.get(Number(head.home_list_index));
         const applied = count ? Number(count.applied_seq) : 0;
 
         if(BigInt(head.max_seq) <= BigInt(applied))

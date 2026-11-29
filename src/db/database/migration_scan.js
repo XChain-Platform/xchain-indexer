@@ -227,7 +227,7 @@ function alterTableDestroys(stmt){
 
 module.exports = {
 
-    // Read a migration file's `-- xchain:migration mode=auto|manual` header tag.
+    // Read a migration file's `-- xchain:migration mode=auto` or `mode=manual` header tag.
     // Defaults to 'manual' when absent (conservative - unknown DDL never auto-runs).
     migrationMode(raw){
         // The mode tag is a leading-prologue directive: it may only sit in the run of
@@ -254,7 +254,7 @@ module.exports = {
         for(const line of prologue){
             const header = /^\s*--\s*xchain:migration\b(.*)$/i.exec(line);
             if(!header) continue;
-            for(const token of header[1].matchAll(/\bmode\s*=\s*([A-Za-z]+)\b/gi))
+            for(const token of header[1].matchAll(/\bmode\s*=\s*(\S+)/gi))
                 modes.push(token[1].toLowerCase());
         }
         return modes.length > 0 && modes.every(mode => mode === 'auto') ? 'auto' : 'manual';

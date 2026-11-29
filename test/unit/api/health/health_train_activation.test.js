@@ -51,10 +51,12 @@ describe('health: train activation surfacing @regression', function () {
 
     it('reports a clear verdict with the active rule set', async function () {
         const r = await health({ status: 'clear', activeRuleSet: '1.0.0', requiredRuleSet: null,
-                                 requiredAtHeight: null, classification: null, reason: null });
+                                 requiredAtHeight: null, classification: null, reason: null,
+                                 network: 'testnet', height: 152786 });
         assert.deepStrictEqual(r.train_activation, {
             status: 'clear', active_rule_set: '1.0.0', required_rule_set: null,
-            required_at_height: null, classification: null, reason: null
+            required_at_height: null, classification: null, reason: null,
+            network: 'testnet', evaluated_height: 152786
         });
         assert.strictEqual(r.status, 'healthy', 'a clear verdict changes nothing about serving');
     });
@@ -95,5 +97,13 @@ describe('health: train activation surfacing @regression', function () {
         const r = await health({ status: 'halt', activeRuleSet: null, requiredRuleSet: '2.0.0',
                                  requiredAtHeight: 0, classification: 'major', reason: 'x' });
         assert.strictEqual(r.train_activation.required_at_height, 0);
+    });
+
+    it('keeps an evaluated height of 0 as 0 rather than collapsing it to null', async function () {
+        const r = await health({ status: 'clear', activeRuleSet: '0.19.0', requiredRuleSet: null,
+                                 requiredAtHeight: null, classification: null, reason: null,
+                                 network: 'regtest', height: 0 });
+        assert.strictEqual(r.train_activation.network, 'regtest');
+        assert.strictEqual(r.train_activation.evaluated_height, 0);
     });
 });
