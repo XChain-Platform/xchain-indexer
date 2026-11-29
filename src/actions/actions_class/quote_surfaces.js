@@ -26,22 +26,15 @@
 const dryRunSupport = require('./dry_run_support.js');
 const quoteAnswers  = require('./quote_answers.js');
 const { isUsableFeeDestination, usableFeeDestination } = require('../../config/fee_destination.js');
-const gateRegistry = require('../../consensus/gate_registry');
+const { executeNativeMeteredGasActive } = require('../execute/native_metered_gas.js');
 const { syntheticDryRunTx, sourceFeeBalanceOrNull, quietAbandonedRun, readDryRunVerdict, dryRunOutcome } = dryRunSupport;
 const { launchGateAdmits, rollbackPreservingError, NOT_ADMITTED_BEFORE_LAUNCH } = dryRunSupport;
 const { normalizeQuoteRequest, batchRequestWire, feeQuoteBase, exemptFeeQuote, feeQuoteLockBusy, feeQuoteNoVerdict, isIncompleteDryRun, dryRunVerdictQuote } = quoteAnswers;
 const { malformedActionAnswer } = quoteAnswers;
 const { resolvePreflightFeeMode, preflightGateAnswer, preflightLockBusy, preflightNoVerdict, preflightResult } = quoteAnswers;
 
-const EXECUTE_NATIVE_METERED_GAS_KEY =
-    'execute_native_metered_gas_activation.EXECUTE_NATIVE_METERED_GAS_ACTIVATION';
 const EXECUTE_QUOTE_GAS_SAFETY_MARGIN_PERCENT = 20;
 const EXECUTE_GAS_CEILING = 1000000;
-
-function executeNativeMeteredGasActive(actions, blockIndex){
-    return gateRegistry.activeAt(EXECUTE_NATIVE_METERED_GAS_KEY,
-        actions.config['NETWORK'], actions.config['COIN'], Number(blockIndex), null);
-}
 
 function executeQuoteGas(actions, xchainFee){
     let baseGas = Number(actions.util.vmGasCost(actions.config['GAS_SCHEDULE'] || {}, 'EXECUTE', 0));
@@ -52,19 +45,21 @@ function executeQuoteGas(actions, xchainFee){
 }
 
 // Convert one sequential BATCH run's staged fees into the same quote inputs used by ordinary
-// actions. EXECUTE follows its standalone rule: base schedule fee below the gate, observed
-// metered gas plus the safety margin at and above it.
-async function priceBatchFeeQuote(actions, base, run, feeOutputSats){
-    let legs = [], total = actions.util.bcnum(0), meteredExecute = false;
+// actions. EXECUTE uses its base schedule fee because the chain ledger credits one expected
+// base-fee share, so a larger BATCH output cannot buy more execution gas.
+async function priceBatchFeeQuote(actions, base, run, feeOutputSats, gasTokenPresent){
+    let legs = [], total = actions.util.bcnum(0);
     for(let leg of run.batchFees){
         let fees = Array.isArray(leg.xchainFees) ? leg.xchainFees : [leg.xchainFee || '0'];
         for(let rawFee of fees){
             let fee = actions.util.bcnum(rawFee);
             if(leg.action === 'EXECUTE'){
-                meteredExecute = executeNativeMeteredGasActive(actions, run.blockIndex);
-                let gas = meteredExecute ? executeQuoteGas(actions, fee)
-                    : actions.util.vmGasCost(actions.config['GAS_SCHEDULE'] || {}, 'EXECUTE', 0);
-                fee = actions.util.bcmul(gas, actions.config['GAS_PRICE'], 8);
+                if(gasTokenPresent){
+                    let gas = actions.util.vmGasCost(actions.config['GAS_SCHEDULE'] || {}, 'EXECUTE', 0);
+                    fee = actions.util.bcmul(gas, actions.config['GAS_PRICE'], 8);
+                } else {
+                    fee = actions.util.bcnum(0);
+                }
             }
             legs.push(actions.util.bcformat(fee, 8));
             total = actions.util.bcadd(total, fee, 8);
@@ -74,9 +69,18 @@ async function priceBatchFeeQuote(actions, base, run, feeOutputSats){
     // in-order floor), so an oracle move between quote and broadcast still clears the band;
     // minAcceptable carries the exact floor the batch handler enforces.
     let quote = await actions.priceFeeQuote(base, total, feeOutputSats, legs);
-    if(meteredExecute)
-        quote.gasSafetyMarginPercent = EXECUTE_QUOTE_GAS_SAFETY_MARGIN_PERCENT;
+    if(Array.isArray(run.subCommands)) quote.subCommands = run.subCommands;
     quote.note = 'BATCH fee is priced from one in-order dry-run of the caller\'s literal wire.';
+    let exhausted = Array.isArray(run.subCommands)
+        ? run.subCommands.find((sub) => sub && sub.action === 'EXECUTE' && sub.status === 'out_of_resource')
+        : null;
+    if(exhausted)
+        quote.note += ' EXECUTE at position ' + exhausted.position +
+            ' exceeded the BATCH gas budget; send it as a standalone EXECUTE to buy a larger budget.';
+    if(!gasTokenPresent){
+        quote.gasTokenAbsent = true;
+        quote.note += ' EXECUTE contributes no fee because the GAS token does not exist at this block.';
+    }
     return quote;
 }
 
@@ -251,11 +255,14 @@ async function staticFeeQuote(policy, base, action, params, feeOutputSats){
         return Object.assign(base, { valid: false, error: staticFee.error, xchainFee: null });
 
     base.gasCost = staticFee.gasCost;
+    if(staticFee.gasTokenAbsent) base.gasTokenAbsent = true;
     let quote = await this.priceFeeQuote(base, staticFee.xchainFee, feeOutputSats);
     if(quote.valid === true) quote.valid = null;
-    quote.note = action + ' is priced from the gas schedule without a dry-run: the fee is the ' +
-        'protocol fee the chain checks the native-coin output against, but on-chain validity ' +
-        'is NOT pre-judged (the public pre-flight never runs caller-supplied VM code).';
+    quote.note = staticFee.gasTokenAbsent
+        ? action + ' carries no protocol fee at this block because the GAS token does not exist; no native fee output is required.'
+        : action + ' is priced from the gas schedule without a dry-run: the fee is the ' +
+          'protocol fee the chain checks the native-coin output against, but on-chain validity ' +
+          'is NOT pre-judged (the public pre-flight never runs caller-supplied VM code).';
     return quote;
 }
 
@@ -299,9 +306,11 @@ async function computeFeeQuote(policy, { action, params, source, feeOutputSats }
     // Native-coin fees are off unless a real FEE_DESTINATION is configured.
     if(!isUsableFeeDestination(feeDestination))
         return Object.assign(base, { supported: false, valid: false, error: 'native coin fee not enabled (no FEE_DESTINATION configured)' });
-    let tipBlockIndex = action === 'EXECUTE' ? await this.indexerDb.getLatestBlockIndex() : null;
-    let meteredExecuteQuote = action === 'EXECUTE' && executeNativeMeteredGasActive(this, tipBlockIndex);
     let batchNativeQuote = action === 'BATCH' && this.nativeFeeMandatory();
+    let tipBlockIndex = (action === 'EXECUTE' || batchNativeQuote)
+        ? await this.indexerDb.getLatestBlockIndex() : null;
+    let meteredExecuteQuote = action === 'EXECUTE' && executeNativeMeteredGasActive(this, tipBlockIndex);
+    let batchExecuteAllowed = batchNativeQuote && executeNativeMeteredGasActive(this, tipBlockIndex);
 
     // Single classification path (classifyFeeQuoteAction) shared with the conformance test;
     // it re-applies the same trim/uppercase/de-alias normalization (idempotent on the already
@@ -316,7 +325,7 @@ async function computeFeeQuote(policy, { action, params, source, feeOutputSats }
     if(feeClass === 'exempt')
         return exemptFeeQuote(base, action);
     if(batchNativeQuote){
-        let forbidden = this.batchProbeForbiddenSubAction(params, true);
+        let forbidden = this.batchProbeForbiddenSubAction(params, batchExecuteAllowed);
         if(forbidden)
             return Object.assign(base, { supported: false, denied: true, valid: false,
                 deniedSubAction: forbidden,
@@ -391,17 +400,27 @@ async function computeFeeQuote(policy, { action, params, source, feeOutputSats }
 
     let verdictQuote = dryRunVerdictQuote(this, base, run, action);
     let quote;
+    let gasTokenPresent = true;
+    if(!verdictQuote && (batchNativeQuote || meteredExecuteQuote))
+        gasTokenPresent = await this.gasTokenPresent(run.blockIndex, null);
     if(!verdictQuote && batchNativeQuote){
-        quote = await priceBatchFeeQuote(this, base, run, feeOutputSats);
+        quote = await priceBatchFeeQuote(this, base, run, feeOutputSats, gasTokenPresent);
     } else if(!verdictQuote && meteredExecuteQuote){
-        base.estimatedGasCost = this.util.bcfloor(this.util.bcdiv(
-            run.xchainFee, this.config['GAS_PRICE'], 18));
-        base.gasSafetyMarginPercent = EXECUTE_QUOTE_GAS_SAFETY_MARGIN_PERCENT;
-        base.gasCost = executeQuoteGas(this, run.xchainFee);
-        quote = await this.priceFeeQuote(base,
-            this.util.bcmul(base.gasCost, this.config['GAS_PRICE'], 8), feeOutputSats);
-        quote.note = 'EXECUTE fee includes a ' + EXECUTE_QUOTE_GAS_SAFETY_MARGIN_PERCENT +
-            '% dry-run gas safety margin, floored at the base fee and capped at the protocol ceiling.';
+        if(!gasTokenPresent){
+            base.gasTokenAbsent = true;
+            base.gasCost = 0;
+            quote = await this.priceFeeQuote(base, '0', feeOutputSats);
+            quote.note = 'EXECUTE carries no protocol fee at this block because the GAS token does not exist; no native fee output is required.';
+        } else {
+            base.estimatedGasCost = this.util.bcfloor(this.util.bcdiv(
+                run.xchainFee, this.config['GAS_PRICE'], 18));
+            base.gasSafetyMarginPercent = EXECUTE_QUOTE_GAS_SAFETY_MARGIN_PERCENT;
+            base.gasCost = executeQuoteGas(this, run.xchainFee);
+            quote = await this.priceFeeQuote(base,
+                this.util.bcmul(base.gasCost, this.config['GAS_PRICE'], 8), feeOutputSats);
+            quote.note = 'EXECUTE fee includes a ' + EXECUTE_QUOTE_GAS_SAFETY_MARGIN_PERCENT +
+                '% dry-run gas safety margin, floored at the base fee and capped at the protocol ceiling.';
+        }
     } else {
         quote = verdictQuote || await this.priceFeeQuote(base, run.xchainFee, feeOutputSats, run.nativeFeeLegs);
     }

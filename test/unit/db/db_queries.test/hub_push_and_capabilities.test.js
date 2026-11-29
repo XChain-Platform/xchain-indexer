@@ -152,7 +152,11 @@ describe('Database hub push queue methods @regression @tier1', function () {
         const conn = { query: sinon.stub().resolves([]), release: sinon.stub().resolves() };
         db.pool.getConnection.resolves(conn);
         await db.recordHubPushAttempt(3, 'timeout', 5);
-        assert.match(conn.query.firstCall.args[0], /UPDATE pending_hub_pushes/i);
+        const sql = conn.query.firstCall.args[0];
+        assert.match(sql, /UPDATE pending_hub_pushes/i);
+        assert.ok(sql.indexOf('status = IF(attempts + 1') < sql.indexOf('attempts = attempts + 1'),
+            'MariaDB must evaluate the retirement predicate against the pre-increment count');
+        assert.deepStrictEqual(conn.query.firstCall.args[1], [5, 'timeout', 3]);
     });
 
     it('recordHubPushAttempt defaults maxAttempts to 10 on invalid input', async function () {
@@ -160,8 +164,7 @@ describe('Database hub push queue methods @regression @tier1', function () {
         const conn = { query: sinon.stub().resolves([]), release: sinon.stub().resolves() };
         db.pool.getConnection.resolves(conn);
         await db.recordHubPushAttempt(1, 'err', -1);
-        // Should still call query without throwing
-        assert.ok(conn.query.calledOnce);
+        assert.deepStrictEqual(conn.query.firstCall.args[1], [10, 'err', 1]);
     });
 });
 

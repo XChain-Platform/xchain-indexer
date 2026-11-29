@@ -43,10 +43,16 @@ function makeUtil(coin, feeDestination){
 
 // Indexer DB stub. getLatestPrice ignores the staleness opts (mirrors native_coin_fee.test.js);
 // a pair set to null models a missing/stale price.
-function makeDb({ prices = {}, blockIndex = 100, blockTime = 1000 } = {}){
+function makeDb({ prices = {}, blockIndex = 100, blockTime = 1000,
+                  gasToken = { TICK_ID: 1 }, tokenError = null } = {}){
     return {
+        suppressIndexIdCreation: false,
         getLatestBlockIndex: async () => blockIndex,
         getBlockTime:        async () => blockTime,
+        getTokenInfo:        async () => {
+            if(tokenError) throw tokenError;
+            return gasToken;
+        },
         getLatestPrice:      async (pair) => {
             if(prices[pair] == null) return null;
             return { price: prices[pair], roundNumber: 7, block_timestamp: 1000 };
@@ -67,6 +73,7 @@ function makeCtx(util, indexerDb, { dryRun, base64CodeEra = true, actions = Acti
         // DEPLOY_BASE64_CODE is the only flag-day the quote path reads (inline code decode).
         protocolChanges: { isEnabled: async (name) => (name === 'DEPLOY_BASE64_CODE' ? base64CodeEra : true) },
         nativeFeeMandatory:     actions.prototype.nativeFeeMandatory,
+        gasTokenPresent:        actions.prototype.gasTokenPresent,
         decodeDeployCodeBytes:  actions.prototype.decodeDeployCodeBytes,
         staticProtocolFee:      actions.prototype.staticProtocolFee,
         staticFeeQuote:         actions.prototype.staticFeeQuote,

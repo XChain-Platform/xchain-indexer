@@ -26,7 +26,8 @@ process.env.INDEXER_NETWORK = 'regtest';
 const assert = require('assert');
 
 const { NETWORK, ADMIT_AT, LEGACY_AT, load, ARMS } = require('./helpers/arms.js');
-const { GRACE, NOW_S, FLOOR_SQL, COVERAGE_SQL, ctx, run, clearsAt, floorRow, floorTargets } = require('./helpers/call_presence.js');
+const { GRACE, NOW_S, FLOOR_SQL, COVERAGE_SQL, ctx, run, clearsAt, defer, floorRow, floorTargets } = require('./helpers/call_presence.js');
+const { nextBarrierHold } = require('../../../../src/XChainIndexer/stall_health.js');
 
 describe('admission binding: the direct-hub-DB call-presence member', function () {
 
@@ -77,6 +78,28 @@ describe('admission binding: the direct-hub-DB call-presence member', function (
             });
         });
     }
+});
+
+describe('direct call-presence health floor', function () {
+    let h;
+    before(function () { h = load(null); });
+    after(function () { if (h) h.restore(); h = null; });
+
+    it('reports null when forward-stamped content can satisfy the wait', async function () {
+        const bt = NOW_S() + 3600;
+        const self = ctx(h, { rows: [{ ts: bt - 10, hub_now: NOW_S() }] });
+        assert.deepStrictEqual(await defer(h, self, bt, ADMIT_AT),
+            { deferred: true, stallClearsAt: null });
+        assert.ok(nextBarrierHold(null, ADMIT_AT, 'call_presence_barrier', self.stallClearsAt, Date.now()));
+    });
+
+    it('reports null when a failed hub read can recover at any instant', async function () {
+        const bt = NOW_S() + 3600;
+        const self = ctx(h, { fail: 'table not ready' });
+        assert.deepStrictEqual(await defer(h, self, bt, ADMIT_AT),
+            { deferred: true, stallClearsAt: null });
+        assert.ok(nextBarrierHold(null, ADMIT_AT, 'call_presence_barrier', self.stallClearsAt, Date.now()));
+    });
 });
 
 describe('admission binding: the direct-hub-DB call-presence member', function () {
