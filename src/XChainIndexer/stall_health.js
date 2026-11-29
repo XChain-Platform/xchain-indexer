@@ -200,3 +200,14 @@ module.exports = {
     barrierHoldMs,
     barrierCeilingExceeded
 };
+
+if(require.main === module){
+    const assert = require('node:assert/strict');
+    const test = require('node:test');
+
+    test('an active barrier hold stays authoritative after a later clear instant lapses', function () {
+        const now = 1_000_000;
+        assert.strictEqual(stallWedged('price_sync_barrier', now - 20_000, 1_000, now,
+            now - 100, null, now - 2_000), true);
+    });
+}

@@ -377,3 +377,24 @@ Object.assign(Rollback.prototype, readPhaseMethods, cooldownMaturityMethods, inP
               commitMethods);
 
 module.exports = Rollback;
+
+if(require.main === module){
+    const assert = require('node:assert/strict');
+    const test = require('node:test');
+
+    test('clearing a rollback drops every inherited stall deadline', function () {
+        const indexer = {
+            stallReason: REORG_ROLLBACK_REASON,
+            stallClearsAt: 200,
+            futureWaitClearsAt: { block: 10, at: 200 },
+            rollbackStartedAt: 100
+        };
+        Rollback.prototype.clearRollbackStall.call({ indexer });
+        assert.deepStrictEqual(indexer, {
+            stallReason: null,
+            stallClearsAt: null,
+            futureWaitClearsAt: null,
+            rollbackStartedAt: null
+        });
+    });
+}
