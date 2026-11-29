@@ -4742,17 +4742,6 @@
       "DEPLOY constructor gas clamp on every path @regression @tier1 keeps the resource-family clamp on every network",
       "DEPLOY constructor gas clamp on every path @regression @tier1 replays the raw overshoot before the activation, exactly as the unclamped settle did"
     ],
-    "3ce08daa6383d353": [
-      "snapshot barrier scope filter, admission height versus effective time armed (activation at height 0) a legacy row with a NULL admission column still binds by effective_time",
-      "snapshot barrier scope filter, admission height versus effective time armed (activation at height 0) a row admitted at or below B but effective after t(B) IS in scope, matches and calls",
-      "snapshot barrier scope filter, admission height versus effective time armed (activation at height 0) a row effective before t(B) but admitted after B is NOT in scope",
-      "snapshot barrier scope filter, admission height versus effective time armed (activation at height 0) an unreadable height reads as inert: the legacy time filter, not a coerced height",
-      "snapshot barrier scope filter, admission height versus effective time armed (activation at height 0) fails closed on a non-finite block time once admission is active",
-      "snapshot barrier scope filter, admission height versus effective time inert (no activation) a row admitted below B but effective after t(B) is NOT in scope",
-      "snapshot barrier scope filter, admission height versus effective time inert (no activation) keeps the non-finite block-time shortcut below activation",
-      "snapshot barrier scope filter, admission height versus effective time inert (no activation) scopes by effective_time and never names the admission column",
-      "snapshot barrier scope filter, admission height versus effective time the same rows and the same (t, B) select different blocks per arm early and late flip between the arms"
-    ],
     "3cfa10324fa5563a": [
       "Database token escrow methods @regression @tier1 clearTokenEscrow calls doQuery with UPDATE setting NULL",
       "Database token escrow methods @regression @tier1 getTokenEscrow returns action_index when escrowed",
@@ -18724,6 +18713,18 @@
       "BATCH cost-weighting flag day @regression @tier1 registration regtest: active from genesis, so drills and suites run the post-flag-day rules",
       "BATCH cost-weighting flag day @regression @tier1 registration testnet: active from genesis"
     ],
+    "e385cbbc8cd1189a": [
+      "snapshot barrier scope filter, admission height versus effective time armed (activation at height 0) a legacy row with a NULL admission column still binds by effective_time",
+      "snapshot barrier scope filter, admission height versus effective time armed (activation at height 0) a row admitted at or below B but effective after t(B) IS in scope, matches and calls",
+      "snapshot barrier scope filter, admission height versus effective time armed (activation at height 0) a row effective before t(B) but admitted after B is NOT in scope",
+      "snapshot barrier scope filter, admission height versus effective time armed (activation at height 0) an unreadable height reads as inert: the legacy time filter, not a coerced height",
+      "snapshot barrier scope filter, admission height versus effective time armed (activation at height 0) fails closed on a non-finite block time once admission is active",
+      "snapshot barrier scope filter, admission height versus effective time inert (no activation) a row admitted below B but effective after t(B) is NOT in scope",
+      "snapshot barrier scope filter, admission height versus effective time inert (no activation) holds bridge and foreign-policy settlement, but not terminal same-origin policy",
+      "snapshot barrier scope filter, admission height versus effective time inert (no activation) keeps the non-finite block-time shortcut below activation",
+      "snapshot barrier scope filter, admission height versus effective time inert (no activation) scopes by effective_time and never names the admission column",
+      "snapshot barrier scope filter, admission height versus effective time the same rows and the same (t, B) select different blocks per arm early and late flip between the arms"
+    ],
     "e39a6b23e37adff0": [
       "Column width rejects on valid actions (handlers) @regression BET feed FEE='000000000005' is refused by width and FEE='5' passes the FEE rules",
       "Column width rejects on valid actions (handlers) @regression ISSUE {\"BRIDGE_CHAINS\":\"LTC,DOGE\"} gives null",
@@ -21498,7 +21499,7 @@
   "scripts": {
     "test": {
       "fileCount": 1716,
-      "titleCount": 16636,
+      "titleCount": 16637,
       "files": {
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
         "test/regression/api/json_body_limit_matches_preflight_ceiling.test.js": "92271c169965fc3a",
@@ -22788,7 +22789,7 @@
         "test/unit/hub/hub_db_sync/reconnect_repage/mid_pass_ready_frame.test.js": "0948e1b1e33bcc60",
         "test/unit/hub/hub_db_sync/reconnect_repage/reconnect_repage.test.js": "298aa4ba8cf7060c",
         "test/unit/hub/hub_db_sync/retraction_fence_columns.test.js": "521ffb32e51656bb",
-        "test/unit/hub/hub_db_sync/snapshot_barrier_admission_height.test.js": "3ce08daa6383d353",
+        "test/unit/hub/hub_db_sync/snapshot_barrier_admission_height.test.js": "e385cbbc8cd1189a",
         "test/unit/hub/hub_db_sync/state_checkpoints_reset_resume.test.js": "09b36d1e26137022",
         "test/unit/hub/hub_db_sync/validity_read_tables.test.js": "816d9a465e12ae5b",
         "test/unit/hub/hub_db_sync/watermark_interval_hub_parity.test.js": "4e69a425c6f8c78b",
