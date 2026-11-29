@@ -15,7 +15,10 @@ const assert = require('assert');
 const sinon = require('sinon');
 
 const HubDbSync = require('../../../../../src/hub/hub_db_sync.js');
+const Rollback = require('../../../../../src/rollback/index.js');
+const sweepSql = require('../../../../../src/db/rollback/sweeps.js');
 const { HUB_SCHEMA_VERSION } = require('../../../../../src/hub/hub_schema_version');
+const { createMockIndexer } = require('../../../../fixtures/mocks');
 const { FIXTURES, makeSync, ready } = require('../reconnect_repage/helpers/fake_mirror.js');
 
 // A mirror whose own rollback generation is 6, so a price_snapshots fence at 6 is refused.
@@ -53,6 +56,27 @@ async function releaseAll(holds) {
     }
 }
 
+function makePriceRollback(sync) {
+    const indexer = createMockIndexer();
+    indexer.hubDbSync = sync;
+    const rollback = new Rollback(indexer);
+    rollback.config = Object.assign({}, rollback.config, { COIN: 'BTC' });
+    for (const step of ['reverseCooldownMaturities', 'restoreInPlaceFlips', 'recomputeAttestationValidatorStats',
+        'refreshDerivedProjections']) {
+        rollback[step] = async () => {};
+    }
+    rollback.purgeOrphanedTables = async block => { await rollback.purgeOrphanedPriceSnapshots(block); };
+    rollback.stageHubRetractions = async () => ({ retractionGeneration: null, stagedRetractions: [] });
+    rollback.commitAndInvalidateCaches = async () => {};
+    return rollback;
+}
+
+function runOneBlockReorg(rollback, block) {
+    const scope = { firstActionIndex: null, lastActionIndex: null, unlandedAttestBatches: [],
+        retractedPriceBatches: [] };
+    return rollback.applyRollbackWrites(block, scope, [], [], []);
+}
+
 describe('HubDbSync serialized rollback price re-page @regression @tier1', function () {
     it('keeps reorg drains single-flight 12 seconds apart and resumes above the floor', async function () {
         const ctx = makeSync();
@@ -68,6 +92,8 @@ describe('HubDbSync serialized rollback price re-page @regression @tier1', funct
         await ctx.sync.bootstrapTable('price_snapshots');
         ctx.sync._bootstrapDrained = true;
         ctx.seen.pages.length = 0;
+        const rollback = makePriceRollback(ctx.sync);
+        const purge = sinon.stub(sweepSql, 'purgeOrphanedPriceSnapshots').resolves();
 
         let activeDrains = 0;
         let maxActiveDrains = 0;
@@ -107,19 +133,24 @@ describe('HubDbSync serialized rollback price re-page @regression @tier1', funct
         let now = Date.now();
         const dateNow = sinon.stub(Date, 'now').callsFake(() => now);
         try {
-            const first = ctx.sync.requestPriceRepage();
+            await runOneBlockReorg(rollback, 100);
+            const first = ctx.sync._priceRepageRequest;
+            assert.ok(first, 'the committed rollback rail starts the price drain');
             await firstStarted;
             now += 12000;
-            const second = ctx.sync.requestPriceRepage();
+            await runOneBlockReorg(rollback, 101);
+            const second = ctx.sync._priceRepageRequest;
             assert.strictEqual(second, first, 'the second reorg joins the active coordinator');
             releaseFirst();
             await first;
 
+            assert.strictEqual(purge.callCount, 2, 'each one-block reorg runs the price purge');
             assert.strictEqual(maxActiveDrains, 1, 'no price drain overlaps another');
             assert.deepStrictEqual(ctx.seen.pages.map(page => page.since), [3, 3],
                 'both same-instance drains resume at the recorded mirror floor');
             assert.strictEqual(ctx.sync.repageOwedSeq('price_snapshots'), undefined);
         } finally {
+            purge.restore();
             dateNow.restore();
         }
     });
