@@ -85,8 +85,9 @@ function stallWindowSince(indexer){
     return indexer.barrierHold ? indexer.barrierHold.since : null;
 }
 
-// A stall wedges only after its reason-specific grace, measured from the latest
-// progress boundary: the last commit, hold start, or future-wait clear instant.
+// A stall wedges only after its reason-specific grace. A recorded hold is the
+// block's continuous no-progress boundary across reason changes. Without one,
+// a reached future-wait clear instant can open the window after the last commit.
 // Future-clearable and non-restartable waits do not wedge.
 function stallWedged(stallReason, lastBlockCommittedAt, graceMs, now, stallClearsAtMs = null, priceLandingGraceMs = null, barrierHoldSinceMs = null, proofWaitGraceMs = null, rollbackGraceMs = null){
     if(!stallReason) return false;
@@ -95,8 +96,10 @@ function stallWedged(stallReason, lastBlockCommittedAt, graceMs, now, stallClear
     if(isOperatorActionHold(stallReason)) return false;
     if(lastBlockCommittedAt == null) return false;
     if(Number.isFinite(stallClearsAtMs) && now < stallClearsAtMs) return false;
-    let windowStart = Number.isFinite(barrierHoldSinceMs) ? Math.max(lastBlockCommittedAt, barrierHoldSinceMs) : lastBlockCommittedAt;
-    if(Number.isFinite(stallClearsAtMs)) windowStart = Math.max(windowStart, stallClearsAtMs);
+    const hasBarrierHold = Number.isFinite(barrierHoldSinceMs);
+    let windowStart = hasBarrierHold ? Math.max(lastBlockCommittedAt, barrierHoldSinceMs) : lastBlockCommittedAt;
+    if(!hasBarrierHold && Number.isFinite(stallClearsAtMs))
+        windowStart = Math.max(windowStart, stallClearsAtMs);
     return (now - windowStart) > graceFor(stallReason, graceMs, priceLandingGraceMs, proofWaitGraceMs, rollbackGraceMs);
 }
 
