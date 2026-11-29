@@ -38,8 +38,12 @@ async function verifyDispatchQuorum(c){
     let validators = weighted
         ? await this.indexerDb.getStakeWeightsByCapability('cross_chain', snapshotBlock)
         : await this.indexerDb.getValidatorsByCapability('cross_chain', snapshotBlock);
-    let N = (validators && validators.length) ? validators.length : 0;
-    if(N === 0) return { synced: false, quorumMet: false, N: 0, validSigners: [], weighted };
+    let materializedN = (validators && validators.length) ? validators.length : 0;
+    let N = weighted
+        ? materializedN
+        : await this.indexerDb.getActiveCapabilityCount('cross_chain', snapshotBlock);
+    if(materializedN === 0 || N === 0)
+        return { synced: false, quorumMet: false, N: 0, validSigners: [], weighted };
 
     let sigs = parseSignatureList(c.validator_signatures);
     let canonical = this.canonical(c);
