@@ -55,13 +55,17 @@ function makeMirror(rows) {
     const queries = [];
     const doQuery = async (sql, args) => {
         queries.push({ sql, args });
-        const table = sql.includes('cross_chain_matches') ? 'matches' : 'calls';
-        const alias = table === 'matches' ? 'm' : 'c';
+        const table = sql.includes('cross_chain_matches') ? 'matches'
+            : sql.includes('cross_chain_calls') ? 'calls'
+            : sql.includes('bridge_transfers') ? 'bridges' : 'policies';
+        const alias = { matches: 'm', calls: 'c', bridges: 'b', policies: 'p' }[table];
         const armedSql = sql.includes('admit_block_btc');
         const inScope = (r) => armedSql
             ? (r.admit_block_btc === null ? r.effective_time <= args[0] : r.admit_block_btc <= args[1])
             : r.effective_time <= args[0];
-        const hit = rows[table].filter(r => r.status === 'finalized' && inScope(r) && !r.snap);
+        const hit = (rows[table] || []).filter(r => r.status === 'finalized' && inScope(r) && !r.snap &&
+            (table !== 'bridges' || !sql.includes('b.dest_chain = ?') || r.dest_chain === 'BTC') &&
+            (table !== 'policies' || !sql.includes('p.origin_chain <> ?') || r.origin_chain !== 'BTC'));
         assert.ok(sql.includes(alias + '.snapshot_block'));
         return hit.length ? [{ 1: 1 }] : [];
     };
@@ -84,6 +88,10 @@ const early  = { matches: [row(500, 2000, false)], calls: [] };
 const late   = { matches: [row(9000, 900, false)], calls: [] };
 const legacy = { matches: [row(400, null, false)], calls: [] };
 const lateCall = { matches: [], calls: [row(9000, 900, false)] };
+const bridge = { matches: [], calls: [], bridges: [Object.assign(row(500, 2000, false), { dest_chain: 'BTC' })] };
+const otherBridge = { matches: [], calls: [], bridges: [Object.assign(row(500, 2000, false), { dest_chain: 'LTC' })] };
+const policy = { matches: [], calls: [], policies: [Object.assign(row(500, 2000, false), { origin_chain: 'LTC' })] };
+const ownPolicy = { matches: [], calls: [], policies: [Object.assign(row(500, 2000, false), { origin_chain: 'BTC' })] };
 
 describe('snapshot barrier scope filter, admission height versus effective time', function () {
     describe('inert (no activation)', function () {
@@ -101,6 +109,22 @@ describe('snapshot barrier scope filter, admission height versus effective time'
         it('a row admitted below B but effective after t(B) is NOT in scope', async function () {
             const { sync } = makeSync(ctx.HubDbSync, late);
             assert.strictEqual(await sync.snapshotSyncSatisfied(T, B), true);
+        });
+
+        it('holds bridge and foreign-policy settlement, but not terminal same-origin policy', async function () {
+            let r = makeSync(ctx.HubDbSync, bridge);
+            assert.strictEqual(await r.sync.snapshotSyncSatisfied(T, B), false);
+            let query = r.mirror.queries.find(q => q.sql.includes('bridge_transfers'));
+            assert.ok(query.sql.includes('b.network = ?') && query.sql.includes('b.dest_chain = ?'), query.sql);
+            assert.deepStrictEqual(query.args, [T, 'regtest', 'BTC']);
+            assert.strictEqual(await makeSync(ctx.HubDbSync, otherBridge).sync.snapshotSyncSatisfied(T, B), true);
+
+            r = makeSync(ctx.HubDbSync, policy);
+            assert.strictEqual(await r.sync.snapshotSyncSatisfied(T, B), false);
+            query = r.mirror.queries.find(q => q.sql.includes('policy_snapshots'));
+            assert.ok(query.sql.includes('p.network = ?') && query.sql.includes('p.origin_chain <> ?'), query.sql);
+            assert.deepStrictEqual(query.args, [T, 'regtest', 'BTC']);
+            assert.strictEqual(await makeSync(ctx.HubDbSync, ownPolicy).sync.snapshotSyncSatisfied(T, B), true);
         });
 
         it('keeps the non-finite block-time shortcut below activation', async function () {
