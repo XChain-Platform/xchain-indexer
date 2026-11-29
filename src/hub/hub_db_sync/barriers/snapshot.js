@@ -101,7 +101,31 @@ module.exports = {
                 "AND NOT EXISTS (SELECT 1 FROM capability_snapshots s " +
                 "                WHERE s.snapshot_block = c.snapshot_block AND s.capability = 'cross_chain') " +
                 "LIMIT 1", callArgs);
-            return missingCalls.length === 0;
+            if (missingCalls.length > 0) return false;
+            let bridgeClause = this.network ? 'AND b.network = ? ' : '';
+            if (this.coin) bridgeClause += 'AND b.dest_chain = ? ';
+            let bridgeArgs = scopeArgs.slice();
+            if (this.network) bridgeArgs.push(this.network);
+            if (this.coin) bridgeArgs.push(this.coin);
+            let missingBridges = await strictHubRead(this.hubDb,
+                "SELECT 1 FROM bridge_transfers b " +
+                "WHERE b.status = 'finalized' AND (" + scope('b') + ") " + bridgeClause +
+                "AND NOT EXISTS (SELECT 1 FROM capability_snapshots s " +
+                "                WHERE s.snapshot_block = b.snapshot_block AND s.capability = 'cross_chain') " +
+                "LIMIT 1", bridgeArgs);
+            if (missingBridges.length > 0) return false;
+            let policyClause = this.network ? 'AND p.network = ? ' : '';
+            if (this.coin) policyClause += 'AND p.origin_chain <> ? ';
+            let policyArgs = scopeArgs.slice();
+            if (this.network) policyArgs.push(this.network);
+            if (this.coin) policyArgs.push(this.coin);
+            let missingPolicies = await strictHubRead(this.hubDb,
+                "SELECT 1 FROM policy_snapshots p " +
+                "WHERE p.status = 'finalized' AND (" + scope('p') + ") " + policyClause +
+                "AND NOT EXISTS (SELECT 1 FROM capability_snapshots s " +
+                "                WHERE s.snapshot_block = p.snapshot_block AND s.capability = 'cross_chain') " +
+                "LIMIT 1", policyArgs);
+            return missingPolicies.length === 0;
         } catch (e) {
             return false;                                      // table not ready → wait, don't advance
         }
