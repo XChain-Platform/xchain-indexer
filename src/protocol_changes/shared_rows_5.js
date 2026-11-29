@@ -377,6 +377,14 @@ addGate('remote_token_admission_activation.REMOTE_TOKEN_ADMISSION_ACTIVATION', '
 });
 // stateHash: the state_hash class for the batch-completion stamp on a surviving v5 attest head.
 // Inert on mainnet, armed on testnet per chain at the row's heights, and armed from genesis on regtest.
+addGate('protocol/constants.ATTEST_BATCH_HEAD_STATE_HASH_ACTIVATION', 'height', {
+    mainnet: UNARMED,
+    'BTC:testnet': 156230,
+    'LTC:testnet': 4912984,
+    'DOGE:testnet': 67989993,
+    testnet: UNARMED,
+    regtest: 0,
+});
 addGate('stateHash.ATTEST_BATCH_HEAD_STATE_HASH_ACTIVATION', 'height', {
     mainnet: UNARMED,
     'BTC:testnet': 156230,

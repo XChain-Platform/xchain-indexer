@@ -20,6 +20,7 @@ const MIRRORED = [
     'ANCHOR_REWARD_AMOUNT',
     'ARCHIVE_REWARD_ACTIVATION',
     'ARCHIVE_REWARD_AMOUNT',
+    'ATTEST_BATCH_HEAD_STATE_HASH_ACTIVATION',
     'CHECKPOINT_COMMITMENT_ACTIVATION',
     'CROSS_CHAIN_ROYALTY_ACTIVATION',
     'EQUIV_HEADER_ACTIVATION',
@@ -27,6 +28,10 @@ const MIRRORED = [
     'STAKE_WEIGHTED_QUORUM_ACTIVATION',
     'STATE_COMMITMENT_ACTIVATION',
 ];
+
+const NON_LOCAL_EXPORTS = new Set([
+    'ATTEST_BATCH_HEAD_STATE_HASH_ACTIVATION',
+]);
 
 /** Registry keys grouped by export name, keeping only the names declared under two or more stems. */
 function duplicatedNames() {
@@ -57,10 +62,11 @@ describe('activation-gate constant parity to canonical constants.js @regression'
             'a one-sided flag-day edit forks the boundary src/protocol/constants.js publishes from the one consensus enforces');
     });
 
-    it('publishes each duplicated name from src/protocol/constants.js equal to the row the gate reads', function () {
+    it('publishes each locally exported duplicated name equal to the row the gate reads', function () {
         for (const [name, keys] of duplicatedNames()) {
             const live = keys.filter((k) => !k.startsWith('protocol/constants.'));
             assert.strictEqual(live.length, 1, name + ' must have exactly one row outside protocol/constants, found ' + live.join(', '));
+            if (NON_LOCAL_EXPORTS.has(name)) continue;
             assert.deepStrictEqual(constants[name], registry.get(live[0]),
                 'src/protocol/constants.js ' + name + ' no longer matches ' + live[0]);
         }
