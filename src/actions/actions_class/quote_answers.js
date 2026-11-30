@@ -136,9 +136,42 @@ function isIncompleteDryRun(run){
     return !!(run && run.error && (run.status == null || /^handler threw:/.test(run.error)));
 }
 
+// Sum the fees captured after each command in one ordered BATCH run. The collector is
+// populated by the dispatch loop only after each command has changed the shared dry-run
+// state, so this is not equivalent to pricing every command from the initial state.
+function batchStagedXchainFee(actions, run, action){
+    if(action !== 'BATCH' || !run || run.status !== 'valid') return null;
+    if(!Array.isArray(run.batchFees))
+        return { error: 'batch fee trace is missing' };
+    if(Array.isArray(run.subCommands) && run.batchFees.length !== run.subCommands.length)
+        return { error: 'batch fee trace length does not match the sub-command trace' };
+
+    let total = actions.util.bcnum(0);
+    for(let position = 0; position < run.batchFees.length; position++){
+        let leg = run.batchFees[position];
+        if(!leg || typeof leg !== 'object')
+            return { error: 'batch fee trace is missing position ' + position };
+        let values = Array.isArray(leg.xchainFees) ? leg.xchainFees : [leg.xchainFee];
+        if(values.length === 0 || values.some(value => value == null || String(value).trim() === '' ||
+           !actions.util.isNumeric(value) || actions.util.bclt(value, 0)))
+            return { error: 'batch fee trace has an invalid fee at position ' + position };
+        for(let value of values)
+            total = actions.util.bcadd(total, actions.util.bcnum(value), 8);
+    }
+    return { error: null, amount: actions.util.bcformat(total, 8) };
+}
+
 // The quote a finished dry-run answers WITHOUT pricing, or null when the verdict is valid
 // and the fee should be priced.
 function dryRunVerdictQuote(actions, base, run, action){
+    let batchFee = batchStagedXchainFee(actions, run, action);
+    if(batchFee && batchFee.error)
+        return feeQuoteNoVerdict(base, Object.assign({}, run, { error: batchFee.error }));
+    if(batchFee){
+        run.batchStagedXchainFee = batchFee.amount;
+        base.batchStagedXchainFee = batchFee.amount;
+    }
+
     // A controlled token whose guard the feequote path refused (never entered the VM,
     // see invokeController): the native-fee verdict genuinely depends on a controller
     // guard we do not run on this public surface, so report it as not natively quotable
@@ -341,6 +374,7 @@ module.exports = {
     feeQuoteLockBusy,
     feeQuoteNoVerdict,
     isIncompleteDryRun,
+    batchStagedXchainFee,
     dryRunVerdictQuote,
     payloadUnjudgedFields,
     resolvePreflightFeeMode,
