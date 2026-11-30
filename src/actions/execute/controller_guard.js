@@ -47,6 +47,15 @@ const GUARD_METHOD = 'guard';
 const LEG_SAVEPOINT_ACTIVATION = 'CONTROLLER_GUARD_LEG_SAVEPOINTS';
 const GUARD_EMITTED_HOST_DISCRIMINATOR_ACTIVATION =
     'guard_emitted_host_discriminator_activation.GUARD_EMITTED_HOST_DISCRIMINATOR_ACTIVATION';
+const VM_BALANCE_SNAPSHOT_FIXED_NOTATION =
+    'vm_balance_snapshot_fixed_notation.VM_BALANCE_SNAPSHOT_FIXED_NOTATION';
+
+function renderVmBalances(util, balances){
+    for(let address of Object.keys(balances)){
+        for(let tick of Object.keys(balances[address]))
+            balances[address][tick] = util.bcstr(balances[address][tick]);
+    }
+}
 
 function emittedHostDiscriminatorActive(config, hostData){
     return !!hostData['IS_EMISSION'] && gateRegistry.activeAt(
@@ -113,6 +122,10 @@ async function loadGuardSnapshot(ctx){
         snapshot.guardLedger = await this.indexerDb.buildVmBalancesAndTokenInfo(
             [hostData['SOURCE'], ctx.derived], hostData['BLOCK_INDEX'], hostData['ACTION_INDEX']
         );
+        let fixedNotation = gateRegistry.activeAt(VM_BALANCE_SNAPSHOT_FIXED_NOTATION,
+            this.config['NETWORK'], this.config['COIN'], Number(hostData['BLOCK_INDEX']), null);
+        if(fixedNotation)
+            renderVmBalances(this.util, snapshot.guardLedger.balances);
     }
     snapshot.blockHash = crypto.createHash('sha256')
         .update(String(hostData['BLOCK_INDEX']) + ':' + String(hostData['BLOCK_TIME']))
