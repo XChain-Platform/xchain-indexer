@@ -9,6 +9,8 @@
 // contact legal@dankest.llc.
 
 const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
 const sinon = require('sinon');
 const { createMockIndexer } = require('../../fixtures/mocks');
 
@@ -65,6 +67,25 @@ describe('ProtocolChanges @regression @tier3', function () {
             assert.strictEqual(change.testnet_time, 0);
             assert.strictEqual(change.regtest_time, 0);
         });
+    });
+});
+
+describe('ProtocolChanges registry comments @regression @tier3', function () {
+    it('keeps gate notes concise without orphaning the shared time-gate rationale', function () {
+        const changesDir = path.join(__dirname, '../../../src/protocol_changes');
+        const changes1 = fs.readFileSync(path.join(changesDir, 'changes_1.js'), 'utf8');
+        const gateNotes = changes1.slice(changes1.indexOf('// Inline DEPLOY'));
+        const commentRuns = gateNotes.match(/(?:^\s*\/\/.*\n?)+/gm) || [];
+        const longestRun = Math.max(...commentRuns.map((run) => run.trim().split('\n').length));
+
+        assert.ok(longestRun <= 8, `gate comment exceeds 8 lines (${longestRun})`);
+        assert.match(gateNotes, /Use block_TIME because DEPLOY spans BTC, LTC and DOGE/);
+
+        for (const [file, expectedReferences] of [['changes_2.js', 5], ['changes_4.js', 3]]) {
+            const source = fs.readFileSync(path.join(changesDir, file), 'utf8');
+            const references = source.match(/DEPLOY_BASE64_CODE above/g) || [];
+            assert.strictEqual(references.length, expectedReferences, file);
+        }
     });
 });
 
