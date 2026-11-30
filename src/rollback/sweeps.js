@@ -112,20 +112,24 @@ module.exports = {
     // The hub mirror streams only new price_snapshots rows after its bootstrap, so the
     // rounds the BTC purge deleted would never return and fee quotes would refuse for
     // lack of a fresh round. Called once the reorg has committed (a re-page started
-    // earlier would race the open transaction). Owes the table a full re-page, then
-    // drains just that table in the background; a failed or unready drain leaves the
-    // debt owed for the mirror's own retry. Never throws.
+    // earlier would race the open transaction). Owes the table a re-page, then joins
+    // the mirror's serialized price drain. A failed or unready drain leaves the debt
+    // owed for the mirror's own retry. Never throws.
     repagePriceMirrorAfterCommit(){
         if(!this._priceMirrorRepageOwed) return;
         this._priceMirrorRepageOwed = false;
         let sync = this.indexer && this.indexer.hubDbSync;
-        if(!sync || typeof sync.markRepageOwed !== 'function' || typeof sync.bootstrapTable !== 'function') return;
+        if(!sync) return;
 
         const report = error => getLogger().warn('Rollback: price_snapshots re-page failed; the mirror will retry: ' +
             ((error && error.message) || error));
         try {
-            sync.markRepageOwed(['price_snapshots']);
-            Promise.resolve(sync.bootstrapTable('price_snapshots')).catch(report);
+            if(typeof sync.requestPriceRepage === 'function')
+                Promise.resolve(sync.requestPriceRepage()).catch(report);
+            else if(typeof sync.markRepageOwed === 'function' && typeof sync.bootstrapTable === 'function'){
+                sync.markRepageOwed(['price_snapshots']);
+                Promise.resolve(sync.bootstrapTable('price_snapshots')).catch(report);
+            }
         } catch(error){
             report(error);
         }

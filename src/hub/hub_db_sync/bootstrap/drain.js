@@ -54,9 +54,24 @@ function isRetryableSnapshotError(error) {
 
 module.exports = {
 
+    // Keep every price bootstrap caller on one physical drain. Re-page requests
+    // that arrive while it runs retain their owed mark and follow it serially.
+    async bootstrapTable(table) {
+        if (table !== 'price_snapshots') return await this.runTableDrain(table);
+        if (this._priceSnapshotDrain) return await this._priceSnapshotDrain;
+
+        let active = this.runTableDrain(table);
+        this._priceSnapshotDrain = active;
+        try {
+            return await active;
+        } finally {
+            if (this._priceSnapshotDrain === active) this._priceSnapshotDrain = null;
+        }
+    },
+
     // Drain and apply one table, including rows appended through its ready ceiling.
     // Return its watermark only after a short final page with no apply errors.
-    async bootstrapTable(table) {
+    async runTableDrain(table) {
         let connectionEpoch = this._wsEpoch;
         let selectorRevision = this._selectorRevision;
         let drain = await this.openTableDrain(table);
