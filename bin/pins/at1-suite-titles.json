@@ -3958,15 +3958,6 @@
       "retroactive go binding @regression @tier1 publishes the retroactive go code",
       "retroactive go binding @regression @tier1 refuses missing, repeated, unknown and malformed flags"
     ],
-    "33d2694a898f1a5d": [
-      "HubDbSync refused own-chain price re-page @regression @tier1 leaves a failed price drain owed without looping when no newer mark arrived",
-      "HubDbSync refused own-chain price re-page @regression @tier1 leaves a mid-drain mark from another source to the bootstrap loop",
-      "HubDbSync refused own-chain price re-page @regression @tier1 never strands a refusal that lands as the last drain settles",
-      "HubDbSync refused own-chain price re-page @regression @tier1 runs a trailing price drain for a refusal that lands mid-drain",
-      "HubDbSync refused own-chain price re-page ownership @regression @tier1 only marks the debt before the mirror has certified",
-      "HubDbSync refused own-chain price re-page ownership @regression @tier1 only marks the debt while a bootstrap pass is running",
-      "HubDbSync refused own-chain price re-page ownership @regression @tier1 stops looping once the mirror is no longer certified"
-    ],
     "33d276ce0f8066c0": [
       "AnchorRecovery admission heights @regression @tier2 leaves a legacy archive row at NULL admission heights",
       "AnchorRecovery admission heights @regression @tier2 upgrades the admission heights when a later batch re-finalizes the same match and call",
@@ -8350,6 +8341,16 @@
       "mandatory-native BATCH fee quote @regression @tier1 quotes DOGE DEPOSIT then EXECUTE at or above the exact accepted boundary",
       "mandatory-native BATCH fee quote @regression @tier1 returns no-verdict for an incomplete whole-batch run",
       "mandatory-native BATCH fee quote @regression @tier1 uses one literal-wire run and its sequential second-leg fee"
+    ],
+    "644d5e9be5ee244f": [
+      "HubDbSync refused own-chain price re-page @regression @tier1 leaves a failed price drain owed without looping when no newer mark arrived",
+      "HubDbSync refused own-chain price re-page @regression @tier1 leaves a mid-drain mark from another source to the bootstrap loop",
+      "HubDbSync refused own-chain price re-page @regression @tier1 never strands a refusal that lands as the last drain settles",
+      "HubDbSync refused own-chain price re-page @regression @tier1 runs a trailing price drain for a refusal that lands mid-drain",
+      "HubDbSync refused own-chain price re-page ownership @regression @tier1 only marks the debt before the mirror has certified",
+      "HubDbSync refused own-chain price re-page ownership @regression @tier1 only marks the debt while a bootstrap pass is running",
+      "HubDbSync refused own-chain price re-page ownership @regression @tier1 stops looping once the mirror is no longer certified",
+      "HubDbSync serialized rollback price re-page @regression @tier1 keeps reorg drains single-flight 12 seconds apart and resumes above the floor"
     ],
     "64b41c6b97257367": [
       "consensus parameters are frozen (track 8 guard) @regression GAS_SCHEDULE + GAS_PRICE equal the golden on every chain (identical across BTC/LTC/DOGE)",
@@ -21499,7 +21500,7 @@
   "scripts": {
     "test": {
       "fileCount": 1716,
-      "titleCount": 16637,
+      "titleCount": 16638,
       "files": {
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
         "test/regression/api/json_body_limit_matches_preflight_ceiling.test.js": "92271c169965fc3a",
@@ -22736,7 +22737,7 @@
         "test/unit/hub/hub_db_sync/hub_db_sync.test/own_rollback_generation_wiring.test.js": "ed8c2bd1cc10406b",
         "test/unit/hub/hub_db_sync/hub_db_sync.test/poll_timer_lifecycle.test.js": "75a25823fd1288ab",
         "test/unit/hub/hub_db_sync/hub_db_sync.test/price_and_oracle_upgrades.test.js": "279b4d45f67586c9",
-        "test/unit/hub/hub_db_sync/hub_db_sync.test/refused_price_repage.test.js": "33d2694a898f1a5d",
+        "test/unit/hub/hub_db_sync/hub_db_sync.test/refused_price_repage.test.js": "644d5e9be5ee244f",
         "test/unit/hub/hub_db_sync/hub_db_sync.test/resync_close_repages.test.js": "08779979a717f622",
         "test/unit/hub/hub_db_sync/hub_db_sync.test/retraction_guards.test.js": "5ae79f2ead59bd25",
         "test/unit/hub/hub_db_sync/hub_db_sync.test/rowless_snapshot_page.test.js": "db68fb7aaa7e576a",
@@ -23604,7 +23605,7 @@
     },
     "test:regression": {
       "fileCount": 1312,
-      "titleCount": 13144,
+      "titleCount": 13145,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -24563,7 +24564,7 @@
         "test/unit/hub/hub_db_sync/hub_db_sync.test/ensure_tables.test.js": "6826488988bb7bda",
         "test/unit/hub/hub_db_sync/hub_db_sync.test/own_rollback_generation_wiring.test.js": "ed8c2bd1cc10406b",
         "test/unit/hub/hub_db_sync/hub_db_sync.test/price_and_oracle_upgrades.test.js": "279b4d45f67586c9",
-        "test/unit/hub/hub_db_sync/hub_db_sync.test/refused_price_repage.test.js": "33d2694a898f1a5d",
+        "test/unit/hub/hub_db_sync/hub_db_sync.test/refused_price_repage.test.js": "644d5e9be5ee244f",
         "test/unit/hub/hub_db_sync/hub_db_sync.test/resync_close_repages.test.js": "08779979a717f622",
         "test/unit/hub/hub_db_sync/hub_db_sync.test/retraction_guards.test.js": "5ae79f2ead59bd25",
         "test/unit/hub/hub_db_sync/hub_db_sync.test/rowless_snapshot_page.test.js": "db68fb7aaa7e576a",
@@ -24922,7 +24923,7 @@
     },
     "test:regression:fast": {
       "fileCount": 710,
-      "titleCount": 7363,
+      "titleCount": 7364,
       "files": {
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
         "test/regression/attest_price_refused_rows.test.js": "a192e40202bd4a39",
@@ -25407,7 +25408,7 @@
         "test/unit/hub/hub_db_sync/hub_db_sync.test/cross_chain_upgrades.test.js": "a90785fe5a2760e2",
         "test/unit/hub/hub_db_sync/hub_db_sync.test/datetime_and_cold_start.test.js": "5d74745d3f8f8f5a",
         "test/unit/hub/hub_db_sync/hub_db_sync.test/own_rollback_generation_wiring.test.js": "ed8c2bd1cc10406b",
-        "test/unit/hub/hub_db_sync/hub_db_sync.test/refused_price_repage.test.js": "33d2694a898f1a5d",
+        "test/unit/hub/hub_db_sync/hub_db_sync.test/refused_price_repage.test.js": "644d5e9be5ee244f",
         "test/unit/hub/hub_db_sync/hub_db_sync.test/resync_close_repages.test.js": "08779979a717f622",
         "test/unit/hub/hub_db_sync/hub_db_sync.test/retraction_guards.test.js": "6ce3162c2ebd7e7b",
         "test/unit/hub/hub_db_sync/hub_db_sync.test/signed_retractions.test.js": "6c62f065d1f1f1e1",
@@ -25638,7 +25639,7 @@
     },
     "test:regression:full": {
       "fileCount": 1312,
-      "titleCount": 13144,
+      "titleCount": 13145,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -26597,7 +26598,7 @@
         "test/unit/hub/hub_db_sync/hub_db_sync.test/ensure_tables.test.js": "6826488988bb7bda",
         "test/unit/hub/hub_db_sync/hub_db_sync.test/own_rollback_generation_wiring.test.js": "ed8c2bd1cc10406b",
         "test/unit/hub/hub_db_sync/hub_db_sync.test/price_and_oracle_upgrades.test.js": "279b4d45f67586c9",
-        "test/unit/hub/hub_db_sync/hub_db_sync.test/refused_price_repage.test.js": "33d2694a898f1a5d",
+        "test/unit/hub/hub_db_sync/hub_db_sync.test/refused_price_repage.test.js": "644d5e9be5ee244f",
         "test/unit/hub/hub_db_sync/hub_db_sync.test/resync_close_repages.test.js": "08779979a717f622",
         "test/unit/hub/hub_db_sync/hub_db_sync.test/retraction_guards.test.js": "5ae79f2ead59bd25",
         "test/unit/hub/hub_db_sync/hub_db_sync.test/rowless_snapshot_page.test.js": "db68fb7aaa7e576a",

@@ -15,6 +15,11 @@ const assert = require('assert');
 const sinon = require('sinon');
 
 const HubDbSync = require('../../../../../src/hub/hub_db_sync.js');
+const Rollback = require('../../../../../src/rollback/index.js');
+const sweepSql = require('../../../../../src/db/rollback/sweeps.js');
+const { HUB_SCHEMA_VERSION } = require('../../../../../src/hub/hub_schema_version');
+const { createMockIndexer } = require('../../../../fixtures/mocks');
+const { FIXTURES, makeSync, ready } = require('../reconnect_repage/helpers/fake_mirror.js');
 
 // A mirror whose own rollback generation is 6, so a price_snapshots fence at 6 is refused.
 // Its re-page marks are the real ones (markRepageOwed / repageOwedSeq / settleRepageOwed).
@@ -50,6 +55,106 @@ async function releaseAll(holds) {
         await turn();
     }
 }
+
+function makePriceRollback(sync) {
+    const indexer = createMockIndexer();
+    indexer.hubDbSync = sync;
+    const rollback = new Rollback(indexer);
+    rollback.config = Object.assign({}, rollback.config, { COIN: 'BTC' });
+    for (const step of ['reverseCooldownMaturities', 'restoreInPlaceFlips', 'recomputeAttestationValidatorStats',
+        'refreshDerivedProjections']) {
+        rollback[step] = async () => {};
+    }
+    rollback.purgeOrphanedTables = async block => { await rollback.purgeOrphanedPriceSnapshots(block); };
+    rollback.stageHubRetractions = async () => ({ retractionGeneration: null, stagedRetractions: [] });
+    rollback.commitAndInvalidateCaches = async () => {};
+    return rollback;
+}
+
+function runOneBlockReorg(rollback, block) {
+    const scope = { firstActionIndex: null, lastActionIndex: null, unlandedAttestBatches: [],
+        retractedPriceBatches: [] };
+    return rollback.applyRollbackWrites(block, scope, [], [], []);
+}
+
+describe('HubDbSync serialized rollback price re-page @regression @tier1', function () {
+    it('keeps reorg drains single-flight 12 seconds apart and resumes above the floor', async function () {
+        const ctx = makeSync();
+        const horizon = 5000 + 1500 * 600;
+        for (let i = 1; i <= 6; i++) {
+            const row = Object.assign(FIXTURES.price_snapshots(i), { id: i });
+            if (i === 1) Object.assign(row, { coin_pair: 'OLD/USD', round_number: 4, block_timestamp: 101 });
+            else if (i <= 3) Object.assign(row, { status: 'skipped', block_timestamp: 100 + i });
+            ctx.hub.price_snapshots.push(row);
+        }
+        ctx.sync.getPriceMirrorHorizon = async () => horizon;
+        ready(ctx.sync);
+        await ctx.sync.bootstrapTable('price_snapshots');
+        ctx.sync._bootstrapDrained = true;
+        ctx.seen.pages.length = 0;
+        const rollback = makePriceRollback(ctx.sync);
+        const purge = sinon.stub(sweepSql, 'purgeOrphanedPriceSnapshots').resolves();
+
+        let activeDrains = 0;
+        let maxActiveDrains = 0;
+        const runTableDrain = ctx.sync.runTableDrain.bind(ctx.sync);
+        sinon.stub(ctx.sync, 'runTableDrain').callsFake(async table => {
+            activeDrains++;
+            maxActiveDrains = Math.max(maxActiveDrains, activeDrains);
+            try {
+                return await runTableDrain(table);
+            } finally {
+                activeDrains--;
+            }
+        });
+
+        let releaseFirst;
+        let announceFirst;
+        const firstStarted = new Promise(resolve => { announceFirst = resolve; });
+        const firstHold = new Promise(resolve => { releaseFirst = resolve; });
+        let hold = true;
+        ctx.sync.httpGet.callsFake(async path => {
+            const match = /^\/hub-db\/snapshot\/(\w+)\?since_id=(\d+)/.exec(path);
+            const table = match[1];
+            const since = Number(match[2]);
+            ctx.seen.pages.push({ table, since });
+            if (hold) {
+                hold = false;
+                announceFirst();
+                await firstHold;
+            }
+            return {
+                schema_version: HUB_SCHEMA_VERSION,
+                watermark: 9000,
+                rows: ctx.hub[table].filter(row => row.id > since).map(row => Object.assign({}, row))
+            };
+        });
+
+        let now = Date.now();
+        const dateNow = sinon.stub(Date, 'now').callsFake(() => now);
+        try {
+            await runOneBlockReorg(rollback, 100);
+            const first = ctx.sync._priceRepageRequest;
+            assert.ok(first, 'the committed rollback rail starts the price drain');
+            await firstStarted;
+            now += 12000;
+            await runOneBlockReorg(rollback, 101);
+            const second = ctx.sync._priceRepageRequest;
+            assert.strictEqual(second, first, 'the second reorg joins the active coordinator');
+            releaseFirst();
+            await first;
+
+            assert.strictEqual(purge.callCount, 2, 'each one-block reorg runs the price purge');
+            assert.strictEqual(maxActiveDrains, 1, 'no price drain overlaps another');
+            assert.deepStrictEqual(ctx.seen.pages.map(page => page.since), [3, 3],
+                'both same-instance drains resume at the recorded mirror floor');
+            assert.strictEqual(ctx.sync.repageOwedSeq('price_snapshots'), undefined);
+        } finally {
+            purge.restore();
+            dateNow.restore();
+        }
+    });
+});
 
 describe('HubDbSync refused own-chain price re-page @regression @tier1', function () {
     it('runs a trailing price drain for a refusal that lands mid-drain', async function () {

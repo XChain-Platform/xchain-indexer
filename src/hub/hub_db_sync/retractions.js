@@ -187,58 +187,17 @@ module.exports = {
     },
 
     // A full price re-page is the trusted repair for an own-chain delete the
-    // generation guard refused. Every refusal takes a fresh mark. Before the mirror
-    // certifies, the mark is enough: a bootstrap pass will not certify while a table is
-    // owed and re-arms its own retry. A certified mirror has no such pass, so the
-    // refusal drains price_snapshots itself, one drain at a time.
+    // generation guard refused.
     owePriceRepageAfterRefusedRetraction(event, range) {
-        if (typeof this.markRepageOwed !== 'function' || typeof this.repageOwedSeq !== 'function' ||
-            typeof this.bootstrapTable !== 'function') return;
+        if (typeof this.requestPriceRepage !== 'function') return;
         try {
-            this.markRepageOwed(['price_snapshots']);
-            this._refusedPriceRepageSeq = this.repageOwedSeq('price_snapshots');
             getLogger().warn('HubDbSync: refused own-chain ' + event.table + ' retraction from ' +
                 range.from + ' at generation ' + range.gen + '; a price_snapshots re-page is owed');
-            if (this._refusedPriceRetractionRepage || !this.refusedPriceRepageIsOurs()) return;
-            this._refusedPriceRetractionRepage = this.drainRefusedPriceRepage();
+            this.requestPriceRepage();
         } catch (error) {
-            this.reportRefusedPriceRepageFailure(error);
+            getLogger().warn('HubDbSync: refused price_snapshots re-page could not be queued: ' +
+                ((error && error.message) || error));
         }
-    },
-
-    // Only a certified mirror with no bootstrap pass running drains for a refusal; any
-    // other state leaves the owed mark to the bootstrap loop.
-    refusedPriceRepageIsOurs() {
-        return this._bootstrapDrained === true && this._bootstrapping !== true;
-    },
-
-    // Drain price_snapshots until no refusal mark newer than the last drain's start is
-    // owed. A drain settles only the mark it opened under, so a refusal that lands mid-drain
-    // leaves its own mark and runs the loop again; a mark from any other source (a
-    // reconnect, a resync) belongs to the bootstrap loop. The exit test and the slot clear
-    // run in one synchronous step, so no refusal can find the slot held by a loop that has
-    // already decided to stop. A failed drain with no newer refusal leaves the debt owed
-    // for the next bootstrap pass. Never rejects.
-    async drainRefusedPriceRepage() {
-        for (;;) {
-            let openedUnder = Number(this.repageOwedSeq('price_snapshots')) || 0;
-            try {
-                await this.bootstrapTable('price_snapshots');
-            } catch (error) {
-                this.reportRefusedPriceRepageFailure(error);
-            }
-            let owed = this.repageOwedSeq('price_snapshots');
-            if (owed === undefined || !(this._refusedPriceRepageSeq > openedUnder) ||
-                !this.refusedPriceRepageIsOurs()) {
-                this._refusedPriceRetractionRepage = null;
-                return;
-            }
-        }
-    },
-
-    reportRefusedPriceRepageFailure(error) {
-        getLogger().warn('HubDbSync: refused price_snapshots re-page failed; the debt stays owed for ' +
-            'the next bootstrap pass: ' + ((error && error.message) || error));
     },
 
     // 4. Signed retractions (full fix): once this mirror's own

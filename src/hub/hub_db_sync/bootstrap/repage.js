@@ -27,6 +27,7 @@
  ********************************************************************/
 
 const { MIRRORED_TABLES } = require('../mirror_tables.js');
+const { getLogger } = require('../../../observability/index.js');
 
 module.exports = {
 
@@ -55,6 +56,44 @@ module.exports = {
     // The tables still owed a re-page, in no particular order.
     repageOwedTables() {
         return (this._repageOwed instanceof Map) ? Array.from(this._repageOwed.keys()) : [];
+    },
+
+    // Record fresh price debt and, on a certified idle mirror, serialize its drains.
+    requestPriceRepage() {
+        if (typeof this.markRepageOwed !== 'function' || typeof this.repageOwedSeq !== 'function' ||
+            typeof this.bootstrapTable !== 'function') return null;
+        this.markRepageOwed(['price_snapshots']);
+        this._requestedPriceRepageSeq = this.repageOwedSeq('price_snapshots');
+        if (this._priceRepageRequest || !this.priceRepageDrainIsOurs()) return this._priceRepageRequest || null;
+
+        let request = this.drainRequestedPriceRepages();
+        this._priceRepageRequest = request;
+        this._refusedPriceRetractionRepage = request;
+        return request;
+    },
+
+    priceRepageDrainIsOurs() {
+        return this._bootstrapDrained === true && this._bootstrapping !== true;
+    },
+
+    // A successful joined drain may predate the current mark. Run its replacement
+    // after it exits; a failed drain leaves the mark for the bootstrap retry.
+    async drainRequestedPriceRepages() {
+        for (;;) {
+            let result = null;
+            try {
+                result = await this.bootstrapTable('price_snapshots');
+            } catch (error) {
+                getLogger().warn('HubDbSync: price_snapshots re-page failed; the debt stays owed for ' +
+                    'the next bootstrap pass: ' + ((error && error.message) || error));
+            }
+            let owed = this.repageOwedSeq('price_snapshots');
+            if (result !== null && owed !== undefined && owed === this._requestedPriceRepageSeq &&
+                this.priceRepageDrainIsOurs()) continue;
+            this._priceRepageRequest = null;
+            this._refusedPriceRetractionRepage = null;
+            return result;
+        }
     },
 
     // A forced resync is a full re-page of every table. Its terminate() closes with 1006,
