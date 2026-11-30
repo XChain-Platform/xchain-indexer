@@ -69,7 +69,7 @@ function apiKeyGate({ INDEXER_API_KEY, ALLOW_UNAUTHED, WRITE_METHODS, FEDERATION
         // array body, so the gate must inspect ALL of them: require the key if
         // ANY element invokes a gated method. Reading req.body.method off an
         // array leaves it undefined, which would smuggle a gated method (e.g.
-        // feequotedryrun, which runs the VM on the caller's bytes, or
+        // feequotedryrun or feequoteexact, which run the VM on the caller's bytes, or
         // getactivevalidators, which enumerates the staked set) past the check
         // unauthenticated inside a one-element batch.
         let calls = Array.isArray(req.body) ? req.body : [req.body];

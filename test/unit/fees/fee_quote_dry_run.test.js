@@ -145,8 +145,12 @@ describe('_dryRunAction (shared dry-run engine)', () => {
         const fs   = require('fs');
         const path = require('path');
         const src  = fs.readFileSync(path.resolve(__dirname, '../../../src/actions/actions_class/quote_surfaces.js'), 'utf8');
-        for (const label of ['feequote', 'preflight']) {
-            const at = src.indexOf(`label: '${label} ' + action`);
+        const callSites = {
+            feequote: "label: (exact === true ? 'feequoteexact ' : 'feequote ') + action",
+            preflight: "label: 'preflight ' + action"
+        };
+        for (const [label, callSite] of Object.entries(callSites)) {
+            const at = src.indexOf(callSite);
             assert.ok(at > 0, `the ${label} dry-run call site must exist`);
             assert.ok(/feeProbe:\s*true/.test(src.slice(at - 400, at + 400)),
                 `the ${label} dry-run must set feeProbe`);
