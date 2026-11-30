@@ -6,6 +6,8 @@
 'use strict';
 
 const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
 const Actions = require('../../../../src/actions/index.js');
 const { apiKeyGate } = require('../../../../src/api/auth_gate.js');
 const { buildFeesRpc } = require('../../../../src/api/rpc/fees.js');
@@ -14,6 +16,13 @@ const { makeUtil, makeDb, makeCtx, FEE_DEST } = require('./helpers/quote_ctx.js'
 const EXECUTE_GATE = 'XC_EXECUTE_NATIVE_METERED_GAS_REGTEST_ACTIVATION';
 const DOGE_PRICES = { 'XCHAIN/USD': '1.00000000', 'DOGE/USD': '0.10000000' };
 const WIRE = '0|DEPOSIT|0|JDOG|1|7;EXECUTE|0|7|claim';
+const API_SOURCE = fs.readFileSync(path.resolve(__dirname, '../../../../src/api.js'), 'utf8');
+
+function productionGatedExecMethods(){
+    const match = API_SOURCE.match(/const GATED_EXEC_METHODS = new Set\(\[([\s\S]*?)\]\);/);
+    assert(match, 'src/api.js must declare GATED_EXEC_METHODS');
+    return new Set(Array.from(match[1].matchAll(/['"]([^'"]+)['"]/g), value => value[1]));
+}
 
 function batchRun(fees, extra){
     return Object.assign({ status: 'valid', xchainFee: null, batchFees: fees,
@@ -35,7 +44,7 @@ async function quoteAt(activation, dryRun, feeOutputSats, gasToken, exact){
         let rpc = buildFeesRpc({
             indexer: { indexerDb: built.ctx.indexerDb, actions: built.ctx },
             ENABLE_DRYRUN: false,
-            GATED_EXEC_METHODS: new Set(['feequoteexact'])
+            GATED_EXEC_METHODS: productionGatedExecMethods()
         });
         let quote = exact
             ? await rpc.feequoteexact(request)
@@ -56,7 +65,7 @@ function exactGate(apiKey){
     apiKeyGate({
         INDEXER_API_KEY: 'secret', ALLOW_UNAUTHED: false,
         WRITE_METHODS: new Set(), FEDERATION_READ_METHODS: new Set(),
-        GATED_EXEC_METHODS: new Set(['feequoteexact'])
+        GATED_EXEC_METHODS: productionGatedExecMethods()
     })({ body: { id: 1, method: 'feequoteexact' }, headers: { 'x-api-key': apiKey || '' } },
         res, () => { passed = true; });
     return { status, passed };
