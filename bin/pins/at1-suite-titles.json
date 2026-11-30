@@ -14140,6 +14140,9 @@
       "HubClient _call() HTTP internals uses port 443 by default for https",
       "HubClient _call() HTTP internals uses port 80 by default for http"
     ],
+    "a515fbb42e5c7b15": [
+      "BATCH native fee quote sequential state @regression @tier1 sums SEND then EXECUTE from the state SEND leaves and carries the sum into the quote"
+    ],
     "a51d31485dcfb511": [
       "EQUIV DEX canonical (WI-2 bump 2) CROSS_CHAIN_ROYALTY: non-null legs are signed into the canonical bytes",
       "EQUIV DEX canonical (WI-2 bump 2) R-3: a higher finalizing_view yields DIFFERENT bytes + a different equivocation key",
@@ -21499,8 +21502,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1716,
-      "titleCount": 16638,
+      "fileCount": 1717,
+      "titleCount": 16639,
       "files": {
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
         "test/regression/api/json_body_limit_matches_preflight_ceiling.test.js": "92271c169965fc3a",
@@ -21642,6 +21645,7 @@
         "test/unit/actions/batch/mint_cap.test.js": "1e74889cf67f01b5",
         "test/unit/actions/batch_execute_attest.test.js": "56d2189dafc1f3bf",
         "test/unit/actions/batch_execute_attest.test/attest_acceptance.test.js": "7fa560403cb6fc95",
+        "test/unit/actions/batch_native_fee_quote.test.js": "a515fbb42e5c7b15",
         "test/unit/actions/bet_expire_refund_batch.test.js": "55d599e400a417d1",
         "test/unit/actions/bridge/bet.test.js": "aa53b3fa76d41c98",
         "test/unit/actions/bridge/bet.test/leg_rows.test.js": "7f853845613c9e6f",
@@ -23604,8 +23608,8 @@
       }
     },
     "test:regression": {
-      "fileCount": 1312,
-      "titleCount": 13145,
+      "fileCount": 1313,
+      "titleCount": 13146,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -23763,6 +23767,7 @@
         "test/unit/actions/attest_responsible_set_vectors.test.js": "6ee9ec17dc5d367c",
         "test/unit/actions/batch_execute_attest.test.js": "56d2189dafc1f3bf",
         "test/unit/actions/batch_execute_attest.test/attest_acceptance.test.js": "7fa560403cb6fc95",
+        "test/unit/actions/batch_native_fee_quote.test.js": "a515fbb42e5c7b15",
         "test/unit/actions/bet_expire_refund_batch.test.js": "55d599e400a417d1",
         "test/unit/actions/bridge/bet.test.js": "aa53b3fa76d41c98",
         "test/unit/actions/bridge/bet.test/leg_rows.test.js": "7f853845613c9e6f",
@@ -24922,8 +24927,8 @@
       }
     },
     "test:regression:fast": {
-      "fileCount": 710,
-      "titleCount": 7364,
+      "fileCount": 711,
+      "titleCount": 7365,
       "files": {
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
         "test/regression/attest_price_refused_rows.test.js": "a192e40202bd4a39",
@@ -24971,6 +24976,7 @@
         "test/unit/actions/attest_responsible_set_vectors.test.js": "6ee9ec17dc5d367c",
         "test/unit/actions/batch_execute_attest.test.js": "56d2189dafc1f3bf",
         "test/unit/actions/batch_execute_attest.test/attest_acceptance.test.js": "7fa560403cb6fc95",
+        "test/unit/actions/batch_native_fee_quote.test.js": "a515fbb42e5c7b15",
         "test/unit/actions/bridge/cross_settle.test.js": "9d763396804d5c83",
         "test/unit/actions/bridge/cross_settle.test/dismissal.test.js": "6f480680f4efd525",
         "test/unit/actions/bridge/cross_settle.test/order_leg.test.js": "de7ff199852d030d",
@@ -25638,8 +25644,8 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 1312,
-      "titleCount": 13145,
+      "fileCount": 1313,
+      "titleCount": 13146,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -25797,6 +25803,7 @@
         "test/unit/actions/attest_responsible_set_vectors.test.js": "6ee9ec17dc5d367c",
         "test/unit/actions/batch_execute_attest.test.js": "56d2189dafc1f3bf",
         "test/unit/actions/batch_execute_attest.test/attest_acceptance.test.js": "7fa560403cb6fc95",
+        "test/unit/actions/batch_native_fee_quote.test.js": "a515fbb42e5c7b15",
         "test/unit/actions/bet_expire_refund_batch.test.js": "55d599e400a417d1",
         "test/unit/actions/bridge/bet.test.js": "aa53b3fa76d41c98",
         "test/unit/actions/bridge/bet.test/leg_rows.test.js": "7f853845613c9e6f",
