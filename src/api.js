@@ -150,7 +150,7 @@ const WRITE_METHODS = new Set([]);
 
 // Methods that execute the VM / mutate AUTO_INCREMENT and must fail closed (401)
 // without a valid x-api-key when a key is configured, even though they roll back.
-const GATED_EXEC_METHODS = new Set(['feequotedryrun']);
+const GATED_EXEC_METHODS = new Set(['feequotedryrun', 'feequoteexact']);
 
 // Set of federation read methods that require the API key when one is
 // configured. These expose the staked validator set and the pending

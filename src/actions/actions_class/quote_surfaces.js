@@ -14,7 +14,8 @@
  *
  * XChain Indexer - Actions class: the dry-run engine and the public read-only quote surfaces
  *
- * dryRunAction, staticFeeQuote, computeFeeQuote, batchProbeForbiddenSubAction and
+ * dryRunAction, staticFeeQuote, computeFeeQuote, computeFeeQuoteExact,
+ * batchProbeForbiddenSubAction and
  * computePreflight, mixed into Actions.prototype by actions/index.js through
  * quoteSurfaceMethods. The fee-quote policy they apply (the deny, static and exempt sets and
  * the classifiers over them) stays in actions/index.js, where sibling guards read it, and
@@ -296,7 +297,7 @@ async function mainnetLaunchRefusal(actions, base, action, params, source, known
 // (INDEXER_FEEQUOTE_MAX_PENDING, default 8; beyond it callers get a retryable busy error
 // rather than a queue that could starve block processing).
 // `feeOutputSats` (optional) is the proposed output value in satoshis.
-async function computeFeeQuote(policy, { action, params, source, feeOutputSats }){
+async function computeFeeQuote(policy, { action, params, source, feeOutputSats }, exact){
     let feeDestination = this.config['ADDRESS'] ? this.config['ADDRESS']['FEE_DESTINATION'] : null;
     let rawAction = action, rawParams = params;
     ({ action, params } = normalizeQuoteRequest(this.actionAliases, action, params));
@@ -310,7 +311,8 @@ async function computeFeeQuote(policy, { action, params, source, feeOutputSats }
     let tipBlockIndex = (action === 'EXECUTE' || batchNativeQuote)
         ? await this.indexerDb.getLatestBlockIndex() : null;
     let meteredExecuteQuote = action === 'EXECUTE' && executeNativeMeteredGasActive(this, tipBlockIndex);
-    let batchExecuteAllowed = batchNativeQuote && executeNativeMeteredGasActive(this, tipBlockIndex);
+    let batchExecuteAllowed = exact !== false && batchNativeQuote &&
+        executeNativeMeteredGasActive(this, tipBlockIndex);
 
     // Single classification path (classifyFeeQuoteAction) shared with the conformance test;
     // it re-applies the same trim/uppercase/de-alias normalization (idempotent on the already
@@ -325,7 +327,7 @@ async function computeFeeQuote(policy, { action, params, source, feeOutputSats }
     if(feeClass === 'exempt')
         return exemptFeeQuote(base, action);
     if(batchNativeQuote){
-        let forbidden = this.batchProbeForbiddenSubAction(params, batchExecuteAllowed);
+        let forbidden = this.batchProbeForbiddenSubAction(params, batchExecuteAllowed, rawData);
         if(forbidden)
             return Object.assign(base, { supported: false, denied: true, valid: false,
                 deniedSubAction: forbidden,
@@ -348,7 +350,7 @@ async function computeFeeQuote(policy, { action, params, source, feeOutputSats }
             probeFeeDestination: feeDestination,
             timeoutMs: timeoutMs,
             acquireTimeoutMs: acquireMs,
-            label: 'feequote ' + action,
+            label: (exact === true ? 'feequoteexact ' : 'feequote ') + action,
             // Public unauthenticated path: a controller guard must never enter the VM
             // here (see invokeController). feequotedryrun deliberately omits this.
             guardInert: true,
@@ -431,6 +433,10 @@ async function computeFeeQuote(policy, { action, params, source, feeOutputSats }
     return quote;
 }
 
+async function computeFeeQuoteExact(policy, request){
+    return await computeFeeQuote.call(this, policy, request, true);
+}
+
 // Wire-string pre-scan for the BATCH pre-flight: the FIRST sub-command the probe path must
 // refuse to dispatch, or null when every sub-command is safe to run.
 //
@@ -446,9 +452,9 @@ async function computeFeeQuote(policy, { action, params, source, feeOutputSats }
 // sub-action costs the node one string scan rather than a transaction. It is NOT the
 // load-bearing guard: batch/index.js dispatchSubCommands re-checks each dispatched name (see
 // isBatchProbeForbiddenSubAction).
-function batchProbeForbiddenSubAction(policy, params, allowExecute){
+function batchProbeForbiddenSubAction(policy, params, allowExecute, rawData){
     let format   = this.util.getFormatVersion(params[0]);
-    let commands = ['BATCH'].concat(params).join('|').split(';');
+    let commands = (typeof rawData === 'string' ? rawData : ['BATCH'].concat(params).join('|')).split(';');
     commands[0]  = commands[0].replace('BATCH|' + format + '|', '');
     for(let command of commands){
         let name = String(command).split('|')[0];
@@ -560,9 +566,10 @@ function quoteSurfaceMethods(policy){
         staticFeeQuote(base, action, params, feeOutputSats){
             return staticFeeQuote.call(this, policy, base, action, params, feeOutputSats);
         },
-        computeFeeQuote(request){ return computeFeeQuote.call(this, policy, request); },
-        batchProbeForbiddenSubAction(params, allowExecute){
-            return batchProbeForbiddenSubAction.call(this, policy, params, allowExecute);
+        computeFeeQuote(request, exact){ return computeFeeQuote.call(this, policy, request, exact); },
+        computeFeeQuoteExact(request){ return computeFeeQuoteExact.call(this, policy, request); },
+        batchProbeForbiddenSubAction(params, allowExecute, rawData){
+            return batchProbeForbiddenSubAction.call(this, policy, params, allowExecute, rawData);
         },
         computePreflight(request){ return computePreflight.call(this, policy, request); }
     };
