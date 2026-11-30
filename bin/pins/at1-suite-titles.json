@@ -15381,6 +15381,9 @@
       "list share legs rejects a seq that is not a positive safe integer",
       "list share legs returns no leg for an empty delta"
     ],
+    "b54fe7ea03175add": [
+      "alterTableForDrift(): unhealed drift report @regression includes a skipped NOT NULL column in the boot shape summary"
+    ],
     "b5503fa91f2c7c06": [
       "Batch @regression @tier3 sub-action normalization (BATCH_SUBACTION_NORMALIZATION) gate OFF: aliased sub-action keeps the historic reject (invalid: ACTION (unknown))",
       "Batch @regression @tier3 sub-action normalization (BATCH_SUBACTION_NORMALIZATION) gate OFF: legacy SEND sub-action keeps the historic misparse (no VERSION injected)",
@@ -21503,8 +21506,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1717,
-      "titleCount": 16640,
+      "fileCount": 1718,
+      "titleCount": 16641,
       "files": {
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
         "test/regression/api/json_body_limit_matches_preflight_ceiling.test.js": "92271c169965fc3a",
@@ -22900,6 +22903,7 @@
         "test/unit/migration/schema_bootstrap_race.test/index.test.js": "85c0b615951b7499",
         "test/unit/migration/schema_drift_column_order.test.js": "7ea4c8c89c5481c5",
         "test/unit/migration/schema_drift_column_order_report.test.js": "4f418157d1912e88",
+        "test/unit/migration/schema_drift_unhealed_report.test.js": "b54fe7ea03175add",
         "test/unit/migration/schema_retirements.test.js": "d815c99115a1d97e",
         "test/unit/migration/schema_table_file_filter.test/filter.test.js": "ee2fadd36a3c0eb8",
         "test/unit/migration/schema_undeclared_shape.test.js": "67a4f53bd474086a",
@@ -23609,8 +23613,8 @@
       }
     },
     "test:regression": {
-      "fileCount": 1313,
-      "titleCount": 13147,
+      "fileCount": 1314,
+      "titleCount": 13148,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -24677,6 +24681,7 @@
         "test/unit/migration/schema_bootstrap_race.test/index.test.js": "85c0b615951b7499",
         "test/unit/migration/schema_drift_column_order.test.js": "7ea4c8c89c5481c5",
         "test/unit/migration/schema_drift_column_order_report.test.js": "4f418157d1912e88",
+        "test/unit/migration/schema_drift_unhealed_report.test.js": "b54fe7ea03175add",
         "test/unit/migration/schema_retirements.test.js": "d815c99115a1d97e",
         "test/unit/migration/schema_table_file_filter.test/filter.test.js": "ee2fadd36a3c0eb8",
         "test/unit/migration/schema_undeclared_shape.test.js": "67a4f53bd474086a",
@@ -25645,8 +25650,8 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 1313,
-      "titleCount": 13147,
+      "fileCount": 1314,
+      "titleCount": 13148,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -26713,6 +26718,7 @@
         "test/unit/migration/schema_bootstrap_race.test/index.test.js": "85c0b615951b7499",
         "test/unit/migration/schema_drift_column_order.test.js": "7ea4c8c89c5481c5",
         "test/unit/migration/schema_drift_column_order_report.test.js": "4f418157d1912e88",
+        "test/unit/migration/schema_drift_unhealed_report.test.js": "b54fe7ea03175add",
         "test/unit/migration/schema_retirements.test.js": "d815c99115a1d97e",
         "test/unit/migration/schema_table_file_filter.test/filter.test.js": "ee2fadd36a3c0eb8",
         "test/unit/migration/schema_undeclared_shape.test.js": "67a4f53bd474086a",
