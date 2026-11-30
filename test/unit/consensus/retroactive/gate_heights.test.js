@@ -35,6 +35,8 @@ const TIME_GATE = 'price_zero_validity_activation.PRICE_ZERO_VALIDITY_ACTIVATION
 const EPOCH_GATE = 'rollcall_activation.ROLLCALL_ACTIVATION';
 const RULESET_GATE = 'train_activation.TRAIN_ACTIVATION';
 const LEGACY_WINDOW = 'vm_token_info_legacy_window.VM_TOKEN_INFO_LEGACY_WINDOW_END';
+const FIXED_BALANCE_NOTATION =
+    'vm_balance_snapshot_fixed_notation.VM_BALANCE_SNAPSHOT_FIXED_NOTATION';
 
 function moves(recorded, current, overrides = {}){
     return classifyGateMoves({ recorded, current, tip: 100, ...overrides });
@@ -135,6 +137,7 @@ describe('retroactive gate height map @regression @tier1', function(){
         assert.ok(Object.isFrozen(HISTORY_PRESERVING_GATES));
         assert.deepStrictEqual(HISTORY_PRESERVING_GATES, [
             LEGACY_WINDOW,
+            FIXED_BALANCE_NOTATION,
         ]);
         assert.deepStrictEqual(moves({}, { [LEGACY_WINDOW]: 80 }), {
             target: null,

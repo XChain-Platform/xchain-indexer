@@ -232,3 +232,13 @@ addGate('vm_token_info_legacy_window.VM_TOKEN_INFO_LEGACY_WINDOW_END', 'height',
     testnet: UNARMED,
     regtest: UNARMED,
 });
+
+// Height on the processing chain's own block_index. From it VM balance snapshots use fixed
+// decimal notation, so a contract can emit a tiny balance through an amount-format gate that
+// refuses exponent notation. Mainnet rollout must arm this no later than
+// vm_emission_amount_format_activation. This row leaves every network unarmed for that rollout.
+addGate('vm_balance_snapshot_fixed_notation.VM_BALANCE_SNAPSHOT_FIXED_NOTATION', 'height', {
+    mainnet: UNARMED,
+    testnet: UNARMED,
+    regtest: UNARMED,
+});

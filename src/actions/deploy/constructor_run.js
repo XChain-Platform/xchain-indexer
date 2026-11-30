@@ -32,6 +32,15 @@ const gateRegistry = require('../../consensus/gate_registry');
 
 // Registry key of the activation that clamps the constructor's gas on every path.
 const GAS_CEILING_EXHAUSTED_GATE = 'gas_ceiling_exhausted_heights.GAS_CEILING_EXHAUSTED_ACTIVATION';
+const VM_BALANCE_SNAPSHOT_FIXED_NOTATION =
+    'vm_balance_snapshot_fixed_notation.VM_BALANCE_SNAPSHOT_FIXED_NOTATION';
+
+function renderVmBalances(util, balances){
+    for(let address of Object.keys(balances)){
+        for(let tick of Object.keys(balances[address]))
+            balances[address][tick] = util.bcstr(balances[address][tick]);
+    }
+}
 
 /**
  * Decide whether the constructor runs and resolve its root discriminator.
@@ -117,6 +126,10 @@ async function constructorLedger(deploy, run){
         vmLedger = await deploy.indexerDb.buildVmBalancesAndTokenInfo(
             [data['SOURCE'], run.contractAddress], data['BLOCK_INDEX'], data['ACTION_INDEX']
         );
+        let fixedNotation = gateRegistry.activeAt(VM_BALANCE_SNAPSHOT_FIXED_NOTATION,
+            deploy.config['NETWORK'], deploy.config['COIN'], Number(data['BLOCK_INDEX']), null);
+        if(fixedNotation)
+            renderVmBalances(deploy.util, vmLedger.balances);
     }
     return vmLedger;
 }
