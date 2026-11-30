@@ -56,7 +56,7 @@ function stripSqlLineComments(sql, backslashEscapes = true) {
             i = end + 1;
             continue;
         }
-        if ((ch === '-' && sql[i + 1] === '-') || ch === '#') {
+        if ((ch === '-' && sql[i + 1] === '-' && (i + 2 === sql.length || /[\s\x00-\x1F\x7F-\x9F]/.test(sql[i + 2]))) || ch === '#') {
             while (i < sql.length && sql[i] !== '\n') { i++; }
             if (i < sql.length) { out += '\n'; }
             continue;
