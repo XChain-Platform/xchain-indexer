@@ -137,8 +137,9 @@ module.exports = {
         await this.mapper.createMappings(data);
     },
 
-    // Parse the head's rail, layout, and network, then read only this publisher's on-chain
-    // slice under its key so the returned verdict cannot be influenced by another author.
+    // The head wire itself: its rail, its layout, the network it names, and this
+    // publisher's slice of what is already on chain under its key. Returns the parsed
+    // head, that slice, and the verdict.
     async batchHeadWire(params, data, error){
         // DOGE-plane guard. Stored as a verdict rather than hard-returned like the relay
         // legs, because a batch is publisher-broadcast on a known rail: one landing on
@@ -158,8 +159,9 @@ module.exports = {
         if(!error && head.network !== String(this.config['NETWORK']))
             error = 'invalid: NETWORK (batch declares ' + head.network + ')';
 
-        // Read this publisher's on-chain slice even for a single-wire batch because
-        // duplicate-head detection is independent of batch geometry.
+        // Everything already on chain under this key, and the slice of it that is this
+        // publisher's. The read happens even for a single-wire batch, because the
+        // duplicate-head test below needs it whatever the geometry says.
         let author = String(data['SOURCE'] || '');
         let mine   = [];
         if(!error){
@@ -207,8 +209,9 @@ module.exports = {
         let chunk = wire.chunk;
         error     = wire.error;
 
-        // One author-and-encoding-scoped read supplies the head, geometry, and occupied slots;
-        // rejected rows cannot occupy a slot or contribute reassembly bytes.
+        // One read, scoped to this author and this wire's encoding, serves the head, the
+        // geometry check and (once a head exists) the slots taken; rejected rows never appear,
+        // so junk neither occupies a slot nor contributes bytes.
         let stored = [], headRow = null;
         if(!error){
             let chunkAuthor = String(data['SOURCE'] || '');
