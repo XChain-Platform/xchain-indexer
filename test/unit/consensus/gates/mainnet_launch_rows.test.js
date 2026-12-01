@@ -30,10 +30,14 @@ describe('mainnet launch registry rows', function () {
         assert.strictEqual(value.regtest, 0);
     });
 
-    it('registers an empty prelaunch seed source map', function () {
+    it('registers the pinned prelaunch seed source map', function () {
         const rows = keyed('prelaunch_seed_sources.PRELAUNCH_SEED_SOURCES');
         assert.strictEqual(rows.length, 1);
-        assert.deepStrictEqual(rows[0][1], {});
+        assert.deepStrictEqual(rows[0][1], {
+            'BTC:mainnet': ['1XChain3M4uRwcHqt4XuhVBUQ8cL4qQsA'],
+            'LTC:mainnet': [],
+            'DOGE:mainnet': [],
+        });
     });
 
     it('admits nothing extra from the empty map before launch', function () {
