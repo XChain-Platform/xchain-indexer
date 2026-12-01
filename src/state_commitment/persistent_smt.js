@@ -64,6 +64,7 @@ const EMPTY0_HEX     = M.toHex(M.EMPTY[0]);
 
 // ---- Node stores ------------------------------------------------------------
 // Interface: async get(nodeHashHex) -> { left_hash, right_hash } | null ;
+//            async getMany(nodeHashHexes) -> Map(hash -> row)  (OPTIONAL fast path)
 //            async put(nodeHashHex, leftHex, rightHex) -> void  (idempotent / INSERT IGNORE)
 //            async putMany(nodes) -> void  (OPTIONAL fast path: same rows, one
 //                                            statement per chunk)
@@ -118,6 +119,20 @@ class DbNodeStore {
     async put(nodeHashHex, leftHex, rightHex){
         await NODE_ROWS.insertNodeRow(this.db, nodeHashHex, leftHex, rightHex);
     }
+    async getMany(nodeHashHexes){
+        const found = new Map();
+        for(let i = 0; i < nodeHashHexes.length; i += 500){
+            const chunk = nodeHashHexes.slice(i, i + 500);
+            const rows = await this.db.doQueryStrict(
+                'SELECT node_hash, left_hash, right_hash FROM state_tree_nodes WHERE node_hash IN (' +
+                new Array(chunk.length).fill('?').join(', ') + ')', chunk);
+            for(const row of rows){
+                const hash = row.node_hash == null && chunk.length === 1 ? chunk[0] : row.node_hash;
+                found.set(hash, { left_hash: row.left_hash, right_hash: row.right_hash });
+            }
+        }
+        return found;
+    }
     // One statement per NODE_PUT_CHUNK rows, so a full 256-row path is two round
     // trips and every statement stays far inside max_allowed_packet (the sizing
     // is documented beside the constant).
@@ -132,6 +147,11 @@ class DbNodeStore {
 class MemoryNodeStore {
     constructor(){ this.map = new Map(); }
     async get(nodeHashHex){ return this.map.has(nodeHashHex) ? this.map.get(nodeHashHex) : null; }
+    async getMany(nodeHashHexes){
+        const found = new Map();
+        for(const hash of nodeHashHexes) if(this.map.has(hash)) found.set(hash, this.map.get(hash));
+        return found;
+    }
     async put(nodeHashHex, leftHex, rightHex){
         if(!this.map.has(nodeHashHex)) this.map.set(nodeHashHex, { left_hash: leftHex, right_hash: rightHex });
     }
@@ -156,6 +176,8 @@ class PersistentSMT {
         this.store         = store;
         this._nodeCacheMax = (opts && opts.nodeCacheMax != null) ? opts.nodeCacheMax : SMT_NODE_CACHE_MAX;
         this._nodeCache    = new Map();
+        this._nodeCacheOld = new Map();
+        this._nodeCacheGenerationMax = Math.max(1, Math.floor(this._nodeCacheMax / 2));
     }
 
     // Read-through cache over the content-addressed node rows. The WRITE half of
@@ -176,15 +198,25 @@ class PersistentSMT {
     //      the block's work, so a rolled-back transaction discards it wholesale.
     // A miss falls through to the identical store.get, so no root can move.
     cacheGet(hashHex){
-        return this._nodeCacheMax > 0 ? this._nodeCache.get(hashHex) : undefined;
+        if(this._nodeCacheMax <= 0) return undefined;
+        let row = this._nodeCache.get(hashHex);
+        if(row !== undefined) return row;
+        row = this._nodeCacheOld.get(hashHex);
+        if(row === undefined) return undefined;
+        this._nodeCacheOld.delete(hashHex);
+        this.cachePut(hashHex, row.left_hash, row.right_hash);
+        return row;
     }
     cachePut(hashHex, leftHex, rightHex){
         if(this._nodeCacheMax <= 0 || this._nodeCache.has(hashHex)) return;
-        // FIFO eviction over Map insertion order. Nodes are offered leaf-first by
-        // putBatch, so the oldest entry is the deepest and least re-read.
-        if(this._nodeCache.size >= this._nodeCacheMax)
-            this._nodeCache.delete(this._nodeCache.keys().next().value);
+        this._nodeCacheOld.delete(hashHex);
+        if(this._nodeCache.size >= this._nodeCacheGenerationMax){
+            this._nodeCacheOld = this._nodeCache;
+            this._nodeCache = new Map();
+        }
         this._nodeCache.set(hashHex, { left_hash: leftHex, right_hash: rightHex });
+        if(this._nodeCache.size + this._nodeCacheOld.size > this._nodeCacheMax)
+            this._nodeCacheOld.clear();
     }
 
     // Descend a key's path collecting the 256 siblings (hex, top-down). Returns
@@ -279,6 +311,72 @@ class PersistentSMT {
             siblings,
             compressed: M.compressSmtProof(siblings)
         };
+    }
+
+    async proveMany(rootHex, keyBufs){
+        const paths = keyBufs.map(keyBuf => ({
+            keyBuf,
+            cur: rootHex,
+            empty: false,
+            siblings: new Array(M.SMT_DEPTH)
+        }));
+
+        for(let d = 0; d < M.SMT_DEPTH; d++){
+            const rows = new Map();
+            const misses = [];
+            const pending = new Set();
+            for(const path of paths){
+                if(path.empty) continue;
+                const row = this.cacheGet(path.cur);
+                if(row !== undefined){
+                    rows.set(path.cur, row);
+                } else if(!pending.has(path.cur)){
+                    pending.add(path.cur);
+                    misses.push(path.cur);
+                }
+            }
+
+            if(misses.length){
+                if(typeof this.store.getMany === 'function'){
+                    const found = await this.store.getMany(misses);
+                    for(const [hash, row] of found) rows.set(hash, row);
+                } else {
+                    for(const hash of misses) rows.set(hash, await this.store.get(hash));
+                }
+                for(const hash of misses){
+                    const row = rows.get(hash);
+                    if(row) this.cachePut(hash, row.left_hash, row.right_hash);
+                }
+            }
+
+            const sibEmptyHex = M.toHex(M.EMPTY[M.SMT_DEPTH - 1 - d]);
+            for(const path of paths){
+                if(path.empty){
+                    path.siblings[d] = sibEmptyHex;
+                    continue;
+                }
+                const row = rows.get(path.cur);
+                if(!row){
+                    path.empty = true;
+                    path.siblings[d] = sibEmptyHex;
+                    continue;
+                }
+                const bit = M.bitAt(path.keyBuf, d);
+                path.siblings[d] = bit === 0 ? row.right_hash : row.left_hash;
+                path.cur = bit === 0 ? row.left_hash : row.right_hash;
+            }
+        }
+
+        return paths.map(path => {
+            const oldLeaf = path.empty ? EMPTY0_HEX : path.cur;
+            const present = oldLeaf !== EMPTY0_HEX;
+            return {
+                key: M.toHex(path.keyBuf),
+                leaf_value: present ? oldLeaf : null,
+                siblings: path.siblings,
+                compressed: M.compressSmtProof(path.siblings)
+            };
+        });
     }
 }
 

@@ -33,7 +33,15 @@ describe('leaf-presence batch read @regression', function(){
                 ];
             }
         };
-        const smt = { prove: async () => ({ leaf_value: null }) };
+        let proveManyCalls = 0;
+        const smt = {
+            proveMany: async (root, keyBufs) => {
+                proveManyCalls++;
+                assert.strictEqual(root, 'root');
+                assert.strictEqual(keyBufs.length, 3);
+                return keyBufs.map(() => ({ leaf_value: null }));
+            }
+        };
 
         await assert.rejects(
             () => assertCommittedLeaves(db, smt, 'BTC', 'regtest', 500, 'root', keys),
@@ -44,6 +52,7 @@ describe('leaf-presence batch read @regression', function(){
             });
 
         assert.strictEqual(calls.length, 1);
+        assert.strictEqual(proveManyCalls, 1);
         assert.deepStrictEqual(calls[0].params,
             ['a1', 'TICK', 'a2', 'TICK', 'a3', 'TICK']);
         assert.match(calls[0].sql, /FROM \(SELECT 0 AS i/);
