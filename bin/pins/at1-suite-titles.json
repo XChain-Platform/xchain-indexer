@@ -7408,6 +7408,11 @@
       "TICK cache null-prototype activation @regression @tier1 uses a null-prototype TICK cache in DESTROY at the gate",
       "TICK cache null-prototype activation @regression @tier1 uses a null-prototype TICK cache in SEND at the gate"
     ],
+    "59910d87e33bed84": [
+      "opt-in SQL statement tally counts query and execute calls by collapsed statement shape",
+      "opt-in SQL statement tally resets the tally when it is taken",
+      "opt-in SQL statement tally returns the pool connection unchanged when the flag is off"
+    ],
     "59b7b8fc88f1b6e2": [
       "Xexec (XEXEC) @regression @tier3 a failed run rolls back its state but the FAILURE is the recorded result (never a skip)",
       "Xexec (XEXEC) @regression @tier3 a garbage-then-valid duplicate for one signer still injects (seen marked AFTER verify; hub/SDK parity)",
@@ -21565,8 +21570,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1722,
-      "titleCount": 16661,
+      "fileCount": 1723,
+      "titleCount": 16664,
       "files": {
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
         "test/regression/api/json_body_limit_matches_preflight_ceiling.test.js": "92271c169965fc3a",
@@ -22685,6 +22690,7 @@
         "test/unit/db/stakes/votes_split_exact.test.js": "42ad1717fea8dee4",
         "test/unit/db/stakes/votes_tally_invariants.test.js": "4c28c93dcf05bde1",
         "test/unit/db/state_tree/retained_shadow_roots.test.js": "37a73b7bc5d27658",
+        "test/unit/db/statement_tally.test.js": "59910d87e33bed84",
         "test/unit/db/subtree/node_store_rows.test.js": "e0826acdcf60989c",
         "test/unit/db/subtree/orphan_stats_reads.test.js": "84a5bb8715a5c817",
         "test/unit/db/swaps/swap_dispenser_u64_exact_read.test.js": "48062911c2f01161",
