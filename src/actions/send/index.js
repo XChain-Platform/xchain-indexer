@@ -84,14 +84,21 @@ class Send {
         // Array of credits and debits
         ctx.credits = [];
         ctx.debits  = [];
+        ctx.sendRows = [];
 
-        // Loop through sends and process each
-        for(let idx in sends){
+        // Loop through sends and process each. Controller VMs still run per leg, while the
+        // immutable controller-policy lookups use the action-wide bulk snapshot.
+        let restoreControllerCache = this.installSendControllerCache(ctx, data);
+        try {
+            for(let idx in sends){
 
-            // Parse in the send information
-            let info = sends[idx];
+                // Parse in the send information
+                let info = sends[idx];
 
-            await this.processSendLeg(idx, info, data, ctx);
+                await this.processSendLeg(idx, info, data, ctx);
+            }
+        } finally {
+            restoreControllerCache();
         }
 
         // Ledger, balances, supply, mappings and dispenser triggers (send/settle.js)
@@ -130,7 +137,9 @@ class Send {
 
         // The token's controller guard, then the SOURCE-side and recipient-side address guards
         // (send/controller_guard.js)
-        let guard = await this.runSendGuards(idx, send, tokenInfo, ctx, error);
+        let guard = ctx.noControllers
+            ? { error, guardFee: 0, sameTick: false }
+            : await this.runSendGuards(idx, send, tokenInfo, ctx, error);
 
         // Debit, final status, the SEND record and the staged ledger rows (send/settle.js)
         await this.settleSendLeg(send, tokenInfo, data, ctx, guard.error, guard);
