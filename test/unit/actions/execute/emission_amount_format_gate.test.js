@@ -47,6 +47,14 @@ async function round(ex, quantity, blockIndex){
     return params.quantity;
 }
 
+async function roundResult(ex, quantity, blockIndex){
+    try {
+        return { value: String(await round(ex, quantity, blockIndex)) };
+    } catch (error) {
+        return { error: error.message };
+    }
+}
+
 const LOOSE = ['NaN', 'Infinity', '0x10', '1e-9', '1.', '.5', '-5', 'abc', '1'.repeat(43)];
 const LEGACY = { 'NaN': '0', 'Infinity': '0', '0x10': '16', '1e-9': '0', '1.': '1', '.5': '0.5' };
 
@@ -105,10 +113,10 @@ describe('VM emission amount format gate @regression @tier1', function(){
 
     it('mainnet follows its registry row and testnet is unarmed below its v0.24.0 height', async function(){
         process.env[ENV] = 'armed';
-        if(gateRegistry.activeAt(GATE, 'mainnet', 'BTC', 1e9, null))
-            await assert.rejects(round(makeExecute('mainnet'), 'NaN', 1e9), /quantity \(format\)/, 'mainnet');
-        else
-            assert.strictEqual(String(await round(makeExecute('mainnet'), 'NaN', 1e9)), '0', 'mainnet');
+        const mainnetActive = gateRegistry.activeAt(GATE, 'mainnet', 'BTC', 1e9, null);
+        assert.deepStrictEqual(await roundResult(makeExecute('mainnet'), 'NaN', 1e9), mainnetActive
+            ? { error: 'SEND: invalid: quantity (format)' }
+            : { value: '0' }, 'mainnet');
         assert.strictEqual(String(await round(makeExecute('testnet'), 'NaN', 156907)), '0', 'testnet below');
         await assert.rejects(round(makeExecute('testnet'), 'NaN', 156908), /quantity \(format\)/, 'testnet at its height');
     });

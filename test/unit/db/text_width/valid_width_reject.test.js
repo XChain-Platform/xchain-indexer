@@ -137,21 +137,19 @@ describe('Column width rejects on valid actions (handlers) @regression', functio
 
     it('PRICE v1 refuses a VALUE or FEE longer than its column where the legacy patterns apply', function () {
         const coin = actionsCtx().config.COINS[0];
-        let legacy = 0;
+        assert.strictEqual(priceScale.isPriceV1CanonicalActive(1, 'testnet', coin), false,
+            'testnet at time 1 covers the pre-activation length rule');
         for (const network of ['mainnet', 'testnet', 'regtest']) {
-            // Where the canonical gate is armed a zero-padded value fails the pattern before the length rule.
-            if (priceScale.isPriceV1CanonicalActive(1, network, coin)) {
-                assert.strictEqual(priceV1('0'.repeat(250) + '1', '', network), 'invalid: VALUE (format)', network);
-                assert.strictEqual(priceV1('1', '0'.repeat(250) + '1', network), 'invalid: FEE (format)', network);
-                continue;
-            }
-            legacy++;
-            assert.strictEqual(priceV1('0'.repeat(249) + '1', '', network), null, network);
-            assert.strictEqual(priceV1('0'.repeat(250) + '1', '', network), 'invalid: VALUE (length)', network);
-            assert.strictEqual(priceV1('1', '0'.repeat(249) + '1', network), null, network);
-            assert.strictEqual(priceV1('1', '0'.repeat(250) + '1', network), 'invalid: FEE (length)', network);
+            const canonical = priceScale.isPriceV1CanonicalActive(1, network, coin);
+            assert.strictEqual(priceV1('0'.repeat(249) + '1', '', network),
+                canonical ? 'invalid: VALUE (format)' : null, network);
+            assert.strictEqual(priceV1('0'.repeat(250) + '1', '', network),
+                canonical ? 'invalid: VALUE (format)' : 'invalid: VALUE (length)', network);
+            assert.strictEqual(priceV1('1', '0'.repeat(249) + '1', network),
+                canonical ? 'invalid: FEE (format)' : null, network);
+            assert.strictEqual(priceV1('1', '0'.repeat(250) + '1', network),
+                canonical ? 'invalid: FEE (format)' : 'invalid: FEE (length)', network);
         }
-        assert.ok(legacy > 0, 'a network with the legacy patterns keeps the length rule covered');
     });
 
     it("BET feed FEE='000000000005' is refused by width and FEE='5' passes the FEE rules", function () {
