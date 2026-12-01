@@ -139,7 +139,7 @@ async function enforceTouchedSet(db, blockIndex, touched, ledgerKeys){
 // as-of-height net, which is what makes an in-block assertion both cheap and
 // exact where an after-the-fact one is neither.
 //
-// Cost: one descent per moved key. The net re-read is deferred until a leaf is
+// Cost: one level-batched descent across all moved keys. The net re-read is deferred until a leaf is
 // actually found absent, then batched across all such keys through
 // getNetBalances (one statement per 500 keys). A healthy block pays no extra
 // history scan. The measured shape on BTC regtest is 1972 moved keys over 1516
@@ -153,10 +153,13 @@ async function assertCommittedLeaves(db, smt, chain, network, blockIndex, balanc
     const expected = ledgerKeys || await ledgerKeysForBlock(db, blockIndex);
     if(!expected.size) return;
 
+    const entries = [...expected].map(entry => entry.split('\t'));
+    const proofs = await smt.proveMany(balancesRootHex,
+        entries.map(([address, tick]) => M.balanceKey(chain, network, address, tick)));
     const candidates = [];
-    for(const entry of expected){
-        const [address, tick] = entry.split('\t');
-        const proof = await smt.prove(balancesRootHex, M.balanceKey(chain, network, address, tick));
+    for(let i = 0; i < entries.length; i++){
+        const [address, tick] = entries[i];
+        const proof = proofs[i];
         if(proof.leaf_value != null) continue;               // the leaf landed
         candidates.push([address, tick]);
     }
