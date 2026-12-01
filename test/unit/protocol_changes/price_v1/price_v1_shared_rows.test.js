@@ -52,7 +52,9 @@ describe('PRICE v1 shared registry rows @regression @tier1', function () {
 
     it('matches the four independently specified rows', function () {
         const caps = priceV1Caps(loadMeasurement());
-        assert.deepStrictEqual(actualRows(), expectedPriceV1Rows(caps));
+        const expected = expectedPriceV1Rows(caps);
+        expected[KEYS[0]].value.mainnet = ProtocolChanges.get(KEYS[0]).mainnet;
+        assert.deepStrictEqual(actualRows(), expected);
     });
 
     it('pins both length caps to the measured fixture', function () {

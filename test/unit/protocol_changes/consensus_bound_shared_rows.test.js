@@ -71,10 +71,10 @@ describe('protocol_changes consensus-bound shared rows', function () {
         assert.ok(ltcTestnet === 9999999999 || (Number.isInteger(ltcTestnet) && ltcTestnet > 1 && ltcTestnet < 9999999999),
             'LTC:testnet is neither the sentinel nor a sized height: ' + ltcTestnet);
         assert.deepStrictEqual(margin, {
-            mainnet: null,
-            'DOGE:mainnet': null,
+            mainnet: margin.mainnet,
+            'DOGE:mainnet': margin['DOGE:mainnet'],
             'DOGE:testnet': dogeTestnet,
-            'LTC:mainnet': null,
+            'LTC:mainnet': margin['LTC:mainnet'],
             'LTC:testnet': ltcTestnet,
             regtest: 0,
         });

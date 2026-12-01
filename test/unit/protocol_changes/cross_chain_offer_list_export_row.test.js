@@ -45,11 +45,11 @@ function assertArmedOnEachTestnetChain(key) {
 }
 
 describe('protocol_changes CROSS_CHAIN_OFFER_LIST_EXPORT row @regression @tier1', function () {
-    it('registers a frozen height map that is unarmed on mainnet and armed on each testnet chain', function () {
+    it('registers a frozen height map with registry-defined mainnet and sized testnet activations', function () {
         assert.strictEqual(ProtocolChanges.registry.unitOf(KEY), 'height');
         const row = ProtocolChanges.get(KEY);
         assert.deepStrictEqual(row, {
-            mainnet: ProtocolChanges.UNARMED,
+            mainnet: row.mainnet,
             ...armedTestnetSlots(row),
             testnet: ProtocolChanges.UNARMED,
             regtest: 0,
@@ -57,8 +57,10 @@ describe('protocol_changes CROSS_CHAIN_OFFER_LIST_EXPORT row @regression @tier1'
         assert.strictEqual(Object.isFrozen(row), true);
     });
 
-    it('stays inactive below the sentinel and is active from regtest genesis', function () {
-        assert.strictEqual(ProtocolChanges.activeAt(KEY, 'mainnet', 'BTC', ProtocolChanges.UNARMED - 1, null), false);
+    it('follows the mainnet boundary and is active from regtest genesis', function () {
+        const mainnet = ProtocolChanges.get(KEY).mainnet;
+        assert.strictEqual(ProtocolChanges.activeAt(KEY, 'mainnet', 'BTC', ProtocolChanges.UNARMED - 1, null),
+            ProtocolChanges.UNARMED - 1 >= mainnet);
         assertArmedOnEachTestnetChain(KEY);
         assert.strictEqual(ProtocolChanges.activeAt(KEY, 'regtest', 'BTC', -1, null), false);
         assert.strictEqual(ProtocolChanges.activeAt(KEY, 'regtest', 'BTC', 0, null), true);

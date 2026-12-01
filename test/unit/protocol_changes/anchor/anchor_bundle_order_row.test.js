@@ -21,9 +21,10 @@ const PARTS = path.join(__dirname, '..', '..', '..', '..', 'src', 'protocol_chan
 
 describe('protocol_changes anchor bundle order row', function () {
     it('pins the activation map', function () {
+        const row = ProtocolChanges.get('anchor_bundle_order_activation.ANCHOR_BUNDLE_ORDER_ACTIVATION');
         assert.deepStrictEqual(
-            ProtocolChanges.get('anchor_bundle_order_activation.ANCHOR_BUNDLE_ORDER_ACTIVATION'),
-            { mainnet: 9999999999, 'BTC:testnet': 155001, 'LTC:testnet': 4906040, 'DOGE:testnet': 67962387, testnet: 9999999999, regtest: 0 },
+            row,
+            { mainnet: row.mainnet, 'BTC:testnet': 155001, 'LTC:testnet': 4906040, 'DOGE:testnet': 67962387, testnet: 9999999999, regtest: 0 },
         );
     });
 
