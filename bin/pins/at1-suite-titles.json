@@ -93,22 +93,6 @@
       "actions/execute/nested_gas_sum: the bounded nested refund sum @regression @tier1 production call sites run_vm banks the capped refund on regtest and the plain sum below the testnet gate",
       "actions/execute/nested_gas_sum: the bounded nested refund sum @regression @tier1 sums unbounded before the gate"
     ],
-    "0238926421cce290": [
-      "mirror-admission chain margin gate @regression @tier1 falls back to the legacy margin when the override or height is unusable",
-      "mirror-admission chain margin gate @regression @tier1 keeps every LTC margin inert below its testnet activation and unpinned on mainnet",
-      "mirror-admission chain margin gate @regression @tier1 keeps the DOGE testnet margin inert below its sentinel",
-      "mirror-admission chain margin gate @regression @tier1 moves the consumer target at the activation boundary",
-      "mirror-admission chain margin gate @regression @tier1 never returns a target above the legacy-margin target",
-      "mirror-admission chain margin gate @regression @tier1 preserves table and chain legacy margins without an override",
-      "mirror-admission chain margin gate @regression @tier1 resolves chain and network names canonically",
-      "mirror-admission chain margin gate @regression @tier1 selects DOGE table margins on active regtest",
-      "mirror-admission chain margin gate @regression @tier1 selects LTC table margins on active regtest",
-      "mirror-admission chain margin gate @regression @tier1 uses the chain margin early enough to stamp across the activation boundary",
-      "mirror-admission chain margin gate @regression @tier1 uses the row margin only for rows admitted in the new era",
-      "mirror-admission chain margin gate at a stubbed LTC testnet boundary @regression @tier1 keeps the legacy rule for every table below the boundary",
-      "mirror-admission chain margin gate at a stubbed LTC testnet boundary @regression @tier1 leaves DOGE, BTC and LTC mainnet where they were",
-      "mirror-admission chain margin gate at a stubbed LTC testnet boundary @regression @tier1 selects the LTC margins at and above the boundary"
-    ],
     "0249295e69b670ed": [
       "Anchor canonical vectors byte-identity to xchain-documentation @regression fixture is byte-identical to xchain-documentation/protocol/test-vectors/anchor_canonical.json",
       "Anchor canonical vectors byte-identity to xchain-documentation @regression the pre-restart vectors are gone (v4..v7 deleted; v3 is re-used by the archive fold)",
@@ -1191,6 +1175,13 @@
       "mirror signer set is canonical @regression @tier3 a stored set wholly outside the responsible set falls back to it",
       "mirror signer set is canonical @regression @tier3 the settle pay set is the rank-best redundancy of what the row stores",
       "mirror signer set is canonical @regression @tier3 two different verified supersets store the same signer rows"
+    ],
+    "12793023aa7e5d43": [
+      "selectCheckpoint reads ANCHOR v3 checkpoint sections from their flag day @regression @tier1 reads mainnet from the registry, keeps testnet unarmed below its heights and active from genesis on regtest",
+      "selectCheckpoint reads ANCHOR v3 checkpoint sections from their flag day @regression @tier1 returns null on the anchor-match path with the gate inactive, reading v0 only",
+      "selectCheckpoint reads ANCHOR v3 checkpoint sections from their flag day @regression @tier1 returns null on the block_index path with the gate inactive, reading v0 only",
+      "selectCheckpoint reads ANCHOR v3 checkpoint sections from their flag day @regression @tier1 returns the v3 section from anchor_actions on the anchor-match path with the gate active",
+      "selectCheckpoint reads ANCHOR v3 checkpoint sections from their flag day @regression @tier1 returns the v3 section from anchor_actions on the block_index path with the gate active"
     ],
     "127df5c011e290d0": [
       "ANCHOR archive MATCH_COUNT gate activates at the armed DOGE testnet height",
@@ -3397,14 +3388,6 @@
       "protocol_changes anchor fold rows ships both activation maps inert on mainnet and armed at the v0.21.3 testnet heights",
       "protocol_changes anchor fold rows stays inactive below the sentinel on mainnet and below the v0.21.3 height on testnet"
     ],
-    "2d9c2de552e894d5": [
-      "checkpoint_supersede_activation registry row @regression @tier1 is a height row: mainnet unpinned, BTC:testnet and testnet on the sentinel, regtest 0",
-      "checkpoint_supersede_activation registry row @regression @tier1 is active on regtest from snapshot block 0",
-      "checkpoint_supersede_activation registry row @regression @tier1 is inactive on mainnet at every snapshot block",
-      "checkpoint_supersede_activation registry row @regression @tier1 is inactive on testnet below the sentinel until a cut arms it",
-      "checkpoint_supersede_activation registry row @regression @tier1 is the last SHARED_GATES entry, so every earlier digest preimage row holds",
-      "checkpoint_supersede_activation registry row @regression @tier1 resolves the BTC:testnet slot before the bare testnet fallback"
-    ],
     "2dc2973d1b26b2c4": [
       "Chunked DEPLOY : DEPLOY v2/v3 assembly @regression @tier2 assembles a contract from contiguous chunks (v2)",
       "Chunked DEPLOY : DEPLOY v2/v3 assembly @regression @tier2 assembles a stakeable chunked contract (v3) with staking metadata",
@@ -3811,6 +3794,13 @@
       "ANCHOR order reason helpers flags a CHAIN that sorts before its predecessor",
       "ANCHOR order reason helpers flags a pubkey that sorts before its predecessor",
       "ANCHOR order reason helpers never flags the first section"
+    ],
+    "329ab55b21ea11d5": [
+      "LEGACY_ANCHOR_REWARD_PIN evaluates the gate through protocolChanges at the deriving block",
+      "LEGACY_ANCHOR_REWARD_PIN is arm-neutral on mainnet, unarmed on regtest and armed after the recorded testnet history",
+      "LEGACY_ANCHOR_REWARD_PIN mints a pinned tuple while the gate is off",
+      "LEGACY_ANCHOR_REWARD_PIN mints an unpinned tuple with the gate on",
+      "LEGACY_ANCHOR_REWARD_PIN skips a pinned tuple once the gate is on"
     ],
     "32ad0982d2cf20c4": [
       "ANCHOR v3 fold reissue SOURCE author accepts an exact duplicate found under the DOGE SOURCE address",
@@ -6055,18 +6045,27 @@
       "genesis.injectProtocolToken and the bridged row creation @regression the wire string the helper builds keeps the fields past MINT_START_BLOCK when a later one is set",
       "genesis.injectProtocolToken and the bridged row creation @regression the wire string the helper builds never emits a TRANSFER: an injected row is created owned by its final owner"
     ],
+    "4a789badc772505c": [
+      "mirror-admission chain margin gate @regression @tier1 falls back to the legacy margin when the override or height is unusable",
+      "mirror-admission chain margin gate @regression @tier1 keeps every LTC margin inert below its testnet activation and follows the registry on mainnet",
+      "mirror-admission chain margin gate @regression @tier1 keeps the DOGE testnet margin inert below its sentinel",
+      "mirror-admission chain margin gate @regression @tier1 moves the consumer target at the activation boundary",
+      "mirror-admission chain margin gate @regression @tier1 never returns a target above the legacy-margin target",
+      "mirror-admission chain margin gate @regression @tier1 preserves table and chain legacy margins without an override",
+      "mirror-admission chain margin gate @regression @tier1 resolves chain and network names canonically",
+      "mirror-admission chain margin gate @regression @tier1 selects DOGE table margins on active regtest",
+      "mirror-admission chain margin gate @regression @tier1 selects LTC table margins on active regtest",
+      "mirror-admission chain margin gate @regression @tier1 uses the chain margin early enough to stamp across the activation boundary",
+      "mirror-admission chain margin gate @regression @tier1 uses the row margin only for rows admitted in the new era",
+      "mirror-admission chain margin gate at a stubbed LTC testnet boundary @regression @tier1 keeps the legacy rule for every table below the boundary",
+      "mirror-admission chain margin gate at a stubbed LTC testnet boundary @regression @tier1 leaves DOGE and BTC testnet where they were and reads LTC mainnet from the registry",
+      "mirror-admission chain margin gate at a stubbed LTC testnet boundary @regression @tier1 selects the LTC margins at and above the boundary"
+    ],
     "4aed6d7e717233e4": [
       "validator wire actions @regression @tier1 admits only the validator wire formats",
       "validator wire actions @regression @tier1 reads the name and format like the dispatcher",
       "validator wire actions @regression @tier1 rejects non-string and empty data",
       "validator wire actions @regression @tier1 rejects user actions"
-    ],
-    "4b0dce3d31f20943": [
-      "selectCheckpoint reads ANCHOR v3 checkpoint sections from their flag day @regression @tier1 returns null on the anchor-match path with the gate inactive, reading v0 only",
-      "selectCheckpoint reads ANCHOR v3 checkpoint sections from their flag day @regression @tier1 returns null on the block_index path with the gate inactive, reading v0 only",
-      "selectCheckpoint reads ANCHOR v3 checkpoint sections from their flag day @regression @tier1 returns the v3 section from anchor_actions on the anchor-match path with the gate active",
-      "selectCheckpoint reads ANCHOR v3 checkpoint sections from their flag day @regression @tier1 returns the v3 section from anchor_actions on the block_index path with the gate active",
-      "selectCheckpoint reads ANCHOR v3 checkpoint sections from their flag day @regression @tier1 ships the gate unarmed on testnet and mainnet and active from genesis on regtest"
     ],
     "4b19ce0a35e2bbd5": [
       "protocol_changes GAS_CEILING_EXHAUSTED_ACTIVATION row @regression @tier1 is a registry-only stem",
@@ -6397,16 +6396,6 @@
       "XCALL action_format invariant (review item 2748) deadline-expiry mint (v2) carries the declared FORMAT 2, satisfying the invariant",
       "XCALL action_format invariant (review item 2748) mirror result-delivery mint carries no FORMAT (or one XCALL declares)",
       "XCALL action_format invariant (review item 2748) sentinel: the invariant helper actually fails on a FORMAT value the handler does not declare"
-    ],
-    "4de41283c9fb7d37": [
-      "dispenser delay decoder coupling guard @regression @tier1 arms testnet per chain and leaves mainnet inert",
-      "dispenser delay decoder coupling guard @regression @tier1 fails the seam test if readBlockInputs stops stamping protocol time",
-      "dispenser delay decoder coupling guard @regression @tier1 keeps the decoder raw stamp when the gate is not active at the height",
-      "dispenser delay decoder coupling guard @regression @tier1 measures the close delay from protocol time, not the decoder raw stamp",
-      "dispenser delay decoder coupling guard @regression @tier1 measures the list delay from protocol time, not the decoder raw stamp",
-      "dispenser delay decoder coupling guard @regression @tier1 re-stamps decoder rows through the readBlockInputs entry seam before any delay read",
-      "dispenser delay decoder coupling guard @regression @tier1 stamps decoder rows with the resolved protocol time at the one entry seam",
-      "dispenser delay decoder coupling guard @regression @tier1 treats an unresolvable stored block as not yet elapsed instead of falling back to the raw stamp"
     ],
     "4df0f225c7a91ad2": [
       "Dividend @regression @tier2 allow/block list filtering ALLOW_LIST set but resolving empty still admits every holder",
@@ -7335,10 +7324,6 @@
       "isCryptoAddress per-chain validation @regression @tier1 wrong-network / wrong-coin rejection DOGE mainnet address on BTC mainnet \u2192 invalid",
       "isCryptoAddress per-chain validation @regression @tier1 wrong-network / wrong-coin rejection LTC mainnet address on BTC mainnet \u2192 invalid",
       "isCryptoAddress per-chain validation @regression @tier1 wrong-network / wrong-coin rejection any segwit address on DOGE \u2192 invalid (DOGE has no segwit)"
-    ],
-    "592ace58ed07608a": [
-      "list-share producer rules digest gate publishes and resolves the producer gate",
-      "list-share producer rules digest gate stays unarmed on mainnet, arms testnet at its height and is active at regtest genesis"
     ],
     "593ea423bb8a33d2": [
       "stateCommitment: incremental stakes subtree updates @regression updates a changed leaf, removes a key, and rebuilds after a gap",
@@ -8587,6 +8572,16 @@
       "Sleep @regression @tier3 record creation createSleep called even on invalid",
       "Sleep @regression @tier3 record creation mapper.createMappings called after parse",
       "Sleep @regression @tier3 record creation unknown format version \u2192 invalid"
+    ],
+    "6606165ef89c5173": [
+      "dispenser delay decoder coupling guard @regression @tier1 arms testnet per chain and reads mainnet from the registry",
+      "dispenser delay decoder coupling guard @regression @tier1 fails the seam test if readBlockInputs stops stamping protocol time",
+      "dispenser delay decoder coupling guard @regression @tier1 keeps the decoder raw stamp when the gate is not active at the height",
+      "dispenser delay decoder coupling guard @regression @tier1 measures the close delay from protocol time, not the decoder raw stamp",
+      "dispenser delay decoder coupling guard @regression @tier1 measures the list delay from protocol time, not the decoder raw stamp",
+      "dispenser delay decoder coupling guard @regression @tier1 re-stamps decoder rows through the readBlockInputs entry seam before any delay read",
+      "dispenser delay decoder coupling guard @regression @tier1 stamps decoder rows with the resolved protocol time at the one entry seam",
+      "dispenser delay decoder coupling guard @regression @tier1 treats an unresolvable stored block as not yet elapsed instead of falling back to the raw stamp"
     ],
     "66122e266cb932cc": [
       "FILE multipart routing accepts an existing manifest with a different hash",
@@ -9913,6 +9908,10 @@
       "FILE multipart uncapped protocol bounds @regression @tier1 refuses the first values above the real upper bounds",
       "FILE multipart uncapped protocol bounds @regression @tier1 stores safe TOTAL_BYTES spellings beyond the unsigned 32-bit width"
     ],
+    "706afb26af35f982": [
+      "list-share producer rules digest gate publishes and resolves the producer gate",
+      "list-share producer rules digest gate reads mainnet from the registry, arms testnet at its height and is active at regtest genesis"
+    ],
     "708c6b0d4ac32950": [
       "repair-validator-stats fulfilled_count @regression logs and skips non-array signatures but accepts null as empty",
       "repair-validator-stats fulfilled_count @regression logs and skips unparseable signatures while retaining valid counts"
@@ -11044,13 +11043,6 @@
       "LIST owner replay witness: success and retention refuses metadata that moves the pinned history boundary",
       "LIST owner replay witness: success and retention reports MISMATCH and exits nonzero for a perturbed record"
     ],
-    "7f09f1cb1e4cefbf": [
-      "LEGACY_ANCHOR_REWARD_PIN evaluates the gate through protocolChanges at the deriving block",
-      "LEGACY_ANCHOR_REWARD_PIN is unarmed on mainnet and regtest and armed after the recorded testnet history",
-      "LEGACY_ANCHOR_REWARD_PIN mints a pinned tuple while the gate is off",
-      "LEGACY_ANCHOR_REWARD_PIN mints an unpinned tuple with the gate on",
-      "LEGACY_ANCHOR_REWARD_PIN skips a pinned tuple once the gate is on"
-    ],
     "7f1d1631109c4278": [
       "Batch @regression @tier3 AIRDROP leg count below the weighting gate admits one 60-leg AIRDROP with 225 SENDs",
       "Batch @regression @tier3 AIRDROP leg count below the weighting gate dispatches all ten 40-leg AIRDROPs at the budget boundary",
@@ -11668,6 +11660,13 @@
       "early-decide watermark across the vote settlement exact activation @regression @tier1 armed at a height a warm node and a cold node both close the split poll at the arming height",
       "early-decide watermark across the vote settlement exact activation @regression @tier1 committed row on mainnet: warm and cold nodes follow the registry and agree with their cache state",
       "early-decide watermark across the vote settlement exact activation @regression @tier1 committed row on testnet: warm and cold nodes follow the registry and agree with their cache state"
+    ],
+    "868b0f3db9392d1b": [
+      "archive_rollcall_presence_activation registry row @regression @tier1 follows the registry on mainnet at every snapshot block",
+      "archive_rollcall_presence_activation registry row @regression @tier1 is a height row: mainnet read from the registry, BTC:testnet and testnet on the sentinel, regtest 0",
+      "archive_rollcall_presence_activation registry row @regression @tier1 is active on regtest from snapshot block 0",
+      "archive_rollcall_presence_activation registry row @regression @tier1 is inactive on testnet below the sentinel until a cut arms it",
+      "archive_rollcall_presence_activation registry row @regression @tier1 resolves the BTC:testnet slot before the bare testnet fallback"
     ],
     "86c821d3dc73c712": [
       "EMISSION_DEPTH_EXECUTE_ONLY: emission CALL_DEPTH ruling @regression @tier1 gate off: a non-EXECUTE emission is still stamped depth + 1",
@@ -16062,13 +16061,6 @@
       "GenesisDump.write @regression leaves a non-empty schema_migrations table out of tableOrder",
       "GenesisDump.write @regression refuses a BIGINT the pool has already rounded past 2^53-1 instead of writing it"
     ],
-    "be9c80fb8a595c9d": [
-      "archive_rollcall_presence_activation registry row @regression @tier1 is a height row: mainnet unpinned, BTC:testnet and testnet on the sentinel, regtest 0",
-      "archive_rollcall_presence_activation registry row @regression @tier1 is active on regtest from snapshot block 0",
-      "archive_rollcall_presence_activation registry row @regression @tier1 is inactive on mainnet at every snapshot block",
-      "archive_rollcall_presence_activation registry row @regression @tier1 is inactive on testnet below the sentinel until a cut arms it",
-      "archive_rollcall_presence_activation registry row @regression @tier1 resolves the BTC:testnet slot before the bare testnet fallback"
-    ],
     "bec27ec877526eee": [
       "bridge_transfers reorg pre-delete @regression @tier1 deletes the orphaned bridge_transfers range on its own source leg",
       "bridge_transfers reorg pre-delete @regression @tier1 leaves policy_snapshots alone: append-only signed snapshots survive a reorg",
@@ -17078,6 +17070,14 @@
     "cd82da214987858b": [
       "Rollback.runRollbackTransaction keeps the step error when the rollback also fails control: a clean rollback still rethrows the step error and logs no rollback fault",
       "Rollback.runRollbackTransaction keeps the step error when the rollback also fails rethrows the step error, logs the rollback fault and clears the reorg marker"
+    ],
+    "cd830c34a6217e1b": [
+      "checkpoint_supersede_activation registry row @regression @tier1 follows the registry on mainnet at every snapshot block",
+      "checkpoint_supersede_activation registry row @regression @tier1 is a height row: mainnet read from the registry, BTC:testnet and testnet on the sentinel, regtest 0",
+      "checkpoint_supersede_activation registry row @regression @tier1 is active on regtest from snapshot block 0",
+      "checkpoint_supersede_activation registry row @regression @tier1 is inactive on testnet below the sentinel until a cut arms it",
+      "checkpoint_supersede_activation registry row @regression @tier1 is the last SHARED_GATES entry, so every earlier digest preimage row holds",
+      "checkpoint_supersede_activation registry row @regression @tier1 resolves the BTC:testnet slot before the bare testnet fallback"
     ],
     "cdabec58d0a50163": [
       "batch settlement value ledger: DISPENSE @regression @tier1 FIAT pricing paths (they read the same payment) oracle FIAT: ONE fill's worth feeds exactly one sub-command",
@@ -22333,7 +22333,7 @@
         "test/unit/consensus/anchor_reward_derive/archive_fold_term_domains.test.js": "4d62d7857b6949e7",
         "test/unit/consensus/anchor_reward_derive/legacy_reward_pins.test.js": "028d9c4e35e45055",
         "test/unit/consensus/anchor_reward_derive/reward_groups.test.js": "67c89e84e7aba170",
-        "test/unit/consensus/anchor_reward_legacy_pins.test.js": "7f09f1cb1e4cefbf",
+        "test/unit/consensus/anchor_reward_legacy_pins.test.js": "329ab55b21ea11d5",
         "test/unit/consensus/armed_map/canonical.test.js": "217c172ce31951f5",
         "test/unit/consensus/armed_map/fingerprint.test.js": "9bf929008cd88b66",
         "test/unit/consensus/armed_map/manifest.test.js": "f8f4efae271324c6",
@@ -22347,7 +22347,7 @@
         "test/unit/consensus/bridge_checkpoint_check/escrow_address.test.js": "2220f4f88a6e9538",
         "test/unit/consensus/bridge_proof_client/checkpoint_section_pick_baseline.test.js": "78d02846d4627582",
         "test/unit/consensus/bridge_proof_client/checkpoint_superseder_reader.test.js": "20e50aa12daec125",
-        "test/unit/consensus/bridge_proof_client/checkpoint_v3_section_pick.test.js": "4b0dce3d31f20943",
+        "test/unit/consensus/bridge_proof_client/checkpoint_v3_section_pick.test.js": "12793023aa7e5d43",
         "test/unit/consensus/bridge_proof_client/checkpoint_v3_section_reads.test.js": "9d1c25cb28fab947",
         "test/unit/consensus/bridge_settle/sub_gate_deferral.test.js": "fa4bd1452ca551bd",
         "test/unit/consensus/capability_snapshot_proof/below_gate.test.js": "73bc28c46ff62005",
@@ -22371,7 +22371,7 @@
         "test/unit/consensus/consensus_params.test/vm_status_error_prefix_coupling.test.js": "84f7b72687be7722",
         "test/unit/consensus/consensus_primitive_conformance.test.js": "8d0e0a1c8092a010",
         "test/unit/consensus/consensus_rules_digest_twin_bytes.test.js": "c8d4c432d417022a",
-        "test/unit/consensus/dispenser_delay_decoder_guard.test.js": "4de41283c9fb7d37",
+        "test/unit/consensus/dispenser_delay_decoder_guard.test.js": "6606165ef89c5173",
         "test/unit/consensus/doge_peer_clients/rollcall_proof_client/reply_decision.test.js": "8fcf19004337f429",
         "test/unit/consensus/ed25519.test.js": "d54bebe3d05981d8",
         "test/unit/consensus/equivocation/equiv_dex_canonical.test.js": "a51d31485dcfb511",
@@ -22380,18 +22380,18 @@
         "test/unit/consensus/equivocation/equivocation_header.test.js": "3ad67665f530b06c",
         "test/unit/consensus/escrow_journal_release_before_lock.test.js": "fb66a40be5e24b51",
         "test/unit/consensus/gate_registry_parts_twin.test.js": "62dcc3a31efbdbea",
-        "test/unit/consensus/gates/archive_rollcall_presence_gate.test.js": "be9c80fb8a595c9d",
+        "test/unit/consensus/gates/archive_rollcall_presence_gate.test.js": "868b0f3db9392d1b",
         "test/unit/consensus/gates/mainnet_launch_gate.test.js": "1332bcf8f7981634",
         "test/unit/consensus/gates/mainnet_launch_rows.test.js": "4f28dc163b5376bf",
         "test/unit/consensus/gates/mirror_admission_margin_boundary.test.js": "5ad6c4b0c28cb058",
         "test/unit/consensus/gates/mirror_admission_margin_cross_repo.test.js": "3a62e4b9d42d3dc4",
-        "test/unit/consensus/gates/mirror_admission_margin_gate.test.js": "0238926421cce290",
+        "test/unit/consensus/gates/mirror_admission_margin_gate.test.js": "4a789badc772505c",
         "test/unit/consensus/gates/prelaunch_seed_sources.test.js": "11766bc999308929",
         "test/unit/consensus/gates/validator_wire_actions.test.js": "4aed6d7e717233e4",
         "test/unit/consensus/list_rematch/plan.test.js": "15d8cc2e94c0564c",
         "test/unit/consensus/list_share/list_meta_hash.test.js": "50ed779f04dda399",
         "test/unit/consensus/list_share/list_share_engine_tag.test.js": "3eebd9d73e50d1ab",
-        "test/unit/consensus/list_share/list_share_producer_digest.test.js": "592ace58ed07608a",
+        "test/unit/consensus/list_share/list_share_producer_digest.test.js": "706afb26af35f982",
         "test/unit/consensus/list_tick_coin.test.js": "47267650c637f209",
         "test/unit/consensus/merkle.test.js": "9661eae9e1b0e704",
         "test/unit/consensus/merkle/merkle_stakes_golden.test.js": "2bf9fdbc116b80d0",
@@ -22403,7 +22403,7 @@
         "test/unit/consensus/retroactive/boot_plan.test.js": "2614f9344a30480b",
         "test/unit/consensus/retroactive/boot_replay.test.js": "65adae7ccb7afd63",
         "test/unit/consensus/retroactive/boot_replay_mirror_target.test.js": "ebf22e87e5c41a19",
-        "test/unit/consensus/retroactive/checkpoint_supersede_gate_row.test.js": "2d9c2de552e894d5",
+        "test/unit/consensus/retroactive/checkpoint_supersede_gate_row.test.js": "cd830c34a6217e1b",
         "test/unit/consensus/retroactive/checkpoint_supersede_hub_parity.test.js": "f6b259d36a8cb4f1",
         "test/unit/consensus/retroactive/checkpoint_supersede_rules.test.js": "30eea5c9ebd63b22",
         "test/unit/consensus/retroactive/checkpoint_trust_root.test.js": "38c029afe0f6d1a8",
@@ -24297,7 +24297,7 @@
         "test/unit/consensus/blockhash_conformance_twin.test/03_preimage_shape.test.js": "2a534d4fa3e38313",
         "test/unit/consensus/bridge_proof_client/checkpoint_section_pick_baseline.test.js": "78d02846d4627582",
         "test/unit/consensus/bridge_proof_client/checkpoint_superseder_reader.test.js": "20e50aa12daec125",
-        "test/unit/consensus/bridge_proof_client/checkpoint_v3_section_pick.test.js": "4b0dce3d31f20943",
+        "test/unit/consensus/bridge_proof_client/checkpoint_v3_section_pick.test.js": "12793023aa7e5d43",
         "test/unit/consensus/bridge_proof_client/checkpoint_v3_section_reads.test.js": "9d1c25cb28fab947",
         "test/unit/consensus/capability_snapshot_proof/below_gate.test.js": "73bc28c46ff62005",
         "test/unit/consensus/capability_snapshot_proof/held_log.test.js": "3a581170e0daad5f",
@@ -24310,12 +24310,12 @@
         "test/unit/consensus/consensus_params.test/vm_coupling.test.js": "d455b480b0ad9954",
         "test/unit/consensus/consensus_params.test/vm_status_error_prefix_coupling.test.js": "84f7b72687be7722",
         "test/unit/consensus/consensus_primitive_conformance.test.js": "8d0e0a1c8092a010",
-        "test/unit/consensus/dispenser_delay_decoder_guard.test.js": "4de41283c9fb7d37",
+        "test/unit/consensus/dispenser_delay_decoder_guard.test.js": "6606165ef89c5173",
         "test/unit/consensus/ed25519.test.js": "d54bebe3d05981d8",
         "test/unit/consensus/escrow_journal_release_before_lock.test.js": "fb66a40be5e24b51",
         "test/unit/consensus/gate_registry_parts_twin.test.js": "62dcc3a31efbdbea",
-        "test/unit/consensus/gates/archive_rollcall_presence_gate.test.js": "be9c80fb8a595c9d",
-        "test/unit/consensus/gates/mirror_admission_margin_gate.test.js": "0238926421cce290",
+        "test/unit/consensus/gates/archive_rollcall_presence_gate.test.js": "868b0f3db9392d1b",
+        "test/unit/consensus/gates/mirror_admission_margin_gate.test.js": "4a789badc772505c",
         "test/unit/consensus/gates/validator_wire_actions.test.js": "4aed6d7e717233e4",
         "test/unit/consensus/merkle.test.js": "9661eae9e1b0e704",
         "test/unit/consensus/merkle/merkle_stakes_golden.test.js": "2bf9fdbc116b80d0",
@@ -24324,7 +24324,7 @@
         "test/unit/consensus/retroactive/boot_plan.test.js": "2614f9344a30480b",
         "test/unit/consensus/retroactive/boot_replay.test.js": "65adae7ccb7afd63",
         "test/unit/consensus/retroactive/boot_replay_mirror_target.test.js": "ebf22e87e5c41a19",
-        "test/unit/consensus/retroactive/checkpoint_supersede_gate_row.test.js": "2d9c2de552e894d5",
+        "test/unit/consensus/retroactive/checkpoint_supersede_gate_row.test.js": "cd830c34a6217e1b",
         "test/unit/consensus/retroactive/checkpoint_supersede_hub_parity.test.js": "f6b259d36a8cb4f1",
         "test/unit/consensus/retroactive/checkpoint_supersede_rules.test.js": "30eea5c9ebd63b22",
         "test/unit/consensus/retroactive/checkpoint_trust_root.test.js": "38c029afe0f6d1a8",
@@ -25220,7 +25220,7 @@
         "test/unit/consensus/bigint_surface_strip_matches_vm.test.js": "22b82a85f1d56a65",
         "test/unit/consensus/bridge_proof_client/checkpoint_section_pick_baseline.test.js": "78d02846d4627582",
         "test/unit/consensus/bridge_proof_client/checkpoint_superseder_reader.test.js": "20e50aa12daec125",
-        "test/unit/consensus/bridge_proof_client/checkpoint_v3_section_pick.test.js": "4b0dce3d31f20943",
+        "test/unit/consensus/bridge_proof_client/checkpoint_v3_section_pick.test.js": "12793023aa7e5d43",
         "test/unit/consensus/bridge_proof_client/checkpoint_v3_section_reads.test.js": "9d1c25cb28fab947",
         "test/unit/consensus/capability_snapshot_proof/below_gate.test.js": "73bc28c46ff62005",
         "test/unit/consensus/capability_snapshot_proof/held_log.test.js": "3a581170e0daad5f",
@@ -25229,15 +25229,15 @@
         "test/unit/consensus/capability_snapshot_proof/startup_pin.test.js": "e44564e3fb3fe405",
         "test/unit/consensus/capability_snapshot_proof/verify.test.js": "bc9b899ba93759c7",
         "test/unit/consensus/capability_snapshot_proof/wiring.test.js": "bc089c9f6525a81c",
-        "test/unit/consensus/dispenser_delay_decoder_guard.test.js": "4de41283c9fb7d37",
-        "test/unit/consensus/gates/archive_rollcall_presence_gate.test.js": "be9c80fb8a595c9d",
-        "test/unit/consensus/gates/mirror_admission_margin_gate.test.js": "0238926421cce290",
+        "test/unit/consensus/dispenser_delay_decoder_guard.test.js": "6606165ef89c5173",
+        "test/unit/consensus/gates/archive_rollcall_presence_gate.test.js": "868b0f3db9392d1b",
+        "test/unit/consensus/gates/mirror_admission_margin_gate.test.js": "4a789badc772505c",
         "test/unit/consensus/gates/validator_wire_actions.test.js": "4aed6d7e717233e4",
         "test/unit/consensus/merkle/merkle_stakes_golden.test.js": "2bf9fdbc116b80d0",
         "test/unit/consensus/retroactive/boot_plan.test.js": "2614f9344a30480b",
         "test/unit/consensus/retroactive/boot_replay.test.js": "65adae7ccb7afd63",
         "test/unit/consensus/retroactive/boot_replay_mirror_target.test.js": "ebf22e87e5c41a19",
-        "test/unit/consensus/retroactive/checkpoint_supersede_gate_row.test.js": "2d9c2de552e894d5",
+        "test/unit/consensus/retroactive/checkpoint_supersede_gate_row.test.js": "cd830c34a6217e1b",
         "test/unit/consensus/retroactive/checkpoint_supersede_hub_parity.test.js": "f6b259d36a8cb4f1",
         "test/unit/consensus/retroactive/checkpoint_supersede_rules.test.js": "30eea5c9ebd63b22",
         "test/unit/consensus/retroactive/checkpoint_trust_root.test.js": "38c029afe0f6d1a8",
@@ -26338,7 +26338,7 @@
         "test/unit/consensus/blockhash_conformance_twin.test/03_preimage_shape.test.js": "2a534d4fa3e38313",
         "test/unit/consensus/bridge_proof_client/checkpoint_section_pick_baseline.test.js": "78d02846d4627582",
         "test/unit/consensus/bridge_proof_client/checkpoint_superseder_reader.test.js": "20e50aa12daec125",
-        "test/unit/consensus/bridge_proof_client/checkpoint_v3_section_pick.test.js": "4b0dce3d31f20943",
+        "test/unit/consensus/bridge_proof_client/checkpoint_v3_section_pick.test.js": "12793023aa7e5d43",
         "test/unit/consensus/bridge_proof_client/checkpoint_v3_section_reads.test.js": "9d1c25cb28fab947",
         "test/unit/consensus/capability_snapshot_proof/below_gate.test.js": "73bc28c46ff62005",
         "test/unit/consensus/capability_snapshot_proof/held_log.test.js": "3a581170e0daad5f",
@@ -26351,12 +26351,12 @@
         "test/unit/consensus/consensus_params.test/vm_coupling.test.js": "d455b480b0ad9954",
         "test/unit/consensus/consensus_params.test/vm_status_error_prefix_coupling.test.js": "84f7b72687be7722",
         "test/unit/consensus/consensus_primitive_conformance.test.js": "8d0e0a1c8092a010",
-        "test/unit/consensus/dispenser_delay_decoder_guard.test.js": "4de41283c9fb7d37",
+        "test/unit/consensus/dispenser_delay_decoder_guard.test.js": "6606165ef89c5173",
         "test/unit/consensus/ed25519.test.js": "d54bebe3d05981d8",
         "test/unit/consensus/escrow_journal_release_before_lock.test.js": "fb66a40be5e24b51",
         "test/unit/consensus/gate_registry_parts_twin.test.js": "62dcc3a31efbdbea",
-        "test/unit/consensus/gates/archive_rollcall_presence_gate.test.js": "be9c80fb8a595c9d",
-        "test/unit/consensus/gates/mirror_admission_margin_gate.test.js": "0238926421cce290",
+        "test/unit/consensus/gates/archive_rollcall_presence_gate.test.js": "868b0f3db9392d1b",
+        "test/unit/consensus/gates/mirror_admission_margin_gate.test.js": "4a789badc772505c",
         "test/unit/consensus/gates/validator_wire_actions.test.js": "4aed6d7e717233e4",
         "test/unit/consensus/merkle.test.js": "9661eae9e1b0e704",
         "test/unit/consensus/merkle/merkle_stakes_golden.test.js": "2bf9fdbc116b80d0",
@@ -26365,7 +26365,7 @@
         "test/unit/consensus/retroactive/boot_plan.test.js": "2614f9344a30480b",
         "test/unit/consensus/retroactive/boot_replay.test.js": "65adae7ccb7afd63",
         "test/unit/consensus/retroactive/boot_replay_mirror_target.test.js": "ebf22e87e5c41a19",
-        "test/unit/consensus/retroactive/checkpoint_supersede_gate_row.test.js": "2d9c2de552e894d5",
+        "test/unit/consensus/retroactive/checkpoint_supersede_gate_row.test.js": "cd830c34a6217e1b",
         "test/unit/consensus/retroactive/checkpoint_supersede_hub_parity.test.js": "f6b259d36a8cb4f1",
         "test/unit/consensus/retroactive/checkpoint_supersede_rules.test.js": "30eea5c9ebd63b22",
         "test/unit/consensus/retroactive/checkpoint_trust_root.test.js": "38c029afe0f6d1a8",
