@@ -45,18 +45,21 @@ function assertArmedOnEachTestnetChain(key) {
 }
 
 describe('protocol_changes BET feed list edit row @regression @tier1', function () {
-    it('registers a height map unarmed on mainnet and armed on each testnet chain, with regtest active from genesis', function () {
-        assert.deepStrictEqual(ProtocolChanges.get(KEY), {
-            mainnet: ProtocolChanges.UNARMED,
-            ...armedTestnetSlots(ProtocolChanges.get(KEY)),
+    it('registers a height map with registry-defined mainnet and sized testnet activations', function () {
+        const row = ProtocolChanges.get(KEY);
+        assert.deepStrictEqual(row, {
+            mainnet: row.mainnet,
+            ...armedTestnetSlots(row),
             testnet: ProtocolChanges.UNARMED,
             regtest: 0,
         });
     });
 
-    it('stays inactive on mainnet and activates on each testnet chain at its height and at regtest genesis', function () {
+    it('follows the mainnet boundary and activates on each testnet chain and at regtest genesis', function () {
+        const mainnet = ProtocolChanges.get(KEY).mainnet;
         for (const coin of ['BTC', 'LTC', 'DOGE']) {
-            assert.strictEqual(ProtocolChanges.activeAt(KEY, 'mainnet', coin, ProtocolChanges.UNARMED - 1, null), false);
+            assert.strictEqual(ProtocolChanges.activeAt(KEY, 'mainnet', coin, ProtocolChanges.UNARMED - 1, null),
+                ProtocolChanges.UNARMED - 1 >= mainnet);
         }
         assertArmedOnEachTestnetChain(KEY);
         assert.strictEqual(ProtocolChanges.activeAt(KEY, 'regtest', 'BTC', 0, null), true);

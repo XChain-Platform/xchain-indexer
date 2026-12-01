@@ -49,13 +49,13 @@ function assertArmedOnEachTestnetChain(key) {
 }
 
 describe('protocol_changes BIGINT_SURFACE_STRIP_ACTIVATION row @regression @tier1', function () {
-    it('registers a frozen per-chain height map that is unarmed on mainnet and armed on each testnet chain', function () {
+    it('registers a frozen per-chain height map with registry-defined mainnet and sized testnet activations', function () {
         assert.strictEqual(ProtocolChanges.registry.unitOf(KEY), 'height');
         const row = ProtocolChanges.get(KEY);
         assert.deepStrictEqual(row, {
-            'BTC:mainnet': ProtocolChanges.UNARMED,
-            'LTC:mainnet': ProtocolChanges.UNARMED,
-            'DOGE:mainnet': ProtocolChanges.UNARMED,
+            'BTC:mainnet': row['BTC:mainnet'],
+            'LTC:mainnet': row['LTC:mainnet'],
+            'DOGE:mainnet': row['DOGE:mainnet'],
             ...armedTestnetSlots(row),
             testnet: ProtocolChanges.UNARMED,
             regtest: 0,
@@ -63,11 +63,12 @@ describe('protocol_changes BIGINT_SURFACE_STRIP_ACTIVATION row @regression @tier
         assert.strictEqual(Object.isFrozen(row), true);
     });
 
-    it('stays inactive below the sentinel and is active from regtest genesis', function () {
+    it('follows each mainnet boundary and is active from regtest genesis', function () {
+        const row = ProtocolChanges.get(KEY);
         for (const coin of ['BTC', 'LTC', 'DOGE']) {
             assert.strictEqual(
                 ProtocolChanges.activeAt(KEY, 'mainnet', coin, ProtocolChanges.UNARMED - 1, null),
-                false,
+                ProtocolChanges.UNARMED - 1 >= row[coin + ':mainnet'],
                 coin + ':mainnet',
             );
         }

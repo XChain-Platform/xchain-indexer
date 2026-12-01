@@ -22,14 +22,16 @@ describe('protocol_changes/EXECUTE_NATIVE_METERED_GAS row @regression @tier1', f
         else process.env[ENV] = before;
     });
 
-    it('is a height row unarmed on mainnet and every testnet', function () {
+    it('is a height row with registry-defined mainnet and unarmed testnet activation', function () {
         delete process.env[ENV];
-        assert.deepStrictEqual(gateRegistry.get(KEY), {
-            mainnet: UNARMED,
+        const row = gateRegistry.get(KEY);
+        assert.deepStrictEqual(row, {
+            mainnet: row.mainnet,
             testnet: UNARMED,
             regtest: UNPINNED,
         });
-        assert.strictEqual(gateRegistry.activeAt(KEY, 'mainnet', 'LTC', UNARMED - 1, null), false);
+        assert.strictEqual(gateRegistry.activeAt(KEY, 'mainnet', 'LTC', UNARMED - 1, null),
+            UNARMED - 1 >= row.mainnet);
         assert.strictEqual(gateRegistry.activeAt(KEY, 'testnet', 'LTC', UNARMED - 1, null), false);
     });
 

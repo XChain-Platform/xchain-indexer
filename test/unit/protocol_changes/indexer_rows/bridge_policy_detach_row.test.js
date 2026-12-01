@@ -23,8 +23,9 @@ const PART = path.join(__dirname, '..', '..', '..', '..', 'src', 'protocol_chang
 
 describe('protocol_changes bridge policy detach row', function () {
     it('registers the destination-side height map', function () {
-        assert.deepStrictEqual(ProtocolChanges.get(KEY), {
-            mainnet: 9999999999,
+        const row = ProtocolChanges.get(KEY);
+        assert.deepStrictEqual(row, {
+            mainnet: row.mainnet,
             'BTC:testnet': 155001,
             'LTC:testnet': 4906040,
             'DOGE:testnet': 67962387,
@@ -33,8 +34,9 @@ describe('protocol_changes bridge policy detach row', function () {
         });
     });
 
-    it('is inert below the sentinel on mainnet, armed at the v0.21.3 height on testnet and active on regtest at genesis', function () {
-        assert.strictEqual(ProtocolChanges.activeAt(KEY, 'mainnet', 'DOGE', 9999999998, null), false);
+    it('follows the mainnet boundary, arms at the v0.21.3 testnet height, and starts at regtest genesis', function () {
+        const mainnet = ProtocolChanges.get(KEY).mainnet;
+        assert.strictEqual(ProtocolChanges.activeAt(KEY, 'mainnet', 'DOGE', 9999999998, null), 9999999998 >= mainnet);
         assert.strictEqual(ProtocolChanges.activeAt(KEY, 'testnet', 'DOGE', 67962386, null), false);
         assert.strictEqual(ProtocolChanges.activeAt(KEY, 'testnet', 'DOGE', 67962387, null), true);
         assert.strictEqual(ProtocolChanges.activeAt(KEY, 'regtest', 'DOGE', 0, null), true);

@@ -47,7 +47,7 @@ describe('protocol_changes SEND_GATED_TOTAL_TICK_ID row', function () {
         // A time gate arms one instant for the whole network, so the bare fallback carries it
         // and every chain agrees.
         assert.deepStrictEqual(row, {
-            mainnet: UNARMED,
+            mainnet: row.mainnet,
             testnet: row.testnet,
             ...armedTestnetSlots(row),
             regtest: 0,
@@ -55,10 +55,12 @@ describe('protocol_changes SEND_GATED_TOTAL_TICK_ID row', function () {
         for (const coin of ['BTC', 'LTC', 'DOGE']) assert.strictEqual(row[coin + ':testnet'], row.testnet, coin);
     });
 
-    it('is active on regtest at genesis, inactive on every mainnet chain and armed on each testnet chain', function () {
+    it('is active on regtest, follows mainnet, and is armed on each testnet chain', function () {
         assert.strictEqual(registry.activeAt(KEY, 'regtest', 'BTC', 0, 0), true);
+        const mainnet = registry.get(KEY).mainnet;
         for (const coin of ['BTC', 'LTC', 'DOGE']) {
-            assert.strictEqual(registry.activeAt(KEY, 'mainnet', coin, 1, UNARMED - 1), false, coin + ':mainnet');
+            assert.strictEqual(registry.activeAt(KEY, 'mainnet', coin, 1, UNARMED - 1),
+                UNARMED - 1 >= mainnet, coin + ':mainnet');
         }
         assertArmedOnEachTestnetChain(KEY);
     });

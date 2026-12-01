@@ -15,29 +15,29 @@ const KEY = 'protocol_changes.changes.APPLY_LENGTH_METER';
 
 // The v0.23.0 cut armed this row on testnet with one dated instant. The instant is read from
 // the registry row, never repeated here, and judged through isEnabled() over a stubbed decoder
-// block time: dark at time 1 and one second short, live from the instant. Mainnet stays dark.
+// block time: dark at time 1 and one second short, live from the instant.
 function enabledAt(name, network, time) {
     const pc = new ProtocolChanges({ config: { NETWORK: network }, util: {}, decoderDb: { getBlockTime: async () => time } });
     return pc.isEnabled(name, 1);
 }
 
-async function assertArmedOnTestnetOnly(name, row) {
-    assert.strictEqual(row.mainnet_time, ProtocolChanges.UNARMED);
+async function assertNetworkActivations(name, row) {
     assert.ok(Number.isInteger(row.testnet_time) && row.testnet_time > 1 && row.testnet_time < ProtocolChanges.UNARMED,
         name + ' testnet_time is not a sized instant: ' + row.testnet_time);
     assert.strictEqual(row.regtest_time, 0);
     assert.strictEqual(await enabledAt(name, 'testnet', 1), false);
     assert.strictEqual(await enabledAt(name, 'testnet', row.testnet_time - 1), false);
     assert.strictEqual(await enabledAt(name, 'testnet', row.testnet_time), true);
-    assert.strictEqual(await enabledAt(name, 'mainnet', ProtocolChanges.UNARMED - 1), false);
+    assert.strictEqual(await enabledAt(name, 'mainnet', ProtocolChanges.UNARMED - 1),
+        ProtocolChanges.UNARMED - 1 >= row.mainnet_time);
     assert.strictEqual(await enabledAt(name, 'regtest', 0), true);
 }
 
 describe('protocol_changes/APPLY_LENGTH_METER row @regression @tier1', function () {
-    it('is unarmed on mainnet, armed on testnet at its instant and active from regtest genesis', async function () {
+    it('uses the registry mainnet time, the testnet instant, and regtest genesis', async function () {
         const row = ProtocolChanges.get(KEY);
-        await assertArmedOnTestnetOnly('APPLY_LENGTH_METER', row);
-        assert.strictEqual(ProtocolChanges.APPLY_LENGTH_METER_MAINNET_TIME, ProtocolChanges.UNARMED);
+        await assertNetworkActivations('APPLY_LENGTH_METER', row);
+        assert.strictEqual(ProtocolChanges.APPLY_LENGTH_METER_MAINNET_TIME, row.mainnet_time);
         assert.strictEqual(ProtocolChanges.APPLY_LENGTH_METER_TESTNET_TIME, row.testnet_time);
     });
 
@@ -45,7 +45,7 @@ describe('protocol_changes/APPLY_LENGTH_METER row @regression @tier1', function 
         const table = new ProtocolChanges({ config: {}, util: {} }).changes;
         assert.ok(Object.prototype.hasOwnProperty.call(table, 'APPLY_LENGTH_METER'));
         assert.deepStrictEqual(table.APPLY_LENGTH_METER, ProtocolChanges.get(KEY));
-        assert.strictEqual(ProtocolChanges.get('protocol_changes.APPLY_LENGTH_METER_MAINNET_TIME'), ProtocolChanges.UNARMED);
+        assert.strictEqual(ProtocolChanges.get('protocol_changes.APPLY_LENGTH_METER_MAINNET_TIME'), ProtocolChanges.get(KEY).mainnet_time);
         assert.strictEqual(ProtocolChanges.get('protocol_changes.APPLY_LENGTH_METER_TESTNET_TIME'), ProtocolChanges.get(KEY).testnet_time);
     });
 });

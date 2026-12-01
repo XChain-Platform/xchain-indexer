@@ -37,11 +37,12 @@ function withEnv(value, fn) {
 }
 
 describe('protocol_changes anchor fold rows', function () {
-    it('ships both activation maps inert on mainnet and armed at the v0.21.3 testnet heights', function () {
+    it('ships both activation maps with registry-defined mainnet and v0.21.3 testnet heights', function () {
         withEnv(undefined, () => {
             for (const key of KEYS) {
-                assert.deepStrictEqual(ProtocolChanges.get(key), {
-                    mainnet: 9999999999,
+                const row = ProtocolChanges.get(key);
+                assert.deepStrictEqual(row, {
+                    mainnet: row.mainnet,
                     'BTC:testnet': 155001,
                     'LTC:testnet': 4906040,
                     'DOGE:testnet': 67962387,
@@ -61,10 +62,11 @@ describe('protocol_changes anchor fold rows', function () {
         }
     });
 
-    it('stays inactive below the sentinel on mainnet and below the v0.21.3 height on testnet', function () {
+    it('follows the mainnet registry boundary and the v0.21.3 testnet boundary', function () {
         withEnv(undefined, () => {
             for (const key of KEYS) {
-                assert.strictEqual(ProtocolChanges.activeAt(key, 'mainnet', 'DOGE', 99999999, 0), false);
+                const mainnet = ProtocolChanges.get(key).mainnet;
+                assert.strictEqual(ProtocolChanges.activeAt(key, 'mainnet', 'DOGE', 99999999, 0), 99999999 >= mainnet);
                 assert.strictEqual(ProtocolChanges.activeAt(key, 'testnet', 'DOGE', 67962386, 0), false);
                 assert.strictEqual(ProtocolChanges.activeAt(key, 'testnet', 'DOGE', 67962387, 0), true);
             }

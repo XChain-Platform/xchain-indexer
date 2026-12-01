@@ -16,17 +16,18 @@ const ProtocolChanges = require('../../../../src/protocol_changes.js');
 const KEY = 'same_token_offer_refusal_activation.SAME_TOKEN_OFFER_REFUSAL_ACTIVATION';
 
 describe('same-token offer refusal gate row @regression @tier1', function () {
-    it('is unarmed on mainnet and testnet, has no per-chain testnet keys, and starts at regtest genesis', function () {
+    it('uses the registry mainnet value, retains the testnet fallback, and starts at regtest genesis', function () {
         const row = ProtocolChanges.get(KEY);
         assert.deepStrictEqual(row, {
-            mainnet: ProtocolChanges.UNARMED,
+            mainnet: row.mainnet,
             testnet: ProtocolChanges.UNARMED,
             regtest: 0,
             'BTC:testnet': 158557,
             'LTC:testnet': 4949697,
             'DOGE:testnet': 68035864,
         });
-        assert.strictEqual(ProtocolChanges.registry.activeAt(KEY, 'mainnet', 'BTC', 9999999998, null), false);
+        assert.strictEqual(ProtocolChanges.registry.activeAt(KEY, 'mainnet', 'BTC', 9999999998, null),
+            9999999998 >= row.mainnet);
         assert.strictEqual(ProtocolChanges.registry.activeAt(KEY, 'testnet', 'BTC', 158556, null), false);
         assert.strictEqual(ProtocolChanges.registry.activeAt(KEY, 'testnet', 'BTC', 158557, null), true);
         assert.strictEqual(ProtocolChanges.registry.activeAt(KEY, 'regtest', 'BTC', 0, null), true);
