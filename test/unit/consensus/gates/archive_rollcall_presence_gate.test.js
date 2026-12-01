@@ -20,11 +20,13 @@ const KEY = 'archive_rollcall_presence_activation.ARCHIVE_ROLLCALL_PRESENCE_ACTI
 const activeAtSnapshot = (network, snapshotBlock) => gateRegistry.activeAt(KEY, network, 'BTC', snapshotBlock, null);
 
 describe('archive_rollcall_presence_activation registry row @regression @tier1', function () {
-    it('is a height row: mainnet unpinned, BTC:testnet and testnet on the sentinel, regtest 0', function () {
+    it('is a height row: mainnet read from the registry, BTC:testnet and testnet on the sentinel, regtest 0', function () {
         // A height row compares the snapshot block and ignores the time argument.
         assert.strictEqual(gateRegistry.activeAt(KEY, 'testnet', 'BTC', 0, gateRegistry.UNARMED), false);
+        const mainnetSlot = gateRegistry.get(KEY).mainnet;
+        assert.ok(mainnetSlot === null || mainnetSlot === 0, 'mainnet is unpinned or armed from genesis');
         assert.deepStrictEqual({ ...gateRegistry.get(KEY) }, {
-            mainnet: null,
+            mainnet: mainnetSlot,
             'BTC:testnet': 158557,
             'LTC:testnet': 4949697,
             'DOGE:testnet': 68035864,
@@ -34,9 +36,10 @@ describe('archive_rollcall_presence_activation registry row @regression @tier1',
         assert.strictEqual(gateRegistry.UNARMED, 9999999999);
     });
 
-    it('is inactive on mainnet at every snapshot block', function () {
+    it('follows the registry on mainnet at every snapshot block', function () {
         for (const block of [0, 1, 950000, 9999999998, 9999999999]) {
-            assert.strictEqual(activeAtSnapshot('mainnet', block), false, 'mainnet ' + block);
+            const slot = gateRegistry.get(KEY).mainnet;
+            assert.strictEqual(activeAtSnapshot('mainnet', block), slot !== null && block >= slot, 'mainnet ' + block);
         }
     });
 

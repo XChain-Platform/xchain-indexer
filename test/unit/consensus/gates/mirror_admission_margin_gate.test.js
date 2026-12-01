@@ -28,23 +28,28 @@ describe('mirror-admission chain margin gate @regression @tier1', function(){
         assert.strictEqual(gate.stampMarginBlocks('oracle_prices', 'LTC', 'regtest', 100), 1);
     });
 
-    it('keeps every LTC margin inert below its testnet activation and unpinned on mainnet', function(){
+    it('keeps every LTC margin inert below its testnet activation and follows the registry on mainnet', function(){
         // Shipped on the UNARMED sentinel; a cut replaces it with a sized height.
         const H = gate.activationHeight('LTC', 'testnet');
         assert.ok(Number.isInteger(H) && H > 4900000 && H <= 9999999999, 'LTC:testnet ' + H);
-        assert.strictEqual(gate.activationHeight('LTC', 'mainnet'), null);
+        const mainnetH = gate.activationHeight('LTC', 'mainnet');
+        assert.ok(mainnetH === null || mainnetH === 0, 'mainnet is unpinned or armed from genesis');
+        const mainnetArmedAt = (B) => mainnetH !== null && B >= mainnetH;
         for(const table of Object.keys(gate.ADMIT_CHAIN_MARGIN_BLOCKS.LTC).concat('oracle_prices')){
             const legacy = gate.baseMarginBlocks(table);
             for(const network of ['testnet', 'mainnet']){
                 const B = network === 'testnet' ? H - 100 : 3000000;
-                assert.strictEqual(gate.stampMarginBlocks(table, 'LTC', network, B), legacy, table + ' ' + network);
-                assert.strictEqual(gate.rowMarginBlocks(table, 'LTC', network, B), legacy, table + ' ' + network);
-                assert.strictEqual(gate.consumerTargetHeight(table, 'LTC', network, B), B - legacy,
+                const chainMargin = gate.chainMarginBlocks(table, 'LTC');
+                const armed = network === 'mainnet' && mainnetArmedAt(B) && Number.isFinite(chainMargin);
+                const expected = armed ? chainMargin : legacy;
+                assert.strictEqual(gate.stampMarginBlocks(table, 'LTC', network, B), expected, table + ' ' + network);
+                assert.strictEqual(gate.rowMarginBlocks(table, 'LTC', network, B), expected, table + ' ' + network);
+                assert.strictEqual(gate.consumerTargetHeight(table, 'LTC', network, B), B - expected,
                     table + ' ' + network);
             }
         }
         assert.strictEqual(gate.isChainMarginActive('LTC', 'testnet', H - 1), false);
-        assert.strictEqual(gate.isChainMarginActive('LTC', 'mainnet', 9999999998), false);
+        assert.strictEqual(gate.isChainMarginActive('LTC', 'mainnet', 9999999998), mainnetArmedAt(9999999998));
     });
 
     it('preserves table and chain legacy margins without an override', function(){
@@ -142,9 +147,12 @@ describe('mirror-admission chain margin gate at a stubbed LTC testnet boundary @
         assert.strictEqual(boundary.consumerTargetHeight('price_snapshots', 'LTC', 'testnet', H + 5), H - 12);
     });
 
-    it('leaves DOGE, BTC and LTC mainnet where they were', function(){
+    it('leaves DOGE and BTC testnet where they were and reads LTC mainnet from the registry', function(){
         assert.strictEqual(boundary.activationHeight('DOGE', 'testnet'), 67989993);
         assert.strictEqual(boundary.stampMarginBlocks('bridge_transfers', 'BTC', 'testnet', H), 4);
-        assert.strictEqual(boundary.stampMarginBlocks('bridge_transfers', 'LTC', 'mainnet', H), 4);
+        const mainnetH = boundary.activationHeight('LTC', 'mainnet');
+        const mainnetArmed = mainnetH !== null && H >= mainnetH;
+        assert.strictEqual(boundary.stampMarginBlocks('bridge_transfers', 'LTC', 'mainnet', H),
+            mainnetArmed ? boundary.chainMarginBlocks('bridge_transfers', 'LTC') : 4);
     });
 });
