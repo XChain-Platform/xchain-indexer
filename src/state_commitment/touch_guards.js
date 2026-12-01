@@ -139,23 +139,25 @@ async function enforceTouchedSet(db, blockIndex, touched, ledgerKeys){
 // as-of-height net, which is what makes an in-block assertion both cheap and
 // exact where an after-the-fact one is neither.
 //
-// Cost: one level-batched descent across all moved keys. The net re-read is deferred until a leaf is
-// actually found absent, then batched across all such keys through
-// getNetBalances (one statement per 500 keys). A healthy block pays no extra
-// history scan. The measured shape on BTC regtest is 1972 moved keys over 1516
-// healthy ledger-changing blocks (~1.3 per block) with zero false positives.
+// Cost: one level-batched descent across all moved keys. The leaf value already
+// supplied to update lets proveMany stop at a single-leaf subtree and synthesize
+// the empty siblings below it. A mismatch follows the full stored path. The net
+// re-read remains deferred until a leaf is absent, then getNetBalances batches
+// all such keys in one statement per 500 keys.
 //
-// Value equality (leaf == leafHash(net)) is deliberately NOT asserted: it would
-// cost an O(history) net scan per moved key on every block to re-check a value
-// this same block wrote from that same query, while the fault class being closed
-// is absence.
+// Value equality (leaf == leafHash(net)) is deliberately NOT asserted. The
+// update value is a proof-read hint only; the fault class being closed is
+// absence.
 async function assertCommittedLeaves(db, smt, chain, network, blockIndex, balancesRootHex, ledgerKeys){
     const expected = ledgerKeys || await ledgerKeysForBlock(db, blockIndex);
     if(!expected.size) return;
 
     const entries = [...expected].map(entry => entry.split('\t'));
+    const keys = entries.map(([address, tick]) => M.balanceKey(chain, network, address, tick));
+    const expectedLeaves = keys.map(key =>
+        typeof smt.leafHint === 'function' ? smt.leafHint(key) : undefined);
     const proofs = await smt.proveMany(balancesRootHex,
-        entries.map(([address, tick]) => M.balanceKey(chain, network, address, tick)));
+        keys, { expectedLeaves });
     const candidates = [];
     for(let i = 0; i < entries.length; i++){
         const [address, tick] = entries[i];
