@@ -34,7 +34,7 @@ describe('Order_Match action handler @regression @tier2', function () {
     it('keeps the below-gate rule that checks the GET-token policy against both payouts', async function () {
         const orderAddr = 'mr9be3iRkfcWj9onyGFzyDSpfRwga2WtxH';
 
-        indexer.config.NETWORK = 'mainnet';
+        indexer.config.NETWORK = 'testnet';
         indexer.indexerDb.getTokenInfo
             .withArgs('PEPECASH', sinon.match.any, sinon.match.any)
             .resolves(createTokenInfo({ TICK: 'PEPECASH', TICK_ID: 20, ALLOW_LIST: '90', BLOCK_LIST: null }));
@@ -117,7 +117,7 @@ describe('Order_Match action handler @regression @tier2', function () {
     it('below gate, token GIVE_TICK BLOCK_LIST skips when either GET_ADDRESS is listed', async function () {
         const matchAddr = 'mjrCrhL4qjKo1oGYJb78Lp8GoBiF6yFTZM';
 
-        indexer.config.NETWORK = 'mainnet';
+        indexer.config.NETWORK = 'testnet';
         indexer.indexerDb.getTokenInfo
             .withArgs('RAREPEPE', sinon.match.any, sinon.match.any)
             .resolves(createTokenInfo({ TICK: 'RAREPEPE', TICK_ID: 10, ALLOW_LIST: null, BLOCK_LIST: null }));

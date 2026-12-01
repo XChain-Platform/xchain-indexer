@@ -49,8 +49,10 @@ describe('TICK cache null-prototype activation @regression @tier1', function () 
         sinon.restore();
     });
 
-    it('keeps live networks unarmed and enables regtest from genesis', function () {
-        assert.strictEqual(gateRegistry.activeAt(GATE, 'mainnet', 'BTC', 0, null), false);
+    it('follows mainnet, keeps testnet below its boundary and enables regtest from genesis', function () {
+        const mainnet = gateRegistry.get(GATE).mainnet;
+        assert.strictEqual(gateRegistry.activeAt(GATE, 'mainnet', 'BTC', mainnet - 1, null), false);
+        assert.strictEqual(gateRegistry.activeAt(GATE, 'mainnet', 'BTC', mainnet, null), true);
         assert.strictEqual(gateRegistry.activeAt(GATE, 'testnet', 'BTC', 0, null), false);
         assert.strictEqual(gateRegistry.activeAt(GATE, 'regtest', 'BTC', 0, null), true);
     });

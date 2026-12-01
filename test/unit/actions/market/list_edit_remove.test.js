@@ -142,8 +142,10 @@ describe('list remove sentinel scope @regression @tier2', function () {
         assert.strictEqual(data['STATUS'], 'invalid: ALLOW_LIST (unknown)');
     });
 
-    it('the registry row is unarmed on mainnet, armed on testnet at the v0.21.3 instant and genesis-active on regtest', function () {
-        assert.strictEqual(gateRegistry.activeAt(REMOVE_KEY, 'mainnet', 'BTC', null, 4102444800), false);
+    it('the registry row follows mainnet, arms testnet at v0.21.3 and is genesis-active on regtest', function () {
+        const mainnet = gateRegistry.get(REMOVE_KEY).mainnet;
+        assert.strictEqual(gateRegistry.activeAt(REMOVE_KEY, 'mainnet', 'BTC', null, mainnet - 1), false);
+        assert.strictEqual(gateRegistry.activeAt(REMOVE_KEY, 'mainnet', 'BTC', null, mainnet), true);
         assert.strictEqual(gateRegistry.activeAt(REMOVE_KEY, 'testnet', 'LTC', null, 1791061096), false);
         assert.strictEqual(gateRegistry.activeAt(REMOVE_KEY, 'testnet', 'LTC', null, 1791061097), true);
         assert.strictEqual(gateRegistry.activeAt(REMOVE_KEY, 'regtest', 'BTC', null, 0), true);

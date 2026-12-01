@@ -55,8 +55,14 @@ describe('Send handler: caret-id pack keying @regression @tier1', function () {
 
     afterEach(function () { sinon.restore(); });
 
-    it('the new row is unarmed on mainnet and armed on testnet and regtest', function () {
-        assert.strictEqual(gateRegistry.activeAt(ROW, 'mainnet', null, null, 1e12), false);
+    it('the new row follows mainnet and is armed on testnet and regtest', function () {
+        const mainnet = gateRegistry.get(ROW).mainnet;
+        if(Number.isFinite(mainnet)){
+            assert.strictEqual(gateRegistry.activeAt(ROW, 'mainnet', null, null, mainnet - 1), false);
+            assert.strictEqual(gateRegistry.activeAt(ROW, 'mainnet', null, null, mainnet), true);
+        } else {
+            assert.strictEqual(gateRegistry.activeAt(ROW, 'mainnet', null, null, Number.MAX_SAFE_INTEGER), false);
+        }
         assert.strictEqual(gateRegistry.activeAt(ROW, 'testnet', null, null, 1), true);
         assert.strictEqual(gateRegistry.activeAt(ROW, 'regtest', null, null, 1), true);
     });

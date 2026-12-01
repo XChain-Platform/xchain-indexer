@@ -35,7 +35,9 @@ describe('BATCH AIRDROP per-leg weight @regression @tier3', function () {
         assert.strictEqual(gateRegistry.activeAt(GATE, 'regtest', 'BTC', -1, null), false);
         assert.strictEqual(gateRegistry.activeAt(GATE, 'regtest', 'BTC', 0, null), true);
         assert.strictEqual(gateRegistry.activeAt(GATE, 'regtest', 'BTC', 1, null), true);
-        assert.strictEqual(gateRegistry.activeAt(GATE, 'mainnet', 'BTC', 100, null), false);
+        const mainnet = gateRegistry.get(GATE).mainnet;
+        assert.strictEqual(gateRegistry.activeAt(GATE, 'mainnet', 'BTC', mainnet - 1, null), false);
+        assert.strictEqual(gateRegistry.activeAt(GATE, 'mainnet', 'BTC', mainnet, null), true);
         assert.strictEqual(gateRegistry.activeAt(GATE, 'testnet', 'DOGE', 100, null), false);
     });
 

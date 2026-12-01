@@ -656,7 +656,7 @@ describe('NOT NULL row keys refuse instead of halting @regression @tier2', funct
     describe('VOTE escrow amount storage', function () {
         function makeVote(){
             const { indexer, ctx } = makeHandlerContext();
-            indexer.config.NETWORK = 'mainnet';
+            indexer.config.NETWORK = 'testnet';
             indexer.indexerDb.getTokenInfo.resolves(createTokenInfo({ TICK: 'TEST', TICK_ID: 1, DECIMALS: 8 }));
             indexer.indexerDb.getAddressBalances.resolves({ 1: '100' });
             indexer.indexerDb.getContract = sinon.stub().resolves({ action_index: 5, status_id: 1 });

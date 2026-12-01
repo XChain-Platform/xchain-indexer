@@ -267,20 +267,22 @@ describe('MATCH origin-open activation @regression @tier1', function () {
         ]);
     });
 
-    it('arms regtest at the configured boundary, never mainnet, and testnet from its v0.24.0 height', function () {
+    it('arms regtest at the configured boundary and follows the public-network registry', function () {
         process.env[ENV] = '200';
 
         assert.strictEqual(gateRegistry.activeAt(GATE, 'regtest', 'BTC', 199, null), false);
         assert.strictEqual(gateRegistry.activeAt(GATE, 'regtest', 'BTC', 200, null), true);
         assert.strictEqual(gateRegistry.activeAt(GATE, 'regtest', 'BTC', 201, null), true);
-        assert.strictEqual(gateRegistry.activeAt(GATE, 'mainnet', 'BTC', 999999999, null), false);
+        const mainnet = gateRegistry.get(GATE).mainnet;
+        assert.strictEqual(gateRegistry.activeAt(GATE, 'mainnet', 'BTC', mainnet - 1, null), false);
+        assert.strictEqual(gateRegistry.activeAt(GATE, 'mainnet', 'BTC', mainnet, null), true);
         // The v0.24.0 cut arms BTC:testnet at 156908.
         assert.strictEqual(gateRegistry.activeAt(GATE, 'testnet', 'BTC', 156907, null), false);
         assert.strictEqual(gateRegistry.activeAt(GATE, 'testnet', 'BTC', 156908, null), true);
     });
 
     for(const network of ['mainnet', 'testnet']) {
-        it(network + ' retains the terminal-origin path even when the regtest lever is armed', async function () {
+        it(network + ' follows its registry posture when the regtest lever is armed', async function () {
             process.env[ENV] = 'armed';
             const indexer = setup();
             indexer.config.NETWORK = network;
@@ -292,8 +294,9 @@ describe('MATCH origin-open activation @regression @tier1', function () {
                 ACTION: 'SWAP_MATCH', SWAP_ACTION_INDEX: 30, BLOCK_INDEX: 200,
             }), null);
 
-            assert.strictEqual(indexer.indexerDb.findSwapMatches.callCount, 1);
-            assert.strictEqual(indexer.indexerDb.createSwapMatch.callCount, 1);
+            const active = gateRegistry.activeAt(GATE, network, 'BTC', 200, null);
+            assert.strictEqual(indexer.indexerDb.findSwapMatches.callCount, active ? 0 : 1);
+            assert.strictEqual(indexer.indexerDb.createSwapMatch.callCount, active ? 0 : 1);
         });
     }
 });

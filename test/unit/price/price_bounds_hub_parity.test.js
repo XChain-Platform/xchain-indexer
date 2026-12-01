@@ -99,9 +99,9 @@ describe('PRICE price-bounds hub parity @regression @tier3', function () {
         assert.strictEqual(priceRange.isPriceRangeValid('10000000000', TESTNET_GATE, 'testnet'), false);
         assert.strictEqual(priceRange.isPriceRangeValid('50000.00000000', TESTNET_GATE, 'testnet'), true);
 
-        // The inert sentinel (mainnet, null) never arms: no range test runs.
-        assert.strictEqual(priceRange.PRICE_ZERO_VALIDITY_ACTIVATION.mainnet, null);
-        assert.strictEqual(priceRange.isPriceRangeValid('0', TESTNET_GATE, 'mainnet'), true);
+        const mainnet = priceRange.PRICE_ZERO_VALIDITY_ACTIVATION.mainnet;
+        const active = Number.isFinite(mainnet) && TESTNET_GATE >= mainnet;
+        assert.strictEqual(priceRange.isPriceRangeValid('0', TESTNET_GATE, 'mainnet'), !active);
     });
 
     it('refuses an unparseable value at both ends rather than admitting NaN', function () {

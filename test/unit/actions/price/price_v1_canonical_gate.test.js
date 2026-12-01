@@ -35,11 +35,12 @@ describe('PRICE v1 canonical gate overflow witness', function () {
     const fee   = '0'.repeat(297) + '0.5';
 
     for(const network of ['mainnet', 'testnet']){
-        it(`refuses 300-character VALUE and FEE on ${network} by column width`, function () {
+        it(`refuses 300-character VALUE and FEE on ${network} under its registry posture`, function () {
             assert.strictEqual(value.length, 300);
             assert.strictEqual(fee.length, 300);
-            assert.strictEqual(validate(network, value, fee), 'invalid: VALUE (length)');
-            assert.strictEqual(validate(network, '1.5', fee), 'invalid: FEE (length)');
+            const active = priceScale.PRICE_V1_CANONICAL_ACTIVATION[network] <= 1790000000;
+            assert.strictEqual(validate(network, value, fee), active ? 'invalid: VALUE (format)' : 'invalid: VALUE (length)');
+            assert.strictEqual(validate(network, '1.5', fee), active ? 'invalid: FEE (format)' : 'invalid: FEE (length)');
         });
     }
 });

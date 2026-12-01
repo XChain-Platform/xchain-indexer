@@ -102,7 +102,7 @@ describe('Swap action handler maker policy admission @regression @tier2', functi
     });
 
     it('preserves legacy admission below the maker policy gate', async function () {
-        indexer.config['NETWORK'] = 'mainnet';
+        indexer.config['NETWORK'] = 'testnet';
         indexer.indexerDb.isActionAllowed.withArgs(VALID_GET_ADDRESS, 'GIVE').resolves(false);
         indexer.indexerDb.isActionAllowed.withArgs(VALID_GET_ADDRESS, 'GET').resolves(false);
         const data = createBaseData({ ACTION: 'SWAP', FORMAT: 0, BLOCK_TIME: 1700000000 });

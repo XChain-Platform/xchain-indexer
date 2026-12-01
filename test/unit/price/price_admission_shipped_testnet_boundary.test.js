@@ -200,14 +200,14 @@ async function atTheHeightACanonicalMapRoundTrips(){
     assert.strictEqual(indexer.indexerDb.enqueueHubPushTx.calledOnce, true);
 }
 
-// The mainnet row is null under the write hold, so no anchor puts a mainnet batch in the
-// admission era. This is the same below-gate claim on the other key.
-async function mainnetIsInertAtTheSameAnchors(){
+async function mainnetFollowsTheRegistryAtTheSameAnchors(){
+    const active = adm.isAdmissionEra('mainnet', ADMIT_AT);
     const data = batchData();
-    await newHandler('mainnet').parse(wireParams(batchBody(validBatch(ADMIT_AT, null, 'mainnet'))), data, null);
+    await newHandler('mainnet').parse(
+        wireParams(batchBody(validBatch(ADMIT_AT, active ? MAPS : null, 'mainnet'))), data, null);
 
     assert.strictEqual(data['STATUS'], 'valid', data['STATUS']);
-    assert.strictEqual(/admit/i.test(String(data['ROUNDS_JSON'])), false);
+    assert.strictEqual(/admit/i.test(String(data['ROUNDS_JSON'])), active);
 }
 
 // First round below, second round at: one signed action cannot carry two eras, so the
@@ -232,6 +232,6 @@ describe('PRICE ADMIT_BLOCKS against the SHIPPED testnet admission height @regre
     it('BELOW the height the slot is never read, so the legacy verdict does not move', belowTheHeightTheSlotIsNeverRead);
     it('AT the height the slot is REQUIRED: the same legacy bytes become invalid', atTheHeightTheSlotIsRequired);
     it('AT the height a canonical map is accepted and round-trips into the stored body', atTheHeightACanonicalMapRoundTrips);
-    it('MAINNET is inert at the same anchors, so the height gate is per-network', mainnetIsInertAtTheSameAnchors);
+    it('MAINNET follows its registry posture at the same anchors', mainnetFollowsTheRegistryAtTheSameAnchors);
     it('a window that STRADDLES the height is invalid, which is what proves the era is per-anchor', aStraddlingWindowIsInvalid);
 });

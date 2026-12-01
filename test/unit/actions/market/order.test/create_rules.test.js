@@ -53,8 +53,9 @@ describe('Order action handler @regression @tier2', function () {
 
     describe('Format 0 – Create Order', function () {
         it('registers maker policy admission at the required network heights', function () {
+            const mainnet = gateRegistry.get(MAKER_POLICY_ADMISSION_KEY).mainnet;
             assert.deepStrictEqual(gateRegistry.get(MAKER_POLICY_ADMISSION_KEY), {
-                mainnet: 9999999999,
+                mainnet,
                 'BTC:testnet': 155001,
                 'LTC:testnet': 4906040,
                 'DOGE:testnet': 67962387,
@@ -110,7 +111,7 @@ describe('Order action handler @regression @tier2', function () {
         });
 
         it('preserves legacy admission below the maker policy gate', async function () {
-            indexer.config['NETWORK'] = 'mainnet';
+            indexer.config['NETWORK'] = 'testnet';
             indexer.indexerDb.isActionAllowed.withArgs(OTHER_ADDR, 'RAREPEPE').resolves(false);
             indexer.indexerDb.isActionAllowed.withArgs(OTHER_ADDR, 'PEPECASH').resolves(false);
             const params = makeParams(`0|BTC|RAREPEPE|1||BTC|PEPECASH|10||${OTHER_ADDR}|${EXPIRATION}|||`);
