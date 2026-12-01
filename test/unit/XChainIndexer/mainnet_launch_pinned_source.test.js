@@ -9,6 +9,8 @@
 // contact legal@dankest.llc.
 
 const assert = require('assert');
+const Actions = require('../../../src/actions/index.js');
+const Utility = require('../../../src/utility.js');
 const gateRegistry = require('../../../src/consensus/gate_registry.js');
 const { openingPassesContext } = require('./opening_passes.test/helpers/opening_passes_context.js');
 
@@ -19,23 +21,57 @@ const PINNED = '1XChain3M4uRwcHqt4XuhVBUQ8cL4qQsA';
 const UNLISTED_SEND = '1UnlistedSend';
 const UNLISTED_PRICE = '1UnlistedPrice';
 
-const txs = () => [
-    { tx_hash: 'pinned-send', source: PINNED, data: 'SEND|0|x' },
-    { tx_hash: 'pinned-issue', source: PINNED, data: 'ISSUE|0|XCHAIN' },
-    { tx_hash: 'unlisted-send', source: UNLISTED_SEND, data: 'SEND|0|y' },
-    { tx_hash: 'validator-price', source: UNLISTED_PRICE, data: 'PRICE|0|1|1|100|1' }
+const txs = (blockTime) => [
+    { tx_hash: 'pinned-send', source: PINNED, data: 'SEND|0|x', block_index: BLOCK, block_time: blockTime },
+    { tx_hash: 'pinned-issue', source: PINNED, data: 'ISSUE|0|XCHAIN', block_index: BLOCK, block_time: blockTime },
+    { tx_hash: 'unlisted-send', source: UNLISTED_SEND, data: 'SEND|0|y', block_index: BLOCK, block_time: blockTime },
+    { tx_hash: 'validator-price', source: UNLISTED_PRICE, data: 'PRICE|0|1|1|100|1', block_index: BLOCK, block_time: blockTime }
 ];
+
+function recordingActions(network, rows){
+    const actions = Object.create(Actions.prototype);
+    actions.config = { COIN: 'BTC', NETWORK: network };
+    actions.util = new Utility(actions.config);
+    actions.actionAliases = {};
+    actions.protocolChanges = {
+        isDefined: () => true,
+        isEnabled: async () => true
+    };
+    actions.indexerDb = {
+        createAddress: async (address) => {
+            if(!actions.util.isNull(address)) rows.addresses.add(address);
+            return rows.addresses.size;
+        },
+        createTransaction: async (hash) => {
+            rows.transactionHashes.push(hash);
+            return rows.transactionHashes.length;
+        },
+        createTxIndex: async (data) => {
+            rows.transactions.push(data.TX_HASH);
+            return rows.transactions.length;
+        },
+        createActionIndex: async (data) => {
+            rows.actions.push({ tx_hash: data.TX_HASH, action: data.ACTION });
+            return rows.actions.length;
+        }
+    };
+    actions.processAction = async () => {};
+    return actions;
+}
 
 async function processed(network, blockTime){
     const { ctx } = openingPassesContext({ network });
-    const rows = { addresses: [], transactions: [], actions: [] };
-    ctx.actions.processTransaction = async (tx) => {
-        rows.addresses.push(tx.source);
-        rows.transactions.push(tx.tx_hash);
-        rows.actions.push({ tx_hash: tx.tx_hash, action: tx.data.split('|')[0] });
-    };
-    await ctx.runOpeningPasses({ blockToParse: BLOCK, blockTime, blockTransactions: txs() });
+    const rows = { addresses: new Set(), transactionHashes: [], transactions: [], actions: [] };
+    ctx.actions = recordingActions(network, rows);
+    assert.strictEqual(ctx.actions.processTransaction, Actions.prototype.processTransaction);
+    await ctx.runOpeningPasses({ blockToParse: BLOCK, blockTime, blockTransactions: txs(blockTime) });
     return rows;
+}
+
+function assertTransactionRows(rows, expected){
+    assert.deepStrictEqual(rows.transactionHashes, expected);
+    assert.deepStrictEqual(rows.transactions, expected);
+    assert.deepStrictEqual(rows.actions.map((row) => row.tx_hash), expected);
 }
 
 describe('mainnet launch pinned source through the opening passes', function () {
@@ -44,25 +80,28 @@ describe('mainnet launch pinned source through the opening passes', function () 
         assert.deepStrictEqual(seeds['BTC:mainnet'], [PINNED]);
 
         const rows = await processed('mainnet', PRELAUNCH);
-        assert.deepStrictEqual(rows.transactions, ['pinned-send', 'pinned-issue', 'validator-price']);
+        assertTransactionRows(rows, ['pinned-send', 'pinned-issue', 'validator-price']);
         assert.deepStrictEqual(rows.actions, [
             { tx_hash: 'pinned-send', action: 'SEND' },
             { tx_hash: 'pinned-issue', action: 'ISSUE' },
             { tx_hash: 'validator-price', action: 'PRICE' }
         ]);
-        assert.deepStrictEqual(rows.addresses, [PINNED, PINNED, UNLISTED_PRICE]);
-        assert.strictEqual(rows.addresses.includes(UNLISTED_SEND), false);
+        assert.deepStrictEqual([...rows.addresses], [PINNED, UNLISTED_PRICE]);
+        assert.strictEqual(rows.addresses.has(UNLISTED_SEND), false);
+        assert.strictEqual(rows.transactionHashes.includes('unlisted-send'), false);
         assert.strictEqual(rows.transactions.includes('unlisted-send'), false);
         assert.strictEqual(rows.actions.some((row) => row.tx_hash === 'unlisted-send'), false);
     });
 
     it('admits every transaction on mainnet at the launch instant', async function () {
         const rows = await processed('mainnet', LAUNCH);
-        assert.deepStrictEqual(rows.transactions, txs().map((tx) => tx.tx_hash));
+        assert.deepStrictEqual([...rows.addresses], [PINNED, UNLISTED_SEND, UNLISTED_PRICE]);
+        assertTransactionRows(rows, txs(LAUNCH).map((tx) => tx.tx_hash));
     });
 
     it('admits every transaction on testnet before launch', async function () {
         const rows = await processed('testnet', PRELAUNCH);
-        assert.deepStrictEqual(rows.transactions, txs().map((tx) => tx.tx_hash));
+        assert.deepStrictEqual([...rows.addresses], [PINNED, UNLISTED_SEND, UNLISTED_PRICE]);
+        assertTransactionRows(rows, txs(PRELAUNCH).map((tx) => tx.tx_hash));
     });
 });
