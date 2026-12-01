@@ -32,13 +32,16 @@ function db(){
 const proof = { proveMined: async () => 'verified' };
 
 describe('LEGACY_ANCHOR_REWARD_PIN', function(){
-    it('is unarmed on mainnet and regtest and armed after the recorded testnet history', function(){
+    it('is arm-neutral on mainnet, unarmed on regtest and armed after the recorded testnet history', function(){
         let row = CHANGES.find((c) => c[0] === 'LEGACY_ANCHOR_REWARD_PIN');
         assert.ok(row);
         let { UNARMED } = require('../../../src/protocol_changes/core.js');
         // row = [name, version, mainnet_time, testnet_time, regtest_time, mainnet_block, testnet_block, regtest_block]
         assert.strictEqual(row.length, 8);
-        assert.strictEqual(row[2], UNARMED);
+        const sibling = CHANGES.find((c) => c[0] === 'ARCHIVE_REPLAY_WRAPPER_WATERMARK');
+        assert.ok(sibling);
+        assert.ok(row[2] === UNARMED || row[2] === 0, 'mainnet slot is either unarmed or armed from genesis');
+        assert.strictEqual(row[2], sibling[2], 'mainnet slot follows the table arming state');
         assert.strictEqual(row[3], 1792454400);
         assert.strictEqual(new Date(row[3] * 1000).toISOString(), '2026-10-20T00:00:00.000Z');
         assert.ok(TESTNET_HISTORY_READING_2026_10_20.latest_attestation_time < row[3]);

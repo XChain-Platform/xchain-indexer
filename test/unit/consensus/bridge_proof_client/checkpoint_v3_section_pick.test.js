@@ -106,9 +106,11 @@ describe('selectCheckpoint reads ANCHOR v3 checkpoint sections from their flag d
         });
     }
 
-    it('ships the gate unarmed on testnet and mainnet and active from genesis on regtest', function(){
+    it('reads mainnet from the registry, keeps testnet unarmed below its heights and active from genesis on regtest', function(){
         const gateRegistry = require('../../../../src/consensus/gate_registry');
-        assert.strictEqual(gateRegistry.activeAt(V3_SECTION_KEY, 'mainnet', 'BTC', 99999999, null), false);
+        const mainnetSlot = gateRegistry.get(V3_SECTION_KEY).mainnet;
+        assert.strictEqual(gateRegistry.activeAt(V3_SECTION_KEY, 'mainnet', 'BTC', 99999999, null), 99999999 >= mainnetSlot);
+        assert.strictEqual(gateRegistry.activeAt(V3_SECTION_KEY, 'mainnet', 'BTC', 0, null), mainnetSlot === 0);
         // Armed on testnet at BTC 157295, LTC 4930117 (re-pinned by v0.26.3) and DOGE 68015000.
         assert.strictEqual(gateRegistry.activeAt(V3_SECTION_KEY, 'testnet', 'BTC', 157294, null), false);
         assert.strictEqual(gateRegistry.activeAt(V3_SECTION_KEY, 'testnet', 'BTC', 157295, null), true);

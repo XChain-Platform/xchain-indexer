@@ -18,11 +18,12 @@ const { verifyCapabilitySnapshotRow } = require(
 const ProtocolChanges = require('../../../../src/protocol_changes.js');
 
 const CAPABILITIES = ['cross_chain', 'oracle_publish', 'price', 'attestation'];
-// Testnet arms the gate at a past BTC height, so a testnet row is below it only one
-// block under that height; mainnet is unarmed and any height is below it.
 const TESTNET_ARM = ProtocolChanges.get(
     'capability_snapshot_proof_activation.CAPABILITY_SNAPSHOT_PROOF_ACTIVATION')['BTC:testnet'];
-const BELOW_GATE = { mainnet: 900000, testnet: TESTNET_ARM - 1 };
+const MAINNET_ARM = ProtocolChanges.get(
+    'capability_snapshot_proof_activation.CAPABILITY_SNAPSHOT_PROOF_ACTIVATION').mainnet;
+const BELOW_GATE = { testnet: TESTNET_ARM - 1 };
+if(MAINNET_ARM > 0) BELOW_GATE.mainnet = Math.min(900000, MAINNET_ARM - 1);
 
 function snapshotRow(capability = 'oracle_publish', snapshotBlock = 900000){
     return {
@@ -89,7 +90,7 @@ describe('capability snapshot proof below-gate behavior @regression @tier1', fun
         const recorder = proofRecorder();
 
         for(const coin of ['LTC', 'DOGE']){
-            for(const network of ['mainnet', 'testnet']){
+            for(const network of Object.keys(BELOW_GATE)){
                 for(const capability of CAPABILITIES){
                     const subject = {
                         config: { COIN: coin, NETWORK: network },

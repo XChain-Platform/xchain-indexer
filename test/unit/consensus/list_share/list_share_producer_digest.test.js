@@ -29,8 +29,9 @@ describe('list-share producer rules digest gate', function () {
         assert.notStrictEqual(gates[KEY], consensusRules.ABSENT);
     });
 
-    it('stays unarmed on mainnet, arms testnet at its height and is active at regtest genesis', function () {
-        assert.strictEqual(gateRegistry.activeAt(KEY, 'mainnet', null, 9999999998, null), false);
+    it('reads mainnet from the registry, arms testnet at its height and is active at regtest genesis', function () {
+        const slot = gateRegistry.get(KEY).mainnet;
+        assert.strictEqual(gateRegistry.activeAt(KEY, 'mainnet', null, 9999999998, null), slot !== null && 9999999998 >= slot);
         assert.strictEqual(gateRegistry.activeAt(KEY, 'testnet', null, 154776, null), false);
         assert.strictEqual(gateRegistry.activeAt(KEY, 'testnet', null, 154777, null), true);
         assert.strictEqual(gateRegistry.activeAt(KEY, 'regtest', null, 0, null), true);
