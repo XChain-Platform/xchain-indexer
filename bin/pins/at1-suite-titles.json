@@ -3060,14 +3060,6 @@
       "Database._destructiveAutoStatement() foreign key and CHECK constraints @regression @tier1 allows dropping a constraint and keywords inside literals or quoted identifiers",
       "Database._destructiveAutoStatement() foreign key and CHECK constraints @regression @tier1 flags every FOREIGN KEY, REFERENCES and CHECK constraint definition"
     ],
-    "28a46922b825dffd": [
-      "stateCommitment: cached SMT node reads @regression an ABSENT node is never cached, so the strict-read miss keeps reaching the store",
-      "stateCommitment: cached SMT node reads @regression caching emits the SAME root and the SAME node set as an uncached engine",
-      "stateCommitment: cached SMT node reads @regression proving a key this instance just wrote costs ZERO store reads",
-      "stateCommitment: cached SMT node reads @regression the cache is instance-scoped, so a second engine over the same store starts cold",
-      "stateCommitment: cached SMT node reads @regression the entry cap bounds the cache without changing the tree",
-      "stateCommitment: cached SMT node reads @regression the per-block touched-key shape costs materially fewer reads on an established tree"
-    ],
     "28d9be92b2657def": [
       "wire text before validation: DIVIDEND recipients built before AMOUNT is judged @regression @tier1 a numeric AMOUNT still pays every holder",
       "wire text before validation: DIVIDEND recipients built before AMOUNT is judged @regression @tier1 a text AMOUNT \"1x\" gives no recipients instead of throwing",
@@ -5031,6 +5023,10 @@
     "4056956385f780ce": [
       "repeated finalizeBlock exception status emits the exact wedged status fixture consumed by xchain-watch",
       "repeated finalizeBlock exception status promotes the second consecutive finalizeBlock exception and keeps it latched"
+    ],
+    "4088976a4a8c9546": [
+      "PersistentSMT.proveMany bounded work @regression falls back to point reads when a decorated store has no getMany",
+      "PersistentSMT.proveMany bounded work @regression matches per-key proofs, preserves roots, and scales below the prior curve"
     ],
     "408fd804c864f21b": [
       "dispenser_fiat_pricing_activation: landed-batch clause on the bounded read @regression @tier1 armed with the landed-batch row active, a round whose batch has not landed is not read",
@@ -9620,6 +9616,16 @@
       "XCHAIN BTC-only ISSUE gate @regression @security rejects an XCHAIN ISSUE on DOGE testnet (BTC-only)",
       "XCHAIN BTC-only ISSUE gate @regression @security rejects an XCHAIN ISSUE on LTC mainnet (BTC-only)",
       "XCHAIN BTC-only ISSUE gate @regression @security still allows the play-money self-seed on BTC regtest"
+    ],
+    "6e6ea402e07ee421": [
+      "stateCommitment: batched SMT node reads @regression DbNodeStore.getMany reads IN-list chunks of at most 500 hashes",
+      "stateCommitment: cached SMT node reads @regression an ABSENT node is never cached, so the strict-read miss keeps reaching the store",
+      "stateCommitment: cached SMT node reads @regression caching emits the SAME root and the SAME node set as an uncached engine",
+      "stateCommitment: cached SMT node reads @regression proving a key this instance just wrote costs ZERO store reads",
+      "stateCommitment: cached SMT node reads @regression rotates whole cache generations and promotes an old-generation hit",
+      "stateCommitment: cached SMT node reads @regression the cache is instance-scoped, so a second engine over the same store starts cold",
+      "stateCommitment: cached SMT node reads @regression the entry cap bounds the cache without changing the tree",
+      "stateCommitment: cached SMT node reads @regression the per-block touched-key shape costs materially fewer reads on an established tree"
     ],
     "6e9aa937f4be8f15": [
       "genesis airdrop config pinning @regression ignores the airdrop env on mainnet, for every coin",
@@ -21518,8 +21524,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1720,
-      "titleCount": 16649,
+      "fileCount": 1721,
+      "titleCount": 16653,
       "files": {
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
         "test/regression/api/json_body_limit_matches_preflight_ceiling.test.js": "92271c169965fc3a",
@@ -23158,11 +23164,12 @@
         "test/unit/state_commitment/smt/db_smt_tick_name_negative_cache.test.js": "a66d4c2b5fe6ac86",
         "test/unit/state_commitment/smt/db_smt_touched_address_canonical.test.js": "5c1cd57eb5790a56",
         "test/unit/state_commitment/smt/rollback_smt_resolver_cache.test.js": "3df43f74f8b6addb",
+        "test/unit/state_commitment/smt_bulk_prove_bounded.test.js": "4088976a4a8c9546",
         "test/unit/state_commitment/stakes_root_incremental.test.js": "593ea423bb8a33d2",
         "test/unit/state_commitment/state_commitment.test.js": "10e882e03f4a184e",
         "test/unit/state_commitment/state_commitment_batched_node_writes.test.js": "95778e56f402428b",
         "test/unit/state_commitment/state_commitment_batched_node_writes.test/stakes_memo.test.js": "c5c4b726fc0811ec",
-        "test/unit/state_commitment/state_commitment_cached_node_reads.test.js": "28a46922b825dffd",
+        "test/unit/state_commitment/state_commitment_cached_node_reads.test.js": "6e6ea402e07ee421",
         "test/unit/state_commitment/state_commitment_name_memo_block_lifetime.test.js": "33652d5c8fc050a6",
         "test/unit/state_commitment/state_commitment_orphan_stats.test.js": "eb393cd2ff1c041a",
         "test/unit/state_commitment/state_commitment_touch_guard.test.js": "149dc185f8d8c5bf",
@@ -23627,8 +23634,8 @@
       }
     },
     "test:regression": {
-      "fileCount": 1316,
-      "titleCount": 13156,
+      "fileCount": 1317,
+      "titleCount": 13160,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -24888,11 +24895,12 @@
         "test/unit/state_commitment/smt/db_smt_tick_name_negative_cache.test.js": "a66d4c2b5fe6ac86",
         "test/unit/state_commitment/smt/db_smt_touched_address_canonical.test.js": "5c1cd57eb5790a56",
         "test/unit/state_commitment/smt/rollback_smt_resolver_cache.test.js": "3df43f74f8b6addb",
+        "test/unit/state_commitment/smt_bulk_prove_bounded.test.js": "4088976a4a8c9546",
         "test/unit/state_commitment/stakes_root_incremental.test.js": "593ea423bb8a33d2",
         "test/unit/state_commitment/state_commitment.test.js": "10e882e03f4a184e",
         "test/unit/state_commitment/state_commitment_batched_node_writes.test.js": "95778e56f402428b",
         "test/unit/state_commitment/state_commitment_batched_node_writes.test/stakes_memo.test.js": "c5c4b726fc0811ec",
-        "test/unit/state_commitment/state_commitment_cached_node_reads.test.js": "28a46922b825dffd",
+        "test/unit/state_commitment/state_commitment_cached_node_reads.test.js": "6e6ea402e07ee421",
         "test/unit/state_commitment/state_commitment_name_memo_block_lifetime.test.js": "33652d5c8fc050a6",
         "test/unit/state_commitment/state_commitment_orphan_stats.test.js": "eb393cd2ff1c041a",
         "test/unit/state_commitment/state_commitment_touch_guard.test.js": "149dc185f8d8c5bf",
@@ -25667,8 +25675,8 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 1316,
-      "titleCount": 13156,
+      "fileCount": 1317,
+      "titleCount": 13160,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -26928,11 +26936,12 @@
         "test/unit/state_commitment/smt/db_smt_tick_name_negative_cache.test.js": "a66d4c2b5fe6ac86",
         "test/unit/state_commitment/smt/db_smt_touched_address_canonical.test.js": "5c1cd57eb5790a56",
         "test/unit/state_commitment/smt/rollback_smt_resolver_cache.test.js": "3df43f74f8b6addb",
+        "test/unit/state_commitment/smt_bulk_prove_bounded.test.js": "4088976a4a8c9546",
         "test/unit/state_commitment/stakes_root_incremental.test.js": "593ea423bb8a33d2",
         "test/unit/state_commitment/state_commitment.test.js": "10e882e03f4a184e",
         "test/unit/state_commitment/state_commitment_batched_node_writes.test.js": "95778e56f402428b",
         "test/unit/state_commitment/state_commitment_batched_node_writes.test/stakes_memo.test.js": "c5c4b726fc0811ec",
-        "test/unit/state_commitment/state_commitment_cached_node_reads.test.js": "28a46922b825dffd",
+        "test/unit/state_commitment/state_commitment_cached_node_reads.test.js": "6e6ea402e07ee421",
         "test/unit/state_commitment/state_commitment_name_memo_block_lifetime.test.js": "33652d5c8fc050a6",
         "test/unit/state_commitment/state_commitment_orphan_stats.test.js": "eb393cd2ff1c041a",
         "test/unit/state_commitment/state_commitment_touch_guard.test.js": "149dc185f8d8c5bf",
