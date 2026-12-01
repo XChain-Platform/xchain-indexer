@@ -46,7 +46,7 @@ function refreshHarness(network, credits, decimals) {
             if (query.includes('FROM credits m')) return [{ tick_id: 7, s: credits }];
             if (query.includes('FROM debits m') || query.includes('FROM escrows m')) return [];
             if (query === 'UPDATE tokens SET supply=? WHERE tick_id=?') { stored[args[1]] = args[0]; return { affectedRows: 1 }; }
-            if (query.includes('t.supply AS supply FROM tokens t')) return [{ tick: 'WIDE', supply: stored[7] }];
+            if (query.includes('t.supply AS supply FROM (')) return [{ tick: 'WIDE', supply: stored[7] }];
             throw new Error('unexpected query: ' + query);
         },
     };
