@@ -168,6 +168,10 @@ class MemoryNodeStore {
 // limit. Every PersistentSMT is constructed function-locally (four sites in
 // this file, all inside one block's work), so the cache dies with the call.
 const SMT_NODE_CACHE_MAX = 200000;
+// Values most recently supplied to update are optional proof-read hints. Keep
+// them instance-local and bounded just like the node cache; a missing hint only
+// disables the shortcut and never changes a proof.
+const SMT_LEAF_HINT_MAX = 200000;
 
 class PersistentSMT {
     // opts.nodeCacheMax = 0 disables the cache entirely (the uncached reference
@@ -178,6 +182,7 @@ class PersistentSMT {
         this._nodeCache    = new Map();
         this._nodeCacheOld = new Map();
         this._nodeCacheGenerationMax = Math.max(1, Math.floor(this._nodeCacheMax / 2));
+        this._leafHints = new Map();
     }
 
     // Read-through cache over the content-addressed node rows. The WRITE half of
@@ -288,7 +293,14 @@ class PersistentSMT {
             cur = parent;
         }
         if(pending.length) await this.putBatch(pending);
+        const keyHex = M.toHex(keyBuf);
+        if(this._leafHints.has(keyHex) || this._leafHints.size < SMT_LEAF_HINT_MAX)
+            this._leafHints.set(keyHex, newLeafHexOrNull);
         return cur;
+    }
+
+    leafHint(keyBuf){
+        return this._leafHints.get(M.toHex(keyBuf));
     }
 
     // Build a fresh tree from a full leaf set (key hex -> leaf hex). Used for the
@@ -313,20 +325,48 @@ class PersistentSMT {
         };
     }
 
-    async proveMany(rootHex, keyBufs){
-        const paths = keyBufs.map(keyBuf => ({
-            keyBuf,
-            cur: rootHex,
-            empty: false,
-            siblings: new Array(M.SMT_DEPTH)
-        }));
+    async proveMany(rootHex, keyBufs, opts){
+        const expectedLeaves = opts && opts.expectedLeaves;
+        if(expectedLeaves != null && (!Array.isArray(expectedLeaves) || expectedLeaves.length !== keyBufs.length))
+            throw new TypeError('proveMany expectedLeaves must align with keyBufs');
+
+        const paths = keyBufs.map((keyBuf, i) => {
+            const expectedLeaf = expectedLeaves && expectedLeaves[i];
+            let expectedChain = null;
+            if(expectedLeaf != null){
+                expectedChain = new Array(M.SMT_DEPTH + 1);
+                expectedChain[M.SMT_DEPTH] = expectedLeaf;
+                let cur = expectedLeaf;
+                for(let d = M.SMT_DEPTH - 1; d >= 0; d--){
+                    const sibling = M.toHex(M.EMPTY[M.SMT_DEPTH - 1 - d]);
+                    cur = M.bitAt(keyBuf, d) === 0
+                        ? M.toHex(M.nodeHash(cur, sibling))
+                        : M.toHex(M.nodeHash(sibling, cur));
+                    expectedChain[d] = cur;
+                }
+            }
+            return {
+                keyBuf,
+                cur: rootHex,
+                empty: false,
+                expectedLeaf,
+                expectedChain,
+                expectedLeafMatched: false,
+                siblings: new Array(M.SMT_DEPTH)
+            };
+        });
 
         for(let d = 0; d < M.SMT_DEPTH; d++){
             const rows = new Map();
             const misses = [];
             const pending = new Set();
             for(const path of paths){
-                if(path.empty) continue;
+                if(path.empty || path.expectedLeafMatched) continue;
+                if(path.expectedChain && path.cur === path.expectedChain[d]){
+                    path.expectedLeafMatched = true;
+                    path.expectedChain = null;
+                    continue;
+                }
                 const row = this.cacheGet(path.cur);
                 if(row !== undefined){
                     rows.set(path.cur, row);
@@ -351,6 +391,10 @@ class PersistentSMT {
 
             const sibEmptyHex = M.toHex(M.EMPTY[M.SMT_DEPTH - 1 - d]);
             for(const path of paths){
+                if(path.expectedLeafMatched){
+                    path.siblings[d] = sibEmptyHex;
+                    continue;
+                }
                 if(path.empty){
                     path.siblings[d] = sibEmptyHex;
                     continue;
@@ -368,7 +412,8 @@ class PersistentSMT {
         }
 
         return paths.map(path => {
-            const oldLeaf = path.empty ? EMPTY0_HEX : path.cur;
+            const oldLeaf = path.expectedLeafMatched ? path.expectedLeaf
+                : (path.empty ? EMPTY0_HEX : path.cur);
             const present = oldLeaf !== EMPTY0_HEX;
             return {
                 key: M.toHex(path.keyBuf),

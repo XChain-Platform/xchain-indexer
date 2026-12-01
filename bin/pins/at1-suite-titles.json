@@ -4369,6 +4369,11 @@
       "retained state subtree root coverage @regression @tier1 keeps every committed and shadow root column in the reclaim union",
       "retained state subtree root coverage @regression @tier1 keeps the orphan metric union in parity with the reclaim union"
     ],
+    "37ef4d6f20056a33": [
+      "PersistentSMT.proveMany bounded work @regression falls back to point reads when a decorated store has no getMany",
+      "PersistentSMT.proveMany bounded work @regression falls back to the stored path when the expected leaf differs",
+      "PersistentSMT.proveMany bounded work @regression matches per-key proofs, preserves roots, and scales below the prior curve"
+    ],
     "3863f168f47cce2b": [
       "Utility.logAmount() @regression does not invent a zero for a field an invalid action never supplied",
       "Utility.logAmount() @regression handles the smallest 18-decimal amounts the protocol allows",
@@ -5028,10 +5033,6 @@
     "4056956385f780ce": [
       "repeated finalizeBlock exception status emits the exact wedged status fixture consumed by xchain-watch",
       "repeated finalizeBlock exception status promotes the second consecutive finalizeBlock exception and keeps it latched"
-    ],
-    "4088976a4a8c9546": [
-      "PersistentSMT.proveMany bounded work @regression falls back to point reads when a decorated store has no getMany",
-      "PersistentSMT.proveMany bounded work @regression matches per-key proofs, preserves roots, and scales below the prior curve"
     ],
     "408fd804c864f21b": [
       "dispenser_fiat_pricing_activation: landed-batch clause on the bounded read @regression @tier1 armed with the landed-batch row active, a round whose batch has not landed is not read",
@@ -21525,7 +21526,7 @@
   "scripts": {
     "test": {
       "fileCount": 1721,
-      "titleCount": 16653,
+      "titleCount": 16654,
       "files": {
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
         "test/regression/api/json_body_limit_matches_preflight_ceiling.test.js": "92271c169965fc3a",
@@ -23164,7 +23165,7 @@
         "test/unit/state_commitment/smt/db_smt_tick_name_negative_cache.test.js": "a66d4c2b5fe6ac86",
         "test/unit/state_commitment/smt/db_smt_touched_address_canonical.test.js": "5c1cd57eb5790a56",
         "test/unit/state_commitment/smt/rollback_smt_resolver_cache.test.js": "3df43f74f8b6addb",
-        "test/unit/state_commitment/smt_bulk_prove_bounded.test.js": "4088976a4a8c9546",
+        "test/unit/state_commitment/smt_bulk_prove_bounded.test.js": "37ef4d6f20056a33",
         "test/unit/state_commitment/stakes_root_incremental.test.js": "593ea423bb8a33d2",
         "test/unit/state_commitment/state_commitment.test.js": "10e882e03f4a184e",
         "test/unit/state_commitment/state_commitment_batched_node_writes.test.js": "95778e56f402428b",
@@ -23635,7 +23636,7 @@
     },
     "test:regression": {
       "fileCount": 1317,
-      "titleCount": 13160,
+      "titleCount": 13161,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -24895,7 +24896,7 @@
         "test/unit/state_commitment/smt/db_smt_tick_name_negative_cache.test.js": "a66d4c2b5fe6ac86",
         "test/unit/state_commitment/smt/db_smt_touched_address_canonical.test.js": "5c1cd57eb5790a56",
         "test/unit/state_commitment/smt/rollback_smt_resolver_cache.test.js": "3df43f74f8b6addb",
-        "test/unit/state_commitment/smt_bulk_prove_bounded.test.js": "4088976a4a8c9546",
+        "test/unit/state_commitment/smt_bulk_prove_bounded.test.js": "37ef4d6f20056a33",
         "test/unit/state_commitment/stakes_root_incremental.test.js": "593ea423bb8a33d2",
         "test/unit/state_commitment/state_commitment.test.js": "10e882e03f4a184e",
         "test/unit/state_commitment/state_commitment_batched_node_writes.test.js": "95778e56f402428b",
@@ -25676,7 +25677,7 @@
     },
     "test:regression:full": {
       "fileCount": 1317,
-      "titleCount": 13160,
+      "titleCount": 13161,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -26936,7 +26937,7 @@
         "test/unit/state_commitment/smt/db_smt_tick_name_negative_cache.test.js": "a66d4c2b5fe6ac86",
         "test/unit/state_commitment/smt/db_smt_touched_address_canonical.test.js": "5c1cd57eb5790a56",
         "test/unit/state_commitment/smt/rollback_smt_resolver_cache.test.js": "3df43f74f8b6addb",
-        "test/unit/state_commitment/smt_bulk_prove_bounded.test.js": "4088976a4a8c9546",
+        "test/unit/state_commitment/smt_bulk_prove_bounded.test.js": "37ef4d6f20056a33",
         "test/unit/state_commitment/stakes_root_incremental.test.js": "593ea423bb8a33d2",
         "test/unit/state_commitment/state_commitment.test.js": "10e882e03f4a184e",
         "test/unit/state_commitment/state_commitment_batched_node_writes.test.js": "95778e56f402428b",
