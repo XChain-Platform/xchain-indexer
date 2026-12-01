@@ -33,6 +33,7 @@ const { getTestConfig } = require('../../../fixtures/config');
 const { stubGate }      = require('../../../helpers/gate_modules.js');
 const Utility           = require('../../../../src/utility');
 const Database          = require('../../../../src/db');
+const gateRegistry      = require('../../../../src/consensus/gate_registry');
 
 const KEY = 'vote_settlement_exact_activation.VOTE_SETTLEMENT_EXACT_ACTIVATION';
 
@@ -101,9 +102,16 @@ function registerArmedCases() {
 
 // Unarmed cases on one network's committed row: the per-portion half-up rule stands.
 function registerUnarmedCases(network) {
-    it('keeps the half-up portions of a 1:1:4 split of 100, which sum above the weight', async function () {
+    it('keeps the half-up portions of a 1:1:4 split of 100, which sum above the weight, where the row is not active', async function () {
         const db = makeDb(network);
+        // The committed row decides which rule the tally (measured at the stubbed latest block, 600) applies.
+        const exact = gateRegistry.activeAt(KEY, network, db.config['COIN'], 600, null);
         const w = await tally(db, '100', ballot(1, 1, 4));
+        if (exact) {
+            assert.deepStrictEqual(w, ['16.666666666666666666', '16.666666666666666666', '66.666666666666666668']);
+            assert.strictEqual(sum(db.util, w), '100');
+            return;
+        }
         assert.deepStrictEqual(w, ['16.6666666666666667', '16.6666666666666667', '66.6666666666666667']);
         assert.strictEqual(sum(db.util, w), '100.0000000000000001');
     });

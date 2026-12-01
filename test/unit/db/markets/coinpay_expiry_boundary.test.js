@@ -34,6 +34,9 @@ const { getTestConfig }    = require('../../../fixtures/config');
 const { mysqlDdlToSqlite } = require('../../../helpers/sqlAnchorDb.js');
 const Utility              = require('../../../../src/utility');
 const Database             = require('../../../../src/db');
+const gateRegistry         = require('../../../../src/consensus/gate_registry');
+
+const BOUNDS_KEY = 'settlement_bounds_activation.SETTLEMENT_BOUNDS_ACTIVATION';
 
 const SQL_DIR    = path.join(__dirname, '..', '..', '..', '..', 'src', 'sql');
 const EXPIRATION = 1700007200;
@@ -101,9 +104,11 @@ describe('COINPAY_EXPIRE boundary: the end-of-block pass', function () {
         assert.deepStrictEqual(await expiredAt('regtest', EXPIRATION), [50]);
     });
 
-    it('inactive (mainnet unarmed, testnet below its armed height) expires it only once block_time passes its expiration', async function () {
+    it('inactive (testnet below its armed height) expires it only once block_time passes its expiration; mainnet follows the registry', async function () {
+        assert.strictEqual(gateRegistry.activeAt(BOUNDS_KEY, 'testnet', 'BTC', 30, null), false);
         for (const network of ['mainnet', 'testnet']) {
-            assert.deepStrictEqual(await expiredAt(network, EXPIRATION), [], network);
+            const armed = gateRegistry.activeAt(BOUNDS_KEY, network, 'BTC', 30, null);
+            assert.deepStrictEqual(await expiredAt(network, EXPIRATION), armed ? [50] : [], network);
             assert.deepStrictEqual(await expiredAt(network, EXPIRATION + 1), [50], network);
         }
     });

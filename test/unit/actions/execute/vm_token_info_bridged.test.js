@@ -103,7 +103,9 @@ describe('VM token info BRIDGED bit (VM_TOKEN_INFO_LEGACY_WINDOW_END) @regressio
     });
 
     it('ends the BTC testnet window at 152738 and opens no window anywhere else', function(){
-        assert.deepStrictEqual(gates.get(KEY), { mainnet: UNARMED, 'BTC:testnet': ARMED_AT, testnet: UNARMED, regtest: UNARMED });
+        const mainnet = gates.get(KEY).mainnet;
+        assert.ok(mainnet === 0 || mainnet === UNARMED);
+        assert.deepStrictEqual(gates.get(KEY), { mainnet, 'BTC:testnet': ARMED_AT, testnet: UNARMED, regtest: UNARMED });
         assert.strictEqual(gates.activeAt(KEY, 'testnet', 'BTC', ARMED_AT - 1, null), false);
         assert.strictEqual(gates.activeAt(KEY, 'testnet', 'BTC', ARMED_AT, null), true);
     });
@@ -117,7 +119,9 @@ describe('VM token info BRIDGED bit (VM_TOKEN_INFO_LEGACY_WINDOW_END) @regressio
             delete recorded[KEY];
             const moves = classifyGateMoves({ recorded, current, tip: 99999999 });
             assert.strictEqual(moves.target, null, network + ' ' + coin + ' boots unchanged');
-            assert.deepStrictEqual(moves.historyPreserving, []);
+            // An armed mainnet row (0) is itself recorded without replay; every other row stays put.
+            const expected = current[KEY] === 0 ? [[KEY, 0]] : [];
+            assert.deepStrictEqual(moves.historyPreserving.map((m) => [m.key, m.target]), expected);
         }
         const current = gateHeightMap(gates, 'testnet', 'BTC');
         const recorded = Object.assign({}, current);

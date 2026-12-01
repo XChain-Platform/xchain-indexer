@@ -26,6 +26,7 @@ const eq               = require('../../../src/consensus/equivocation_header.js'
 const CHECKPOINT_VECTORS = require('../../fixtures/checkpoint_canonical_vectors.json');
 
 const CKPT_KEY     = 'checkpoint_commitment_activation.CHECKPOINT_COMMITMENT_ACTIVATION';
+const SUPERSEDE_KEY = 'checkpoint_supersede_activation.CHECKPOINT_SUPERSEDE_ACTIVATION';
 const STATE_ROOT   = 'D4'.repeat(32);
 const BLOCK_MERKLE = 'E5'.repeat(32);
 
@@ -60,7 +61,18 @@ describe('recovery checkpointCanonical: parity with the gated checkpoint family 
         const roundId = 'BTC|regtest|500|7';
         assert.strictEqual(actual,
             eq.buildEquivCanonical(eq.ENGINE_TAGS.CHECKPOINT, roundId, 0, frozenBase('regtest', 100) + SUFFIX));
+        const outcome = (build, cp) => { try { return build(cp); } catch (e) { return 'THROWS'; } };
         for (const vector of CHECKPOINT_VECTORS.cases) {
+            const cpv = vector.checkpoint;
+            // A vector that expects supersession fields to be refused presumes the supersede gate is not
+            // yet active on its network; where the registry has armed it the builders accept the fields.
+            if (vector.throws && cpv.supersedes_from != null && cpv.rules_digest != null &&
+                gateRegistry.activeAt(SUPERSEDE_KEY, cpv.network, cpv.chain, cpv.snapshot_block, null)) {
+                const accepted = outcome(AnchorRecovery.checkpointCanonicalForTest, cpv);
+                assert.notStrictEqual(accepted, 'THROWS', vector.name);
+                assert.strictEqual(accepted, outcome(checkpointSource.checkpointCanonical, cpv), vector.name);
+                continue;
+            }
             const builds = [AnchorRecovery.checkpointCanonicalForTest];
             if(!vector.gated_only) builds.push(checkpointSource.checkpointCanonical);
             for (const build of builds) {

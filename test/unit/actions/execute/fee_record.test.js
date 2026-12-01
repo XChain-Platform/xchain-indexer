@@ -30,6 +30,8 @@ function makeHandler(){
         util, debits, executions, feeRecords,
         config: { GAS_PRICE: '0.00001', GAS: 'XCHAIN', NETWORK: 'mainnet', COIN: 'DOGE' },
         indexerDb: {
+            // The fee-cap gate reads the caller's held GAS; the caller holds far more than the fee.
+            getAddressBalances: async () => ({ [TICK_ID]: '1000' }),
             createContractExecution: async row => executions.push(row),
             createFeeRecord: async row => feeRecords.push(Object.assign({}, row, {
                 AMOUNT: util.bcstr(row.AMOUNT),

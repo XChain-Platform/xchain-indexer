@@ -40,6 +40,8 @@ function freshUnstake() {
         amount: '100.00000000',
     });
     indexer.indexerDb.createContractDelegationRotation = sinon.stub().resolves();
+    // No delegated rotation behind the stake, so an armed journal gate writes nothing.
+    indexer.indexerDb.getContractStakeRotationOrigin = sinon.stub().resolves(null);
 }
 
 describe('Unstake handler @regression @tier2', function () {

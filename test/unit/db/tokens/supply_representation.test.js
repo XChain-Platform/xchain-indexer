@@ -25,6 +25,7 @@ const assert = require('assert');
 const { getTestConfig } = require('../../../fixtures/config');
 const Utility           = require('../../../../src/utility');
 const tokenQueries      = require('../../../../src/db/tokens/index.js');
+const gateRegistry      = require('../../../../src/consensus/gate_registry');
 const { collectTokenSupply } = require('../../../../src/consensus/state_hash/gated_sections.js');
 
 const ENV = 'XC_TOKEN_SUPPLY_REPRESENTATION_REGTEST_ACTIVATION';
@@ -85,10 +86,15 @@ describe('token_supply_representation_activation: tokens.supply bytes @regressio
         assert.strictEqual((await refreshed('regtest', '0.00000001', 8)).supply, '1e-8');
     });
 
-    it('inactive: keeps the exponent form on mainnet, and on testnet below its armed height, even with the variable set', async function () {
+    it('inactive: keeps the exponent form where the registry row is not active, and on testnet below its armed height, even with the variable set', async function () {
         process.env[ENV] = 'armed';
-        for (const network of ['mainnet', 'testnet'])
-            assert.strictEqual((await refreshed(network, E21, 0)).supply, '1e+21', network);
+        const KEY = 'token_supply_representation_activation.TOKEN_SUPPLY_REPRESENTATION_ACTIVATION';
+        // The refresh runs at block 501; testnet sits below its armed height, mainnet follows its registry row.
+        for (const network of ['mainnet', 'testnet']) {
+            const fixed = gateRegistry.activeAt(KEY, network, 'BTC', 501, null);
+            assert.strictEqual((await refreshed(network, E21, 0)).supply, fixed ? E21 : '1e+21', network);
+        }
+        assert.strictEqual(gateRegistry.activeAt(KEY, 'testnet', 'BTC', 501, null), false);
     });
 
     it('writes a normal-range supply the same either way', async function () {

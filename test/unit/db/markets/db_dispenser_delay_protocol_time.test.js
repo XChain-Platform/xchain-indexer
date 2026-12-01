@@ -202,9 +202,9 @@ describe('dispenser delay protocol-time gate @regression @tier1', function () {
         sinon.assert.calledWithExactly(db.getDispenserEdits.secondCall, 1, 700, undefined);
     });
 
-    it('leaves mainnet on raw timestamps while the height gate is unarmed', async function () {
+    it('leaves testnet on raw timestamps below the height gate', async function () {
         const db = dbFor([{ action_index: 9, block_time: 1000, block_index: 7 }]);
-        db.config.NETWORK = 'mainnet';
+        db.config.NETWORK = 'testnet';
 
         assert.deepStrictEqual(await dispensers.findCancelledDispensers.call(db, 700, 20), []);
         sinon.assert.notCalled(db.protocolTimeForStoredBlock);

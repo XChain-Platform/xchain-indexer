@@ -79,11 +79,11 @@ describe('Tick name boundary tests @regression @tier3', function () {
     // The minimum-length case pins the boundary at 1 char below the flag. The namespace rule moves the
     // floor for a NEW top-level CREATE to 4 chars, activation-keyed
     // (TICK_NAMESPACE_ACTIVATION, regtest 0). The boundary still needs both a
-    // below-the-flag reading (the old floor never moved, mainnet sits at the
-    // 9999999999 sentinel) and an at-or-above reading pinned at its NEW position:
+    // below-the-flag reading (the old floor never moved, read on testnet below
+    // its armed height) and an at-or-above reading pinned at its NEW position:
     // ABCD (4 chars) is the minimum that now passes, ABC (3 chars) is refused.
-    it('STR-01: TICK at minimum length (1 char) is valid below the namespace flag (mainnet sentinel)', async function () {
-        indexer.config.NETWORK = 'mainnet';
+    it('STR-01: TICK at minimum length (1 char) is valid below the namespace flag (testnet height)', async function () {
+        indexer.config.NETWORK = 'testnet';
         const params = makeIssueParams({ TICK: 'A' });
         const data   = createBaseData({ ACTION: 'ISSUE', FORMAT: 0, BLOCK_INDEX: 100 });
         await handler.parse(params, data, null);

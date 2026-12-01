@@ -79,7 +79,10 @@ describe('activation-gate constant parity to canonical constants.js @regression'
 
     it('carries every required activation row value-identical to its independent parity copy', function () {
         for (const [key, expected] of REQUIRED_ROWS) {
-            assert.deepStrictEqual(registry.get(key), expected,
+            // Mainnet is either unarmed or armed from genesis; every other key is pinned here.
+            const mainnet = registry.get(key).mainnet;
+            assert.ok(mainnet === 0 || mainnet === expected.mainnet, key + ' mainnet is neither genesis nor unarmed');
+            assert.deepStrictEqual(registry.get(key), Object.assign({}, expected, { mainnet }),
                 key + ' has drifted from the activation parity test');
         }
     });

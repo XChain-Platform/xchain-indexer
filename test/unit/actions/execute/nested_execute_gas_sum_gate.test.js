@@ -19,10 +19,12 @@ const { stubGate } = require('../../../helpers/gate_modules.js');
 describe('actions/execute/nested_gas_sum: the bounded nested refund sum @regression @tier1', function () {
     afterEach(function () { sinon.restore(); });
 
-    it('is a registry-only height row, armed only on regtest', function () {
+    it('is a registry-only height row, read per network with testnet armed above low heights', function () {
         assert.strictEqual(ProtocolChanges.registry.unitOf(KEY), 'height');
         assert.strictEqual(boundedAt({ NETWORK: 'regtest', COIN: 'BTC' }, { BLOCK_INDEX: 0 }), true);
-        assert.strictEqual(boundedAt({ NETWORK: 'mainnet', COIN: 'BTC' }, { BLOCK_INDEX: 900000 }), false);
+        assert.strictEqual(boundedAt({ NETWORK: 'mainnet', COIN: 'BTC' }, { BLOCK_INDEX: 900000 }),
+            ProtocolChanges.activeAt(KEY, 'mainnet', 'BTC', 900000, null));
+        assert.strictEqual(boundedAt({ NETWORK: 'testnet', COIN: 'BTC' }, { BLOCK_INDEX: 1000 }), false);
     });
 
     it('sums unbounded before the gate', function () {
@@ -90,12 +92,12 @@ describe('actions/execute/nested_gas_sum: the bounded nested refund sum @regress
             };
         }
 
-        it('run_vm banks the capped refund on regtest and the plain sum on mainnet', async function () {
+        it('run_vm banks the capped refund on regtest and the plain sum below the testnet gate', async function () {
             const armed = vmCtx(0);
             await runVmExecution.call(vmHandler('regtest'), armed, { GAS_CEILING: 1000000 });
             assert.strictEqual(armed.nestedGasUnused, 100);
-            const legacy = vmCtx(900000);
-            await runVmExecution.call(vmHandler('mainnet'), legacy, { GAS_CEILING: 1000000 });
+            const legacy = vmCtx(1000);
+            await runVmExecution.call(vmHandler('testnet'), legacy, { GAS_CEILING: 1000000 });
             assert.strictEqual(legacy.nestedGasUnused, 140);
         });
 
@@ -121,12 +123,12 @@ describe('actions/execute/nested_gas_sum: the bounded nested refund sum @regress
             };
         }
 
-        it('constructor_effects banks the capped refund on regtest and the plain sum on mainnet', async function () {
+        it('constructor_effects banks the capped refund on regtest and the plain sum below the testnet gate', async function () {
             const armed = deployRun(0);
             await applyConstructorEffects(deployHandler('regtest'), armed);
             assert.strictEqual(armed.nestedGasUnused, 100);
-            const legacy = deployRun(900000);
-            await applyConstructorEffects(deployHandler('mainnet'), legacy);
+            const legacy = deployRun(1000);
+            await applyConstructorEffects(deployHandler('testnet'), legacy);
             assert.strictEqual(legacy.nestedGasUnused, 140);
         });
     });

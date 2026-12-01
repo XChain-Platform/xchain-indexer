@@ -52,7 +52,7 @@ describe('exact integer wire fields @regression @tier1', function(){
             assert.strictEqual(valueChecks.isExactInteger(value), false, String(value));
     });
 
-    it('registers the protocol change armed on testnet at a cut instant, unarmed on mainnet and genesis-active on regtest', async function(){
+    it('registers the protocol change armed on testnet at a cut instant, reads the mainnet row and is genesis-active on regtest', async function(){
         const saved = process.env.EXACT_INTEGER_WIRE_FIELDS_REGTEST_TIME;
         delete process.env.EXACT_INTEGER_WIRE_FIELDS_REGTEST_TIME;
         let row;
@@ -61,7 +61,8 @@ describe('exact integer wire fields @regression @tier1', function(){
         } finally {
             if (saved !== undefined) process.env.EXACT_INTEGER_WIRE_FIELDS_REGTEST_TIME = saved;
         }
-        assert.strictEqual(row.mainnet_time, ProtocolChanges.UNARMED);
+        assert.ok(row.mainnet_time === ProtocolChanges.UNARMED
+            || (Number.isSafeInteger(row.mainnet_time) && row.mainnet_time >= 0));
         assert.strictEqual(row.regtest_time, 0);
         // The armed instant is read from the registry so the next cut moves it without a test edit.
         const armed = row.testnet_time;

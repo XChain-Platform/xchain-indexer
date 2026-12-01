@@ -225,9 +225,11 @@ describe('CONTROLLER_GUARD_LEG_SAVEPOINTS: consensus metadata @regression @tier1
     const key = 'protocol_changes.changes.CONTROLLER_GUARD_LEG_SAVEPOINTS';
     const partsDir = path.resolve(__dirname, '../../../src/protocol_changes');
     const testnetTime = 1791061097;
+    // The mainnet instant is the registry's own, so arming it moves no assertion here.
+    const mainnetTime = protocolChanges.get(key).mainnet_time;
     const value = {
         version_major: 0, version_minor: 2, version_revision: 0,
-        mainnet_time: 9999999999, testnet_time: testnetTime, regtest_time: 0,
+        mainnet_time: mainnetTime, testnet_time: testnetTime, regtest_time: 0,
         mainnet_block: 0, testnet_block: 0, regtest_block: 0,
     };
 
@@ -246,9 +248,9 @@ describe('CONTROLLER_GUARD_LEG_SAVEPOINTS: consensus metadata @regression @tier1
         return Object.keys(table).length - earlierRows;
     }
 
-    it('installs a mainnet-inert, testnet-armed change with genesis-active regtest', function () {
+    it('installs a registry-timed mainnet, testnet-armed change with genesis-active regtest', function () {
         assert.deepStrictEqual(change('CONTROLLER_GUARD_LEG_SAVEPOINTS'), [
-            'CONTROLLER_GUARD_LEG_SAVEPOINTS', '0.2.0', 9999999999, testnetTime, 0, 0, 0, 0,
+            'CONTROLLER_GUARD_LEG_SAVEPOINTS', '0.2.0', mainnetTime, testnetTime, 0, 0, 0, 0,
         ]);
         const table = new protocolChanges({ config: {}, util: {} }).changes;
         assert.deepStrictEqual(table.CONTROLLER_GUARD_LEG_SAVEPOINTS, value);
@@ -272,7 +274,7 @@ describe('CONTROLLER_GUARD_LEG_SAVEPOINTS: consensus metadata @regression @tier1
         assert.strictEqual(armed.rows[key], fingerprint([[key, value]]).rows[key]);
     });
 
-    it('activates by block time on testnet and regtest while mainnet remains inert', async function () {
+    it('activates by block time on testnet and regtest while mainnet follows its registry time', async function () {
         function build(network, blockTime) {
             return new protocolChanges({
                 config: { NETWORK: network }, util: {},
@@ -280,7 +282,7 @@ describe('CONTROLLER_GUARD_LEG_SAVEPOINTS: consensus metadata @regression @tier1
             });
         }
         assert.strictEqual(await build('regtest', 0).isEnabled('CONTROLLER_GUARD_LEG_SAVEPOINTS', 0), true);
-        assert.strictEqual(await build('mainnet', 9999999998).isEnabled('CONTROLLER_GUARD_LEG_SAVEPOINTS', 0), false);
+        assert.strictEqual(await build('mainnet', 9999999998).isEnabled('CONTROLLER_GUARD_LEG_SAVEPOINTS', 0), 9999999998 >= mainnetTime);
         assert.strictEqual(await build('testnet', testnetTime - 1).isEnabled('CONTROLLER_GUARD_LEG_SAVEPOINTS', 0), false);
         assert.strictEqual(await build('testnet', testnetTime).isEnabled('CONTROLLER_GUARD_LEG_SAVEPOINTS', 0), true);
     });

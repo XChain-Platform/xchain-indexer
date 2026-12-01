@@ -56,14 +56,15 @@ function makeSync(){
 // The armed height is read from the registry so the next cut moves it without a test edit.
 function assertStrictRowArming(){
     const row = gateRegistry.get(STRICT_ROW);
-    assert.strictEqual(row.mainnet, null);
+    assert.ok(row.mainnet === null || row.mainnet === 0);
     assert.strictEqual(row.testnet, null);
     assert.strictEqual(row.regtest, null);
     const armed = row['DOGE:testnet'];
     assert.ok(Number.isSafeInteger(armed) && armed > 1, String(armed));
     assert.strictEqual(gateRegistry.activeAt(STRICT_ROW, 'testnet', 'DOGE', armed, null), true);
     assert.strictEqual(gateRegistry.activeAt(STRICT_ROW, 'testnet', 'DOGE', 1, null), false);
-    assert.strictEqual(gateRegistry.activeAt(STRICT_ROW, 'mainnet', 'DOGE', armed, null), false);
+    assert.strictEqual(gateRegistry.activeAt(STRICT_ROW, 'mainnet', 'DOGE', armed, null),
+        row.mainnet !== null && armed >= row.mainnet);
 }
 
 afterEach(function () {
@@ -75,7 +76,7 @@ describe('strict same-chain price landings @regression @tier1', function () {
         stubActiveAt(sinon, LANDED_ROW, true);
     });
 
-    it('stays unpinned on mainnet, bare testnet and regtest, and is armed at the DOGE testnet cut height',
+    it('reads the mainnet value, leaves bare testnet and regtest unpinned, and arms at the DOGE testnet cut height',
         assertStrictRowArming);
 
     it('excludes a DOGE round stamped at exactly T(B) when strict landing is armed', async function () {

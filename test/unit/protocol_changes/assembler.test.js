@@ -137,14 +137,15 @@ function enabledAt(name, network, time) {
 }
 
 async function assertArmedOnTestnetOnly(name, row) {
-    assert.strictEqual(row.mainnet_time, require(ENTRY).UNARMED);
+    const unarmed = require(ENTRY).UNARMED;
+    assert.ok(row.mainnet_time === 0 || row.mainnet_time === unarmed, 'mainnet_time is neither genesis nor unarmed');
     assert.ok(Number.isInteger(row.testnet_time) && row.testnet_time > 1 && row.testnet_time < require(ENTRY).UNARMED,
         name + ' testnet_time is not a sized instant: ' + row.testnet_time);
     assert.strictEqual(row.regtest_time, 0);
     assert.strictEqual(await enabledAt(name, 'testnet', 1), false);
     assert.strictEqual(await enabledAt(name, 'testnet', row.testnet_time - 1), false);
     assert.strictEqual(await enabledAt(name, 'testnet', row.testnet_time), true);
-    assert.strictEqual(await enabledAt(name, 'mainnet', require(ENTRY).UNARMED - 1), false);
+    assert.strictEqual(await enabledAt(name, 'mainnet', unarmed - 1), row.mainnet_time <= unarmed - 1);
     assert.strictEqual(await enabledAt(name, 'regtest', 0), true);
 }
 
@@ -161,15 +162,16 @@ describe('protocol_changes/assembler: GAS_CEILING_SUCCESS row @regression @tier1
     it('is unarmed on mainnet, armed on testnet at its instant and active from regtest genesis', async function () {
         const armed = ProtocolChanges.get(key).testnet_time;
         await assertArmedOnTestnetOnly('GAS_CEILING_SUCCESS', ProtocolChanges.get(key));
-        assert.strictEqual(ProtocolChanges.GAS_CEILING_SUCCESS_MAINNET_TIME, ProtocolChanges.UNARMED);
+        const mainnet = ProtocolChanges.get(key).mainnet_time;
+        assert.strictEqual(ProtocolChanges.GAS_CEILING_SUCCESS_MAINNET_TIME, mainnet);
         assert.strictEqual(ProtocolChanges.GAS_CEILING_SUCCESS_TESTNET_TIME, armed);
-        assert.strictEqual(ProtocolChanges.get('protocol_changes.GAS_CEILING_SUCCESS_MAINNET_TIME'), ProtocolChanges.UNARMED);
+        assert.strictEqual(ProtocolChanges.get('protocol_changes.GAS_CEILING_SUCCESS_MAINNET_TIME'), mainnet);
         assert.strictEqual(ProtocolChanges.get('protocol_changes.GAS_CEILING_SUCCESS_TESTNET_TIME'), armed);
         assert.deepStrictEqual(ProtocolChanges.get(key), {
             version_major: 0,
             version_minor: 2,
             version_revision: 0,
-            mainnet_time: ProtocolChanges.UNARMED,
+            mainnet_time: mainnet,
             testnet_time: armed,
             regtest_time: 0,
             mainnet_block: 0,

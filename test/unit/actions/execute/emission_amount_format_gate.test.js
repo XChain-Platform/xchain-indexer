@@ -26,8 +26,10 @@ process.env.INDEXER_NETWORK = process.env.INDEXER_NETWORK || 'regtest';
 const assert  = require('assert');
 const Execute = require('../../../../src/actions/execute/index.js');
 const Utility = require('../../../../src/utility.js');
+const gateRegistry = require('../../../../src/consensus/gate_registry');
 const { isPlainAmountText } = require('../../../../src/actions/execute/emission.js');
 
+const GATE = 'vm_emission_amount_format_activation.VM_EMISSION_AMOUNT_FORMAT_ACTIVATION';
 const ENV = 'XC_VM_EMISSION_AMOUNT_FORMAT_REGTEST_ACTIVATION';
 const util = new Utility();
 
@@ -101,9 +103,12 @@ describe('VM emission amount format gate @regression @tier1', function(){
         assert.strictEqual(String(await round(makeExecute(), '0x10')), '16');
     });
 
-    it('mainnet is unarmed and testnet is unarmed below its v0.24.0 height', async function(){
+    it('mainnet follows its registry row and testnet is unarmed below its v0.24.0 height', async function(){
         process.env[ENV] = 'armed';
-        assert.strictEqual(String(await round(makeExecute('mainnet'), 'NaN', 1e9)), '0', 'mainnet');
+        if(gateRegistry.activeAt(GATE, 'mainnet', 'BTC', 1e9, null))
+            await assert.rejects(round(makeExecute('mainnet'), 'NaN', 1e9), /quantity \(format\)/, 'mainnet');
+        else
+            assert.strictEqual(String(await round(makeExecute('mainnet'), 'NaN', 1e9)), '0', 'mainnet');
         assert.strictEqual(String(await round(makeExecute('testnet'), 'NaN', 156907)), '0', 'testnet below');
         await assert.rejects(round(makeExecute('testnet'), 'NaN', 156908), /quantity \(format\)/, 'testnet at its height');
     });

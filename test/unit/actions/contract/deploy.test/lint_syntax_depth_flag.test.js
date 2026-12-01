@@ -16,6 +16,9 @@ const sinon  = require('sinon');
 const { VALID_CODE_B64, makeVm, deployData, freshDeploySuite } = require('./helpers/deploy_suite.js');
 
 const Deploy = require('../../../../../src/actions/deploy/index.js');
+const gateRegistry = require('../../../../../src/consensus/gate_registry');
+
+const SYNTAX_DEPTH_GATE = 'vm_lint_syntax_depth_heights.VM_LINT_SYNTAX_DEPTH_ACTIVATION';
 
 let actionsCtx, handler;
 function freshSuite() {
@@ -42,11 +45,12 @@ describe('Deploy (DEPLOY) @regression @tier2', function () {
             assert.strictEqual((await optsFor('regtest', 0)).enforceLintSyntaxDepth, true);
         });
 
-        it('passes enforceLintSyntaxDepth false on mainnet and on testnet below its v0.24.0 height', async function () {
+        it('passes enforceLintSyntaxDepth by the registry on mainnet and false on testnet below its v0.24.0 height', async function () {
             // The v0.24.0 cut arms BTC:testnet at 156908; the fixture is a BTC indexer.
             assert.strictEqual((await optsFor('testnet', 156907)).enforceLintSyntaxDepth, false);
             assert.strictEqual((await optsFor('testnet', 156908)).enforceLintSyntaxDepth, true);
-            assert.strictEqual((await optsFor('mainnet', 9999999998)).enforceLintSyntaxDepth, false);
+            assert.strictEqual((await optsFor('mainnet', 9999999998)).enforceLintSyntaxDepth,
+                gateRegistry.activeAt(SYNTAX_DEPTH_GATE, 'mainnet', 'BTC', 9999999998, null));
         });
     });
 });

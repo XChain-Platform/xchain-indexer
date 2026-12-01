@@ -34,6 +34,7 @@ const { getTestConfig } = require('../../fixtures/config');
 const { stubGate }      = require('../../helpers/gate_modules.js');
 const Utility           = require('../../../src/utility');
 const Database          = require('../../../src/db');
+const gateRegistry      = require('../../../src/consensus/gate_registry');
 
 const KEY = 'vote_settlement_exact_activation.VOTE_SETTLEMENT_EXACT_ACTIVATION';
 const ARM_HEIGHT = 300;
@@ -112,11 +113,17 @@ describe('early-decide watermark across the vote settlement exact activation @re
     });
 
     for (const network of ['mainnet', 'testnet']) {
-        it('unarmed on ' + network + ': warm and cold nodes keep the poll open and cache the plain watermark', async function () {
+        it('committed row on ' + network + ': warm and cold nodes keep the poll open and cache the plain watermark', async function () {
             const warm = makeNode(network);
             const cold = makeNode(network);
             await runBlocks(warm, ARM_HEIGHT - 2, ARM_HEIGHT);
             await runBlocks(cold, ARM_HEIGHT, ARM_HEIGHT);
+            // The committed row decides: where it is already active below the test heights both close the poll.
+            if (gateRegistry.activeAt(KEY, network, 'BTC', ARM_HEIGHT - 2, null)) {
+                assert.deepStrictEqual(closeBlocks(warm), [ARM_HEIGHT - 2]);
+                assert.deepStrictEqual(closeBlocks(cold), [ARM_HEIGHT]);
+                return;
+            }
             assert.deepStrictEqual(closeBlocks(warm), []);
             assert.deepStrictEqual(closeBlocks(cold), []);
             assert.ok(warm.db.pollTallyWatermarkMatches(42, '5:0:9'));

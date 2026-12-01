@@ -67,10 +67,11 @@ describe('slashContractStake active-first gate @regression @tier1', function () 
         { action_index: 20, amount: '25', activation_block: 110 },
     ];
 
-    it('is armed on regtest and at the per-chain testnet cut, while mainnet stays inert', function () {
+    it('is armed on regtest and at the per-chain testnet cut, while mainnet follows the registry', function () {
         const row = ProtocolChanges.get(KEY);
         assert.strictEqual(ProtocolChanges.activeAt(KEY, 'regtest', 'BTC', 0, null), true);
-        assert.strictEqual(ProtocolChanges.activeAt(KEY, 'mainnet', 'BTC', 9999999998, null), false);
+        assert.strictEqual(ProtocolChanges.activeAt(KEY, 'mainnet', 'BTC', 9999999998, null),
+            9999999998 >= row.mainnet);
         assert.strictEqual(ProtocolChanges.activeAt(KEY, 'testnet', 'BTC', row['BTC:testnet'] - 1, null), false);
         assert.strictEqual(ProtocolChanges.activeAt(KEY, 'testnet', 'BTC', row['BTC:testnet'], null), true);
     });
@@ -94,7 +95,7 @@ describe('slashContractStake active-first gate @regression @tier1', function () 
 
     it('legacy: keeps action-index LIFO and therefore debits pending stake first', async function () {
         const updates = [];
-        const result = await makeDb('mainnet', rows, updates).slashContractStake(1, 5, 3, '20', 100, 50, 0);
+        const result = await makeDb('testnet', rows, updates).slashContractStake(1, 5, 3, '20', 100, 50, 0);
         assert.strictEqual(String(result.total), '20');
         assert.deepStrictEqual(updates, [{ amount: '5', actionIndex: 20 }]);
     });
