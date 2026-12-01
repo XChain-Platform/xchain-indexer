@@ -21,6 +21,186 @@
 
 const { getLogger } = require('../../observability/index.js');
 const { recordProbeLegVerdict } = require('./leg_verdicts.js');
+const ledgerPrecision = require('../../consensus/ledger_amount_precision_gate.js');
+
+function marks(count, width){
+    let row = '(' + new Array(width).fill('?').join(', ') + ')';
+    return new Array(count).fill(row).join(', ');
+}
+
+function unique(values){
+    return [...new Set(values.filter((value) => value !== null && value !== undefined))];
+}
+
+function tokenInfo(ctx, tick){
+    if(ctx.ticks[tick]) return ctx.ticks[tick];
+    if(ctx.gasInfo && String(ctx.gasInfo['TICK']) === String(tick)) return ctx.gasInfo;
+    return null;
+}
+
+async function memoIds(handler, rows){
+    let db = handler.indexerDb;
+    let memos = unique(rows.map((row) => row['MEMO']).filter((memo) => !handler.util.isNull(memo)));
+    let ids = new Map();
+    if(memos.length === 0) return ids;
+    let load = async () => await db.doQuery(
+        'SELECT id, memo FROM index_memos WHERE memo IN (' + memos.map(() => '?').join(',') + ')', memos.slice());
+    for(const row of await load()) ids.set(String(row.memo), Number(row.id));
+    let missing = memos.filter((memo) => !ids.has(String(memo)));
+    if(missing.length > 0){
+        await db.doQuery('INSERT IGNORE INTO index_memos (memo) VALUES ' + marks(missing.length, 1), missing.slice());
+        for(const row of await load()) ids.set(String(row.memo), Number(row.id));
+    }
+    return ids;
+}
+
+async function writeSendRows(handler, ctx){
+    let db = handler.indexerDb;
+    let rows = ctx.sendRows || [];
+    if(rows.length === 0) return;
+    let existing = await db.doQuery('SELECT action_index FROM sends WHERE action_index=? LIMIT 1',
+        [rows[0]['ACTION_INDEX']]);
+    if(existing.length > 0){
+        for(const row of rows) await db.createSend(row);
+        return;
+    }
+
+    rows = rows.map((row) => db.normalizeDataValues(Object.assign({}, row)));
+    let memos = await memoIds(handler, rows);
+    let statusIds = new Map();
+    for(const status of unique(rows.map((row) => row['STATUS'])))
+        statusIds.set(String(status), await db.createStatus(status));
+    let tickIds = new Map();
+    for(const tick of unique(rows.map((row) => row['TICK']))){
+        let info = tokenInfo(ctx, tick);
+        tickIds.set(String(tick), info ? info['TICK_ID'] : await db.createTicker(tick));
+    }
+    ctx.indexTickIds = tickIds;
+
+    let values = rows.map((row, ordinal) => {
+        let tickId = tickIds.get(String(row['TICK']));
+        let addressId = ctx.addressIds.get(String(row['DESTINATION']));
+        return {
+            tickId,
+            addressId,
+            amount: row['AMOUNT'],
+            memoId: handler.util.isNull(row['MEMO']) ? null : memos.get(String(row['MEMO'])),
+            statusId: statusIds.get(String(row['STATUS'])),
+            actionIndex: row['ACTION_INDEX'],
+            ordinal
+        };
+    });
+    let args = values.flatMap((row) => [row.tickId, row.addressId, row.amount, row.memoId,
+        row.statusId, row.actionIndex, row.ordinal]);
+    await db.doQuery(
+        'INSERT INTO sends (tick_id, destination_id, amount, memo_id, status_id, action_index, leg_ordinal) VALUES ' +
+        marks(values.length, 7), args);
+}
+
+function ledgerRows(handler, ctx, records, sign){
+    let rows = [];
+    for(const [tick, amount, address] of handler.util.consolidateLedgerRecords(records)){
+        let info = tokenInfo(ctx, tick);
+        let scale = ledgerPrecision.ledgerWriteScale(
+            ledgerPrecision.isLedgerAmountPrecisionActive(handler.indexerDb.blockIndex,
+                handler.config['NETWORK'], handler.config['COIN']) ? null : info['DECIMALS'],
+            handler.indexerDb.blockIndex, handler.config['NETWORK'], handler.config['COIN']);
+        let stored = handler.util.bcstr(handler.util.bcadd(amount, 0, scale));
+        rows.push({
+            tick,
+            tickId: info['TICK_ID'],
+            address,
+            addressId: ctx.addressIds.get(String(address)),
+            amount: stored,
+            sign
+        });
+    }
+    return rows;
+}
+
+async function refreshBalances(handler, rows){
+    let db = handler.indexerDb;
+    let keys = new Map();
+    for(const row of rows) keys.set(row.addressId + '\0' + row.tickId, row);
+    let pairs = [...keys.values()];
+    let args = pairs.flatMap((row) => [row.addressId, row.tickId]);
+    let current = pairs.length === 0 ? [] : await db.doQuery(
+        'SELECT address_id, tick_id, amount FROM balances WHERE (address_id, tick_id) IN (' +
+        marks(pairs.length, 2) + ')', args);
+    let amounts = new Map();
+    for(const row of current)
+        amounts.set(row.address_id + '\0' + row.tick_id, String(row.amount));
+    for(const row of rows){
+        let key = row.addressId + '\0' + row.tickId;
+        let prior = amounts.get(key) || '0';
+        amounts.set(key, handler.util.bcstr(handler.util.bcadd(
+            prior, row.sign > 0 ? row.amount : handler.util.bcsub(0, row.amount, 18), 18)));
+    }
+
+    let upserts = [];
+    let deletes = [];
+    for(const row of pairs){
+        let amount = amounts.get(row.addressId + '\0' + row.tickId);
+        if(amount==0) deletes.push(row);
+        else upserts.push([row.tickId, row.addressId, amount]);
+    }
+    if(upserts.length > 0)
+        await db.doQuery('INSERT INTO balances (tick_id, address_id, amount) VALUES ' + marks(upserts.length, 3) +
+            ' ON DUPLICATE KEY UPDATE amount=VALUES(amount)', upserts.flat());
+    if(deletes.length > 0)
+        await db.doQuery('DELETE FROM balances WHERE (address_id, tick_id) IN (' + marks(deletes.length, 2) + ')',
+            deletes.flatMap((row) => [row.addressId, row.tickId]));
+}
+
+async function writeLedgerRows(handler, data, ctx){
+    let db = handler.indexerDb;
+    await handler.util.assertControllerCompleteness(db, data, ctx.debits);
+    let existingCredits = await db.doQuery('SELECT action_index FROM credits WHERE action_index=? LIMIT 1', [data['ACTION_INDEX']]);
+    let existingDebits = await db.doQuery('SELECT action_index FROM debits WHERE action_index=? LIMIT 1', [data['ACTION_INDEX']]);
+    if(existingCredits.length > 0 || existingDebits.length > 0){
+        await handler.util.processTransactionLedgerChanges(db, data, ctx.credits, ctx.debits);
+        return false;
+    }
+
+    let credits = ledgerRows(handler, ctx, ctx.credits, 1);
+    let debits = ledgerRows(handler, ctx, ctx.debits, -1);
+    if(credits.length > 0)
+        await db.doQuery('INSERT INTO credits (amount, action_index, address_id, tick_id) VALUES ' +
+            marks(credits.length, 4), credits.flatMap((row) => [row.amount, data['ACTION_INDEX'], row.addressId, row.tickId]));
+    if(debits.length > 0)
+        await db.doQuery('INSERT INTO debits (amount, action_index, address_id, tick_id) VALUES ' +
+            marks(debits.length, 4), debits.flatMap((row) => [row.amount, data['ACTION_INDEX'], row.addressId, row.tickId]));
+
+    if(db._smtTouched){
+        for(const row of credits.concat(debits)){
+            let info = tokenInfo(ctx, row.tick);
+            db._smtTouched.add(String(row.address) + '\t' + String(info['TICK']));
+        }
+    }
+    await refreshBalances(handler, credits.concat(debits));
+    return true;
+}
+
+async function writeMappings(handler, data, ctx){
+    let db = handler.indexerDb;
+    let existing = await db.doQuery('SELECT id FROM mappings_actions WHERE action_index=? LIMIT 1', [data['ACTION_INDEX']]);
+    if(existing.length > 0){
+        await handler.mapper.createMappings(data);
+        return;
+    }
+    let addresses = unique(Object.keys(handler.util.getAddressesList()))
+        .map((address) => ctx.addressIds.get(String(address))).filter((id) => id !== undefined);
+    let ticks = unique(handler.util.getTickersList())
+        .map((tick) => {
+            let info = tokenInfo(ctx, tick);
+            return info ? info['TICK_ID'] : ctx.indexTickIds.get(String(tick));
+        }).filter((id) => id !== undefined && id !== null);
+    let rows = addresses.map((id) => [data['ACTION_INDEX'], 2, id])
+        .concat(ticks.map((id) => [data['ACTION_INDEX'], 1, id]));
+    if(rows.length > 0)
+        await db.doQuery('INSERT INTO mappings_actions (action_index, type_id, id) VALUES ' +
+            marks(rows.length, 3), rows.flat());
+}
 
 // Installed onto Send.prototype by index.js; each method runs with `this` bound to the
 // handler, exactly as the class method it was.
@@ -44,7 +224,10 @@ module.exports = {
 
         getLogger().info("\t SEND : " + send['TICK'] + ' : ' + this.util.logAmount(send['AMOUNT']) + ' : ' + send['DESTINATION'] + ' : '+ data['STATUS']);
 
-        await this.indexerDb.createSend(send);
+        if(ctx.bulk)
+            ctx.sendRows.push(Object.assign({}, send));
+        else
+            await this.indexerDb.createSend(send);
 
         this.util.addAddressTicker(data['SOURCE'], send['TICK']);
 
@@ -83,6 +266,18 @@ module.exports = {
     // Close the action once every leg has settled: apply the staged ledger rows, refresh the
     // touched balances and supplies, write the mappings and let the sends trigger dispensers
     async finishSend(data, ctx){
+        if(ctx.bulk){
+            await writeSendRows(this, ctx);
+            let refreshed = await writeLedgerRows(this, data, ctx);
+            if(!refreshed){
+                let addresses = Object.keys(this.util.getAddressesList());
+                await this.indexerDb.updateBalances(addresses);
+            }
+            await this.indexerDb.updateTokens(this.util.getTickersList());
+            await writeMappings(this, data, ctx);
+            await this.util.processDispenserSends(this.actions, this.indexerDb, data);
+            return;
+        }
         // Process any transaction ledger changes (credits / debits)
         await this.util.processTransactionLedgerChanges(this.indexerDb, data, ctx.credits, ctx.debits);
 
