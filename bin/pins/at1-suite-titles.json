@@ -522,6 +522,11 @@
       "escrow journal writer: attribution vectors @regression an EXECUTE escrow row that is NOT a contract-slash release throws instead of self-attributing",
       "escrow journal writer: attribution vectors @regression self-attributing rows resolve to the row address with no lookups"
     ],
+    "07df000dc106d025": [
+      "activation-gate constant parity to canonical constants.js @regression carries every required activation row value-identical to its independent parity copy",
+      "activation-gate constant parity to canonical constants.js @regression holds every export name the registry declares twice value-identical across its copies",
+      "activation-gate constant parity to canonical constants.js @regression publishes each duplicated name from src/protocol/constants.js equal to the row the gate reads"
+    ],
     "07fa9a8166b63715": [
       "XCHAIN_ESC locked leaf: arming moves balances_root @regression an armed height adds locked leaves the inert height does not have",
       "XCHAIN_ESC locked leaf: delete-on-zero @regression NULL, empty and canonical zero are all \"no leaf\"",
@@ -4473,10 +4478,6 @@
       "getRelayedAttestationRequests @regression @tier1 orders and pages on the REQUEST pair, so one cursor implementation serves both attest reads",
       "getRelayedAttestationRequests @regression @tier1 returns a request at ANY lifecycle status, not only pending ones",
       "getRelayedAttestationRequests @regression @tier1 selects only requests whose origin chain is some OTHER chain"
-    ],
-    "39056727de844ed9": [
-      "activation-gate constant parity to canonical constants.js @regression holds every export name the registry declares twice value-identical across its copies",
-      "activation-gate constant parity to canonical constants.js @regression publishes each duplicated name from src/protocol/constants.js equal to the row the gate reads"
     ],
     "3910353b7edc4847": [
       "batched COINPAY resolves its own payment output @regression @tier1 N payments to N payees settle N obligations an EXHAUSTED payee never blocks a sibling paid separately",
@@ -21508,7 +21509,7 @@
   "scripts": {
     "test": {
       "fileCount": 1718,
-      "titleCount": 16642,
+      "titleCount": 16643,
       "files": {
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
         "test/regression/api/json_body_limit_matches_preflight_ceiling.test.js": "92271c169965fc3a",
@@ -21988,7 +21989,7 @@
         "test/unit/activations/activation_constants_parity.test/activation_gate_list.test.js": "b635633cefc6a805",
         "test/unit/activations/activation_constants_parity.test/height_ordering.test.js": "2d6ea17f3323e9d8",
         "test/unit/activations/activation_constants_parity.test/live_network_gates.test.js": "2f578b03cb6eb015",
-        "test/unit/activations/activation_constants_parity.test/mirror_rows.test.js": "39056727de844ed9",
+        "test/unit/activations/activation_constants_parity.test/mirror_rows.test.js": "07df000dc106d025",
         "test/unit/activations/activation_constants_parity.test/sentinel_coin_isolation.test.js": "d27e69ca0f3eb0d0",
         "test/unit/activations/activation_ladder_constraints.test.js": "018402ee475c49ef",
         "test/unit/activations/anchor_reward_null_threshold.test.js": "86e3b95c0a42a9c6",
@@ -23615,7 +23616,7 @@
     },
     "test:regression": {
       "fileCount": 1314,
-      "titleCount": 13149,
+      "titleCount": 13150,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -24077,7 +24078,7 @@
         "test/unit/activations/activation_constants_parity.test/activation_gate_list.test.js": "b635633cefc6a805",
         "test/unit/activations/activation_constants_parity.test/height_ordering.test.js": "2d6ea17f3323e9d8",
         "test/unit/activations/activation_constants_parity.test/live_network_gates.test.js": "2f578b03cb6eb015",
-        "test/unit/activations/activation_constants_parity.test/mirror_rows.test.js": "39056727de844ed9",
+        "test/unit/activations/activation_constants_parity.test/mirror_rows.test.js": "07df000dc106d025",
         "test/unit/activations/activation_constants_parity.test/sentinel_coin_isolation.test.js": "d27e69ca0f3eb0d0",
         "test/unit/activations/anchor_reward_null_threshold.test.js": "86e3b95c0a42a9c6",
         "test/unit/activations/capability_min_stake_history.test.js": "a1bc8adce48d1864",
@@ -25652,7 +25653,7 @@
     },
     "test:regression:full": {
       "fileCount": 1314,
-      "titleCount": 13149,
+      "titleCount": 13150,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -26114,7 +26115,7 @@
         "test/unit/activations/activation_constants_parity.test/activation_gate_list.test.js": "b635633cefc6a805",
         "test/unit/activations/activation_constants_parity.test/height_ordering.test.js": "2d6ea17f3323e9d8",
         "test/unit/activations/activation_constants_parity.test/live_network_gates.test.js": "2f578b03cb6eb015",
-        "test/unit/activations/activation_constants_parity.test/mirror_rows.test.js": "39056727de844ed9",
+        "test/unit/activations/activation_constants_parity.test/mirror_rows.test.js": "07df000dc106d025",
         "test/unit/activations/activation_constants_parity.test/sentinel_coin_isolation.test.js": "d27e69ca0f3eb0d0",
         "test/unit/activations/anchor_reward_null_threshold.test.js": "86e3b95c0a42a9c6",
         "test/unit/activations/capability_min_stake_history.test.js": "a1bc8adce48d1864",
