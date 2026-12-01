@@ -72,7 +72,7 @@ function stateHashBlockHarness(){
                 tokenSupply[params[1]] = params[0];
                 return { affectedRows: 1 };
             }
-            if(query.includes('t.supply AS supply FROM tokens t'))
+            if(query.includes('t.supply AS supply FROM ('))
                 return [{ tick: 'ALPHA', supply: tokenSupply[7] }];
             return [];
         },

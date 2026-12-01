@@ -248,7 +248,7 @@ describe('Hash coverage guard @regression', function () {
         // selection shape the updated_rows tokens-supply forward class uses) and
         // hash resolved (tick, supply) pairs, never surrogate ids.
         const src = readStateHash();
-        assert.ok(/SELECT tk\.tick AS tick, t\.supply AS supply FROM tokens t/.test(src),
+        assert.ok(/SELECT tk\.tick AS tick, t\.supply AS supply FROM \( /.test(src),
             'stateHash.js no longer gathers (tick, supply); the tokens state_hash declaration is stale');
         for (const ledger of ['credits c', 'debits d', 'escrows e'])
             assert.ok(new RegExp(`SELECT \\w+\\.tick_id FROM ${ledger} JOIN actions a ON`).test(src),
