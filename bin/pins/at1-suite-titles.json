@@ -15243,6 +15243,11 @@
       "HubDbSync _applyRow cross_chain_matches convergence upgrade @regression @tier2 the per-leg reorg fences only ever move UP (a lowered fence would invite a stale delete)",
       "HubDbSync _applyRow cross_chain_matches convergence upgrade @regression @tier2 uses an ON DUPLICATE KEY UPDATE upsert (not INSERT IGNORE) for cross_chain_matches"
     ],
+    "b3796de173d81487": [
+      "mainnet launch pinned source through the opening passes admits every transaction on mainnet at the launch instant",
+      "mainnet launch pinned source through the opening passes admits every transaction on testnet before launch",
+      "mainnet launch pinned source through the opening passes admits pinned SEND and ISSUE plus validator PRICE v0 while leaving no rows for an unlisted SEND"
+    ],
     "b3af3a3b9c2e54df": [
       "ATTEST hub-mirror response applier @regression @tier3 \u00a74.4 effects (attest/mirror_apply.js applyMirroredResponse) an invalid signature leaves the request pending and writes NOTHING",
       "ATTEST hub-mirror response applier @regression @tier3 \u00a74.4 effects (attest/mirror_apply.js applyMirroredResponse) applies a verified row: response row, terminal flip, callback, fulfilled_count",
@@ -21525,8 +21530,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1721,
-      "titleCount": 16654,
+      "fileCount": 1722,
+      "titleCount": 16657,
       "files": {
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
         "test/regression/api/json_body_limit_matches_preflight_ceiling.test.js": "92271c169965fc3a",
@@ -21549,6 +21554,7 @@
         "test/security/http_surface_security.test.js": "72ce3f8a125828f4",
         "test/unit/XChainIndexer/block_admission.test.js": "700df125e4858874",
         "test/unit/XChainIndexer/hub_config_poll.test.js": "3a74a7a67892c521",
+        "test/unit/XChainIndexer/mainnet_launch_pinned_source.test.js": "b3796de173d81487",
         "test/unit/XChainIndexer/mainnet_launch_skip.test.js": "03bd4db7b3716430",
         "test/unit/XChainIndexer/opening_passes.test.js": "0b0450682f6877d6",
         "test/unit/action_dispatch/action_formats.test.js": "66540a53e698b285",
