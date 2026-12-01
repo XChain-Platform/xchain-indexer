@@ -12,13 +12,16 @@ class ReadCountingStore extends SC.MemoryNodeStore {
     constructor(){
         super();
         this.readCalls = 0;
+        this.readHashes = 0;
     }
     async get(hash){
         this.readCalls++;
+        this.readHashes++;
         return super.get(hash);
     }
     async getMany(hashes){
         this.readCalls++;
+        this.readHashes += hashes.length;
         return super.getMany(hashes);
     }
 }
@@ -66,6 +69,20 @@ describe('PersistentSMT.proveMany bounded work @regression', function(){
         }
 
         const cached4000 = await applyRange(cached, cached1000, 1000, 4000);
+        const keys4000 = Array.from({ length: 4000 }, (_, i) => keyFor(i));
+        const leaves4000 = Array.from({ length: 4000 }, (_, i) => leafFor(i));
+        store.readCalls = 0;
+        store.readHashes = 0;
+        const expectedReader = new SC.PersistentSMT(store, { nodeCacheMax: 0 });
+        const expectedBulk = await expectedReader.proveMany(cached4000, keys4000,
+            { expectedLeaves: leaves4000 });
+        assert.ok(store.readCalls <= M.SMT_DEPTH + 2,
+            '4000 expected-leaf proofs used ' + store.readCalls + ' store read calls');
+        assert.ok(store.readHashes < keys4000.length * 4,
+            '4000 expected-leaf proofs fetched ' + store.readHashes + ' node rows');
+        for(let i = 0; i < keys4000.length; i++)
+            assert.deepStrictEqual(expectedBulk[i], await cached.prove(cached4000, keys4000[i]));
+
         const uncached = new SC.PersistentSMT(store, { nodeCacheMax: 0 });
         const uncachedRoots = await apply(uncached, 4000);
         assert.strictEqual(cached1000, uncachedRoots.root1000);
@@ -98,5 +115,21 @@ describe('PersistentSMT.proveMany bounded work @regression', function(){
         assert.ok(getCalls > M.SMT_DEPTH);
         for(let i = 0; i < keys.length; i++)
             assert.deepStrictEqual(proofs[i], await writer.prove(root, keys[i]));
+    });
+
+    it('falls back to the stored path when the expected leaf differs', async function(){
+        const store = new ReadCountingStore();
+        const writer = new SC.PersistentSMT(store);
+        const key = keyFor(0);
+        const { root } = await apply(writer, 1);
+        const expected = await writer.prove(root, key);
+        store.readCalls = 0;
+
+        const reader = new SC.PersistentSMT(store, { nodeCacheMax: 0 });
+        const [actual] = await reader.proveMany(root, [key],
+            { expectedLeaves: [leafFor(1)] });
+
+        assert.strictEqual(store.readCalls, M.SMT_DEPTH);
+        assert.deepStrictEqual(actual, expected);
     });
 });
