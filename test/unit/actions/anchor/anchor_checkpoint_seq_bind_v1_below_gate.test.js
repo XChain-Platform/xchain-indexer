@@ -19,6 +19,7 @@ const { armAnchor, disarmAnchor, v1Params } = require('./anchor.test/helpers/anc
 const protocolChanges = require('../../../../src/protocol_changes.js');
 
 const ANCHOR_ACTIVATION = protocolChanges.copy('anchor_activation.ANCHOR_ACTIVATION');
+const BIND_GATE = 'anchor_checkpoint_seq_bind_activation.ANCHOR_CHECKPOINT_SEQ_BIND_ACTIVATION';
 
 describe('Anchor v1 checkpoint sequence binding below gate @regression @tier3', function () {
     for (const network of ['mainnet', 'testnet']) {
@@ -46,16 +47,21 @@ describe('Anchor v1 checkpoint sequence binding below gate @regression @tier3', 
                     snapshot: '100',
                 }), data, null);
 
-                assert.strictEqual(data.STATUS, 'valid');
+                const bindingActive = protocolChanges.activeAt(
+                    BIND_GATE, network, 'DOGE', data.BLOCK_INDEX, null);
+                if(bindingActive) assert.match(data.STATUS, /^invalid: CHECKPOINT_SEQ \(/);
+                else assert.strictEqual(data.STATUS, 'valid');
                 const checkpointCalls = armed.indexer.indexerDb.getMaxAnchorCheckpointSeq.getCalls();
-                assert.strictEqual(checkpointCalls.length, 1);
-                assert.strictEqual(checkpointCalls[0].args[0], 'BTC');
-                assert.strictEqual(checkpointCalls[0].args[1], network);
-                assert.ok(checkpointCalls[0].args.length < 3 || !checkpointCalls[0].args[2]);
+                assert.strictEqual(checkpointCalls.length, bindingActive ? 0 : 1);
+                if(!bindingActive){
+                    assert.strictEqual(checkpointCalls[0].args[0], 'BTC');
+                    assert.strictEqual(checkpointCalls[0].args[1], network);
+                    assert.ok(checkpointCalls[0].args.length < 3 || !checkpointCalls[0].args[2]);
 
-                const watermarkCalls = armed.indexer.indexerDb.getArchiveReplayWatermarks.getCalls();
-                assert.strictEqual(watermarkCalls.length, 1);
-                assert.ok(watermarkCalls[0].args.length < 2 || !watermarkCalls[0].args[1]);
+                    const watermarkCalls = armed.indexer.indexerDb.getArchiveReplayWatermarks.getCalls();
+                    assert.strictEqual(watermarkCalls.length, 1);
+                    assert.ok(watermarkCalls[0].args.length < 2 || !watermarkCalls[0].args[1]);
+                }
             } finally {
                 disarmAnchor(armed);
             }

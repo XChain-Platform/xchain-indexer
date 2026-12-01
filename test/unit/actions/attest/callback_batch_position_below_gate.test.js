@@ -18,13 +18,17 @@ const sinon = require('sinon');
 
 const { setUpAttestHandler, makeRequestRow } = require('../../../helpers/attest_fixture.js');
 const { resolveRootDiscriminator } = require('../../../../src/consensus/batch_root_discriminator.js');
+const gateRegistry = require('../../../../src/consensus/gate_registry.js');
+
+const GATE = 'attest_callback_batch_position_activation.ATTEST_CALLBACK_BATCH_POSITION_ACTIVATION';
+const BELOW_GATE = gateRegistry.get(GATE)['BTC:testnet'] - 1;
 
 describe('ATTEST callback BATCH_POSITION below gate @regression @tier3', function () {
     let handler, executeStub, actionsCtx;
 
     beforeEach(function () {
         ({ handler, executeStub, actionsCtx } = setUpAttestHandler());
-        actionsCtx.config.NETWORK = 'mainnet';
+        actionsCtx.config.NETWORK = 'testnet';
     });
 
     afterEach(function () {
@@ -39,7 +43,7 @@ describe('ATTEST callback BATCH_POSITION below gate @regression @tier3', functio
 
         const request = makeRequestRow({ redundancy: 1 });
         const response = {
-            BLOCK_INDEX: 100,
+            BLOCK_INDEX: BELOW_GATE,
             BLOCK_TIME: 1700000000,
             TX_INDEX: 3,
             TX_VOUT: 0,
@@ -63,8 +67,8 @@ describe('ATTEST callback BATCH_POSITION below gate @regression @tier3', functio
         assert.strictEqual(contexts.length, 2);
         assert.ok(contexts.every(context => !Object.prototype.hasOwnProperty.call(context, 'BATCH_POSITION')));
         assert.deepStrictEqual(contexts.map(context => [context.BLOCK_INDEX, context.TX_INDEX, context.TX_VOUT]), [
-            [100, 3, 0],
-            [100, 3, 0]
+            [BELOW_GATE, 3, 0],
+            [BELOW_GATE, 3, 0]
         ]);
 
         const protocolChanges = { isEnabled: sinon.stub().resolves(true) };

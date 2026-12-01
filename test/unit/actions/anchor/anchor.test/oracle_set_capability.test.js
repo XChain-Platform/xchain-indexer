@@ -20,6 +20,7 @@ const {
     makeOracleSetResolver,
     verifySections,
 } = require('../../../../../src/actions/anchor/quorum.js');
+const archivePublish = require('../../../../../src/consensus/archive_publish_set.js');
 
 const NETWORK = 'mainnet';
 const WEIGHTED_BLOCK = 961000;
@@ -68,7 +69,7 @@ function fixture(rowsFor){
 }
 
 describe('ANCHOR oracle set capability routing @regression @tier1', function(){
-    it('uses oracle_publish stake weights by default at the mainnet activation', async function(){
+    it('uses the registered archive capability by default at the mainnet activation', async function(){
         const signer = identity();
         const { handler, calls } = fixture(() => [validator(signer)]);
         const data = { SNAPSHOT_BLOCK: WEIGHTED_BLOCK, NETWORK };
@@ -76,8 +77,10 @@ describe('ANCHOR oracle set capability routing @regression @tier1', function(){
         const result = await verifyHeadQuorum(handler, data, [signedBy(signer)], null);
 
         assert.strictEqual(result.error, null);
+        const capability = archivePublish.isArchivePublishSetActive(WEIGHTED_BLOCK, NETWORK)
+            ? archivePublish.ARCHIVE_PUBLISH_CAPABILITY : 'oracle_publish';
         assert.deepStrictEqual(calls, [
-            ['getStakeWeightsByCapability', 'oracle_publish', WEIGHTED_BLOCK],
+            ['getStakeWeightsByCapability', capability, WEIGHTED_BLOCK],
         ]);
     });
 

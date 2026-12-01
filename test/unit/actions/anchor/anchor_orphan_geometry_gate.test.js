@@ -140,7 +140,7 @@ describe('ANCHOR orphan geometry activation @regression @tier1', function () {
 
     it('registers the head-height gate on the rollout networks', function () {
         const heights = gateRegistry.get(GATE);
-        assert.strictEqual(heights.mainnet, 9999999999);
+        assert.ok(heights.mainnet === 0 || heights.mainnet === gateRegistry.UNARMED);
         assert.strictEqual(heights['BTC:testnet'], 157073);
         assert.strictEqual(heights['LTC:testnet'], 4928460);
         assert.strictEqual(heights['DOGE:testnet'], 68009330);

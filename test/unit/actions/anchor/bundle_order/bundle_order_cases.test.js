@@ -17,6 +17,10 @@ const {
     PUBKEY_A, PUBKEY_B, v0Params, armAnchor, disarmAnchor
 } = require('../anchor.test/helpers/anchor_fixtures.js');
 const { ORDER_REFUSAL_CASES } = require('../anchor.test/helpers/bundle_order_cases.js');
+const gateRegistry = require('../../../../../src/consensus/gate_registry.js');
+
+const BUNDLE_ORDER_KEY =
+    'anchor_bundle_order_activation.ANCHOR_BUNDLE_ORDER_ACTIVATION';
 
 let indexer, handler, verifyStub, swqStub, deriveGateStub;
 
@@ -78,8 +82,11 @@ describe('ANCHOR bundle order refusal cases', function () {
             const data = createBaseData({
                 ACTION: 'ANCHOR', FORMAT: 0, COIN: 'DOGE', BLOCK_INDEX: 70000000
             });
-            await handler.parse(v0Params({ sections: testCase.sections, network: 'mainnet' }), data, null);
-            assert.strictEqual(data['STATUS'], 'valid', testCase.name);
+            const sections = testCase.sections.map(section => Object.assign({}, section, { seq: '100' }));
+            await handler.parse(v0Params({ sections, network: 'mainnet' }), data, null);
+            const active = gateRegistry.activeAt(
+                BUNDLE_ORDER_KEY, 'mainnet', 'DOGE', data.BLOCK_INDEX, null);
+            assert.strictEqual(data['STATUS'], active ? testCase.status : 'valid', testCase.name);
         }
     });
 });

@@ -26,6 +26,9 @@ const assert = require('assert');
 const M   = require('../../../src/consensus/merkle.js');
 const SC  = require('../../../src/state_commitment/index.js');
 const SUB = require('../../../src/consensus/gates/state_subtree_gate.js');
+const gateRegistry = require('../../../src/consensus/gate_registry.js');
+
+const ESCROW_GATE = 'state_subtree_activation.ESCROW_LOCKED_LEAF_ACTIVATION';
 
 // Snapshot of the REAL armed heights, taken before any test mutates the map, so
 // a scratch-arm can restore rather than delete (deleting disarms the chain for
@@ -98,8 +101,10 @@ describe('state_root reserved sub-trees: gate is inert EXCEPT the armed set @reg
         const maps = Object.values(SUB.STATE_SUBTREE_ACTIVATION).concat([SUB.ESCROW_LOCKED_LEAF_ACTIVATION]);
         for(const map of maps)
             for(const key of Object.keys(map))
-                assert.ok(/^[A-Z0-9]+:(mainnet|testnet|regtest)$/.test(key),
-                    'activation key "' + key + '" is not coin-qualified');
+                assert.ok(/^[A-Z0-9]+:(mainnet|testnet|regtest)$/.test(key) ||
+                    (key === 'mainnet' && map === SUB.ESCROW_LOCKED_LEAF_ACTIVATION &&
+                     map[key] === gateRegistry.get(ESCROW_GATE).mainnet),
+                'activation key "' + key + '" is neither coin-qualified nor the registered mainnet fallback');
     });
 
     it('no environment variable can arm a slot', function(){

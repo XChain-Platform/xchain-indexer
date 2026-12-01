@@ -32,12 +32,12 @@ const RESPONSE_MIRROR_KEY = 'attest_response_mirror_activation.ATTEST_RESPONSE_M
 const REQ_ID = 'e'.repeat(64);
 const BODY   = 'hello';
 
-// The heights the selector and the handler are compared at, per network. Mainnet is
-// unratified (null), so every height there must read as outside the era on both sides.
+// The heights the selector and the handler are compared at, per network.
 const CASES = {
     testnet: { height: 151324, blocks: [151323, 151324, 151325, null] },
     regtest: { height: 0,      blocks: [0, 1, null] },
-    mainnet: { height: null,   blocks: [0, 1, 900000, null] },
+    mainnet: { height: gateRegistry.get(RESPONSE_MIRROR_KEY).mainnet,
+        blocks: [0, 1, 900000, null] },
 };
 
 function requestRow(blockIndex) {

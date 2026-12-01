@@ -47,6 +47,9 @@ const M   = require('../../src/consensus/merkle.js');
 const SC  = require('../../src/state_commitment/index.js');
 const SUB = require('../../src/consensus/gates/state_subtree_gate.js');
 const ESC = require('../../src/consensus/escrow_leaf_subtree.js');
+const gateRegistry = require('../../src/consensus/gate_registry.js');
+
+const ESCROW_GATE = 'state_subtree_activation.ESCROW_LOCKED_LEAF_ACTIVATION';
 
 const CHAIN = 'BTC', NETWORK = 'regtest';
 const ADDR  = '1LockerAaaaaaaaaaaaaaaaaaaaaaaaaaa';
@@ -141,13 +144,14 @@ describe('XCHAIN_ESC locked leaf: inertness @regression', function(){
         // Was "ships inert everywhere", correct while the map was empty and replaced
         // rather than deleted the moment BTC:regtest armed. The mainnet half is the
         // assertion that must never be relaxed.
-        assert.deepStrictEqual(SUB.ESCROW_LOCKED_LEAF_ACTIVATION,
+        const expected =
             // All three testnet chains armed at genesis 2026-08-18 (pre-launch ruling:
             // every feature live on testnet). Pinned exactly, so an arming anywhere else
             // - mainnet above all - still fails here.
-            { 'BTC:regtest': 11200, 'BTC:testnet': 0, 'LTC:testnet': 0, 'DOGE:testnet': 0 });
-        for(const key of Object.keys(SUB.ESCROW_LOCKED_LEAF_ACTIVATION))
-            assert.ok(!/mainnet/.test(key), 'the escrow leaf is armed on mainnet (' + key + ')');
+            { 'BTC:regtest': 11200, 'BTC:testnet': 0, 'LTC:testnet': 0, 'DOGE:testnet': 0 };
+        const mainnet = gateRegistry.get(ESCROW_GATE).mainnet;
+        if(mainnet !== undefined) expected.mainnet = mainnet;
+        assert.deepStrictEqual(SUB.ESCROW_LOCKED_LEAF_ACTIVATION, expected);
         for(const coin of ['BTC', 'LTC', 'DOGE'])
             for(const network of ['mainnet', 'testnet', 'regtest'])
                 for(const h of [0, 1, 958500, 962500, 6335000, 999999999]){

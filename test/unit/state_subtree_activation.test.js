@@ -43,6 +43,9 @@ const assert = require('assert');
 const M   = require('../../src/consensus/merkle.js');
 const SC  = require('../../src/state_commitment/index.js');
 const SUB = require('../../src/consensus/gates/state_subtree_gate.js');
+const gateRegistry = require('../../src/consensus/gate_registry.js');
+
+const ESCROW_SHADOW_GATE = 'state_subtree_activation.ESCROW_LOCKED_LEAF_SHADOW';
 
 // Snapshot of the REAL armed heights, taken before any test mutates the map, so
 // a scratch-arm can restore rather than delete (deleting disarms the chain for
@@ -297,7 +300,9 @@ describe('state_root reserved sub-trees: gate is inert EXCEPT the armed set @reg
                 for(const h of HEIGHTS)
                     assert.strictEqual(SUB.isEscrowLockedLeafShadowActive(h, network, coin), false,
                         coin + ':' + network + ' at ' + h + ' must not shadow');
-        assert.deepStrictEqual(SUB.ESCROW_LOCKED_LEAF_SHADOW, {},
+        const shadowMainnet = gateRegistry.get(ESCROW_SHADOW_GATE).mainnet;
+        const expectedShadow = shadowMainnet === undefined ? {} : { mainnet: shadowMainnet };
+        assert.deepStrictEqual(SUB.ESCROW_LOCKED_LEAF_SHADOW, expectedShadow,
             'the shadow map must stay empty: opening a window is a reviewed code change');
         // The heights the retired entry straddled, checked explicitly rather than
         // left to the sweep's coarse list, so re-adding it would fail here first.

@@ -41,7 +41,9 @@ async function parseBundle(network, overrides = {}) {
     const data = createBaseData({
         ACTION: 'ANCHOR', FORMAT: 0, COIN: 'DOGE', BLOCK_INDEX: blockIndex
     });
-    await handler.parse(v0Params(Object.assign({}, overrides, { network })), data, null);
+    const sections = overrides.sections && overrides.sections.map(section =>
+        Object.assign({}, section, { seq: section.seq === undefined ? '100' : section.seq }));
+    await handler.parse(v0Params(Object.assign({}, overrides, { network, sections })), data, null);
     return data;
 }
 
@@ -80,7 +82,9 @@ describe('Anchor bundle order gate', function () {
                 blockIndex: network === 'testnet' ? TESTNET_HEIGHT - 1 : undefined,
                 sections: [{ chain: 'DOGE' }, { chain: 'BTC' }]
             });
-            assert.strictEqual(data['STATUS'], 'valid');
+            const active = gateRegistry.activeAt(
+                BUNDLE_ORDER_KEY, network, 'DOGE', data.BLOCK_INDEX, null);
+            assert.strictEqual(data['STATUS'], active ? 'invalid: SECTION 1 CHAIN (order)' : 'valid');
         });
 
         it(`accepts PUBKEY_B before PUBKEY_A on ${network}`, async function () {
@@ -88,7 +92,9 @@ describe('Anchor bundle order gate', function () {
                 blockIndex: network === 'testnet' ? TESTNET_HEIGHT - 1 : undefined,
                 sections: [{ chain: 'BTC', sigs: [[PUBKEY_B, SIG], [PUBKEY_A, SIG]] }]
             });
-            assert.strictEqual(data['STATUS'], 'valid');
+            const active = gateRegistry.activeAt(
+                BUNDLE_ORDER_KEY, network, 'DOGE', data.BLOCK_INDEX, null);
+            assert.strictEqual(data['STATUS'], active ? 'invalid: SECTION 0 SIGS (order)' : 'valid');
         });
     }
 });

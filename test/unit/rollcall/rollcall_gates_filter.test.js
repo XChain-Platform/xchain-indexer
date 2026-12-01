@@ -238,17 +238,19 @@ describe('rollcall_gates_filter: the rules-aware attestation capability filter @
 
     describe('the pass-through cases', function () {
 
-        it('an INERT network never reads the database and returns the same array reference', async function () {
-            // mainnet ships ROLLCALL_GATES_ACTIVATION null (testnet is sized at 152208 since
-            // D106), and an un-armed network must be byte-for-byte the pre-filter indexer
-            // INCLUDING its query count; the admission suite asserts one snapshot query per request.
+        it('an explicitly inert network never reads the database and returns the same array reference', async function () {
             const db   = dbDouble(epochRow(960, 990, [[PK_A, []]]));
             const rows = [{ pubkey: PK_A }];
+            const activation = require(ACTIV_PATH).ROLLCALL_GATES_ACTIVATION;
+            const saved = activation.mainnet;
+            activation.mainnet = null;
+            try {
             for(const net of ['mainnet']){
                 const out = await armed.filterByRolledGates({
                     db, validators: rows, requestBlock: H, network: net });
                 assert.strictEqual(out, rows, net + ': the input array itself must come back');
             }
+            } finally { activation.mainnet = saved; }
             assert.strictEqual(db.calls.length, 0, 'an inert network must issue NO query');
         });
 

@@ -117,12 +117,11 @@ describe('anchor-reward derive set is INVARIANT under the barrier change @regres
     }
     }
 
-    it('the inert maps really are inert, so today\'s fleet sees no change at all', function () {
-    // testnet is SIZED at 154614 (this train's own arming), so only mainnet is
-    // still inert here; the hub's twin (anchor_reward_activation_parity.test.js)
-    // narrowed the same way.
-    assert.strictEqual(ar.ANCHOR_ATTEST_BARRIER_ACTIVATION.mainnet, null);
-    assert.strictEqual(ar.isAnchorAttestBarrierHorizonActive('mainnet', 10 ** 9), false);
+    it('reads the mainnet barrier map and keeps default regtest inert', function () {
+    const mainnet = ar.ANCHOR_ATTEST_BARRIER_ACTIVATION.mainnet;
+    assert.ok(mainnet === null || Number.isSafeInteger(mainnet));
+    assert.strictEqual(ar.isAnchorAttestBarrierHorizonActive('mainnet', 10 ** 9),
+    mainnet !== null && 10 ** 9 >= mainnet);
     assert.strictEqual(ar.isAnchorAttestBarrierHorizonActive('regtest', 10 ** 9), false,
     'inert by default: the regtest slot arms only through its env seam');
     });

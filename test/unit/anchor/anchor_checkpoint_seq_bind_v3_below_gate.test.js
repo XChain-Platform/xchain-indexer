@@ -26,10 +26,13 @@ const { crc32Hex } = require('../actions/anchor/anchor.test/helpers/anchor_fixtu
 
 const FOLD_GATE = 'anchor_fold_activation.ANCHOR_FOLD_ACTIVATION';
 const ANCHOR_GATE = 'anchor_activation.ANCHOR_ACTIVATION';
+const BIND_GATE = 'anchor_checkpoint_seq_bind_activation.ANCHOR_CHECKPOINT_SEQ_BIND_ACTIVATION';
 const PUBKEY = 'a'.repeat(64);
 
-function validV3Params(network){
-    const params = v3Params();
+function validV3Params(network, bindSafe){
+    const sectionOverrides = bindSafe ? Object.fromEntries(
+        vectors.fixture.bundle_v3.sections.map(section => [section.chain, { checkpoint_seq: 100 }])) : undefined;
+    const params = v3Params({ sectionOverrides });
     const archive = JSON.stringify({ matches: Array.from({ length: 17 }, (_, id) => ({ id })) });
     const crcIndex = params.indexOf(vectors.fixture.bundle_v3.batch_crc32);
     params[1] = network;
@@ -77,16 +80,19 @@ describe('ANCHOR v3 checkpoint sequence binding below activation', function(){
             const { indexer, handler } = fixture(network);
             const data = createBaseData({ ACTION: 'ANCHOR', FORMAT: 3, COIN: 'DOGE' });
             data.BLOCK_INDEX = blockIndex(network);
+            const bindingActive = ProtocolChanges.activeAt(
+                BIND_GATE, network, 'DOGE', data.BLOCK_INDEX, null);
 
-            await handler.parse(validV3Params(network), data, null);
+            await handler.parse(validV3Params(network, bindingActive), data, null);
 
             assert.strictEqual(data.STATUS, 'valid');
             const checkpointCalls = indexer.indexerDb.getMaxAnchorCheckpointSeq.getCalls();
             assert.strictEqual(checkpointCalls.length, 3);
-            assert.ok(checkpointCalls.every(call => call.args[1] === network && !call.args[2]));
+            assert.ok(checkpointCalls.every(call =>
+                call.args[1] === network && call.args[2] === bindingActive));
             const watermarkCalls = indexer.indexerDb.getArchiveReplayWatermarks.getCalls();
             assert.strictEqual(watermarkCalls.length, 1);
-            assert.ok(!watermarkCalls[0].args[1]);
+            assert.strictEqual(watermarkCalls[0].args[1], bindingActive);
         });
     }
 });
