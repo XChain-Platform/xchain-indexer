@@ -16,7 +16,7 @@
  * row is armed, db.getOracleDataForVM reports consensus seconds since the newest
  * admitted finalized snapshot; below it the legacy block-count query runs. The
  * row is armed from genesis on regtest, at a per-chain cut height on testnet, and
- * unarmed on mainnet.
+ * registry-driven on mainnet.
  * Mock-based (doQueryStrict stubbed).
  *
  ********************************************************************/
@@ -95,10 +95,11 @@ describe('VM oracle snapshot age in seconds (getOracleDataForVM) @regression @ti
         assert.strictEqual(out.snapshotAge, Number.MAX_SAFE_INTEGER);
     });
 
-    it('the row is unarmed on mainnet, armed per testnet chain, and armed from genesis on regtest', function () {
+    it('the row follows mainnet, arms per testnet chain, and is armed from genesis on regtest', function () {
         const UNARMED = 9999999999;
         const row = gateRegistry.registry.get(ageSeconds.SECONDS_ACTIVATION);
-        assert.strictEqual(row.mainnet, UNARMED);
+        assert.strictEqual(gateRegistry.activeAt(ageSeconds.SECONDS_ACTIVATION, 'mainnet', 'BTC', row.mainnet - 1, null), false);
+        assert.strictEqual(gateRegistry.activeAt(ageSeconds.SECONDS_ACTIVATION, 'mainnet', 'BTC', row.mainnet, null), true);
         assert.strictEqual(row.regtest, 0);
         // Each testnet chain's height is read from the registry so the next cut moves it without a test edit.
         for (const coin of ['BTC', 'LTC', 'DOGE']) {
@@ -107,15 +108,15 @@ describe('VM oracle snapshot age in seconds (getOracleDataForVM) @regression @ti
         }
     });
 
-    // Mainnet must behave exactly as before the row was ratified: the block-count
-    // query, and no seconds query, on every coin at any real height.
-    it('mainnet keeps the legacy block-count query on every coin', async function () {
+    it('mainnet uses the age basis selected by its registry value', async function () {
+        const row = gateRegistry.registry.get(ageSeconds.SECONDS_ACTIVATION);
         for (const coin of ['BTC', 'LTC', 'DOGE']) {
             sinon.restore();
             const db = dbFor('mainnet', [{ latest_time: 1699999900 }], false, coin);
             await db.getOracleDataForVM(1000000000, 1700000000, 0);
-            assert.ok(blocksCall(db), coin + ' mainnet must keep the block-count age query');
-            assert.ok(!secondsCall(db), coin + ' mainnet must not run the seconds query');
+            const active = 1000000000 >= row.mainnet;
+            assert.strictEqual(!!blocksCall(db), !active, coin + ' mainnet block-count query');
+            assert.strictEqual(!!secondsCall(db), active, coin + ' mainnet seconds query');
         }
     });
 

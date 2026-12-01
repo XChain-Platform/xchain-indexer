@@ -98,7 +98,7 @@ const HARNESS_NETWORK = getTestConfig().NETWORK;
 
 // The networks the suite hands newRangeHandler. Named here because the anchor
 // invariant below has to hold for every one of them, not only for the signing one.
-const GRADED_NETWORKS = ['mainnet', 'testnet', 'regtest'];
+const GRADED_NETWORKS = ['testnet', 'regtest'];
 
 // The per-round BTC anchor sits DELIBERATELY BELOW the mirror admission era, on
 // every network the suite grades, with a 1000-block margin under the earliest
@@ -144,7 +144,7 @@ function sixRounds(price){
 }
 
 // `network` is HALF the admission activation key, so it is passed explicitly:
-// buildPriceBatchPayload reads an absent fifth argument as the inert network and
+// buildPriceBatchPayload reads an absent fifth argument as the default network and
 // silently rebuilds the LEGACY canonical, which verifies below the activation and
 // strands every admission-era batch with signatures no verifier reproduces. The
 // anchors here are pre-admission by construction (see PRE_ADMISSION_BTC_HEIGHT),

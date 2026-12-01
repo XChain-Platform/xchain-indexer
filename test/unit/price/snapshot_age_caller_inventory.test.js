@@ -31,10 +31,10 @@ function walkJavaScript(dir){
     return files;
 }
 
-// Mainnet, where the seconds basis is not armed: the age is still a block count.
+// Testnet below its nonzero seconds boundary: the age is still a block count.
 async function snapshotAgeFor(latestBlock){
     const db = {
-        config: { NETWORK: 'mainnet', COIN: 'BTC' },
+        config: { NETWORK: 'testnet', COIN: 'BTC' },
         assertPriceBarrierNotSkipped(){},
         async doQueryStrict(query){
             if(/MAX\(reference_block\)/i.test(query)) return [{ latest_block: latestBlock }];

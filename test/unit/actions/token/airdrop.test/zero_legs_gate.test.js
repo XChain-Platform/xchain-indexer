@@ -82,13 +82,14 @@ describe('AIRDROP zero ledger-leg activation @regression @tier1', function () {
         assert.deepStrictEqual(tokenLegs(at.credits), []);
     });
 
-    it('stays byte-compatible on mainnet and testnet when the regtest lever is armed', async function () {
+    it('follows mainnet and stays byte-compatible below the testnet boundary', async function () {
         process.env[ENV] = 'armed';
         const mainnet = await runAirdrop('mainnet', 5000000);
         sinon.restore();
         const testnet = await runAirdrop('testnet', TESTNET_BTC_HEIGHT - 1);
-        assert.deepStrictEqual(exactTokenLegs(mainnet.debits), [['TEST', '0', mainnet.data.SOURCE]]);
-        assert.deepStrictEqual(exactTokenLegs(mainnet.credits), [['TEST', '0', RECIPIENT]]);
+        const mainnetActive = gateRegistry.activeAt(KEY, 'mainnet', 'BTC', 5000000, null);
+        assert.deepStrictEqual(exactTokenLegs(mainnet.debits), mainnetActive ? [] : [['TEST', '0', mainnet.data.SOURCE]]);
+        assert.deepStrictEqual(exactTokenLegs(mainnet.credits), mainnetActive ? [] : [['TEST', '0', RECIPIENT]]);
         assert.deepStrictEqual(exactTokenLegs(testnet.debits), [['TEST', '0', testnet.data.SOURCE]]);
         assert.deepStrictEqual(exactTokenLegs(testnet.credits), [['TEST', '0', RECIPIENT]]);
     });
@@ -100,15 +101,17 @@ describe('AIRDROP zero ledger-leg activation @regression @tier1', function () {
         assert.deepStrictEqual(exactTokenLegs(result.credits), [['TEST', '7', RECIPIENT]]);
     });
 
-    it('publishes an unarmed public-network table and an opt-in regtest row', function () {
+    it('publishes the registered public-network table and an opt-in regtest row', function () {
         delete process.env[ENV];
-        for(const network of ['mainnet', 'regtest'])
-            assert.strictEqual(gateRegistry.activeAt(KEY, network, 'BTC', 5000000, null), false, network);
+        const mainnet = gateRegistry.get(KEY).mainnet;
+        assert.strictEqual(gateRegistry.activeAt(KEY, 'mainnet', 'BTC', mainnet - 1, null), false);
+        assert.strictEqual(gateRegistry.activeAt(KEY, 'mainnet', 'BTC', mainnet, null), true);
+        assert.strictEqual(gateRegistry.activeAt(KEY, 'regtest', 'BTC', 5000000, null), false);
         assert.strictEqual(gateRegistry.activeAt(KEY, 'testnet', 'BTC', TESTNET_BTC_HEIGHT - 1, null), false);
         assert.strictEqual(gateRegistry.activeAt(KEY, 'testnet', 'BTC', TESTNET_BTC_HEIGHT, null), true);
         process.env[ENV] = 'armed';
         assert.strictEqual(gateRegistry.activeAt(KEY, 'regtest', 'BTC', 0, null), true);
-        assert.strictEqual(gateRegistry.activeAt(KEY, 'mainnet', 'BTC', 5000000, null), false);
+        assert.strictEqual(gateRegistry.activeAt(KEY, 'mainnet', 'BTC', mainnet, null), true);
         assert.strictEqual(gateRegistry.activeAt(KEY, 'testnet', 'BTC', TESTNET_BTC_HEIGHT - 1, null), false);
     });
 });

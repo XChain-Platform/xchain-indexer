@@ -318,7 +318,7 @@ describe('Swap_Match action handler @regression @tier2', function () {
     });
 
     it('below gate, rejects either payout address on the GET-token BLOCK_LIST', async function () {
-        indexer.config.NETWORK = 'mainnet';
+        indexer.config.NETWORK = 'testnet';
         withTokenLists({ getList: { block: 12 } });
         indexer.indexerDb.getList.callsFake(async (id) => (id === 12 ? ['mjrCrhL4qjKo1oGYJb78Lp8GoBiF6yFTZM'] : []));
         indexer.indexerDb.getSwapInfo.resolves(makeSwapInfo());
@@ -387,7 +387,7 @@ describe('Swap_Match action handler @regression @tier2', function () {
     // ALLOW_LIST that contains the swap's GET_ADDRESS but NOT the match address;
     // drives the second operand of the allow-list short-circuit.
     it('below gate, rejects when GET ALLOW_LIST has the swap address but not the match address', async function () {
-        indexer.config.NETWORK = 'mainnet';
+        indexer.config.NETWORK = 'testnet';
         withTokenLists({ getList: { allow: 51 } });
         indexer.indexerDb.getList.callsFake(async (id) =>
             (id === 51 ? ['mr9be3iRkfcWj9onyGFzyDSpfRwga2WtxH'] : []));

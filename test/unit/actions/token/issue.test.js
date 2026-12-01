@@ -306,7 +306,7 @@ describe('Issue handler @regression @tier1', function () {
         // top-level CREATE. Regtest activates at 0, so the default network in this file
         // (set at module load, above) is at-or-above the flag and 'A' is now refused.
         // The below-the-flag twin proves the guard is gated, not baked in: it drives the
-        // same params on mainnet, which parks at the 9999999999 sentinel, so the legacy
+        // same params below the nonzero testnet boundary, so the legacy
         // MIN_TICK_LENGTH=1 verdict still stands there. See
         // xchain-indexer/test/unit/issue_bridge_namespace.test.js for the fuller namespace suite.
         it('1-char TICK at/above the namespace flag -> invalid: TICK (length)', async function () {
@@ -318,8 +318,8 @@ describe('Issue handler @regression @tier1', function () {
             assert.strictEqual(data.STATUS, 'invalid: TICK (length)');
         });
 
-        it('1-char TICK below the namespace flag (mainnet sentinel) -> valid', async function () {
-            indexer.config.NETWORK = 'mainnet';
+        it('1-char TICK below the namespace flag on testnet -> valid', async function () {
+            indexer.config.NETWORK = 'testnet';
             const params = makeFormat0Params({ TICK: 'A' });
             const data   = makeData({ FORMAT: 0, BLOCK_INDEX: LOW_BLOCK });
 

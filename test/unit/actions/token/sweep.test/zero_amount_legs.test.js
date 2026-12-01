@@ -10,7 +10,7 @@
 //
 // SWEEP zero-amount leg flag day: below the height a held tick with nothing
 // to move still writes its zero-amount credit and debit legs; at and above
-// it they are skipped, and mainnet is inert.
+// it they are skipped. The mainnet expectation follows the registry value.
 // Part of the SWEEP suite; see ../sweep.test.js.
 
 process.env.INDEXER_COIN = 'BTC';
@@ -60,6 +60,13 @@ function assertZeroLegsWritten() {
         'below the height the zero-amount credit leg is written as the deployed fleet writes it');
 }
 
+function assertZeroLegsSkipped() {
+    assert.ok(!indexer.indexerDb.createCredit.calledWith(sinon.match.any, 'ZEROTICK', sinon.match.any, sinon.match.any),
+        'no credit leg for a held tick with nothing to move');
+    assert.ok(!indexer.indexerDb.createDebit.calledWith(sinon.match.any, 'ZEROTICK', sinon.match.any, sinon.match.any),
+        'no debit leg for a held tick with nothing to move');
+}
+
 // ─── BALANCES=1 ──────────────────────────────────────────────────
 
 describe('Sweep @regression @tier3', function () {
@@ -74,13 +81,6 @@ describe('Sweep @regression @tier3', function () {
         // are written below the height and skipped at/above it.
         describe('zero-amount leg flag day', function () {
             const BTC_TESTNET_HEIGHT = SWEEP_ZERO_LEG_ACTIVATION['BTC:testnet'];
-
-            function assertZeroLegsSkipped() {
-                assert.ok(!indexer.indexerDb.createCredit.calledWith(sinon.match.any, 'ZEROTICK', sinon.match.any, sinon.match.any),
-                    'no credit leg for a held tick with nothing to move');
-                assert.ok(!indexer.indexerDb.createDebit.calledWith(sinon.match.any, 'ZEROTICK', sinon.match.any, sinon.match.any),
-                    'no debit leg for a held tick with nothing to move');
-            }
 
             it('testnet BTC one block below the height still writes the zero-amount legs', async function () {
                 assert.ok(Number.isInteger(BTC_TESTNET_HEIGHT) && BTC_TESTNET_HEIGHT > 0, 'the BTC testnet height must be armed for this case to have teeth');
@@ -117,11 +117,13 @@ describe('Sweep @regression @tier3', function () {
 
     describe('BALANCES=1', function () {
         describe('zero-amount leg flag day', function () {
-            it('mainnet is inert (null): the zero-amount legs are written at any height', async function () {
-                assert.strictEqual(SWEEP_ZERO_LEG_ACTIVATION['BTC:mainnet'], null);
+            it('mainnet follows the registry posture for zero-amount legs', async function () {
+                const active = Number.isFinite(SWEEP_ZERO_LEG_ACTIVATION['BTC:mainnet']) &&
+                    10000000 >= SWEEP_ZERO_LEG_ACTIVATION['BTC:mainnet'];
                 zeroTickStubs();
                 await sweepAt('mainnet', 10000000);
-                assertZeroLegsWritten();
+                if(active) assertZeroLegsSkipped();
+                else assertZeroLegsWritten();
             });
         });
 

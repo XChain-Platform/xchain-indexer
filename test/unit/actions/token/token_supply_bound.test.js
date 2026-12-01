@@ -14,8 +14,8 @@
  * reissue) whose MINT_SUPPLY, or a MINT whose AMOUNT, would carry the token's total supply
  * past MAX_TOKEN_SUPPLY (1e21) is refused whether or not the token declares MAX_SUPPLY, so
  * no supply or balance reaches the 42 integer digits the DECIMAL(60,18) ledger sums hold.
- * Unarmed (mainnet and testnet, and regtest while its variable is unset) the same actions
- * keep their legacy verdicts.
+ * Below the registered public-network boundaries, and on regtest while its variable is
+ * unset, the same actions keep their legacy verdicts.
  */
 
 process.env.INDEXER_COIN    = 'BTC';
@@ -147,15 +147,18 @@ function mintCases() {
 }
 
 function unarmedCases() {
-    it('is UNARMED on mainnet, armed on testnet from its v0.24.0 height, and UNPINNED on regtest, armed only by the variable', function () {
+    it('follows mainnet, arms testnet from v0.24.0, and arms regtest only by the variable', function () {
         // The v0.24.0 cut arms BTC:testnet at 156908; the probes below sit under it.
-        for (const net of ['mainnet', 'testnet', 'regtest'])
+        const mainnet = gateRegistry.get(KEY).mainnet;
+        assert.strictEqual(gateRegistry.activeAt(KEY, 'mainnet', 'BTC', mainnet - 1, null), false, 'mainnet below');
+        assert.strictEqual(gateRegistry.activeAt(KEY, 'mainnet', 'BTC', mainnet, null), true, 'mainnet at');
+        for (const net of ['testnet', 'regtest'])
             assert.strictEqual(gateRegistry.activeAt(KEY, net, 'BTC', net === 'testnet' ? 156907 : 5000000, null), false, net);
         assert.strictEqual(gateRegistry.activeAt(KEY, 'testnet', 'BTC', 156908, null), true, 'testnet at its height');
         process.env[ENV] = 'armed';
         assert.strictEqual(gateRegistry.activeAt(KEY, 'regtest', 'BTC', 0, null), true);
-        for (const net of ['mainnet', 'testnet'])
-            assert.strictEqual(gateRegistry.activeAt(KEY, net, 'BTC', net === 'testnet' ? 156907 : 5000000, null), false, net);
+        assert.strictEqual(gateRegistry.activeAt(KEY, 'mainnet', 'BTC', mainnet, null), true, 'mainnet');
+        assert.strictEqual(gateRegistry.activeAt(KEY, 'testnet', 'BTC', 156907, null), false, 'testnet');
     });
 
     it('keeps the legacy verdicts for over-bound ISSUE, reissue and MINT', async function () {

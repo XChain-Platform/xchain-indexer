@@ -103,24 +103,27 @@ describe('DIVIDEND empty allow-list activation @regression @tier1', function () 
         assert.deepStrictEqual(at.credits, []);
     });
 
-    it('stays fail-open on mainnet and testnet when the regtest lever is armed', async function () {
+    it('follows mainnet and stays fail-open below the testnet boundary', async function () {
         process.env[ENV] = 'armed';
         const mainnet = await runEmptyAllowList('mainnet', 5000000);
         const testnet = await runEmptyAllowList('testnet', TESTNET_BTC_HEIGHT - 1);
-        assert.strictEqual(mainnet.debit, '30');
+        const mainnetActive = gateRegistry.activeAt(KEY, 'mainnet', 'BTC', 5000000, null);
+        assert.strictEqual(mainnet.debit, mainnetActive ? '0' : '30');
         assert.strictEqual(testnet.debit, '30');
-        assert.deepStrictEqual(mainnet.credits, testnet.credits);
+        assert.deepStrictEqual(mainnet.credits, mainnetActive ? [] : testnet.credits);
     });
 
-    it('publishes an unarmed public-network table and an opt-in regtest row', function () {
+    it('publishes the registered public-network table and an opt-in regtest row', function () {
         delete process.env[ENV];
-        for(const network of ['mainnet', 'regtest'])
-            assert.strictEqual(gateRegistry.activeAt(KEY, network, 'BTC', 5000000, null), false, network);
+        const mainnet = gateRegistry.get(KEY).mainnet;
+        assert.strictEqual(gateRegistry.activeAt(KEY, 'mainnet', 'BTC', mainnet - 1, null), false);
+        assert.strictEqual(gateRegistry.activeAt(KEY, 'mainnet', 'BTC', mainnet, null), true);
+        assert.strictEqual(gateRegistry.activeAt(KEY, 'regtest', 'BTC', 5000000, null), false);
         assert.strictEqual(gateRegistry.activeAt(KEY, 'testnet', 'BTC', TESTNET_BTC_HEIGHT - 1, null), false);
         assert.strictEqual(gateRegistry.activeAt(KEY, 'testnet', 'BTC', TESTNET_BTC_HEIGHT, null), true);
         process.env[ENV] = 'armed';
         assert.strictEqual(gateRegistry.activeAt(KEY, 'regtest', 'BTC', 0, null), true);
-        assert.strictEqual(gateRegistry.activeAt(KEY, 'mainnet', 'BTC', 5000000, null), false);
+        assert.strictEqual(gateRegistry.activeAt(KEY, 'mainnet', 'BTC', mainnet, null), true);
         assert.strictEqual(gateRegistry.activeAt(KEY, 'testnet', 'BTC', TESTNET_BTC_HEIGHT - 1, null), false);
     });
 });

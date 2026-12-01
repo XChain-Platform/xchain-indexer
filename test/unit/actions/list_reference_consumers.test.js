@@ -34,12 +34,13 @@ const TARGET = 'mmqFL1hiu2RDuyS69KS9ko6uaMryhANwsz';
 const OTHER = 'mk7MdP3qzVkgyjaYNR2sUY8Ggn4DWxt2KS';
 const OWNER = 'mr9be3iRkfcWj9onyGFzyDSpfRwga2WtxH';
 const LIST_INDEX = 10;
-const BLOCK_INDEX = 100;
+const TESTNET_GATE = 155001;
 
 // Serve one stored invalid ADDRESS LIST. The validity gate controls whether the
 // real reader returns null or exposes its legacy membership.
 function invalidListDb(active){
-    const config = Object.assign({}, getTestConfig(), { NETWORK: active ? 'regtest' : 'mainnet' });
+    const config = Object.assign({}, getTestConfig(), { NETWORK: 'testnet', COIN: 'BTC' });
+    const blockIndex = active ? TESTNET_GATE : TESTNET_GATE - 1;
     const util = new Utility();
     sinon.stub(util, 'logError');
     const db = new Database('127.0.0.1', 3306, 'xchain_btc_regtest', 'u', 'p', { config, util });
@@ -52,7 +53,7 @@ function invalidListDb(active){
             return [{ item: OTHER }];
         return [];
     });
-    return { config, util, db };
+    return { config, util, db, blockIndex };
 }
 
 afterEach(function () {
@@ -62,9 +63,9 @@ afterEach(function () {
 function registerSwapMatchTests(){
     it('swap_match skips the rejected list above the gate and denies below it', async function () {
         async function match(active){
-            const { config, util, db } = invalidListDb(active);
+            const { config, util, db, blockIndex } = invalidListDb(active);
             sinon.stub(db, 'getTokenInfo').resolves(null);
-            const swap = { ACTION_INDEX: 20, BLOCK_INDEX };
+            const swap = { ACTION_INDEX: 20, BLOCK_INDEX: blockIndex };
             const swapInfo = {
                 GIVE_COIN: 'BTC', GIVE_TICK: 'GIVE', GET_COIN: 'BTC', GET_TICK: 'GET',
                 GET_ADDRESS: OWNER, ALLOW_LIST: LIST_INDEX, BLOCK_LIST: null
@@ -75,7 +76,7 @@ function registerSwapMatchTests(){
             };
             return swapMatch.findSwapMatch.call(
                 { config, util, indexerDb: db, loadSwapLists: swapMatch.loadSwapLists },
-                { BLOCK_INDEX }, swap, swapInfo, [candidate]
+                { BLOCK_INDEX: blockIndex }, swap, swapInfo, [candidate]
             );
         }
 
@@ -87,7 +88,7 @@ function registerSwapMatchTests(){
 function registerCallbackTests(){
     it('callback skips the rejected list above the gate and denies below it', async function () {
         async function recipients(active){
-            const { config, util, db } = invalidListDb(active);
+            const { config, util, db, blockIndex } = invalidListDb(active);
             sinon.stub(db, 'getTokenInfo').callsFake(async (tick) => tick === 'TEST'
                 ? { CALLBACK_TICK: 'CALLBACK', CALLBACK_AMOUNT: '1' }
                 : { ALLOW_LIST: LIST_INDEX, BLOCK_LIST: null, DECIMALS: 0 });
@@ -96,7 +97,7 @@ function registerCallbackTests(){
             sinon.stub(db, 'getHolders').resolves({ [TARGET]: '1' });
             sinon.stub(util, 'createFeesObject').resolves({});
             const ctx = { config, util, indexerDb: db };
-            const data = { TICK: 'TEST', SOURCE: OWNER, BLOCK_INDEX, ACTION_INDEX: 30 };
+            const data = { TICK: 'TEST', SOURCE: OWNER, BLOCK_INDEX: blockIndex, ACTION_INDEX: 30 };
             const state = await Callback.prototype.loadCallbackState.call(ctx, data);
             Callback.prototype.buildCallbackTotals.call(ctx, data, state.tokenInfo, state.callbackTokenInfo,
                 state.holders, state.allowList, state.blockList, state.hasAllowList, state.recipients);
@@ -111,10 +112,10 @@ function registerCallbackTests(){
 function registerAirdropTests(){
     it('airdrop skips the rejected list above the gate and denies below it', async function () {
         async function approved(active){
-            const { util, db } = invalidListDb(active);
+            const { util, db, blockIndex } = invalidListDb(active);
             return airdropRecipients.approveAirdropRecipients.call(
                 { util, indexerDb: db }, new Set([TARGET]),
-                { ALLOW_LIST: LIST_INDEX, BLOCK_LIST: null }, { BLOCK_INDEX }
+                { ALLOW_LIST: LIST_INDEX, BLOCK_LIST: null }, { BLOCK_INDEX: blockIndex }
             );
         }
 
@@ -126,10 +127,10 @@ function registerAirdropTests(){
 function registerDividendTests(){
     it('dividend skips the rejected list above the gate and denies below it', async function () {
         async function recipients(active){
-            const { util, db } = invalidListDb(active);
+            const { util, db, blockIndex } = invalidListDb(active);
             return Dividend.prototype.buildDividendRecipients.call(
                 { util, indexerDb: db },
-                { SOURCE: OWNER, AMOUNT: '1', BLOCK_INDEX },
+                { SOURCE: OWNER, AMOUNT: '1', BLOCK_INDEX: blockIndex },
                 { [TARGET]: '1' },
                 { ALLOW_LIST: LIST_INDEX, BLOCK_LIST: null, DECIMALS: 0 },
                 {}
@@ -144,11 +145,11 @@ function registerDividendTests(){
 function registerBetTests(){
     it('bet skips the rejected list above the gate and denies below it', async function () {
         async function error(active){
-            const { config, util, db } = invalidListDb(active);
+            const { config, util, db, blockIndex } = invalidListDb(active);
             sinon.stub(db, 'isActionAllowed').resolves(true);
             return betValidate.validatePlaceGating.call(
                 { config, util, indexerDb: db },
-                { SOURCE: TARGET, BLOCK_INDEX }, 2,
+                { SOURCE: TARGET, BLOCK_INDEX: blockIndex }, 2,
                 { TICK: 'TEST', ALLOW_LIST: LIST_INDEX, BLOCK_LIST: null }, null
             );
         }
@@ -161,7 +162,7 @@ function registerBetTests(){
 function registerDispenseTests(){
     it('dispense skips the rejected list above the gate and denies below it', async function () {
         async function error(active){
-            const { config, util, db } = invalidListDb(active);
+            const { config, util, db, blockIndex } = invalidListDb(active);
             sinon.stub(db, 'getTokenInfo').resolves(null);
             const ctx = {
                 config,
@@ -180,7 +181,7 @@ function registerDispenseTests(){
                     BLOCK_LIST: null
                 }
             };
-            await dispensePricing.checkDispenseSettlement.call(ctx, { data: { SOURCE: TARGET, BLOCK_INDEX } }, row);
+            await dispensePricing.checkDispenseSettlement.call(ctx, { data: { SOURCE: TARGET, BLOCK_INDEX: blockIndex } }, row);
             return row.error;
         }
 

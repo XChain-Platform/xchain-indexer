@@ -48,12 +48,17 @@ describe('list share metadata gate readers', function () {
             assert.strictEqual(isListMetaApplyActive(coin, 'regtest', 0), true, coin);
     });
 
-    it('stays inactive on mainnet below the sentinel and applies on every testnet chain armed by v0.21.3', function () {
+    it('follows mainnet and applies on every testnet chain armed by v0.21.3', function () {
+        const registry = require('../../../../src/consensus/gate_registry.js');
+        const mainnet = registry.get(LIST_META_GATE_KEY).mainnet;
         const height = 9999999998;
-        assert.strictEqual(isListMetaActive(height, 'mainnet'), false);
+        assert.strictEqual(isListMetaActive(mainnet - 1, 'mainnet'), false);
+        assert.strictEqual(isListMetaActive(mainnet, 'mainnet'), true);
         for(const coin of ['BTC', 'LTC', 'DOGE']){
-            assert.strictEqual(isListMetaApplyActive(coin, 'mainnet', height), false,
+            assert.strictEqual(isListMetaApplyActive(coin, 'mainnet', mainnet - 1), false,
                 coin + ':mainnet');
+            assert.strictEqual(isListMetaApplyActive(coin, 'mainnet', mainnet), true,
+                coin + ':mainnet at');
             assert.strictEqual(isListMetaActive(height, 'testnet'), true,
                 coin + ':testnet hub');
             assert.strictEqual(isListMetaApplyActive(coin, 'testnet', height), true,

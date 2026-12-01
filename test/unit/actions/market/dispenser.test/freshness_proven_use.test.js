@@ -96,8 +96,10 @@ describe('Dispenser fresh-address proven use @regression @tier2', function () {
     });
 
     describe('the registry row', function () {
-        it('is unarmed on mainnet, armed on testnet at the v0.21.3 instant and genesis-active on regtest', function () {
-            assert.strictEqual(gateRegistry.activeAt(PROVEN_USE_KEY, 'mainnet', 'BTC', null, 4102444800), false);
+        it('follows the mainnet registry value, arms testnet at v0.21.3 and is genesis-active on regtest', function () {
+            const mainnet = gateRegistry.get(PROVEN_USE_KEY).mainnet;
+            assert.strictEqual(gateRegistry.activeAt(PROVEN_USE_KEY, 'mainnet', 'BTC', null, mainnet - 1), false);
+            assert.strictEqual(gateRegistry.activeAt(PROVEN_USE_KEY, 'mainnet', 'BTC', null, mainnet), true);
             assert.strictEqual(gateRegistry.activeAt(PROVEN_USE_KEY, 'testnet', 'DOGE', null, 1791061096), false);
             assert.strictEqual(gateRegistry.activeAt(PROVEN_USE_KEY, 'testnet', 'DOGE', null, 1791061097), true);
             assert.strictEqual(gateRegistry.activeAt(PROVEN_USE_KEY, 'regtest', 'BTC', null, 0), true);

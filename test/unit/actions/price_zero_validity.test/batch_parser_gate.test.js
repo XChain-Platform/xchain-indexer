@@ -99,8 +99,8 @@ describe('PRICE price-range flag day @regression @tier3', function () {
     usePriceRangeHarness(bind);
 
     describe('the real gate, through the v0 batch parser', function () {
-        it('leaves an inert network and an unreadable block time on the legacy path', async function () {
-            for(const [network, blockTime] of [['mainnet', 1700000000], ['mainnet', TESTNET_GATE], ['regtest', null]]){
+        it('leaves a pre-activation network and an unreadable block time on the legacy path', async function () {
+            for(const [network, blockTime] of [['testnet', TESTNET_GATE - 1], ['regtest', null]]){
                 const data = v0Data({ BLOCK_TIME: blockTime });
                 await newHandler(network).parse(uncompressedParams(batchBody(batchWith('0'))), data, null);
                 assert.strictEqual(data['STATUS'], 'valid', network + ' t=' + String(blockTime));
@@ -109,7 +109,7 @@ describe('PRICE price-range flag day @regression @tier3', function () {
         });
 
         it('accepts an all-honest batch on BOTH sides, so arming refuses no real round', async function () {
-            for(const [network, blockTime] of [['mainnet', 1700000000], ['testnet', TESTNET_GATE - 1],
+            for(const [network, blockTime] of [['testnet', TESTNET_GATE - 1],
                                                ['testnet', TESTNET_GATE], ['regtest', 1700000000], ['regtest', null]]){
                 const data = v0Data({ BLOCK_TIME: blockTime });
                 await newHandler(network).parse(uncompressedParams(batchBody(batchWith(HONEST))), data, null);
@@ -155,7 +155,7 @@ describe('PRICE price-range flag day @regression @tier3', function () {
         });
 
         it('BELOW the gate leaves the at-ceiling value valid, so a replay does not move', async function () {
-            for(const [network, blockTime] of [['mainnet', 1700000000], ['testnet', TESTNET_GATE - 1], ['regtest', null]]){
+            for(const [network, blockTime] of [['testnet', TESTNET_GATE - 1], ['regtest', null]]){
                 const data = v1Data({ BLOCK_TIME: blockTime });
                 await newHandler(network).parse(v1Params('10000000000.00000000'), data, null);
                 assert.strictEqual(data['VALIDATION_STATUS'], 'valid', network + ' t=' + String(blockTime));

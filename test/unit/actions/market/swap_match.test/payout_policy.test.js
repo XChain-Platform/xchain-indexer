@@ -75,7 +75,7 @@ describe('Swap_Match payout token policies @regression @tier2', function () {
     });
 
     it('keeps the below-gate rule that checks the GET-token policy against both payouts', async function () {
-        const handler = makeHandler('mainnet', makeLists({ getTokenAllowList: [SWAP_ADDRESS] }));
+        const handler = makeHandler('testnet', makeLists({ getTokenAllowList: [SWAP_ADDRESS] }));
 
         assert.strictEqual(await findMatch(handler), false);
     });

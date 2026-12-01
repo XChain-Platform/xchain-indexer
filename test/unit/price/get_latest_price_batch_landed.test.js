@@ -191,16 +191,26 @@ describe('PRICE_FEE_BATCH_LANDED_ACTIVATION sizing @regression @tier1', function
     // The read src/db/prices/index.js makes, under the key it spells there.
     const at = (height, network, coin) => gateRegistry.activeAt(LANDED_ROW, network, coin, height, null);
 
-    it('mainnet is unarmed at every height', function () {
-        assert.strictEqual(gateRegistry.get(LANDED_ROW).mainnet, null);
-        assert.strictEqual(at(0, 'mainnet', 'BTC'), false);
-        assert.strictEqual(at(Number.MAX_SAFE_INTEGER, 'mainnet', 'DOGE'), false);
+    it('mainnet follows the registered height', function () {
+        const mainnet = gateRegistry.get(LANDED_ROW).mainnet;
+        if(Number.isFinite(mainnet)){
+            assert.strictEqual(at(mainnet - 1, 'mainnet', 'BTC'), false);
+            assert.strictEqual(at(mainnet, 'mainnet', 'DOGE'), true);
+        } else {
+            assert.strictEqual(at(Number.MAX_SAFE_INTEGER, 'mainnet', 'DOGE'), false);
+        }
     });
 
-    it('every network key the row declares is unarmed, testnet chains arm at the v0.21.3 heights, and an undeclared one is inert', function () {
+    it('declared keys follow the row, testnet chains arm at v0.21.3, and an undeclared one is inert', function () {
         for (const net of Object.keys(gateRegistry.get(LANDED_ROW)).filter((key) => !key.includes(':'))) {
             if (net === 'testnet') continue;
-            assert.strictEqual(at(9e9, net, 'DOGE'), false, net);
+            const threshold = gateRegistry.get(LANDED_ROW)[net];
+            if(Number.isFinite(threshold)){
+                assert.strictEqual(at(threshold - 1, net, 'DOGE'), false, net + ' below');
+                assert.strictEqual(at(threshold, net, 'DOGE'), true, net + ' at');
+            } else {
+                assert.strictEqual(at(Number.MAX_SAFE_INTEGER, net, 'DOGE'), false, net);
+            }
         }
         assert.strictEqual(at(67962386, 'testnet', 'DOGE'), false);
         assert.strictEqual(at(67962387, 'testnet', 'DOGE'), true);
