@@ -66,19 +66,22 @@ function collectPollFinalize(db, B){
 // block). Resolved tick strings with a pinned BINARY sort; supply is the
 // minimal-decimal string updateTokens writes, byte-identical on source and
 // follower (the follower's row is the source's row, replicated verbatim).
-// Per-branch joins (driving from actions) rather than a UNION ALL derived
-// table, mirroring the forward class's optimiser note.
+// The UNION of touched tick ids is a derived table that drives the join: a
+// tick_id IN (...) filter makes the optimiser scan every tokens row and
+// re-run the UNION per row, while the derived table de-duplicates the ids
+// once and probes tokens and index_tickers by key. The plain UNION keeps
+// every tokens row appearing once, exactly as IN did.
 function collectTokenSupply(db, B){
     return tolerantQuery(db,
-        "SELECT tk.tick AS tick, t.supply AS supply FROM tokens t " +
-        "JOIN index_tickers tk ON (tk.id = t.tick_id) " +
-        "WHERE t.tick_id IN ( " +
+        "SELECT tk.tick AS tick, t.supply AS supply FROM ( " +
             "SELECT c.tick_id FROM credits c JOIN actions a ON (a.action_index = c.action_index) WHERE a.block_index BETWEEN ? AND ? AND c.tick_id IS NOT NULL " +
             "UNION " +
             "SELECT d.tick_id FROM debits d JOIN actions a ON (a.action_index = d.action_index) WHERE a.block_index BETWEEN ? AND ? AND d.tick_id IS NOT NULL " +
             "UNION " +
             "SELECT e.tick_id FROM escrows e JOIN actions a ON (a.action_index = e.action_index) WHERE a.block_index BETWEEN ? AND ? AND e.tick_id IS NOT NULL " +
-        ") ORDER BY tick COLLATE utf8mb4_bin ASC",
+        ") u JOIN tokens t ON (t.tick_id = u.tick_id) " +
+        "JOIN index_tickers tk ON (tk.id = t.tick_id) " +
+        "ORDER BY tick COLLATE utf8mb4_bin ASC",
         [B, B, B, B, B, B]);
 }
 
