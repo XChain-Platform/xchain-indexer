@@ -15463,6 +15463,11 @@
       "ATTEST broadcast-fee activation (spec \u00a711) @regression broadcastFeeCapNative renders at fixed 8dp so the string a node compares is byte-stable",
       "ATTEST broadcast-fee activation (spec \u00a711) @regression broadcastFeeCapNative returns the shipped per-provider allowance for a known provider"
     ],
+    "b7100bdf92b50f73": [
+      "collectTokenSupply query shape @regression drives from the derived UNION and carries no tick_id IN filter",
+      "collectTokenSupply query shape @regression keeps six parameters equal to the block and the binary tick sort",
+      "collectTokenSupply query shape @regression passes the rows the database returns through unchanged"
+    ],
     "b75a3cc2916688fa": [
       "getcapabilitystakeproof @regression @tier1 answers the BTC-only, parameter, and missing-tree errors",
       "getcapabilitystakeproof @regression @tier1 proves membership, absence, committed preimages, totals, and state-root assembly",
@@ -21513,8 +21518,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1719,
-      "titleCount": 16646,
+      "fileCount": 1720,
+      "titleCount": 16649,
       "files": {
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
         "test/regression/api/json_body_limit_matches_preflight_ceiling.test.js": "92271c169965fc3a",
@@ -23171,6 +23176,7 @@
         "test/unit/state_commitment/state_hash/state_hash_index_map.test.js": "356a7eb78db84942",
         "test/unit/state_commitment/state_hash/state_hash_poll_finalize.test.js": "e3ed0f90fd114dfc",
         "test/unit/state_commitment/state_hash/state_hash_token_supply.test.js": "de2588208d06b802",
+        "test/unit/state_commitment/state_hash/token_supply_query_shape.test.js": "b7100bdf92b50f73",
         "test/unit/state_commitment/state_hash/tolerant_query_errors.test.js": "b8ab70a085c3bf10",
         "test/unit/state_subtree_activation.test.js": "a2343508ab4cdd95",
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees.test.js": "d623f47649b38518",
@@ -23621,8 +23627,8 @@
       }
     },
     "test:regression": {
-      "fileCount": 1315,
-      "titleCount": 13153,
+      "fileCount": 1316,
+      "titleCount": 13156,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -24899,6 +24905,7 @@
         "test/unit/state_commitment/state_hash/state_hash_index_map.test.js": "356a7eb78db84942",
         "test/unit/state_commitment/state_hash/state_hash_poll_finalize.test.js": "e3ed0f90fd114dfc",
         "test/unit/state_commitment/state_hash/state_hash_token_supply.test.js": "de2588208d06b802",
+        "test/unit/state_commitment/state_hash/token_supply_query_shape.test.js": "b7100bdf92b50f73",
         "test/unit/state_commitment/state_hash/tolerant_query_errors.test.js": "b8ab70a085c3bf10",
         "test/unit/state_subtree_activation.test.js": "a2343508ab4cdd95",
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees.test.js": "d623f47649b38518",
@@ -25660,8 +25667,8 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 1315,
-      "titleCount": 13153,
+      "fileCount": 1316,
+      "titleCount": 13156,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -26938,6 +26945,7 @@
         "test/unit/state_commitment/state_hash/state_hash_index_map.test.js": "356a7eb78db84942",
         "test/unit/state_commitment/state_hash/state_hash_poll_finalize.test.js": "e3ed0f90fd114dfc",
         "test/unit/state_commitment/state_hash/state_hash_token_supply.test.js": "de2588208d06b802",
+        "test/unit/state_commitment/state_hash/token_supply_query_shape.test.js": "b7100bdf92b50f73",
         "test/unit/state_commitment/state_hash/tolerant_query_errors.test.js": "b8ab70a085c3bf10",
         "test/unit/state_subtree_activation.test.js": "a2343508ab4cdd95",
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees.test.js": "d623f47649b38518",
