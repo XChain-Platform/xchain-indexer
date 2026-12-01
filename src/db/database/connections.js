@@ -36,6 +36,83 @@ const {
 } = require('../../consensus/capability_snapshot_proof/held_read.js');
 const { DB_CONNECTION_UNAVAILABLE } = require('../../consensus/fault_guard.js');
 
+const statementTally = new Map();
+const talliedConnections = new WeakMap();
+const tallyConnectionTargets = new WeakMap();
+let statementTallyTimer = null;
+
+function statementTallyEnabled(){
+    return process.env.XCHAIN_INDEXER_STATEMENT_TALLY === '1';
+}
+
+function statementShape(statement){
+    let sql = statement && typeof statement === 'object' && typeof statement.sql === 'string'
+        ? statement.sql : String(statement == null ? '' : statement);
+    return sql.replace(/\s+/g, ' ').trim().substring(0, 120);
+}
+
+function tallyStatement(statement){
+    const shape = statementShape(statement);
+    statementTally.set(shape, (statementTally.get(shape) || 0) + 1);
+}
+
+function takeStatementTally(){
+    const shapes = Array.from(statementTally.entries()).sort((left, right) =>
+        right[1] - left[1] || left[0].localeCompare(right[0]));
+    let total = 0;
+    for(const entry of shapes) total += entry[1];
+    statementTally.clear();
+    return { total, shapes };
+}
+
+function startStatementTallyTimer(){
+    if(statementTallyTimer !== null) return;
+    statementTallyTimer = setInterval(() => {
+        if(!statementTallyEnabled()) return;
+        const tally = takeStatementTally();
+        getLogger().info('SQL statement tally: ' + JSON.stringify({
+            total: tally.total,
+            shapes: tally.shapes.slice(0, 15)
+        }));
+    }, 60000);
+    if(statementTallyTimer.unref) statementTallyTimer.unref();
+}
+
+function talliedConnection(connection){
+    if(tallyConnectionTargets.has(connection)) return connection;
+    let proxy = talliedConnections.get(connection);
+    if(proxy) return proxy;
+
+    const wrappers = new Map();
+    proxy = new Proxy(connection, {
+        get(target, property){
+            const value = Reflect.get(target, property, target);
+            if((property === 'query' || property === 'execute') && typeof value === 'function'){
+                if(!wrappers.has(property)){
+                    wrappers.set(property, function(statement, ...args){
+                        tallyStatement(statement);
+                        return value.call(target, statement, ...args);
+                    });
+                }
+                return wrappers.get(property);
+            }
+            return typeof value === 'function' ? value.bind(target) : value;
+        },
+        set(target, property, value){
+            return Reflect.set(target, property, value, target);
+        }
+    });
+    talliedConnections.set(connection, proxy);
+    tallyConnectionTargets.set(proxy, connection);
+    return proxy;
+}
+
+function untalliedConnection(connection){
+    return tallyConnectionTargets.get(connection) || connection;
+}
+
+if(statementTallyEnabled()) startStatementTallyTimer();
+
 function connectionUnavailable(message){
     const error = new Error(message);
     error.code = DB_CONNECTION_UNAVAILABLE;
@@ -50,8 +127,11 @@ module.exports = {
 
     // Handle getting a database Connection (with exponential backoff + jitter)
     async getConnection(){
-        if(this.transactionConnection)
-            return this.transactionConnection;
+        if(this.transactionConnection){
+            if(!statementTallyEnabled()) return untalliedConnection(this.transactionConnection);
+            startStatementTallyTimer();
+            return talliedConnection(this.transactionConnection);
+        }
         // Circuit breaker: reject immediately if open
         if(this.circuitState === 'open'){
             if(Date.now() < this.circuitOpenUntil)
@@ -99,8 +179,12 @@ module.exports = {
                 await this.util.sleep(totalDelay);
             }
         }
-        return connection;
+        if(!statementTallyEnabled()) return connection;
+        startStatementTallyTimer();
+        return talliedConnection(connection);
     },
+
+    takeStatementTally,
 
     // Handle releasing a connection and freeing it up for additional queries
     async releaseConnection(){
