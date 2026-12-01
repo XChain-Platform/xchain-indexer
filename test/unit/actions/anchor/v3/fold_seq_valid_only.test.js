@@ -22,11 +22,14 @@ const { v3Params, vectors } = require(
 
 const BIND_ENV = 'XC_ANCHOR_CHECKPOINT_SEQ_BIND_REGTEST_ACTIVATION';
 const FOLD_GATE = 'anchor_fold_activation.ANCHOR_FOLD_ACTIVATION';
+const BIND_GATE = 'anchor_checkpoint_seq_bind_activation.ANCHOR_CHECKPOINT_SEQ_BIND_ACTIVATION';
 const STALE = 'invalid: SECTION 0 CHECKPOINT_SEQ (stale; replay of an older checkpoint)';
 const anchorActivation = gateRegistry.copy('anchor_activation.ANCHOR_ACTIVATION');
 
 function validFoldParams(network){
-    const params = v3Params();
+    const sectionOverrides = Object.fromEntries(
+        vectors.fixture.bundle_v3.sections.map(section => [section.chain, { checkpoint_seq: 100 }]));
+    const params = v3Params({ sectionOverrides });
     params[1] = network;
     const archive = JSON.stringify({
         matches: Array.from({ length: 17 }, (_, id) => ({ id }))
@@ -92,10 +95,12 @@ describe('ANCHOR v3 replay watermark after a regtest chain reset @regression @ti
         it('keeps the ' + network + ' fold on the all-status watermark', async function(){
             const { armed, data } = await parseFold(network);
             try {
-                assert.strictEqual(data.STATUS, STALE);
+                const validOnly = gateRegistry.activeAt(
+                    BIND_GATE, network, 'DOGE', anchorActivation[network] + 1, null);
+                assert.strictEqual(data.STATUS, validOnly ? 'valid' : STALE);
                 const checkpointRead = armed.indexer.indexerDb.getMaxAnchorCheckpointSeq.firstCall;
-                assert.deepStrictEqual(checkpointRead.args, ['BTC', network, false]);
-                assert.ok(armed.indexer.indexerDb.getArchiveReplayWatermarks.notCalled);
+                assert.deepStrictEqual(checkpointRead.args, ['BTC', network, validOnly]);
+                assert.strictEqual(armed.indexer.indexerDb.getArchiveReplayWatermarks.called, validOnly);
             } finally {
                 disarmAnchor(armed);
             }

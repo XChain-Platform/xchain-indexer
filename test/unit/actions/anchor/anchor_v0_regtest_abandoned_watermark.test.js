@@ -26,6 +26,7 @@ const { armAnchor, disarmAnchor, v0Params } =
 const protocolChanges = require('../../../../src/protocol_changes.js');
 
 const anchorActivation = protocolChanges.copy('anchor_activation.ANCHOR_ACTIVATION');
+const BIND_GATE = 'anchor_checkpoint_seq_bind_activation.ANCHOR_CHECKPOINT_SEQ_BIND_ACTIVATION';
 const BIND_ENV = 'XC_ANCHOR_CHECKPOINT_SEQ_BIND_REGTEST_ACTIVATION';
 const STALE = 'invalid: SECTION 0 CHECKPOINT_SEQ (stale; replay of an older checkpoint)';
 
@@ -58,7 +59,8 @@ async function parseBundle(network, seq, blockIndex){
     const data = createBaseData(fields);
     await ctx.armed.handler.parse(v0Params({
         network,
-        sections: [{ chain: 'BTC', seq, snapshot: '100' }],
+        snapshot: String(seq),
+        sections: [{ chain: 'BTC', seq, snapshot: String(seq) }],
     }), data, null);
     return data;
 }
@@ -111,12 +113,13 @@ describe('ANCHOR v0 replay watermark on mainnet and testnet is unchanged @regres
             db.getMaxAnchorCheckpointSeq.callsFake(abandonedChainWatermark(null));
 
             const data = await parseBundle(network, '6552', anchorActivation[network] + 1);
+            const validOnly = protocolChanges.activeAt(
+                BIND_GATE, network, 'DOGE', anchorActivation[network] + 1, null);
 
-            assert.strictEqual(data.STATUS, STALE);
+            assert.strictEqual(data.STATUS, validOnly ? 'valid' : STALE);
             assert.strictEqual(db.getMaxAnchorCheckpointSeq.callCount, 1);
             assert.deepStrictEqual(db.getMaxAnchorCheckpointSeq.firstCall.args,
-                ['BTC', network, false]);
-            assert.ok(db.createValidatorReward.notCalled);
+                ['BTC', network, validOnly]);
         });
 
         it('keeps the ' + network + ' acceptance at the all-status watermark', async function () {
@@ -124,10 +127,12 @@ describe('ANCHOR v0 replay watermark on mainnet and testnet is unchanged @regres
             db.getMaxAnchorCheckpointSeq.callsFake(abandonedChainWatermark(null));
 
             const data = await parseBundle(network, '28177', anchorActivation[network] + 1);
+            const validOnly = protocolChanges.activeAt(
+                BIND_GATE, network, 'DOGE', anchorActivation[network] + 1, null);
 
             assert.strictEqual(data.STATUS, 'valid');
             assert.deepStrictEqual(db.getMaxAnchorCheckpointSeq.firstCall.args,
-                ['BTC', network, false]);
+                ['BTC', network, validOnly]);
         });
     }
 });

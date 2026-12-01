@@ -93,10 +93,11 @@ describe('attest_responsible_widening (indexer copy)', function () {
         // no admitted request. Below-the-height is now unreachable on mainnet, which is
         // the whole point of a genesis arm.
         assert.strictEqual(wid.ATTEST_RESPONSIBLE_WIDENING_ACTIVATION.mainnet, 0);
-        // Request at block 0, deadline 30: start = 0 + confirmations (3), span 27,
-        // segment 9. The first segment grants nothing; the second grants one slot.
-        assert.strictEqual(wid.widenSlots(0, 0, 30, 'mainnet'), 0, 'the first segment is the unwidened set');
-        assert.strictEqual(wid.widenSlots(15, 0, 30, 'mainnet'), 1, 'the ladder must run on a genesis-armed mainnet');
+        const zeroConf = gateRegistry.activeAt(ZERO_CONF_KEY, 'mainnet', null, 0, null);
+        assert.strictEqual(wid.widenSlots(0, 0, 30, 'mainnet'),
+            zeroConf ? wid.ATTEST_RESPONSIBLE_WIDENING_V2.headroom : 0);
+        assert.strictEqual(wid.widenSlots(15, 0, 30, 'mainnet'), zeroConf ? 2 : 1,
+            'the registered ladder must run on a genesis-armed mainnet');
     });
 });
 

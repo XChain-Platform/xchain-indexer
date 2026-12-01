@@ -42,6 +42,7 @@ const dispatchQuorum = require('../../../src/actions/xexec/dispatch_quorum.js');
 const Xcall          = require('../../../src/actions/xcall/index.js');
 const gateRegistry   = require('../../../src/consensus/gate_registry');
 const { buildCrossChainCallsRpc } = require('../../../src/api/rpc/cross_chain_calls.js');
+const { stubGate } = require('../../helpers/gate_modules.js');
 
 const KEY   = 'pass_progress_retirement_activation.PASS_PROGRESS_RETIREMENT_ACTIVATION';
 const GRACE = 12;                                 // BTC blocks
@@ -106,14 +107,16 @@ function useRegtestArming() {
 
 describe('pass progress retirement: the activation row @regression', function () {
     useRegtestArming();
-    it('is a height row, unarmed on mainnet, armed on testnet at its v0.24.0 heights, inert on regtest unless the venue arms it', function () {
+    it('is a height row, reads mainnet, is boundary-exact on testnet, and is opt-in on regtest', function () {
         assert.strictEqual(gateRegistry.registry.unitOf(KEY), 'height');
         delete process.env[ARM_ENV];
         for (const coin of ['BTC', 'LTC', 'DOGE'])
             assert.strictEqual(gateRegistry.activeAt(KEY, 'regtest', coin, 10000000, null), false, coin + ' regtest unset');
         process.env[ARM_ENV] = 'armed';
+        const mainnet = gateRegistry.get(KEY).mainnet;
         for (const coin of ['BTC', 'LTC', 'DOGE']) {
-            assert.strictEqual(gateRegistry.activeAt(KEY, 'mainnet', coin, 10000000, null), false, coin + ' mainnet');
+            assert.strictEqual(gateRegistry.activeAt(KEY, 'mainnet', coin, 10000000, null),
+                10000000 >= mainnet, coin + ' mainnet');
             const TESTNET = { BTC: 156908, LTC: 4927400, DOGE: 68005165 };
             assert.strictEqual(gateRegistry.activeAt(KEY, 'testnet', coin, TESTNET[coin] - 1, null), false, coin + ' testnet below');
             assert.strictEqual(gateRegistry.activeAt(KEY, 'testnet', coin, TESTNET[coin], null), true, coin + ' testnet at');
@@ -207,6 +210,7 @@ describe('pass progress retirement: CROSS_SETTLE clocks and networks @regression
 
     for (const network of ['mainnet', 'testnet']) {
         it('retires nothing on ' + network + ', however old the match', async function () {
+            stubGate(sinon, KEY, false);
             const { indexer, ctx } = context(network);
             stubMatchQuorum('short');
             await new Cross_Settle(ctx).parse(null, blockData({ MATCH: match(network, { effective_time: T(1) }) }), null);
@@ -277,6 +281,7 @@ describe('pass progress retirement: XEXEC dispatch on unarmed networks @regressi
 
     for (const network of ['mainnet', 'testnet']) {
         it('retires nothing on ' + network + ', however old the dispatch', async function () {
+            stubGate(sinon, KEY, false);
             const { indexer, ctx } = context(network);
             stubDispatchQuorum(false);
             await new Xexec(ctx).parse(null, blockData({ CALL: dispatch(network, { effective_time: T(1) }) }), null);

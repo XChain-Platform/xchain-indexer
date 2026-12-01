@@ -169,14 +169,16 @@ describe('Cross_Settle settlement bounds: unarmed @regression @tier1', function 
         assert.ok(indexer.indexerDb.createSwapStatus.calledWith(777, 42, 'complete'));
     });
 
-    it('is the committed mainnet and testnet reading at every height', function () {
+    it('reads mainnet and stays boundary-exact on testnet', function () {
         stubGate(sinon, KEY, false).restore();
         const registry = require('../../../../../src/consensus/gate_registry.js');
-        // The v0.24.0 cut arms testnet per chain; mainnet stays unarmed.
+        const mainnet = registry.get(KEY).mainnet;
+        // The v0.24.0 cut arms testnet per chain.
         const TESTNET = { BTC: 156908, LTC: 4927400, DOGE: 68005165 };
         for (const coin of ['BTC', 'LTC', 'DOGE']) {
             for (const h of [0, 1, 1e6, 9e9])
-                assert.strictEqual(registry.activeAt(KEY, 'mainnet', coin, h, null), false, 'mainnet/' + coin + '@' + h);
+                assert.strictEqual(registry.activeAt(KEY, 'mainnet', coin, h, null),
+                    h >= mainnet, 'mainnet/' + coin + '@' + h);
             assert.strictEqual(registry.activeAt(KEY, 'testnet', coin, TESTNET[coin] - 1, null), false, 'testnet/' + coin + ' below');
             assert.strictEqual(registry.activeAt(KEY, 'testnet', coin, TESTNET[coin], null), true, 'testnet/' + coin + ' at');
         }

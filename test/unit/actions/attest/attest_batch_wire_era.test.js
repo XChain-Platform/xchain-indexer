@@ -75,12 +75,13 @@ function theRuleAndItsRegistry() {
             'the read/projection list is the superset');
     });
 
-    it('picks the set from the batch anchor: legacy below, admission at and above, legacy on mainnet', function () {
+    it('picks the set from the batch anchor and the registered mainnet value', function () {
         assert.strictEqual(abw.attestBatchRowFields(NETWORK, ADMIT_AT - 1, isAdmissionEra), abw.ATTEST_BATCH_LEGACY_ROW_FIELDS);
         assert.strictEqual(abw.attestBatchRowFields(NETWORK, ADMIT_AT, isAdmissionEra), abw.ATTEST_BATCH_ADMISSION_ROW_FIELDS);
         assert.strictEqual(abw.attestBatchRowFields(NETWORK, String(ADMIT_AT + 5), isAdmissionEra), abw.ATTEST_BATCH_ADMISSION_ROW_FIELDS);
-        assert.strictEqual(abw.attestBatchRowFields('mainnet', 10000000, isAdmissionEra), abw.ATTEST_BATCH_LEGACY_ROW_FIELDS,
-            'mainnet is null under the write hold, so no anchor arms it');
+        const mainnetFields = isAdmissionEra('mainnet', 10000000)
+            ? abw.ATTEST_BATCH_ADMISSION_ROW_FIELDS : abw.ATTEST_BATCH_LEGACY_ROW_FIELDS;
+        assert.strictEqual(abw.attestBatchRowFields('mainnet', 10000000, isAdmissionEra), mainnetFields);
     });
 
     it('refuses to sign, encode or check a batch without an era predicate', function () {

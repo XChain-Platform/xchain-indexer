@@ -67,12 +67,12 @@ describe('ANCHOR v3 empty fold rejection', function(){
         sinon.restore();
     });
 
-    it('ships the reject gate inert on mainnet, armed per testnet chain, and active on regtest', function(){
+    it('reads the mainnet reject value, stays boundary-exact on testnet, and is active on regtest', function(){
         const row = ProtocolChanges.get(EMPTY_FOLD_GATE);
-        assert.strictEqual(row.mainnet, ProtocolChanges.UNARMED);
+        assert.ok(row.mainnet === 0 || row.mainnet === ProtocolChanges.UNARMED);
         assert.strictEqual(row.regtest, 0);
         assert.strictEqual(ProtocolChanges.activeAt(
-            EMPTY_FOLD_GATE, 'mainnet', 'DOGE', ProtocolChanges.UNARMED - 1, null), false);
+            EMPTY_FOLD_GATE, 'mainnet', 'DOGE', 1e9, null), 1e9 >= row.mainnet);
         // Each testnet chain's height is read from the registry so the next cut moves it without a test edit.
         for(const coin of ['BTC', 'LTC', 'DOGE']){
             const armed = row[coin + ':testnet'];

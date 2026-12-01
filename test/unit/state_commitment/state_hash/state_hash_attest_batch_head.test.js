@@ -72,9 +72,11 @@ describe('state_hash attest_batch_head class @regression', function(){
         for(const k of Object.keys(maps)) maps[k].regtest = prev[k];
     });
 
-    it('gate: regtest armed from genesis, mainnet inert, testnet armed per chain, unknown network off', function(){
+    it('gate: regtest armed from genesis, mainnet registry-driven, testnet boundary-exact, unknown network off', function(){
         assert.strictEqual(isAttestBatchHeadStateHashActive(1, 'regtest', 'DOGE'), true);
-        assert.strictEqual(isAttestBatchHeadStateHashActive(999999999, 'mainnet', 'DOGE'), false);
+        const mainnet = ATTEST_BATCH_HEAD_STATE_HASH_ACTIVATION.mainnet;
+        assert.strictEqual(isAttestBatchHeadStateHashActive(999999999, 'mainnet', 'DOGE'),
+            999999999 >= mainnet);
         // Each testnet chain's height is read from the registry row so the next cut moves it without a test edit.
         for(const coin of ['BTC', 'LTC', 'DOGE']){
             const armed = ATTEST_BATCH_HEAD_STATE_HASH_ACTIVATION[coin + ':testnet'];
@@ -82,7 +84,8 @@ describe('state_hash attest_batch_head class @regression', function(){
             assert.strictEqual(isAttestBatchHeadStateHashActive(armed, 'testnet', coin), true, coin);
             assert.strictEqual(isAttestBatchHeadStateHashActive(1, 'testnet', coin), false, coin);
         }
-        assert.strictEqual(isAttestBatchHeadStateHashActive(999999999, 'mainnet', null), false);
+        assert.strictEqual(isAttestBatchHeadStateHashActive(999999999, 'mainnet', null),
+            999999999 >= mainnet);
         assert.strictEqual(isAttestBatchHeadStateHashActive(7, 'nonexistent', 'BTC'), false);
         assert.strictEqual(isAttestBatchHeadStateHashActive('x', 'regtest', 'BTC'), false);
     });

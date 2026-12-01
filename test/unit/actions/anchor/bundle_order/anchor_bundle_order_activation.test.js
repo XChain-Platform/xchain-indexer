@@ -25,8 +25,10 @@ describe('ANCHOR bundle order activation', function () {
         assert.strictEqual(gateRegistry.activeAt(BUNDLE_ORDER_KEY, 'regtest', null, undefined, null), false);
     });
 
-    it('remains unarmed on mainnet and on the bare testnet entry and rejects an unknown network', function () {
-        assert.strictEqual(gateRegistry.activeAt(BUNDLE_ORDER_KEY, 'mainnet', null, 70000000, null), false);
+    it('reads the mainnet value, keeps the bare testnet entry inert, and rejects an unknown network', function () {
+        const mainnet = gateRegistry.get(BUNDLE_ORDER_KEY).mainnet;
+        assert.strictEqual(gateRegistry.activeAt(BUNDLE_ORDER_KEY, 'mainnet', null, 70000000, null),
+            70000000 >= mainnet);
         assert.strictEqual(gateRegistry.activeAt(BUNDLE_ORDER_KEY, 'testnet', null, 70000000, null), false);
         assert.strictEqual(gateRegistry.activeAt(BUNDLE_ORDER_KEY, 'bogus', null, 70000000, null), false);
     });

@@ -74,6 +74,7 @@ function stubDb(validators, pending) {
         getValidatorsByCapability:  sinon.stub().resolves(validators.map(v => ({ pubkey: v.pubkey, amount: '1' }))),
         getStakeWeightsByCapability: sinon.stub().resolves(validators.map(v => ({ pubkey: v.pubkey, source: v.pubkey, weight: '1' }))),
         getPendingAnchorRewardAttestations: sinon.stub().resolves(pending || []),
+        getPendingAnchorRewardAttestationCopies: sinon.stub().resolves(pending || []),
         createValidatorReward:       sinon.stub().resolves(true),
         reconcileAnchorRewardWinner: sinon.stub().resolves(0),
     };

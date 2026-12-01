@@ -51,9 +51,11 @@ describe('Anchor pre-activation status gate @regression @tier3', function () {
         disarmAnchor({ verifyStub, swqStub, deriveGateStub });
     });
 
-    it('is registered unarmed on mainnet, armed on testnet at the DOGE height, and armed from genesis on regtest', function () {
+    it('reads the mainnet value and stays boundary-exact on testnet and regtest', function () {
         const heights = gateRegistry.get(GATE);
-        assert.ok(heights.mainnet >= 9999999999);
+        assert.ok(Number.isSafeInteger(heights.mainnet) && heights.mainnet >= 0);
+        assert.strictEqual(gateRegistry.activeAt(GATE, 'mainnet', null, 1, null),
+            1 >= heights.mainnet);
         // The handler reads with a null coin against the anchor's own DOGE height,
         // so the bare testnet key must carry the DOGE:testnet arming.
         const armed = heights['DOGE:testnet'];

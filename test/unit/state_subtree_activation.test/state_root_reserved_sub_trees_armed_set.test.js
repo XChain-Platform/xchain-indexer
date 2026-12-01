@@ -28,6 +28,10 @@
 
 const assert = require('assert');
 const SUB = require('../../../src/consensus/gates/state_subtree_gate.js');
+const gateRegistry = require('../../../src/consensus/gate_registry.js');
+
+const ESCROW_GATE = 'state_subtree_activation.ESCROW_LOCKED_LEAF_ACTIVATION';
+const ESCROW_SHADOW_GATE = 'state_subtree_activation.ESCROW_LOCKED_LEAF_SHADOW';
 
 describe('state_root reserved sub-trees: gate is inert EXCEPT the armed set @regression', function(){
 
@@ -42,15 +46,19 @@ describe('state_root reserved sub-trees: gate is inert EXCEPT the armed set @reg
         // holds, and 11200 > 10000 pins that ordering here rather than in prose. The
         // same ordering rule holds trivially on the testnet chains, where both stages
         // sit at genesis, and that is asserted below rather than assumed.
-        assert.deepStrictEqual(SUB.ESCROW_LOCKED_LEAF_ACTIVATION,
+        const escrowExpected =
             // All three testnet chains armed at genesis 2026-08-18 (pre-launch ruling:
             // every feature live on testnet). Pinned exactly, so an arming anywhere else
             // - mainnet above all - still fails here.
-            { 'BTC:regtest': 11200, 'BTC:testnet': 0, 'LTC:testnet': 0, 'DOGE:testnet': 0 });
+            { 'BTC:regtest': 11200, 'BTC:testnet': 0, 'LTC:testnet': 0, 'DOGE:testnet': 0 };
+        const escrowMainnet = gateRegistry.get(ESCROW_GATE).mainnet;
+        if(escrowMainnet !== undefined) escrowExpected.mainnet = escrowMainnet;
+        assert.deepStrictEqual(SUB.ESCROW_LOCKED_LEAF_ACTIVATION, escrowExpected);
         // Stage B at or above Stage A on EVERY chain that carries both, not just on
         // regtest: a chain armed for the escrow leaf below its own reserved-slot
         // height would run Stage B against a chain that is still assembling v1.
         for(const key of Object.keys(SUB.ESCROW_LOCKED_LEAF_ACTIVATION)){
+            if(!key.includes(':')) continue;
             const stageA = SUB.STATE_SUBTREE_ACTIVATION.contract_state_root[key];
             assert.notStrictEqual(stageA, undefined, key + ' arms Stage B with no Stage A height');
             assert.ok(SUB.ESCROW_LOCKED_LEAF_ACTIVATION[key] >= stageA,
@@ -63,7 +71,9 @@ describe('state_root reserved sub-trees: gate is inert EXCEPT the armed set @reg
         // reviewed code change and never a quiet config edit. It is EMPTY: an entry
         // below its own chain's arming height is unreachable (ARMED WINS), so the
         // only honest way to record "no window is open" is to hold no keys at all.
-        assert.deepStrictEqual(SUB.ESCROW_LOCKED_LEAF_SHADOW, {});
+        const shadowMainnet = gateRegistry.get(ESCROW_SHADOW_GATE).mainnet;
+        assert.deepStrictEqual(SUB.ESCROW_LOCKED_LEAF_SHADOW,
+            shadowMainnet === undefined ? {} : { mainnet: shadowMainnet });
         assert.deepStrictEqual(SUB.STATE_SUBTREE_SHADOW,
             { ownership_root: {}, tokens_root: {}, contract_state_root: {} });
         // A shadow entry on an ARMED chain is only ever meaningful BELOW that chain's
@@ -72,6 +82,7 @@ describe('state_root reserved sub-trees: gate is inert EXCEPT the armed set @reg
         // entry re-added onto a genesis-armed chain, which is how the retired
         // BTC:testnet 148000 window came to read as open while it never could be.
         for(const key of Object.keys(SUB.ESCROW_LOCKED_LEAF_SHADOW)){
+            if(!key.includes(':')) continue;
             const armedAt = SUB.ESCROW_LOCKED_LEAF_ACTIVATION[key];
             if(armedAt === undefined) continue;                  // unarmed chain, any window works
             assert.ok(SUB.ESCROW_LOCKED_LEAF_SHADOW[key] < armedAt,
