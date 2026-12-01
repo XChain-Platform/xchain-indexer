@@ -29,7 +29,8 @@ afterEach(function () {
 describe('Database.getListType() gated status reads @regression @tier1', function () {
     it('keeps the legacy type-only lookup below activation', async function () {
         const db = makeDb();
-        db.config = Object.assign({}, db.config, { NETWORK: 'mainnet' });
+        // Testnet BTC arms at a nonzero height, so 100 is below it.
+        db.config = Object.assign({}, db.config, { NETWORK: 'testnet', COIN: 'BTC' });
         sinon.stub(db, 'doQuery').resolves([{ type: '2' }]);
 
         assert.strictEqual(await db.getListType(10, 100), 2);

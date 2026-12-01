@@ -16,9 +16,8 @@
  * vote_settlement_exact_activation in db.getPollTally. Armed (regtest, genesis) a split
  * ballot's portions are floored to 18 decimal places and the remainder goes to the
  * largest share, the lowest option index on a tie, so they sum exactly to the voter's
- * weight. Unarmed (the committed mainnet and testnet rows) each portion is rounded
- * half-up on its own, exactly as before the row. Uses the getPollTally stub harness of
- * votes_tally_invariants.test.js.
+ * weight. Below activation each portion is rounded half-up on its own, exactly as before
+ * the row. Uses the getPollTally stub harness of votes_tally_invariants.test.js.
  */
 
 'use strict';
@@ -33,6 +32,7 @@ const { getTestConfig } = require('../../../fixtures/config');
 const { stubGate }      = require('../../../helpers/gate_modules.js');
 const Utility           = require('../../../../src/utility');
 const Database          = require('../../../../src/db');
+const gateRegistry      = require('../../../../src/consensus/gate_registry');
 
 const KEY = 'vote_settlement_exact_activation.VOTE_SETTLEMENT_EXACT_ACTIVATION';
 
@@ -99,13 +99,15 @@ function registerArmedCases() {
     });
 }
 
-// Unarmed cases on one network's committed row: the per-portion half-up rule stands.
-function registerUnarmedCases(network) {
-    it('keeps the half-up portions of a 1:1:4 split of 100, which sum above the weight', async function () {
+function registerRegistryCases(network) {
+    it('applies the registry-selected split rule to a 1:1:4 ballot of 100', async function () {
         const db = makeDb(network);
+        const exact = gateRegistry.activeAt(KEY, network, db.config['COIN'], 600, null);
         const w = await tally(db, '100', ballot(1, 1, 4));
-        assert.deepStrictEqual(w, ['16.6666666666666667', '16.6666666666666667', '66.6666666666666667']);
-        assert.strictEqual(sum(db.util, w), '100.0000000000000001');
+        assert.deepStrictEqual(w, exact
+            ? ['16.666666666666666666', '16.666666666666666666', '66.666666666666666668']
+            : ['16.6666666666666667', '16.6666666666666667', '66.6666666666666667']);
+        assert.strictEqual(sum(db.util, w), exact ? '100' : '100.0000000000000001');
     });
 }
 
@@ -130,6 +132,6 @@ describe('VOTE settlement exact activation: split tally @regression @tier1', fun
 
     describe('armed (regtest from genesis)', registerArmedCases);
     for (const network of ['mainnet', 'testnet'])
-        describe('unarmed (' + network + ' committed row)', function () { registerUnarmedCases(network); });
+        describe(network + ' committed row', function () { registerRegistryCases(network); });
     describe('activation height', registerHeightCases);
 });

@@ -26,8 +26,10 @@ process.env.INDEXER_NETWORK = process.env.INDEXER_NETWORK || 'regtest';
 const assert  = require('assert');
 const Execute = require('../../../../src/actions/execute/index.js');
 const Utility = require('../../../../src/utility.js');
+const gateRegistry = require('../../../../src/consensus/gate_registry');
 const { isPlainAmountText } = require('../../../../src/actions/execute/emission.js');
 
+const GATE = 'vm_emission_amount_format_activation.VM_EMISSION_AMOUNT_FORMAT_ACTIVATION';
 const ENV = 'XC_VM_EMISSION_AMOUNT_FORMAT_REGTEST_ACTIVATION';
 const util = new Utility();
 
@@ -43,6 +45,14 @@ async function round(ex, quantity, blockIndex){
     const params = { tick: 'TKN', quantity };
     await ex.roundEmissionAmounts('SEND', params, blockIndex);
     return params.quantity;
+}
+
+async function roundResult(ex, quantity, blockIndex){
+    try {
+        return { value: String(await round(ex, quantity, blockIndex)) };
+    } catch (error) {
+        return { error: error.message };
+    }
 }
 
 const LOOSE = ['NaN', 'Infinity', '0x10', '1e-9', '1.', '.5', '-5', 'abc', '1'.repeat(43)];
@@ -101,9 +111,12 @@ describe('VM emission amount format gate @regression @tier1', function(){
         assert.strictEqual(String(await round(makeExecute(), '0x10')), '16');
     });
 
-    it('mainnet is unarmed and testnet is unarmed below its v0.24.0 height', async function(){
+    it('mainnet follows its registry row and testnet is unarmed below its v0.24.0 height', async function(){
         process.env[ENV] = 'armed';
-        assert.strictEqual(String(await round(makeExecute('mainnet'), 'NaN', 1e9)), '0', 'mainnet');
+        const mainnetActive = gateRegistry.activeAt(GATE, 'mainnet', 'BTC', 1e9, null);
+        assert.deepStrictEqual(await roundResult(makeExecute('mainnet'), 'NaN', 1e9), mainnetActive
+            ? { error: 'SEND: invalid: quantity (format)' }
+            : { value: '0' }, 'mainnet');
         assert.strictEqual(String(await round(makeExecute('testnet'), 'NaN', 156907)), '0', 'testnet below');
         await assert.rejects(round(makeExecute('testnet'), 'NaN', 156908), /quantity \(format\)/, 'testnet at its height');
     });

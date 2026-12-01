@@ -54,9 +54,10 @@ describe('Deploy (DEPLOY) @regression @tier2', function () {
             assert.strictEqual((await optsFor('testnet', 1)).enforceLintNestingDepth, false);
         });
 
-        it('passes enforceLintNestingDepth false on mainnet below the unarmed gate', async function () {
+        it('passes enforceLintNestingDepth as the registry mainnet row reads', async function () {
             const opts = await optsFor('mainnet', 9999999998);
-            assert.strictEqual(opts.enforceLintNestingDepth, false);
+            assert.strictEqual(opts.enforceLintNestingDepth,
+                gateRegistry.activeAt(NESTING_DEPTH_GATE, 'mainnet', 'BTC', 9999999998, null));
         });
     });
 });

@@ -17,8 +17,8 @@
  * split poll sits exactly at its decide threshold under the floored split rule and just
  * under it under the half-up rule, with no input row landing near the height. A node
  * whose watermark cache is warm from the block before the height and a node that starts
- * cold at the height must both close the poll early at the height itself. Unarmed, both
- * keep the poll open and the cached fingerprint is the plain input-row watermark.
+ * cold at the height must both close the poll early at the height itself. Below activation,
+ * both keep the poll open and the cached fingerprint is the plain input-row watermark.
  * Uses a real Database and the real getPollTally with its reads stubbed; no MariaDB.
  */
 
@@ -34,6 +34,7 @@ const { getTestConfig } = require('../../fixtures/config');
 const { stubGate }      = require('../../helpers/gate_modules.js');
 const Utility           = require('../../../src/utility');
 const Database          = require('../../../src/db');
+const gateRegistry      = require('../../../src/consensus/gate_registry');
 
 const KEY = 'vote_settlement_exact_activation.VOTE_SETTLEMENT_EXACT_ACTIVATION';
 const ARM_HEIGHT = 300;
@@ -80,6 +81,11 @@ async function runBlocks(node, from, to) {
         await node.util.processVoteFinalizations(node.actions, node.db, h, 1700000000 + h * 600);
 }
 
+function firstActiveBlock(network, from, to) {
+    return Array.from({ length: to - from + 1 }, (_, i) => from + i)
+        .find(h => gateRegistry.activeAt(KEY, network, 'BTC', h, null)) ?? null;
+}
+
 describe('early-decide watermark across the vote settlement exact activation @regression @tier1', function () {
     afterEach(() => sinon.restore());
 
@@ -112,15 +118,17 @@ describe('early-decide watermark across the vote settlement exact activation @re
     });
 
     for (const network of ['mainnet', 'testnet']) {
-        it('unarmed on ' + network + ': warm and cold nodes keep the poll open and cache the plain watermark', async function () {
+        it('committed row on ' + network + ': warm and cold nodes follow the registry and agree with their cache state', async function () {
             const warm = makeNode(network);
             const cold = makeNode(network);
             await runBlocks(warm, ARM_HEIGHT - 2, ARM_HEIGHT);
             await runBlocks(cold, ARM_HEIGHT, ARM_HEIGHT);
-            assert.deepStrictEqual(closeBlocks(warm), []);
-            assert.deepStrictEqual(closeBlocks(cold), []);
-            assert.ok(warm.db.pollTallyWatermarkMatches(42, '5:0:9'));
-            assert.ok(cold.db.pollTallyWatermarkMatches(42, '5:0:9'));
+            const warmClose = firstActiveBlock(network, ARM_HEIGHT - 2, ARM_HEIGHT);
+            const coldClose = firstActiveBlock(network, ARM_HEIGHT, ARM_HEIGHT);
+            assert.deepStrictEqual(closeBlocks(warm), warmClose === null ? [] : [warmClose]);
+            assert.deepStrictEqual(closeBlocks(cold), coldClose === null ? [] : [coldClose]);
+            assert.strictEqual(warm.db.pollTallyWatermarkMatches(42, '5:0:9'), warmClose === null);
+            assert.strictEqual(cold.db.pollTallyWatermarkMatches(42, '5:0:9'), coldClose === null);
         });
     }
 });

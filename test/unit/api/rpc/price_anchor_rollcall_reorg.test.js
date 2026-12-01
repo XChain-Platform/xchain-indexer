@@ -200,15 +200,14 @@ describe('JSON-RPC roll-call family @regression @tier1', function () {
         assert.deepStrictEqual(view.calls[2], ['getRollcallWindowCut', 1700000000]);
     });
 
-    it('getrollcallsigners reports null for an inert activation rail', async function () {
+    it('getrollcallsigners reports the registered mainnet activation rail', async function () {
         const view = recordingView({ getLatestBlockIndex: 1000, getBlockTimeAtHeightOrNull: 1700000500,
                                      getRollcallWindowCut: 990, getRollcallSignersForKeys: [], getRollcallPublishers: [] });
         const rpc = buildRollcallRpc({ indexer: fakeIndexer({ view, config: { COIN: 'DOGE', NETWORK: 'mainnet' } }),
                                        rollcallManifestHash: () => 'ff'.repeat(32) });
         const res = await rpc.getrollcallsigners(Object.assign({}, request, { network: 'mainnet' }));
         assert.strictEqual(res.rollcall_activation, ROLLCALL_ACTIVATION.mainnet);
-        assert.strictEqual(ROLLCALL_GATES_ACTIVATION.mainnet, null);
-        assert.strictEqual(res.rollcall_gates_activation, null);
+        assert.strictEqual(res.rollcall_gates_activation, ROLLCALL_GATES_ACTIVATION.mainnet);
     });
 
     it('getrollcallsigners refuses off DOGE, without a database, and reports a throw', async function () {

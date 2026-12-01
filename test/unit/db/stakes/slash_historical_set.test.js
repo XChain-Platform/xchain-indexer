@@ -170,28 +170,38 @@ describe('slash_historical_set_activation: armed, a past-height read is unchange
     });
 });
 
-describe('slash_historical_set_activation: unarmed @regression @tier1', function () {
+describe('slash_historical_set_activation: committed registry rows @regression @tier1', function () {
+    const reg = require('../../../../src/consensus/gate_registry');
+    const KEY = 'slash_historical_set_activation.SLASH_HISTORICAL_SET_ACTIVATION';
+    // Whether the registry arms the gate for this network at height h (regtest unset stays off).
+    const gateOn = (net, h) => reg.activeAt(KEY, net, 'BTC', h, null);
     afterEach(function () { delete process.env[ENV]; sinon.restore(); });
 
-    it('is UNARMED on mainnet, armed on testnet from its v0.24.0 height, and UNPINNED on regtest, armed only by the variable', function () {
-        const reg = require('../../../../src/consensus/gate_registry');
-        const KEY = 'slash_historical_set_activation.SLASH_HISTORICAL_SET_ACTIVATION';
-        // The v0.24.0 cut arms BTC:testnet at 156908; the probes below sit under it.
-        for (const net of ['mainnet', 'testnet', 'regtest'])
-            assert.strictEqual(reg.activeAt(KEY, net, 'BTC', net === 'testnet' ? 156907 : 5000000, null), false, net);
+    it('reads the mainnet height, is armed on testnet from its v0.24.0 height, and UNPINNED on regtest, armed only by the variable', function () {
+        const mainnet = reg.get(KEY).mainnet;
+        // The v0.24.0 cut arms BTC:testnet at 156908; the testnet probe sits under it.
+        assert.strictEqual(reg.activeAt(KEY, 'mainnet', 'BTC', 5000000, null), 5000000 >= mainnet, 'mainnet');
+        assert.strictEqual(reg.activeAt(KEY, 'testnet', 'BTC', 156907, null), false, 'testnet');
+        assert.strictEqual(reg.activeAt(KEY, 'regtest', 'BTC', 5000000, null), false, 'regtest');
         assert.strictEqual(reg.activeAt(KEY, 'testnet', 'BTC', 156908, null), true, 'testnet at its height');
         process.env[ENV] = 'armed';
         assert.strictEqual(reg.activeAt(KEY, 'regtest', 'BTC', 0, null), true);
-        assert.strictEqual(reg.activeAt(KEY, 'mainnet', 'BTC', 5000000, null), false);
+        assert.strictEqual(reg.activeAt(KEY, 'mainnet', 'BTC', 5000000, null), 5000000 >= mainnet);
     });
 
-    it('emits the committed set SQL with no add-back below activation', function () {
+    it('emits the registry-selected set and weight SQL at the probe height', function () {
         for (const network of ['mainnet', 'testnet', 'regtest']) {
             const db = makeDb(network);
             const eff = db.effectiveCapabilitySetSql(1, 30, '500');
-            assert.ok(!eff.sql.includes('capability_slash_debits'), network);
-            assert.strictEqual(eff.args.length, 15, network);
-            assert.deepStrictEqual(db.stakeWeightsAtSql(1, 30, '500'), db.stakeWeightsSql(1, 30, '500'), network);
+            const historical = db.stakeWeightsAtSql(1, 30, '500');
+            const current = db.stakeWeightsSql(1, 30, '500');
+            const on = gateOn(network, 30);
+            assert.strictEqual(eff.sql.includes('capability_slash_debits'), on, network);
+            assert.strictEqual(eff.args.length, on ? 17 : 15, network);
+            assert.strictEqual(historical.sql.includes('capability_slash_debits'), on, network);
+            assert.strictEqual(historical.args.length, on ? 15 : 14, network);
+            assert.strictEqual(historical.sql === current.sql, !on, network);
+            assert.strictEqual(JSON.stringify(historical.args) === JSON.stringify(current.args), !on, network);
         }
     });
 
@@ -200,8 +210,10 @@ describe('slash_historical_set_activation: unarmed @regression @tier1', function
             const db = makeDb(network);
             await slash(db, 1, 40, 400);
             const r = await reading(db, 30);
-            assert.deepStrictEqual(r.set, ['02:1000', '03:600'], network);
-            assert.deepStrictEqual(r.has, [false, true, true], network);
+            // Where the registry arms the gate at 30 the slashed bond is added back to the past read.
+            const on = gateOn(network, 30);
+            assert.deepStrictEqual(r.set, on ? ['01:1000', '02:1000', '03:600'] : ['02:1000', '03:600'], network);
+            assert.deepStrictEqual(r.has, [on, true, true], network);
         }
     });
 });

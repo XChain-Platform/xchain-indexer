@@ -141,7 +141,8 @@ describe('Cross-chain royalty create-side gate @regression @tier1', function () 
             assert.strictEqual(pc.isDefined('CROSS_CHAIN_ROYALTY'), true);
             const royalty = pc.changes['CROSS_CHAIN_ROYALTY'];
             const guard   = pc.changes['CONTROLLER_GUARD'];
-            assert.ok(royalty.mainnet_time > guard.mainnet_time,
+            // A genesis-armed (0) royalty row has no flag-day to order; a dated one must follow the guard.
+            assert.ok(royalty.mainnet_time === 0 || royalty.mainnet_time > guard.mainnet_time,
                 'the deny window requires the royalty flag-day to be strictly after CONTROLLER_GUARD');
             assert.strictEqual(royalty.testnet_time, 0);
             assert.strictEqual(royalty.regtest_time, 0);

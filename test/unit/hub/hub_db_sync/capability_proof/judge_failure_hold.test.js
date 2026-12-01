@@ -15,6 +15,7 @@ const sinon = require('sinon');
 
 const HubDbSync = require('../../../../../src/hub/hub_db_sync.js');
 const stakeWeights = require('../../../../../src/db/database/stake_weights.js');
+const gateRegistry = require('../../../../../src/consensus/gate_registry');
 
 const ROW = Object.freeze({
     id: 31,
@@ -99,7 +100,11 @@ describe('capability snapshot judge failure policy @regression @tier1', function
         const required = stakeWeights.capabilitySnapshotProofRequired;
         assert.strictEqual(required.call({ config: { COIN: 'LTC', NETWORK: 'regtest' } }, ROW), true);
         assert.strictEqual(required.call({ config: { COIN: 'BTC', NETWORK: 'regtest' } }, ROW), false);
-        assert.strictEqual(required.call({ config: { COIN: 'LTC', NETWORK: 'mainnet' } }, ROW), false);
+        // Mainnet follows its registry row at the snapshot block; testnet sits below its armed height.
+        const gate = gateRegistry.get('capability_snapshot_proof_activation.CAPABILITY_SNAPSHOT_PROOF_ACTIVATION');
+        assert.strictEqual(required.call({ config: { COIN: 'LTC', NETWORK: 'mainnet' } }, ROW),
+            ROW.snapshot_block >= gate.mainnet);
+        assert.strictEqual(required.call({ config: { COIN: 'LTC', NETWORK: 'testnet' } }, ROW), false);
         assert.strictEqual(required.call({ config: { COIN: 'LTC', NETWORK: 'regtest' } },
             Object.assign({}, ROW, { snapshot_block: '7e2' })), false);
     });

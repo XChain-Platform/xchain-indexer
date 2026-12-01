@@ -173,7 +173,8 @@ function registerCallbackActivationGateTests(){
     });
 
     it('preserves below-gate admission without status reads or a probe', async function(){
-        actionsCtx.config.NETWORK = 'mainnet';
+        // Testnet arms above block 100, so this height is below the registered gate.
+        actionsCtx.config.NETWORK = 'testnet';
         stubBindingCreate({ action_index: 5, code: 'module.exports={other:function(){}}', status_id: 2 }, 'invalid: disabled');
         const data = await runBindingCreate();
         assert.strictEqual(data.STATUS, 'valid');

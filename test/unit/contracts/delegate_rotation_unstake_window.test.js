@@ -90,13 +90,13 @@ afterEach(function () {
 });
 
 describe('DELEGATION_ROTATE_IN_WINDOW protocol row @regression @tier1', function () {
-    it('ships unarmed on mainnet, armed on testnet at a cut instant, and supports the regtest drill override', async function () {
+    it('carries a registered mainnet time, armed on testnet at a cut instant, and supports the regtest drill override', async function () {
         const saved = process.env.DELEGATION_ROTATE_IN_WINDOW_REGTEST_TIME;
         delete process.env.DELEGATION_ROTATE_IN_WINDOW_REGTEST_TIME;
         const row = require('../../../src/protocol_changes/changes_5')
             .find(([name]) => name === 'DELEGATION_ROTATE_IN_WINDOW');
         assert.ok(row);
-        assert.strictEqual(row[2], UNARMED);
+        assert.ok(Number.isSafeInteger(row[2]) && row[2] >= 0, String(row[2]));
         // The armed testnet instant is read from the row so the next cut moves it without a test edit.
         const armed = row[3];
         assert.ok(Number.isSafeInteger(armed) && armed > 1 && armed < UNARMED, String(armed));

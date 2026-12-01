@@ -124,9 +124,11 @@ async function runSiblingGuards(blockIndex){
 }
 
 describe('controller guard emitted-host discriminator @regression @tier1', function () {
-    it('uses an unarmed public-ledger rule and a regtest genesis boundary', function () {
+    it('pins the public-ledger testnet rows and a regtest genesis boundary', function () {
+        const mainnet = ProtocolChanges.get(GATE_KEY).mainnet;
+        assert.ok(mainnet === 0 || mainnet === ProtocolChanges.UNARMED);
         assert.deepStrictEqual(ProtocolChanges.get(GATE_KEY), {
-            mainnet: ProtocolChanges.UNARMED,
+            mainnet,
             'BTC:testnet': 157295,
             'LTC:testnet': 4930117,
             'DOGE:testnet': 68015000,

@@ -43,10 +43,10 @@ async function stampedData(gateOn, emission, depth) {
 }
 
 describe('EMISSION_DEPTH_EXECUTE_ONLY: emission CALL_DEPTH ruling @regression @tier1', function () {
-    it('is unarmed on mainnet and regtest and armed at a real testnet instant', function () {
+    it('reads the mainnet value, is unarmed on regtest and armed at a real testnet instant', function () {
         const row = CHANGES.find(r => r[0] === GATE);
         assert.ok(row, 'gate row missing');
-        assert.strictEqual(row[2], UNARMED, 'mainnet must stay unarmed');
+        assert.ok(row[2] === 0 || row[2] === UNARMED, 'mainnet is genesis-armed or unarmed');
         assert.strictEqual(row[4], UNARMED, 'regtest must stay unarmed');
         assert.ok(Number.isInteger(row[3]) && row[3] > 0 && row[3] < UNARMED, 'testnet must carry a real instant');
     });

@@ -26,6 +26,14 @@ const assert = require('assert');
 const sinon  = require('sinon');
 
 const { makeDb } = require('./helpers/db_stub');
+const gateRegistry = require('../../../../src/consensus/gate_registry');
+
+const GATE = 'active_stake_collation_activation.ACTIVE_STAKE_COLLATION_ACTIVATION';
+
+// Binary ordering applies on a network once the registry arms the gate at that height.
+function collatedAt(network, blockIndex) {
+    return gateRegistry.activeAt(GATE, network, 'BTC', blockIndex, null);
+}
 
 afterEach(function () {
     sinon.restore();
@@ -37,9 +45,10 @@ const cases = [
     ['regtest', undefined]
 ];
 
-function assertBarePubkeyOrder(call, limit) {
+function assertBarePubkeyOrder(call, limit, collate) {
     const tail = call.sql.slice(call.sql.lastIndexOf(') eff'));
-    assert.match(tail, /^\) eff\s+GROUP BY pubkey\s+ORDER BY pubkey\s+LIMIT \?$/);
+    const suffix = collate ? ' COLLATE utf8_bin' : '';
+    assert.match(tail, new RegExp('^\\) eff\\s+GROUP BY pubkey\\s+ORDER BY pubkey' + suffix + '\\s+LIMIT \\?$'));
     assert.strictEqual(call.args[call.args.length - 1], limit);
 }
 
@@ -59,7 +68,7 @@ describe('Database validator-set ordering below activation @regression @tier1', 
             await db.getActiveValidators(blockIndex);
 
             assert.strictEqual(calls.length, 1);
-            assertBarePubkeyOrder(calls[0], db.config.VALIDATOR_QUERY_LIMIT);
+            assertBarePubkeyOrder(calls[0], db.config.VALIDATOR_QUERY_LIMIT, collatedAt(network, blockIndex));
         });
 
         it('getValidatorsByCapability orders by bare pubkey on ' + network, async function () {
@@ -78,7 +87,7 @@ describe('Database validator-set ordering below activation @regression @tier1', 
             await db.getValidatorsByCapability(capability, blockIndex);
 
             assert.strictEqual(calls.length, 1);
-            assertBarePubkeyOrder(calls[0], db.config.VALIDATOR_QUERY_LIMIT);
+            assertBarePubkeyOrder(calls[0], db.config.VALIDATOR_QUERY_LIMIT, collatedAt(network, blockIndex));
         });
     }
 });

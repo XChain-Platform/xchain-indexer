@@ -36,6 +36,7 @@ const Bet     = require('../../../../src/actions/bet/index.js');
 const Slash   = require('../../../../src/actions/slash/index.js');
 const tokenState          = require('../../../../src/actions/issue/token_state.js');
 const { validatePriceV1 } = require('../../../../src/actions/price/v1.js');
+const priceScale          = require('../../../../src/consensus/gates/price_scale_gate.js');
 const { buildIssue }      = require('../../actions/token/issue.test/helpers/fixture.js');
 const { EMOJI }           = require('./helpers/strict_db.js');
 
@@ -113,9 +114,9 @@ function issueVerdict([issue, verdict]){
     assert.strictEqual(ctx.error, verdict);
 }
 
-function priceV1(value, fee){
+function priceV1(value, fee, network = 'mainnet'){
     const ctx = actionsCtx();
-    const config = Object.assign({}, ctx.config, { NETWORK: 'mainnet' });
+    const config = Object.assign({}, ctx.config, { NETWORK: network });
     const params = ['1', config.COINS[0], 'GOLD', Object.keys(config.FIATS)[0], value, fee, ''];
     return validatePriceV1(config, ctx.util, params, { BLOCK_TIME: 1 }, null);
 }
@@ -135,10 +136,20 @@ describe('Column width rejects on valid actions (handlers) @regression', functio
         it('ISSUE ' + JSON.stringify(c[0]).substring(0, 60) + ' gives ' + c[1], () => issueVerdict(c));
 
     it('PRICE v1 refuses a VALUE or FEE longer than its column where the legacy patterns apply', function () {
-        assert.strictEqual(priceV1('0'.repeat(249) + '1', ''), null);
-        assert.strictEqual(priceV1('0'.repeat(250) + '1', ''), 'invalid: VALUE (length)');
-        assert.strictEqual(priceV1('1', '0'.repeat(249) + '1'), null);
-        assert.strictEqual(priceV1('1', '0'.repeat(250) + '1'), 'invalid: FEE (length)');
+        const coin = actionsCtx().config.COINS[0];
+        assert.strictEqual(priceScale.isPriceV1CanonicalActive(1, 'testnet', coin), false,
+            'testnet at time 1 covers the pre-activation length rule');
+        for (const network of ['mainnet', 'testnet', 'regtest']) {
+            const canonical = priceScale.isPriceV1CanonicalActive(1, network, coin);
+            assert.strictEqual(priceV1('0'.repeat(249) + '1', '', network),
+                canonical ? 'invalid: VALUE (format)' : null, network);
+            assert.strictEqual(priceV1('0'.repeat(250) + '1', '', network),
+                canonical ? 'invalid: VALUE (format)' : 'invalid: VALUE (length)', network);
+            assert.strictEqual(priceV1('1', '0'.repeat(249) + '1', network),
+                canonical ? 'invalid: FEE (format)' : null, network);
+            assert.strictEqual(priceV1('1', '0'.repeat(250) + '1', network),
+                canonical ? 'invalid: FEE (format)' : 'invalid: FEE (length)', network);
+        }
     });
 
     it("BET feed FEE='000000000005' is refused by width and FEE='5' passes the FEE rules", function () {

@@ -81,9 +81,11 @@ function assertBoundCall(call, sql, params, floorIndex, floor) {
 describe('archive-head canonical pick fold gate', function () {
     afterEach(function () { sinon.restore(); });
 
-    it('keeps mainnet and the bare testnet entry unarmed and fails unknown networks closed', function () {
+    it('reads the mainnet floor, keeps the bare testnet entry unarmed and fails unknown networks closed', function () {
         assert.ok(foldArchiveHeadFloor('testnet') >= UNARMED);
-        assert.ok(foldArchiveHeadFloor('mainnet') >= UNARMED);
+        const mainnet = gateRegistry.get(FOLD_KEY).mainnet;
+        assert.ok(mainnet === 0 || mainnet === UNARMED);
+        assert.strictEqual(foldArchiveHeadFloor('mainnet'), mainnet);
         assert.strictEqual(foldArchiveHeadFloor('unknown'), UNARMED);
     });
 

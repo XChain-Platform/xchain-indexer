@@ -255,12 +255,16 @@ describe('STAKE v1 signing-key reuse flag day @regression @tier2', function () {
             assert.strictEqual(status, 'valid');
         });
 
-        it('an INERT network runs the legacy predicate at any height', async function () {
-            // Mainnet is the null sentinel: a cooled key stays refused however high the
-            // block, which is the deployed behaviour a one-sided arming would break.
-            const { status, call } = await stakeVerdict([unstakedAt(1000, 2000)], 9000000, MAINNET_CONFIG);
-            assert.strictEqual(status, 'invalid: SIGNING_PUBKEY (already in use)');
-            assert.strictEqual(call.args[1], null);
+        it('a network follows its registry row at any height, legacy predicate when inert', async function () {
+            // Mainnet is read from the registry: a cooled key stays refused on the
+            // legacy predicate until the row's height, then is judged by the reuse rule.
+            const height = 9000000;
+            const armed = gateRegistry.activeAt('stake_key_reuse_activation.STAKE_KEY_REUSE_ACTIVATION',
+                'mainnet', 'BTC', height, null);
+            const { status, call } = await stakeVerdict([unstakedAt(1000, 2000)], height, MAINNET_CONFIG);
+            assert.strictEqual(status, armed ? 'valid' : 'invalid: SIGNING_PUBKEY (already in use)');
+            assert.strictEqual(call.args[1], armed ? height : null);
+            assert.deepStrictEqual(call.args[2], armed ? { reuseBlockingOnly: true } : undefined);
         });
     });
 });

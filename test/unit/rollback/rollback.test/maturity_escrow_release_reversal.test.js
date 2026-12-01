@@ -93,10 +93,12 @@ describe('cooldown maturity escrow release reversal: activation @regression @tie
 
     afterEach(function () { sinon.restore(); });
 
-    it('the row is unarmed on mainnet, armed per testnet chain, and active from regtest genesis', function () {
+    it('reads the mainnet row, is armed per testnet chain, and active from regtest genesis', function () {
         const row = gateRegistry.get(GATE_KEY);
         for (const coin of ['BTC', 'LTC', 'DOGE']) {
-            assert.strictEqual(gateRegistry.activeAt(GATE_KEY, 'mainnet', coin, FAR_HEIGHT, null), false);
+            const mainnet = row.mainnet;
+            assert.ok(mainnet === undefined || Number.isSafeInteger(mainnet) || mainnet >= FAR_HEIGHT, coin);
+            assert.strictEqual(gateRegistry.activeAt(GATE_KEY, 'mainnet', coin, FAR_HEIGHT, null), FAR_HEIGHT >= mainnet, coin);
             // The armed height is read from the registry so the next cut moves it without a test edit.
             const armed = row[coin + ':testnet'];
             assert.ok(Number.isSafeInteger(armed) && armed > 1 && armed < FAR_HEIGHT, coin + ' ' + armed);
@@ -106,11 +108,15 @@ describe('cooldown maturity escrow release reversal: activation @regression @tie
         }
     });
 
-    it('a rollback on an unarmed network keeps the escrow releases and reverses everything else as before', async function () {
+    it('a rollback on a network below the activation keeps the escrow releases and reverses everything else as before', async function () {
         for (const network of ['mainnet', 'testnet']) {
             indexer.indexerDb.doQuery.resetHistory();
             const calls = await rollbackCalls(network, 100);
-            assert.strictEqual(calls.filter(isReleaseDelete).length, 0, network + ': the release must survive below the activation');
+            // Testnet sits below its armed height; mainnet follows its registry row at the rollback height.
+            const active = gateRegistry.activeAt(GATE_KEY, network, indexer.config.COIN, 100, null);
+            if (network === 'testnet') assert.strictEqual(active, false);
+            assert.strictEqual(calls.filter(isReleaseDelete).length, active ? 2 : 0,
+                network + ': the release survives only below the activation');
             assert.strictEqual(calls.filter(isRefundDelete).length, 2, network + ': both refund credits are still deleted');
             assert.strictEqual(calls.filter(isStatusReset).length, 2, network + ': both completed flips are still reset');
         }

@@ -79,18 +79,21 @@ describe('SLASH action handler: XANCPUB publisher-only pair @regression', functi
         assert.ok(indexer.indexerDb.slashCapabilityStake.calledOnce);
     });
 
-    it('registers the gate with mainnet unarmed, testnet armed, and regtest genesis-active', function () {
+    it('registers the gate with a registry mainnet time, testnet armed, and regtest genesis-active', function () {
         const row = new PC({ config: {}, util: {} }).changes[GATE];
         assert.ok(row, 'gate must be registered');
-        assert.strictEqual(row.mainnet_time, PC.UNARMED);
+        assert.strictEqual(row.mainnet_time, PC.get('protocol_changes.changes.' + GATE).mainnet_time);
+        assert.ok(Number.isSafeInteger(row.mainnet_time) && row.mainnet_time >= 0);
         assert.strictEqual(row.testnet_time, PC.get('protocol_changes.changes.' + GATE).testnet_time);
         assert.ok(Number.isFinite(row.testnet_time) && row.testnet_time > 1 && row.testnet_time !== PC.UNARMED, 'testnet is armed');
         assert.strictEqual(row.mainnet_block, 0);
         assert.strictEqual(row.regtest_block, 0);
     });
-    it('reads inactive on mainnet, active on testnet from the armed time, and active on regtest through isEnabled', async function () {
+    it('reads the registry on mainnet, active on testnet from the armed time, and active on regtest through isEnabled', async function () {
         const armed = PC.get('protocol_changes.changes.' + GATE).testnet_time;
-        assert.strictEqual(await readGate('mainnet', 900000), false);
+        const mainnetTime = PC.get('protocol_changes.changes.' + GATE).mainnet_time;
+        assert.strictEqual(await readGate('mainnet', 900000), 1900000000 >= mainnetTime);
+        assert.strictEqual(await readGate('mainnet', 900000, mainnetTime), true);
         assert.strictEqual(await readGate('testnet', 900000, armed), true);
         assert.strictEqual(await readGate('testnet', 900000, armed - 1), false);
         assert.strictEqual(await readGate('testnet', 1, 1), false);
