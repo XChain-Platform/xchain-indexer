@@ -37,9 +37,11 @@ addGate('mainnet_launch_activation.MAINNET_LAUNCH_ACTIVATION', 'time', {
 
 // prelaunch_seed_sources
 // PRELAUNCH_SEED_SOURCES: '<COIN>:mainnet' -> the source addresses admitted before launch.
-// Empty until a release pins the seed sources, so before launch nothing but a validator
-// wire action is admitted.
-addGate('prelaunch_seed_sources.PRELAUNCH_SEED_SOURCES', 'constant', {});
+addGate('prelaunch_seed_sources.PRELAUNCH_SEED_SOURCES', 'constant', {
+    'BTC:mainnet': ['1XChain3M4uRwcHqt4XuhVBUQ8cL4qQsA'],
+    'LTC:mainnet': [],
+    'DOGE:mainnet': [],
+});
 
 // gas_ceiling_exhausted_heights
 // Per-chain height on the processing chain's own block_index. At or after it the

@@ -3885,6 +3885,11 @@
       "ANCHOR v3 fold reissue SOURCE author rejects a conflicting archive found under the DOGE SOURCE address",
       "ANCHOR v3 fold reissue SOURCE author retains the publisher pubkey lookup before activation"
     ],
+    "32ba237f00ad3b46": [
+      "mainnet launch registry rows admits nothing extra from the empty map before launch",
+      "mainnet launch registry rows registers the launch instant on mainnet only",
+      "mainnet launch registry rows registers the pinned prelaunch seed source map"
+    ],
     "32cfefdbcc379cfd": [
       "Airdrop @regression @tier2 format 0: single airdrop LIST_ACTION_INDEX invalid (type===false) \u2192 invalid",
       "Airdrop @regression @tier2 format 0: single airdrop MEMO with pipe character \u2192 invalid",
@@ -5613,11 +5618,6 @@
       "metered fee sum returns zero for no rows",
       "metered fee sum sums a numeric metered fee",
       "metered fee sum sums metered fees from multiple rows"
-    ],
-    "4764414e4e169b31": [
-      "mainnet launch registry rows admits nothing extra from the empty map before launch",
-      "mainnet launch registry rows registers an empty prelaunch seed source map",
-      "mainnet launch registry rows registers the launch instant on mainnet only"
     ],
     "4775750ce5a991ad": [
       "migration live-schema MODIFY guard @regression @tier1 does not read a keyword inside a string literal as an attribute",
@@ -22327,7 +22327,7 @@
         "test/unit/consensus/gate_registry_parts_twin.test.js": "62dcc3a31efbdbea",
         "test/unit/consensus/gates/archive_rollcall_presence_gate.test.js": "be9c80fb8a595c9d",
         "test/unit/consensus/gates/mainnet_launch_gate.test.js": "1332bcf8f7981634",
-        "test/unit/consensus/gates/mainnet_launch_rows.test.js": "4764414e4e169b31",
+        "test/unit/consensus/gates/mainnet_launch_rows.test.js": "32ba237f00ad3b46",
         "test/unit/consensus/gates/mirror_admission_margin_boundary.test.js": "5ad6c4b0c28cb058",
         "test/unit/consensus/gates/mirror_admission_margin_cross_repo.test.js": "3a62e4b9d42d3dc4",
         "test/unit/consensus/gates/mirror_admission_margin_gate.test.js": "0238926421cce290",
