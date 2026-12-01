@@ -33,9 +33,9 @@ const { anchorKeyTextOk } = require('./action_query.js');
 const ARCHIVE_ORPHAN_GEOMETRY_GATE =
     'archive_orphan_geometry_activation.ARCHIVE_ORPHAN_GEOMETRY_ACTIVATION';
 
-// A batch CRC as the publisher formats it and the ANCHOR parser stores it: 8 lowercase
-// hex digits (validate.js readHeadFields lowercases BATCH_CRC32 and validateHeadShape
-// rejects anything else at parse time, so the stored column is always this shape).
+// A batch CRC used as a content key: 8 lowercase hex digits. For a v1 head,
+// validate.js readHeadFields lowercases BATCH_CRC32 before storage. The v3 fold keeps
+// the wire token, which validateHeadShape shape-checks as lowercase.
 const ARCHIVE_CRC_RE = /^[0-9a-f]{8}$/;
 
 // Before a head's geometry is available, preserve the earliest row for each

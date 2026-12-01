@@ -25,6 +25,7 @@
 'use strict';
 
 const crypto = require('crypto');
+const gateRegistry = require('../../consensus/gate_registry.js');
 const { boundedAt, bankUnusedGas } = require('./nested_gas_sum.js');
 const { stateValueTexts } = require('./state_value_text.js');
 
@@ -36,6 +37,16 @@ const { resolveRootDiscriminator } = require('../../consensus/batch_root_discrim
 
 const { rethrowIfInfraFault } = require('../../consensus/fault_guard.js');
 const { maxPriceAgeSecondsAt } = require('../../utility/price_age/oracle_price_age.js');
+
+const VM_BALANCE_SNAPSHOT_FIXED_NOTATION =
+    'vm_balance_snapshot_fixed_notation.VM_BALANCE_SNAPSHOT_FIXED_NOTATION';
+
+function renderVmBalances(util, balances){
+    for(let address of Object.keys(balances)){
+        for(let tick of Object.keys(balances[address]))
+            balances[address][tick] = util.bcstr(balances[address][tick]);
+    }
+}
 
 // Read-only data the gateway sees. Every member is loaded at the host block, and
 // each flag-day gated member stays null below its activation so a heterogeneous
@@ -91,6 +102,10 @@ async function loadVmSnapshot(ctx){
         snapshot.vmLedger = await this.indexerDb.buildVmBalancesAndTokenInfo(
             [data['SOURCE'], contractAddr], data['BLOCK_INDEX'], data['ACTION_INDEX']
         );
+        let fixedNotation = gateRegistry.activeAt(VM_BALANCE_SNAPSHOT_FIXED_NOTATION,
+            this.config['NETWORK'], this.config['COIN'], Number(data['BLOCK_INDEX']), null);
+        if(fixedNotation)
+            renderVmBalances(this.util, snapshot.vmLedger.balances);
     }
     return snapshot;
 }

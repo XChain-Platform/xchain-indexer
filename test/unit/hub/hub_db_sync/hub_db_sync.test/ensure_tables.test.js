@@ -96,6 +96,19 @@ describe('HubDbSync.ensureTables @regression @tier3', function () {
         assert.match(creates[0], /CREATE TABLE t/);
     });
 
+    it('requires whitespace after -- to start a line comment', async function () {
+        const dir = makeSqlDir({
+            't.sql': 'CREATE TABLE t (n INT DEFAULT 1--1); -- spaced comment; ignored\nCREATE INDEX t_n ON t (n);'
+        });
+        const calls = [];
+        await ensureTables({ doQuery: async (sql) => { calls.push(sql); return []; } }, dir);
+        const creates = calls.filter((s) => !/^SHOW TABLES/.test(s));
+        assert.strictEqual(creates.length, 2);
+        assert.match(creates[0], /DEFAULT 1--1/);
+        assert.match(creates[1], /^CREATE INDEX t_n/);
+        assert.doesNotMatch(creates.join('\n'), /spaced comment/);
+    });
+
     it('matches the indexer splitter for comments and escaped literals', async function () {
         const dir = makeSqlDir({
             'a.sql': '# note; still a comment\nCREATE TABLE a (id INT);',

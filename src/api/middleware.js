@@ -135,7 +135,7 @@ function installSecurityLayers(app, { CONFIG_ENV, INDEXER_API_KEY }){
     }));
 
     const ipLimit = parseInt(CONFIG_ENV.INDEXER_RATE_LIMIT_RPM) || 600;
-    const keyedLimit = parseInt(CONFIG_ENV.INDEXER_RATE_LIMIT_KEYED_RPM) || 600;
+    const keyedLimit = parseInt(CONFIG_ENV.INDEXER_RATE_LIMIT_KEYED_RPM) || ipLimit;
 
     // Keyed or per-IP rate limit, mounted ahead of the body parser so a malformed (400) or
     // oversize (413) POST is counted and eventually refused like any other request,

@@ -36,7 +36,7 @@ const { recordShapeDrift } = require('../shared.js');
 
 // alterTableForDrift, a column the SQL source declares and the live table lacks: added from
 // the source definition, at the position the source gives it.
-async function addMissingColumn(db, table, expected, i, liveByName){
+async function addMissingColumn(db, table, expected, i, liveByName, shapeDrift){
     const exp = expected[i];
     // BLIND SPOT, stated so migration prose stops assuming otherwise: this
     // branch also swallows AUTO_INCREMENT / PRIMARY KEY columns, because
@@ -49,6 +49,7 @@ async function addMissingColumn(db, table, expected, i, liveByName){
     // test/unit/migration/schema_drift_column_order.test.js.
     if(exp.notNull && !exp.hasDefault){
         getLogger().warn('Schema drift on ' + table + '.' + exp.name + ': column missing live, source is NOT NULL with no DEFAULT - cannot backfill existing rows safely. SKIPPING add; add it in a dated migration.');
+        recordShapeDrift(shapeDrift, table, 'unhealed', [exp.name]);
         return;
     }
     // Place the column where the SQL source puts it, not at the tail. A bare
@@ -71,7 +72,7 @@ async function addMissingColumn(db, table, expected, i, liveByName){
 
 // alterTableForDrift, a column live as NOT NULL that the source declares nullable: relaxed
 // only when the bare MODIFY that does it would lose nothing.
-async function relaxNullability(db, table, exp, cur){
+async function relaxNullability(db, table, exp, cur, shapeDrift){
     const liveIsNullable = cur.IS_NULLABLE === 'YES';
     if(!liveIsNullable && exp.nullable){
         // NEVER relax a primary-key or auto-increment column: a PK can't be
@@ -83,6 +84,7 @@ async function relaxNullability(db, table, exp, cur){
         const isAutoInc = /auto_increment/i.test(String(cur.EXTRA || ''));
         if(isPk || isAutoInc){
             getLogger().info('Schema drift on ' + table + '.' + exp.name + ': live=NOT NULL, source=NULL - SKIPPING relax (' + (isPk ? 'PRIMARY KEY' : 'AUTO_INCREMENT') + ' column; a bare MODIFY would strip attributes).');
+            recordShapeDrift(shapeDrift, table, 'unhealed', [exp.name]);
             return;
         }
         // A MODIFY restates the whole column, so anything the statement omits is
@@ -99,6 +101,7 @@ async function relaxNullability(db, table, exp, cur){
         if(/on update/i.test(String(cur.EXTRA || '')))                      lossy.push('ON UPDATE');
         if(lossy.length){
             getLogger().warn('Schema drift on ' + table + '.' + exp.name + ': live=NOT NULL, source=NULL - SKIPPING relax (a bare MODIFY would drop ' + lossy.join(', ') + '). Relax it in a dated migration that restates the full column instead.');
+            recordShapeDrift(shapeDrift, table, 'unhealed', [exp.name]);
             return;
         }
         // Restate the live collation: it is a bare identifier (no quoting hazard) and
@@ -338,10 +341,10 @@ module.exports = {
             if(!cur){
                 // Column declared in the SQL source but absent from the live
                 // table (schema created before the column was introduced).
-                await addMissingColumn(db, table, expected, i, liveByName);
+                await addMissingColumn(db, table, expected, i, liveByName, this.schemaShapeDrift);
                 continue;
             }
-            await relaxNullability(db, table, exp, cur);
+            await relaxNullability(db, table, exp, cur, this.schemaShapeDrift);
         }
         // The other direction: columns the live table carries that the source declares
         // nowhere. Never healed here (a DROP would destroy data unattended), but reported

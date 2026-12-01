@@ -198,8 +198,8 @@ class Rollback {
                 getLogger().error('Reorg rollback to block ' + block_index + ' failed while unwinding after: ' +
                     ((e && e.message) || e) + '; rollback error: ' + ((rollbackErr && rollbackErr.message) || rollbackErr));
             }
-            // Clear the reorg marker on failure too so it can't stick; the next pass after the
-            // required restart re-detects the reorg and retries, re-arming it.
+            // Clear the reorg marker and its deadline fields on failure too so they can't stick;
+            // the next pass after the required restart re-detects the reorg and retries.
             this.clearRollbackStall();
             throw e;
         }
@@ -221,8 +221,10 @@ class Rollback {
 
     clearRollbackStall(){
         if(!this.indexer) return;
-        this.indexer.stallReason       = null;
-        this.indexer.rollbackStartedAt = null;
+        this.indexer.stallReason        = null;
+        this.indexer.stallClearsAt      = null;
+        this.indexer.futureWaitClearsAt = null;
+        this.indexer.rollbackStartedAt  = null;
     }
 
     // The writes of the reorg transaction, in order, ending with the commit. Returns the
@@ -375,3 +377,24 @@ Object.assign(Rollback.prototype, readPhaseMethods, cooldownMaturityMethods, inP
               commitMethods);
 
 module.exports = Rollback;
+
+if(require.main === module){
+    const assert = require('node:assert/strict');
+    const test = require('node:test');
+
+    test('clearing a rollback drops every inherited stall deadline', function () {
+        const indexer = {
+            stallReason: REORG_ROLLBACK_REASON,
+            stallClearsAt: 200,
+            futureWaitClearsAt: { block: 10, at: 200 },
+            rollbackStartedAt: 100
+        };
+        Rollback.prototype.clearRollbackStall.call({ indexer });
+        assert.deepStrictEqual(indexer, {
+            stallReason: null,
+            stallClearsAt: null,
+            futureWaitClearsAt: null,
+            rollbackStartedAt: null
+        });
+    });
+}
