@@ -134,16 +134,19 @@ describe('Cross-chain royalty create-side gate @regression @tier1', function () 
     });
 
     describe('CROSS_CHAIN_ROYALTY protocol change registration', function () {
-        it('is defined, mainnet flag-day is AFTER CONTROLLER_GUARD, regtest/testnet genesis', function () {
+        it('is defined, opens on mainnet at the canonical gate\'s mainnet height, regtest/testnet genesis', function () {
             const ProtocolChanges = require('../../../src/protocol_changes.js');
             const Utility = require('../../../src/utility.js');
             const pc = new ProtocolChanges({ config: {}, util: new Utility(), decoderDb: {}, indexerDb: {} });
             assert.strictEqual(pc.isDefined('CROSS_CHAIN_ROYALTY'), true);
             const royalty = pc.changes['CROSS_CHAIN_ROYALTY'];
-            const guard   = pc.changes['CONTROLLER_GUARD'];
-            // A genesis-armed (0) royalty row has no flag-day to order; a dated one must follow the guard.
-            assert.ok(royalty.mainnet_time === 0 || royalty.mainnet_time > guard.mainnet_time,
-                'the deny window requires the royalty flag-day to be strictly after CONTROLLER_GUARD');
+            // Create-side must never open before the canonical (settle-side) gate: on mainnet it
+            // carries no time gate and opens at exactly the canonical gate's mainnet height.
+            const canonical = require('../../../src/consensus/gate_registry')
+                .get('cross_chain_royalty_activation.CROSS_CHAIN_ROYALTY_ACTIVATION');
+            assert.strictEqual(canonical.mainnet, 961000);
+            assert.strictEqual(royalty.mainnet_time, 0);
+            assert.strictEqual(royalty.mainnet_block, canonical.mainnet);
             assert.strictEqual(royalty.testnet_time, 0);
             assert.strictEqual(royalty.regtest_time, 0);
         });

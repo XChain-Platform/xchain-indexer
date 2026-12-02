@@ -102,15 +102,17 @@ describe('flag-day placeholder guard @regression @tier1', function () {
         }
     });
 
-    it('nothing sits at 1798761600, and its two former occupants are active from mainnet genesis', function () {
+    it('nothing sits at 1798761600, and its two former occupants carry no mainnet time gate', function () {
         // 1798761600 had two lives in this tree. It was the PLACEHOLDER the 2026-07-15
         // hardening gates were evacuated from (see the file header), and it was ALSO the
         // scheduled 2027-01-01 instant shared by the CROSS_CHAIN_ROYALTY create-side deny
         // window and REST_PATTERN_METER (ruling 2026-09-09, one coordination event).
         //
-        // The MR-61 mainnet arming moved both of those to mainnet genesis, so the instant
-        // now has no occupant at all. Any entry at 1798761600 is therefore a drift-back
-        // onto the old placeholder, and the two former occupants are pinned at 0 by NAME
+        // The MR-61 mainnet arming retired that instant: REST_PATTERN_METER is live from
+        // mainnet genesis, and CROSS_CHAIN_ROYALTY opens at mainnet block 961000 with its
+        // canonical partner. Neither carries a mainnet time gate, so the instant has no
+        // occupant at all. Any entry at 1798761600 is therefore a drift-back onto the old
+        // placeholder, and the two former occupants are pinned at mainnet_time 0 by NAME
         // so neither can quietly return to the deferred instant.
         const FORMER_OCCUPANTS = ['CROSS_CHAIN_ROYALTY', 'REST_PATTERN_METER'];
         const lines = Object.entries(pcTable)
@@ -120,7 +122,7 @@ describe('flag-day placeholder guard @regression @tier1', function () {
             'no addChange entry may sit at 1798761600; got: ' + lines.join(' | '));
         for (const name of FORMER_OCCUPANTS) {
             assert.ok(is020(pcTable[name]), name + ' must be registered as a 0.2.0 time-gated change');
-            assert.strictEqual(pcTable[name].mainnet_time, 0, name + ' must be active from mainnet genesis');
+            assert.strictEqual(pcTable[name].mainnet_time, 0, name + ' must carry no mainnet time gate');
         }
     });
 
