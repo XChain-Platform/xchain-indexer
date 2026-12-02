@@ -47,17 +47,17 @@ function indexerEnabledAt(network, time) {
 }
 
 describe('protocol_changes/vm_twin/string_receiver_meter_matches_vm: activation parity @regression @tier1', function () {
-    it('registers the time-table row in part 5, unarmed on mainnet, armed on testnet at its v0.25.0 instant, live on regtest', function () {
+    it('registers the time-table row in part 5, active from mainnet and regtest genesis, armed on testnet at its v0.25.0 instant', function () {
         // The v0.25.0 cut arms testnet at block time 1792454400.
         const TESTNET_TIME = 1792454400;
         const row = ProtocolChanges.get(KEY);
         assert.deepStrictEqual(new ProtocolChanges({ config: {}, util: {} }).changes[NAME], row);
         assert.deepStrictEqual(table.find((entry) => entry[0] === NAME), [
-            NAME, '0.2.0', ProtocolChanges.UNARMED, TESTNET_TIME, 0, 0, 0, 0,
+            NAME, '0.2.0', 0, TESTNET_TIME, 0, 0, 0, 0,
         ]);
-        assert.strictEqual(ProtocolChanges.STRING_RECEIVER_METER_MAINNET_TIME, ProtocolChanges.UNARMED);
+        assert.strictEqual(ProtocolChanges.STRING_RECEIVER_METER_MAINNET_TIME, 0);
         assert.strictEqual(ProtocolChanges.STRING_RECEIVER_METER_TESTNET_TIME, TESTNET_TIME);
-        assert.strictEqual(ProtocolChanges.get('protocol_changes.STRING_RECEIVER_METER_MAINNET_TIME'), ProtocolChanges.UNARMED);
+        assert.strictEqual(ProtocolChanges.get('protocol_changes.STRING_RECEIVER_METER_MAINNET_TIME'), 0);
         assert.strictEqual(ProtocolChanges.get('protocol_changes.STRING_RECEIVER_METER_TESTNET_TIME'), TESTNET_TIME);
     });
 

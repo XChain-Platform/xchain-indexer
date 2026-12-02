@@ -77,7 +77,9 @@ describe('admission binding: the verify-side canonical twins byte-match the hub 
                 const armed = arm.activation !== null;
                 assert.strictEqual(h.act.isMirrorAdmissionProducerActive('BTC', NETWORK, ADMIT_AT), armed);
                 assert.strictEqual(h.act.isMirrorAdmissionProducerActive('BTC', NETWORK, 0), arm.activation === 0);
-                assert.strictEqual(h.act.isMirrorAdmissionProducerActive('BTC', 'mainnet', ADMIT_AT + 1000000), false);
+                // Mainnet is armed from genesis by its own BTC:mainnet row, untouched by the regtest arming lever.
+                assert.strictEqual(h.act.isMirrorAdmissionProducerActive('BTC', 'mainnet', 0), true);
+                assert.strictEqual(h.act.isMirrorAdmissionProducerActive('BTC', 'mainnet', ADMIT_AT + 1000000), true);
                 if (h.hub) assert.strictEqual(h.hub.act.isMirrorAdmissionProducerActive('BTC', NETWORK, ADMIT_AT), armed,
                     'the hub twin must be armed identically or the parity below compares two eras');
             });

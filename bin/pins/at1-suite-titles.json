@@ -2103,12 +2103,6 @@
       "Airdrop @regression @tier2 balance and authorization checks updateBalances and updateTokens called after parse",
       "Airdrop @regression @tier2 multi-leg staged-balance rollback a fee-failed leg does not consume TICK balance from the next leg"
     ],
-    "1d568bd1407c225a": [
-      "protocol_changes/vm_twin/resource_fault_signal_matches_vm: activation parity @regression @tier1 is live from genesis on regtest and dark on an unknown network, on both sides",
-      "protocol_changes/vm_twin/resource_fault_signal_matches_vm: activation parity @regression @tier1 matches every VM mainnet and testnet activation",
-      "protocol_changes/vm_twin/resource_fault_signal_matches_vm: activation parity @regression @tier1 pins the registry row in the consensus identity",
-      "protocol_changes/vm_twin/resource_fault_signal_matches_vm: activation parity @regression @tier1 registers a per-chain height row, unarmed on mainnet, armed on testnet at its v0.24.0 heights, live on regtest"
-    ],
     "1d6b1876cd7dbc13": [
       "Dispenser divergence metrics (observability) @regression @tier2 dispense zero-match call site does NOT record when no closed dispenser existed at the address",
       "Dispenser divergence metrics (observability) @regression @tier2 dispense zero-match call site records a rejected dispense when the address held a closed dispenser",
@@ -2860,11 +2854,6 @@
       "token-bridge gates read per chain @regression @consensus the in-leg policy barrier (bridge_settle/transfer.js) does not hold it when only a sibling chain's slot is armed",
       "token-bridge gates read per chain @regression @consensus the in-leg policy barrier (bridge_settle/transfer.js) holds a general-token in-leg when THIS chain's policy slot is armed"
     ],
-    "26345eafc4a50f71": [
-      "protocol_changes/READONLY_ACCESSOR_OWN_KEY row @regression @tier1 is a row in part 5, mainnet inert and testnet and regtest active from genesis",
-      "protocol_changes/READONLY_ACCESSOR_OWN_KEY row @regression @tier1 mirrors the VM activation table the manifest reads",
-      "protocol_changes/READONLY_ACCESSOR_OWN_KEY row @regression @tier1 registers the row and both network constants"
-    ],
     "2645da1d4f547d2f": [
       "JSON-RPC detached token policy reads distinguishes two absent lists from two existing empty lists",
       "JSON-RPC detached token policy reads keeps a detached allow list absent while reading the attached block list",
@@ -3219,6 +3208,12 @@
       "shared list params rejects every non-positive, non-integer, non-canonical, or unsafe list index",
       "shared list params rejects unsupported, lower-case, null, and non-object parameter values",
       "shared list params returns the exact record shape with a cloned utf8 byte-sorted member array"
+    ],
+    "2b01679c12fba115": [
+      "protocol_changes/vm_twin/host_error_stack_strip_matches_vm: activation parity @regression @tier1 is live from genesis on regtest and dark on an unknown network, on both sides",
+      "protocol_changes/vm_twin/host_error_stack_strip_matches_vm: activation parity @regression @tier1 matches every VM mainnet and testnet activation",
+      "protocol_changes/vm_twin/host_error_stack_strip_matches_vm: activation parity @regression @tier1 pins the registry row in the consensus identity",
+      "protocol_changes/vm_twin/host_error_stack_strip_matches_vm: activation parity @regression @tier1 registers a per-chain height row, active from mainnet and regtest genesis, armed on testnet at its v0.24.0 heights"
     ],
     "2b43cec5c7ef3f91": [
       "dispense payment tally scale: over-charge @regression @tier1 both fills the payment covers settle",
@@ -4049,12 +4044,6 @@
       "Order_Match action handler @regression @tier2 skips a non-reciprocal match whose GIVE coin != the order GET coin (OM-1 cross-chain)",
       "Order_Match action handler @regression @tier2 skips a non-reciprocal match whose GIVE token != the order GET token (OM-1)",
       "Order_Match action handler @regression @tier2 skips match when matchInfo.GET_PRICE > orderInfo.GIVE_PRICE"
-    ],
-    "3544425276a8f2df": [
-      "protocol_changes/vm_twin/host_call_bounds_matches_vm: activation parity @regression @tier1 agrees with the VM predicate on each side of every armed instant",
-      "protocol_changes/vm_twin/host_call_bounds_matches_vm: activation parity @regression @tier1 matches the VM instant on every network",
-      "protocol_changes/vm_twin/host_call_bounds_matches_vm: activation parity @regression @tier1 mirrors the VM value in the armed map and pins every row in the consensus identity",
-      "protocol_changes/vm_twin/host_call_bounds_matches_vm: activation parity @regression @tier1 registers the time-table row in part 5, unarmed on mainnet, armed on testnet at its v0.24.0 heights, live on regtest"
     ],
     "356a7eb78db84942": [
       "state_hash index-map class (id-determinism P4) @regression armed: an IDENTICAL id map hashes the same (no false halt across the recovery boundary)",
@@ -5855,6 +5844,12 @@
       "activation-gate constant parity to canonical constants.js @regression token_policy_activation.js TOKEN_POLICY_INHERITANCE_ACTIVATION is value-identical to xchain-documentation/protocol/constants.js",
       "activation-gate constant parity to canonical constants.js @regression train_activation.js TRAIN_ACTIVATION is value-identical to xchain-documentation/protocol/constants.js",
       "activation-gate constant parity to canonical constants.js @regression xchain_bridge_activation.js XCHAIN_BRIDGE_ACTIVATION is value-identical to xchain-documentation/protocol/constants.js"
+    ],
+    "485250df1b21c29c": [
+      "protocol_changes/vm_twin/resource_fault_signal_matches_vm: activation parity @regression @tier1 is live from genesis on regtest and dark on an unknown network, on both sides",
+      "protocol_changes/vm_twin/resource_fault_signal_matches_vm: activation parity @regression @tier1 matches every VM mainnet and testnet activation",
+      "protocol_changes/vm_twin/resource_fault_signal_matches_vm: activation parity @regression @tier1 pins the registry row in the consensus identity",
+      "protocol_changes/vm_twin/resource_fault_signal_matches_vm: activation parity @regression @tier1 registers a per-chain height row, active from mainnet and regtest genesis, armed on testnet at its v0.24.0 heights"
     ],
     "489112fc1f59fbf6": [
       "anchor archive status helpers keeps the action-wide update and scopes the row update to the archive head"
@@ -8738,6 +8733,12 @@
       "Decoder->indexer DB read contract @regression @tier1 getDecoderBlockData() executes against the real schema and returns the normalized shape",
       "Decoder->indexer DB read contract @regression @tier1 returns an empty array (not an error) for a block with no transactions"
     ],
+    "675ececccc918603": [
+      "protocol_changes/vm_twin/string_result_meter_matches_vm: activation parity @regression @tier1 agrees with the VM predicate at mainnet genesis, the testnet instant and regtest genesis",
+      "protocol_changes/vm_twin/string_result_meter_matches_vm: activation parity @regression @tier1 matches the VM instant on every network",
+      "protocol_changes/vm_twin/string_result_meter_matches_vm: activation parity @regression @tier1 mirrors the VM value in the armed map and pins every row in the consensus identity",
+      "protocol_changes/vm_twin/string_result_meter_matches_vm: activation parity @regression @tier1 registers the part 5 row active from mainnet and regtest genesis and armed on testnet at its v0.25.0 instant"
+    ],
     "677146c005a44b90": [
       "getbridgeescrowproof refuses to serve state that diverges from the signed checkpoint @regression @tier1 a checkpoint row with no signed root is left to the consumer, which binds its own selected checkpoint",
       "getbridgeescrowproof refuses to serve state that diverges from the signed checkpoint @regression @tier1 a node whose own roots at the height differ from the signed state_root answers { error } and no envelope",
@@ -9107,12 +9108,6 @@
       "ISSUE_INHERITED_MINT_WINDOW gate @regression @tier2 mainnet is armed at genesis by the 2026-09-09 ruling, not on a sentinel",
       "ISSUE_INHERITED_MINT_WINDOW gate @regression @tier2 testnet arm is the ratified instant, re-pinned forward to 2026-08-29T00:00:00Z"
     ],
-    "6a9eb32db4ae5462": [
-      "protocol_changes/vm_twin/host_error_stack_strip_matches_vm: activation parity @regression @tier1 is live from genesis on regtest and dark on an unknown network, on both sides",
-      "protocol_changes/vm_twin/host_error_stack_strip_matches_vm: activation parity @regression @tier1 matches every VM mainnet and testnet activation",
-      "protocol_changes/vm_twin/host_error_stack_strip_matches_vm: activation parity @regression @tier1 pins the registry row in the consensus identity",
-      "protocol_changes/vm_twin/host_error_stack_strip_matches_vm: activation parity @regression @tier1 registers a per-chain height row, unarmed on mainnet, armed on testnet at its v0.24.0 heights, live on regtest"
-    ],
     "6aa241fa8a3bc6e6": [
       "XBRIDGE action handler @regression @tier3 v1 burn (XCHAIN, never on BTC) debits the source with no offsetting credit, so supply falls",
       "XBRIDGE action handler @regression @tier3 v1 burn (XCHAIN, never on BTC) refuses a BTC_ADDRESS that is not a BTC address on this network",
@@ -9196,6 +9191,12 @@
       "Rollback coverage guard @regression registry lookup entries follow the index_ naming convention (inertness relies on it)",
       "Rollback coverage guard @regression sanity: src/sql contains a meaningful number of tables"
     ],
+    "6b0689a020374d28": [
+      "protocol_changes/vm_twin/string_receiver_meter_matches_vm: activation parity @regression @tier1 agrees with the VM predicate on armed and unarmed networks",
+      "protocol_changes/vm_twin/string_receiver_meter_matches_vm: activation parity @regression @tier1 matches the VM instant on every network",
+      "protocol_changes/vm_twin/string_receiver_meter_matches_vm: activation parity @regression @tier1 mirrors the VM value in the armed map and pins every row in the consensus identity",
+      "protocol_changes/vm_twin/string_receiver_meter_matches_vm: activation parity @regression @tier1 registers the time-table row in part 5, active from mainnet and regtest genesis, armed on testnet at its v0.25.0 instant"
+    ],
     "6b282b2b0ef031a4": [
       "HubDbSync price bootstrap bound @regression @tier2 abandons the bound and re-mirrors when a block below the floor turns up",
       "HubDbSync price bootstrap bound @regression @tier2 accepts a drain that kept everything the hub holds below the horizon",
@@ -9247,12 +9248,6 @@
       "Callback @regression @tier3 native-coin fee payment rejects an invalid native-coin fee (validation.valid=false)",
       "Callback @regression @tier3 native-coin fee payment rejects when native-coin output is required but absent (rejected)"
     ],
-    "6bb97e3d469d3a8d": [
-      "protocol_changes/vm_twin/string_result_meter_matches_vm: activation parity @regression @tier1 agrees with the VM predicate at the mainnet sentinel, the testnet instant and regtest genesis",
-      "protocol_changes/vm_twin/string_result_meter_matches_vm: activation parity @regression @tier1 matches the VM instant on every network",
-      "protocol_changes/vm_twin/string_result_meter_matches_vm: activation parity @regression @tier1 mirrors the VM value in the armed map and pins every row in the consensus identity",
-      "protocol_changes/vm_twin/string_result_meter_matches_vm: activation parity @regression @tier1 registers the part 5 row unarmed on mainnet, armed on testnet at its v0.25.0 instant, and live on regtest"
-    ],
     "6bcd0a7ad37149c4": [
       "ATTEST v0 admission: the rules-aware REDUNDANCY literal @regression @tier2 a filter that dropped somebody but left the set servable does NOT reject",
       "ATTEST v0 admission: the rules-aware REDUNDANCY literal @regression @tier2 fires the GENERIC literal when the set was simply too small",
@@ -9268,6 +9263,12 @@
       "List @regression @tier3 unarmed list change rematch keeps a valid format 1 add on the storage-only path",
       "List @regression @tier3 unarmed list change rematch keeps a valid format 1 remove on the storage-only path",
       "List @regression @tier3 unarmed list change rematch keeps an unknown format 1 parent on the refused storage-only path"
+    ],
+    "6c175cf79369ff73": [
+      "protocol_changes/vm_twin/native_stack_terminal_matches_vm: activation parity @regression @tier1 is live from genesis on regtest and dark on an unknown network, on both sides",
+      "protocol_changes/vm_twin/native_stack_terminal_matches_vm: activation parity @regression @tier1 matches every VM mainnet and testnet activation",
+      "protocol_changes/vm_twin/native_stack_terminal_matches_vm: activation parity @regression @tier1 pins the registry row in the consensus identity",
+      "protocol_changes/vm_twin/native_stack_terminal_matches_vm: activation parity @regression @tier1 registers a per-chain height row, active from mainnet and regtest genesis, armed on testnet at its v0.24.0 heights"
     ],
     "6c280e38163c0aa4": [
       "protocol_changes VM lint optional-chain row is active on regtest, follows mainnet, and arms at the v0.21.3 testnet heights",
@@ -9365,6 +9366,12 @@
       "HubDbSync mirror-table cold-start (missing table) @regression @tier2 _bootstrapTable bails to retry (returns null) when the mirror table is absent",
       "HubDbSync mirror-table cold-start (missing table) @regression @tier2 _localColumns refuses to cache an empty column set and throws (table not ready)",
       "HubDbSync mirror-table cold-start (missing table) @regression @tier2 recovers WITHOUT a restart once the table exists (cache was never poisoned)"
+    ],
+    "6db4b5efcd27d9e5": [
+      "protocol_changes/vm_twin/host_fault_halt_matches_vm: activation parity @regression @tier1 is live from genesis on regtest and dark on an unknown network, on both sides",
+      "protocol_changes/vm_twin/host_fault_halt_matches_vm: activation parity @regression @tier1 matches every VM mainnet and testnet activation",
+      "protocol_changes/vm_twin/host_fault_halt_matches_vm: activation parity @regression @tier1 pins the registry row in the consensus identity",
+      "protocol_changes/vm_twin/host_fault_halt_matches_vm: activation parity @regression @tier1 registers a per-chain height row, active from mainnet and regtest genesis, armed on testnet at its v0.25.0 heights"
     ],
     "6db7be8d38f236ff": [
       "invalid LIST references in policy consumers @regression @tier2 airdrop skips the rejected list above the gate and denies below it",
@@ -10966,12 +10973,6 @@
       "native coin fee quote @regression @tier1 getFeeOraclePrices() single chain-time anchor refTime before the gate => INACTIVE, and selection/staleness use that same refTime",
       "native coin fee quote @regression @tier1 getFeeOraclePrices() single chain-time anchor takes no wall-clock override: a 6th argument cannot split the anchor"
     ],
-    "816161175d723844": [
-      "protocol_changes/vm_twin/host_fault_halt_matches_vm: activation parity @regression @tier1 is live from genesis on regtest and dark on an unknown network, on both sides",
-      "protocol_changes/vm_twin/host_fault_halt_matches_vm: activation parity @regression @tier1 matches every VM mainnet and testnet activation",
-      "protocol_changes/vm_twin/host_fault_halt_matches_vm: activation parity @regression @tier1 pins the registry row in the consensus identity",
-      "protocol_changes/vm_twin/host_fault_halt_matches_vm: activation parity @regression @tier1 registers a per-chain height row, unarmed on mainnet, armed on testnet at its v0.25.0 heights, live on regtest"
-    ],
     "816d9a465e12ae5b": [
       "hub mirror validity-read table classifications @regression @tier1 classifies every validity read outside the global state watermark",
       "hub mirror validity-read table classifications @regression @tier1 classifies remote token snapshots only under its height watermark",
@@ -11436,12 +11437,6 @@
       "capability snapshot proof startup pin refusal refuses invalid and empty-array static pins with their parser errors",
       "capability snapshot proof startup pin refusal turns environment reader failures into refusal messages",
       "capability snapshot proof startup pin refusal uses the call-time process environment reader by default"
-    ],
-    "8631561396ca1ece": [
-      "protocol_changes/vm_twin/string_receiver_meter_matches_vm: activation parity @regression @tier1 agrees with the VM predicate on armed and unarmed networks",
-      "protocol_changes/vm_twin/string_receiver_meter_matches_vm: activation parity @regression @tier1 matches the VM instant on every network",
-      "protocol_changes/vm_twin/string_receiver_meter_matches_vm: activation parity @regression @tier1 mirrors the VM value in the armed map and pins every row in the consensus identity",
-      "protocol_changes/vm_twin/string_receiver_meter_matches_vm: activation parity @regression @tier1 registers the time-table row in part 5, unarmed on mainnet, armed on testnet at its v0.25.0 instant, live on regtest"
     ],
     "8643007e19b6fe3d": [
       "indexer API auth: JSON-RPC batch gate with INDEXER_API_KEY configured 401s a gated call mixed with a public call in a batch",
@@ -12189,6 +12184,12 @@
       "touch guards env routing @regression has no process.env read of its own; the config home does the read",
       "touch guards env routing @regression re-reads INDEXER_TOUCH_GUARD on every call, so a flip on a running node takes effect",
       "touch guards env routing @regression reports extra keys only while INDEXER_SMT_TOUCH_AUDIT=1 is set at call time"
+    ],
+    "8f064bc1b816cfad": [
+      "protocol_changes/vm_twin/host_call_bounds_matches_vm: activation parity @regression @tier1 agrees with the VM predicate on each side of every armed instant",
+      "protocol_changes/vm_twin/host_call_bounds_matches_vm: activation parity @regression @tier1 matches the VM instant on every network",
+      "protocol_changes/vm_twin/host_call_bounds_matches_vm: activation parity @regression @tier1 mirrors the VM value in the armed map and pins every row in the consensus identity",
+      "protocol_changes/vm_twin/host_call_bounds_matches_vm: activation parity @regression @tier1 registers the time-table row in part 5, active from mainnet and regtest genesis, armed on testnet at its v0.24.0 heights"
     ],
     "8f1c560f84ec9aa1": [
       "Attest (ATTEST) @regression @tier3 ATTEST_RESPONSE_MIRROR flag day: the chain handler and the fee an on-chain v1 for a mirror-era request is invalid, with the pinned status",
@@ -13578,12 +13579,6 @@
       "getEarliestValidAnchorCheckpoint reads bind the section version list @regression @tier1 getEarliestValidAnchorCheckpointAfterAnchor binds a single 0 for the number 0",
       "getEarliestValidAnchorCheckpoint reads bind the section version list @regression @tier1 getEarliestValidAnchorCheckpointAfterAnchor binds both versions of [0, 3] ahead of chain, network and height",
       "getEarliestValidAnchorCheckpoint reads bind the section version list @regression @tier1 getEarliestValidAnchorCheckpointAfterAnchor keeps state_root IS NOT NULL, status 'valid', the ORDER BY and LIMIT 1"
-    ],
-    "9d2780219faaef21": [
-      "protocol_changes/vm_twin/json_stringify_reentry_matches_vm: activation parity @regression @tier1 is live from genesis on regtest and dark on an unknown network, on both sides",
-      "protocol_changes/vm_twin/json_stringify_reentry_matches_vm: activation parity @regression @tier1 matches every VM mainnet and testnet activation",
-      "protocol_changes/vm_twin/json_stringify_reentry_matches_vm: activation parity @regression @tier1 pins the registry row in the consensus identity",
-      "protocol_changes/vm_twin/json_stringify_reentry_matches_vm: activation parity @regression @tier1 registers a per-chain height row, unarmed on mainnet, armed on testnet at its v0.24.0 heights, live on regtest"
     ],
     "9d44e5b93c3ff96b": [
       "state-tree metric interval resolver accepts whole decimal integers with surrounding blanks or a plus sign",
@@ -15385,6 +15380,12 @@
       "Batch @regression @tier3 sub-action normalization (BATCH_SUBACTION_NORMALIZATION) gate ON: aliased sub-action (MSG) is rewritten and dispatched as MESSAGE",
       "Batch @regression @tier3 sub-action normalization (BATCH_SUBACTION_NORMALIZATION) gate ON: legacy SEND sub-action (no VERSION) gets VERSION 0 injected and FORMAT 0"
     ],
+    "b561d373c9e18ac0": [
+      "protocol_changes/vm_twin/json_stringify_reentry_matches_vm: activation parity @regression @tier1 is live from genesis on regtest and dark on an unknown network, on both sides",
+      "protocol_changes/vm_twin/json_stringify_reentry_matches_vm: activation parity @regression @tier1 matches every VM mainnet and testnet activation",
+      "protocol_changes/vm_twin/json_stringify_reentry_matches_vm: activation parity @regression @tier1 pins the registry row in the consensus identity",
+      "protocol_changes/vm_twin/json_stringify_reentry_matches_vm: activation parity @regression @tier1 registers a per-chain height row, active from mainnet and regtest genesis, armed on testnet at its v0.24.0 heights"
+    ],
     "b585977724a79af3": [
       "protocol_changes VM lint banned-with row is active on regtest, follows each mainnet boundary, and is armed on each testnet chain",
       "protocol_changes VM lint banned-with row registers the per-chain height map"
@@ -16833,6 +16834,23 @@
       "Callback injection infra-fault propagation @regression @tier2 XCALL (xcall.js) v2 expiry: a VM host fault in the callback PROPAGATES (block halts)",
       "Callback injection infra-fault propagation @regression @tier2 XCALL (xcall.js) v2 expiry: a deterministic callback failure is still swallowed (verdict stands)"
     ],
+    "cbf4136e6975cf92": [
+      "flag-day placeholder guard @regression @tier1 ARCHIVE_REWARD_ACTIVATION is armed at the derived BTC height (983000 placeholder gone)",
+      "flag-day placeholder guard @regression @tier1 RETRACTION_SIGNING_ACTIVATION is armed at the derived BTC height (983000 placeholder gone)",
+      "flag-day placeholder guard @regression @tier1 SLASH_BURNS_PENDING_STAKE mainnet_block equals EQUIV_HEADER_ACTIVATION.mainnet (no duplicated-constant drift, #3134)",
+      "flag-day placeholder guard @regression @tier1 SLASH_ORACLE_ROUND_DISCRIMINATED mainnet_block equals EQUIV_HEADER_ACTIVATION.mainnet",
+      "flag-day placeholder guard @regression @tier1 every cohort member flips exactly at the shared height, not one block either side",
+      "flag-day placeholder guard @regression @tier1 every member of the BTC-height cohort carries the SAME mainnet height",
+      "flag-day placeholder guard @regression @tier1 nothing sits at 1798761600, and its two former occupants are active from mainnet genesis",
+      "flag-day placeholder guard @regression @tier1 sibling copies carry no placeholder regression xchain-documentation/protocol/constants.js pins RETRACTION_SIGNING_ACTIVATION by named export, value-equal to the vendored copy",
+      "flag-day placeholder guard @regression @tier1 sibling copies carry no placeholder regression xchain-explorer retraction_signing_activation.RETRACTION_SIGNING_ACTIVATION has no 983000 placeholder and pins the derived height",
+      "flag-day placeholder guard @regression @tier1 sibling copies carry no placeholder regression xchain-hub anchor_reward_activation.ARCHIVE_REWARD_ACTIVATION has no 983000 placeholder and pins the derived height",
+      "flag-day placeholder guard @regression @tier1 sibling copies carry no placeholder regression xchain-hub attest_relay_activation.ATTEST_RELAY_ACTIVATION has no 983000 placeholder and pins the derived height",
+      "flag-day placeholder guard @regression @tier1 sibling copies carry no placeholder regression xchain-hub price_sig_tally_activation.PRICE_SIG_TALLY_ACTIVATION has no 983000 placeholder and pins the derived height",
+      "flag-day placeholder guard @regression @tier1 sibling copies carry no placeholder regression xchain-hub retraction_signing_activation.RETRACTION_SIGNING_ACTIVATION has no 983000 placeholder and pins the derived height",
+      "flag-day placeholder guard @regression @tier1 the cohort height is still in the FUTURE relative to the ratified TIME anchor era",
+      "flag-day placeholder guard @regression @tier1 the timestamp gates are armed on the ratified 2026-08-07 anchor"
+    ],
     "cc57b93bcffa6440": [
       "status-table composite (status_id, action_index) index @regression a dated mode=auto migration adds the composite and drops the single-column status_id for all three tables",
       "status-table composite (status_id, action_index) index @regression dispenser_statuses declares the composite (status_id, action_index) index in the base schema",
@@ -17338,12 +17356,6 @@
       "performance ratio noise floor accepts values at or above the floor",
       "performance ratio noise floor rejects a 1.91ms baseline at the new 5ms floor",
       "performance ratio noise floor rejects missing and non-finite baselines"
-    ],
-    "cf6d90b5bf31b6c8": [
-      "protocol_changes/vm_twin/native_stack_terminal_matches_vm: activation parity @regression @tier1 is live from genesis on regtest and dark on an unknown network, on both sides",
-      "protocol_changes/vm_twin/native_stack_terminal_matches_vm: activation parity @regression @tier1 matches every VM mainnet and testnet activation",
-      "protocol_changes/vm_twin/native_stack_terminal_matches_vm: activation parity @regression @tier1 pins the registry row in the consensus identity",
-      "protocol_changes/vm_twin/native_stack_terminal_matches_vm: activation parity @regression @tier1 registers a per-chain height row, unarmed on mainnet, armed on testnet at its v0.24.0 heights, live on regtest"
     ],
     "cfac4f7733abc10d": [
       "BATCH per-subcommand root discriminator flag day @regression @tier1 registration is a time-keyed 2.0.0 change, genesis-active on testnet and regtest",
@@ -18281,6 +18293,11 @@
       "Escrow release negation parity @regression @tier1 SWAP_EXPIRE releases an 18-dp amount bit-exactly",
       "Escrow release negation parity @regression @tier1 negative control: JS unary minus on the same value DOES lose precision",
       "Escrow release negation parity @regression @tier1 no action handler negates a ledger amount with JS unary minus (source scan)"
+    ],
+    "dafa3ed94d56cca2": [
+      "protocol_changes/READONLY_ACCESSOR_OWN_KEY row @regression @tier1 is a row in part 5, active from genesis on mainnet, testnet and regtest",
+      "protocol_changes/READONLY_ACCESSOR_OWN_KEY row @regression @tier1 mirrors the VM activation table the manifest reads",
+      "protocol_changes/READONLY_ACCESSOR_OWN_KEY row @regression @tier1 registers the row and both network constants"
     ],
     "db44a08889a20bc8": [
       "HubDbSync price barrier while the mirror is behind @regression @tier1 times out when the mirror never catches up",
@@ -19294,23 +19311,6 @@
       "Amount representability @regression @tier1 isRepresentableAmount() rule rejects null at 8 decimals (null (what safeToString returns for an unstringifiable value))",
       "Amount representability @regression @tier1 isRepresentableAmount() rule rejects undefined at 8 decimals (undefined)",
       "Amount representability @regression @tier1 isRepresentableAmount() rule rejects {} at 8 decimals (a raw object: rendering is safeToString's job, not this rule's)"
-    ],
-    "e75df83e8ba00daa": [
-      "flag-day placeholder guard @regression @tier1 ARCHIVE_REWARD_ACTIVATION is armed at the derived BTC height (983000 placeholder gone)",
-      "flag-day placeholder guard @regression @tier1 RETRACTION_SIGNING_ACTIVATION is armed at the derived BTC height (983000 placeholder gone)",
-      "flag-day placeholder guard @regression @tier1 SLASH_BURNS_PENDING_STAKE mainnet_block equals EQUIV_HEADER_ACTIVATION.mainnet (no duplicated-constant drift, #3134)",
-      "flag-day placeholder guard @regression @tier1 SLASH_ORACLE_ROUND_DISCRIMINATED mainnet_block equals EQUIV_HEADER_ACTIVATION.mainnet",
-      "flag-day placeholder guard @regression @tier1 every cohort member flips exactly at the shared height, not one block either side",
-      "flag-day placeholder guard @regression @tier1 every member of the BTC-height cohort carries the SAME mainnet height",
-      "flag-day placeholder guard @regression @tier1 only the two RATIFIED occupants of 1798761600 sit there, and nothing drifts back",
-      "flag-day placeholder guard @regression @tier1 sibling copies carry no placeholder regression xchain-documentation/protocol/constants.js pins RETRACTION_SIGNING_ACTIVATION by named export, value-equal to the vendored copy",
-      "flag-day placeholder guard @regression @tier1 sibling copies carry no placeholder regression xchain-explorer retraction_signing_activation.RETRACTION_SIGNING_ACTIVATION has no 983000 placeholder and pins the derived height",
-      "flag-day placeholder guard @regression @tier1 sibling copies carry no placeholder regression xchain-hub anchor_reward_activation.ARCHIVE_REWARD_ACTIVATION has no 983000 placeholder and pins the derived height",
-      "flag-day placeholder guard @regression @tier1 sibling copies carry no placeholder regression xchain-hub attest_relay_activation.ATTEST_RELAY_ACTIVATION has no 983000 placeholder and pins the derived height",
-      "flag-day placeholder guard @regression @tier1 sibling copies carry no placeholder regression xchain-hub price_sig_tally_activation.PRICE_SIG_TALLY_ACTIVATION has no 983000 placeholder and pins the derived height",
-      "flag-day placeholder guard @regression @tier1 sibling copies carry no placeholder regression xchain-hub retraction_signing_activation.RETRACTION_SIGNING_ACTIVATION has no 983000 placeholder and pins the derived height",
-      "flag-day placeholder guard @regression @tier1 the cohort height is still in the FUTURE relative to the ratified TIME anchor era",
-      "flag-day placeholder guard @regression @tier1 the timestamp gates are armed on the ratified 2026-08-07 anchor"
     ],
     "e78d9331ac6c7a43": [
       "JSON-RPC attestation family @regression @tier1 attestation listings reject malformed filters and cursors before reading",
@@ -23040,7 +23040,7 @@
         "test/unit/protocol/batch_issuance_limits_gate.test.js": "2242cebccd596ccb",
         "test/unit/protocol/emission_issuance_limits.test.js": "fb2e2d5ab7b458cd",
         "test/unit/protocol/emission_issuance_limits.test/issue_budget.test.js": "9592166f557e1363",
-        "test/unit/protocol/flagday_placeholder_guard.test.js": "e75df83e8ba00daa",
+        "test/unit/protocol/flagday_placeholder_guard.test.js": "cbf4136e6975cf92",
         "test/unit/protocol/flagday_placeholder_guard.test/sibling_named_exports.test.js": "6b5c108f6abc2e20",
         "test/unit/protocol/issue_inherited_mint_window_gate.test.js": "6a831bac41f71da0",
         "test/unit/protocol/list_reference_validity_gate.test.js": "75196e85b9673333",
@@ -23089,20 +23089,20 @@
         "test/unit/protocol_changes/vm_lint/vm_lint_syntax_depth_row.test.js": "c9dbd193d97c2b14",
         "test/unit/protocol_changes/vm_twin/gas_ceiling_exhausted_matches_vm.test.js": "a6abafeb24201686",
         "test/unit/protocol_changes/vm_twin/gas_ceiling_exhausted_row.test.js": "b003007aa9d7fd63",
-        "test/unit/protocol_changes/vm_twin/host_call_bounds_matches_vm.test.js": "3544425276a8f2df",
-        "test/unit/protocol_changes/vm_twin/host_error_stack_strip_matches_vm.test.js": "6a9eb32db4ae5462",
-        "test/unit/protocol_changes/vm_twin/host_fault_halt_matches_vm.test.js": "816161175d723844",
+        "test/unit/protocol_changes/vm_twin/host_call_bounds_matches_vm.test.js": "8f064bc1b816cfad",
+        "test/unit/protocol_changes/vm_twin/host_error_stack_strip_matches_vm.test.js": "2b01679c12fba115",
+        "test/unit/protocol_changes/vm_twin/host_fault_halt_matches_vm.test.js": "6db4b5efcd27d9e5",
         "test/unit/protocol_changes/vm_twin/iter_set_meter_row.test.js": "58cf762c47dd9e7d",
         "test/unit/protocol_changes/vm_twin/json_stringify_hook_row.test.js": "f959c69addce7dd8",
-        "test/unit/protocol_changes/vm_twin/json_stringify_reentry_matches_vm.test.js": "9d2780219faaef21",
-        "test/unit/protocol_changes/vm_twin/native_stack_terminal_matches_vm.test.js": "cf6d90b5bf31b6c8",
+        "test/unit/protocol_changes/vm_twin/json_stringify_reentry_matches_vm.test.js": "b561d373c9e18ac0",
+        "test/unit/protocol_changes/vm_twin/native_stack_terminal_matches_vm.test.js": "6c175cf79369ff73",
         "test/unit/protocol_changes/vm_twin/per_element_meter_matches_vm.test.js": "bd771ce7f2f047d7",
-        "test/unit/protocol_changes/vm_twin/readonly_accessor_own_key_row.test.js": "26345eafc4a50f71",
+        "test/unit/protocol_changes/vm_twin/readonly_accessor_own_key_row.test.js": "dafa3ed94d56cca2",
         "test/unit/protocol_changes/vm_twin/regex_group_depth_row.test.js": "f6b0ef1f7a92e7d8",
-        "test/unit/protocol_changes/vm_twin/resource_fault_signal_matches_vm.test.js": "1d568bd1407c225a",
+        "test/unit/protocol_changes/vm_twin/resource_fault_signal_matches_vm.test.js": "485250df1b21c29c",
         "test/unit/protocol_changes/vm_twin/state_key_storable_row.test.js": "6774e6b116294c77",
-        "test/unit/protocol_changes/vm_twin/string_receiver_meter_matches_vm.test.js": "8631561396ca1ece",
-        "test/unit/protocol_changes/vm_twin/string_result_meter_matches_vm.test.js": "6bb97e3d469d3a8d",
+        "test/unit/protocol_changes/vm_twin/string_receiver_meter_matches_vm.test.js": "6b0689a020374d28",
+        "test/unit/protocol_changes/vm_twin/string_result_meter_matches_vm.test.js": "675ececccc918603",
         "test/unit/protocol_changes/vm_twin/tostring_size_meter_matches_vm.test.js": "871567d15a6d9b15",
         "test/unit/protocol_changes/vm_twin/vm_lint_syntax_depth_matches_vm.test.js": "39deaa3f8a62287c",
         "test/unit/recovery/anchor_recovery_coverage.test.js": "e66b0c886d519c64",
@@ -24813,7 +24813,7 @@
         "test/unit/protocol/batch_issuance_limits_gate.test.js": "2242cebccd596ccb",
         "test/unit/protocol/emission_issuance_limits.test.js": "fb2e2d5ab7b458cd",
         "test/unit/protocol/emission_issuance_limits.test/issue_budget.test.js": "9592166f557e1363",
-        "test/unit/protocol/flagday_placeholder_guard.test.js": "e75df83e8ba00daa",
+        "test/unit/protocol/flagday_placeholder_guard.test.js": "cbf4136e6975cf92",
         "test/unit/protocol/flagday_placeholder_guard.test/sibling_named_exports.test.js": "6b5c108f6abc2e20",
         "test/unit/protocol/issue_inherited_mint_window_gate.test.js": "6a831bac41f71da0",
         "test/unit/protocol/list_reference_validity_gate.test.js": "75196e85b9673333",
@@ -24852,19 +24852,19 @@
         "test/unit/protocol_changes/unarmed_literal_guard.test.js": "7bed9231bd01caf8",
         "test/unit/protocol_changes/vm_twin/gas_ceiling_exhausted_matches_vm.test.js": "a6abafeb24201686",
         "test/unit/protocol_changes/vm_twin/gas_ceiling_exhausted_row.test.js": "b003007aa9d7fd63",
-        "test/unit/protocol_changes/vm_twin/host_call_bounds_matches_vm.test.js": "3544425276a8f2df",
-        "test/unit/protocol_changes/vm_twin/host_error_stack_strip_matches_vm.test.js": "6a9eb32db4ae5462",
-        "test/unit/protocol_changes/vm_twin/host_fault_halt_matches_vm.test.js": "816161175d723844",
+        "test/unit/protocol_changes/vm_twin/host_call_bounds_matches_vm.test.js": "8f064bc1b816cfad",
+        "test/unit/protocol_changes/vm_twin/host_error_stack_strip_matches_vm.test.js": "2b01679c12fba115",
+        "test/unit/protocol_changes/vm_twin/host_fault_halt_matches_vm.test.js": "6db4b5efcd27d9e5",
         "test/unit/protocol_changes/vm_twin/iter_set_meter_row.test.js": "58cf762c47dd9e7d",
-        "test/unit/protocol_changes/vm_twin/json_stringify_reentry_matches_vm.test.js": "9d2780219faaef21",
-        "test/unit/protocol_changes/vm_twin/native_stack_terminal_matches_vm.test.js": "cf6d90b5bf31b6c8",
+        "test/unit/protocol_changes/vm_twin/json_stringify_reentry_matches_vm.test.js": "b561d373c9e18ac0",
+        "test/unit/protocol_changes/vm_twin/native_stack_terminal_matches_vm.test.js": "6c175cf79369ff73",
         "test/unit/protocol_changes/vm_twin/per_element_meter_matches_vm.test.js": "bd771ce7f2f047d7",
-        "test/unit/protocol_changes/vm_twin/readonly_accessor_own_key_row.test.js": "26345eafc4a50f71",
+        "test/unit/protocol_changes/vm_twin/readonly_accessor_own_key_row.test.js": "dafa3ed94d56cca2",
         "test/unit/protocol_changes/vm_twin/regex_group_depth_row.test.js": "f6b0ef1f7a92e7d8",
-        "test/unit/protocol_changes/vm_twin/resource_fault_signal_matches_vm.test.js": "1d568bd1407c225a",
+        "test/unit/protocol_changes/vm_twin/resource_fault_signal_matches_vm.test.js": "485250df1b21c29c",
         "test/unit/protocol_changes/vm_twin/state_key_storable_row.test.js": "6774e6b116294c77",
-        "test/unit/protocol_changes/vm_twin/string_receiver_meter_matches_vm.test.js": "8631561396ca1ece",
-        "test/unit/protocol_changes/vm_twin/string_result_meter_matches_vm.test.js": "6bb97e3d469d3a8d",
+        "test/unit/protocol_changes/vm_twin/string_receiver_meter_matches_vm.test.js": "6b0689a020374d28",
+        "test/unit/protocol_changes/vm_twin/string_result_meter_matches_vm.test.js": "675ececccc918603",
         "test/unit/protocol_changes/vm_twin/tostring_size_meter_matches_vm.test.js": "871567d15a6d9b15",
         "test/unit/protocol_changes/vm_twin/vm_lint_syntax_depth_matches_vm.test.js": "39deaa3f8a62287c",
         "test/unit/recovery/anchor_recovery_coverage.test.js": "e66b0c886d519c64",
@@ -25615,7 +25615,7 @@
         "test/unit/protocol/batch_issuance_limits_gate.test.js": "2242cebccd596ccb",
         "test/unit/protocol/emission_issuance_limits.test.js": "de7c5d4efbcc8e6d",
         "test/unit/protocol/emission_issuance_limits.test/issue_budget.test.js": "9592166f557e1363",
-        "test/unit/protocol/flagday_placeholder_guard.test.js": "e75df83e8ba00daa",
+        "test/unit/protocol/flagday_placeholder_guard.test.js": "cbf4136e6975cf92",
         "test/unit/protocol/flagday_placeholder_guard.test/sibling_named_exports.test.js": "6b5c108f6abc2e20",
         "test/unit/protocol/list_reference_validity_gate.test.js": "75196e85b9673333",
         "test/unit/protocol/price_time_gate.test.js": "3ba5b094789a13b1",
@@ -25649,19 +25649,19 @@
         "test/unit/protocol_changes/unarmed_literal_guard.test.js": "7bed9231bd01caf8",
         "test/unit/protocol_changes/vm_twin/gas_ceiling_exhausted_matches_vm.test.js": "a6abafeb24201686",
         "test/unit/protocol_changes/vm_twin/gas_ceiling_exhausted_row.test.js": "b003007aa9d7fd63",
-        "test/unit/protocol_changes/vm_twin/host_call_bounds_matches_vm.test.js": "3544425276a8f2df",
-        "test/unit/protocol_changes/vm_twin/host_error_stack_strip_matches_vm.test.js": "6a9eb32db4ae5462",
-        "test/unit/protocol_changes/vm_twin/host_fault_halt_matches_vm.test.js": "816161175d723844",
+        "test/unit/protocol_changes/vm_twin/host_call_bounds_matches_vm.test.js": "8f064bc1b816cfad",
+        "test/unit/protocol_changes/vm_twin/host_error_stack_strip_matches_vm.test.js": "2b01679c12fba115",
+        "test/unit/protocol_changes/vm_twin/host_fault_halt_matches_vm.test.js": "6db4b5efcd27d9e5",
         "test/unit/protocol_changes/vm_twin/iter_set_meter_row.test.js": "58cf762c47dd9e7d",
-        "test/unit/protocol_changes/vm_twin/json_stringify_reentry_matches_vm.test.js": "9d2780219faaef21",
-        "test/unit/protocol_changes/vm_twin/native_stack_terminal_matches_vm.test.js": "cf6d90b5bf31b6c8",
+        "test/unit/protocol_changes/vm_twin/json_stringify_reentry_matches_vm.test.js": "b561d373c9e18ac0",
+        "test/unit/protocol_changes/vm_twin/native_stack_terminal_matches_vm.test.js": "6c175cf79369ff73",
         "test/unit/protocol_changes/vm_twin/per_element_meter_matches_vm.test.js": "bd771ce7f2f047d7",
-        "test/unit/protocol_changes/vm_twin/readonly_accessor_own_key_row.test.js": "26345eafc4a50f71",
+        "test/unit/protocol_changes/vm_twin/readonly_accessor_own_key_row.test.js": "dafa3ed94d56cca2",
         "test/unit/protocol_changes/vm_twin/regex_group_depth_row.test.js": "f6b0ef1f7a92e7d8",
-        "test/unit/protocol_changes/vm_twin/resource_fault_signal_matches_vm.test.js": "1d568bd1407c225a",
+        "test/unit/protocol_changes/vm_twin/resource_fault_signal_matches_vm.test.js": "485250df1b21c29c",
         "test/unit/protocol_changes/vm_twin/state_key_storable_row.test.js": "6774e6b116294c77",
-        "test/unit/protocol_changes/vm_twin/string_receiver_meter_matches_vm.test.js": "8631561396ca1ece",
-        "test/unit/protocol_changes/vm_twin/string_result_meter_matches_vm.test.js": "6bb97e3d469d3a8d",
+        "test/unit/protocol_changes/vm_twin/string_receiver_meter_matches_vm.test.js": "6b0689a020374d28",
+        "test/unit/protocol_changes/vm_twin/string_result_meter_matches_vm.test.js": "675ececccc918603",
         "test/unit/protocol_changes/vm_twin/tostring_size_meter_matches_vm.test.js": "871567d15a6d9b15",
         "test/unit/protocol_changes/vm_twin/vm_lint_syntax_depth_matches_vm.test.js": "39deaa3f8a62287c",
         "test/unit/recovery/anchor_recovery_coverage.test.js": "e66b0c886d519c64",
@@ -26858,7 +26858,7 @@
         "test/unit/protocol/batch_issuance_limits_gate.test.js": "2242cebccd596ccb",
         "test/unit/protocol/emission_issuance_limits.test.js": "fb2e2d5ab7b458cd",
         "test/unit/protocol/emission_issuance_limits.test/issue_budget.test.js": "9592166f557e1363",
-        "test/unit/protocol/flagday_placeholder_guard.test.js": "e75df83e8ba00daa",
+        "test/unit/protocol/flagday_placeholder_guard.test.js": "cbf4136e6975cf92",
         "test/unit/protocol/flagday_placeholder_guard.test/sibling_named_exports.test.js": "6b5c108f6abc2e20",
         "test/unit/protocol/issue_inherited_mint_window_gate.test.js": "6a831bac41f71da0",
         "test/unit/protocol/list_reference_validity_gate.test.js": "75196e85b9673333",
@@ -26897,19 +26897,19 @@
         "test/unit/protocol_changes/unarmed_literal_guard.test.js": "7bed9231bd01caf8",
         "test/unit/protocol_changes/vm_twin/gas_ceiling_exhausted_matches_vm.test.js": "a6abafeb24201686",
         "test/unit/protocol_changes/vm_twin/gas_ceiling_exhausted_row.test.js": "b003007aa9d7fd63",
-        "test/unit/protocol_changes/vm_twin/host_call_bounds_matches_vm.test.js": "3544425276a8f2df",
-        "test/unit/protocol_changes/vm_twin/host_error_stack_strip_matches_vm.test.js": "6a9eb32db4ae5462",
-        "test/unit/protocol_changes/vm_twin/host_fault_halt_matches_vm.test.js": "816161175d723844",
+        "test/unit/protocol_changes/vm_twin/host_call_bounds_matches_vm.test.js": "8f064bc1b816cfad",
+        "test/unit/protocol_changes/vm_twin/host_error_stack_strip_matches_vm.test.js": "2b01679c12fba115",
+        "test/unit/protocol_changes/vm_twin/host_fault_halt_matches_vm.test.js": "6db4b5efcd27d9e5",
         "test/unit/protocol_changes/vm_twin/iter_set_meter_row.test.js": "58cf762c47dd9e7d",
-        "test/unit/protocol_changes/vm_twin/json_stringify_reentry_matches_vm.test.js": "9d2780219faaef21",
-        "test/unit/protocol_changes/vm_twin/native_stack_terminal_matches_vm.test.js": "cf6d90b5bf31b6c8",
+        "test/unit/protocol_changes/vm_twin/json_stringify_reentry_matches_vm.test.js": "b561d373c9e18ac0",
+        "test/unit/protocol_changes/vm_twin/native_stack_terminal_matches_vm.test.js": "6c175cf79369ff73",
         "test/unit/protocol_changes/vm_twin/per_element_meter_matches_vm.test.js": "bd771ce7f2f047d7",
-        "test/unit/protocol_changes/vm_twin/readonly_accessor_own_key_row.test.js": "26345eafc4a50f71",
+        "test/unit/protocol_changes/vm_twin/readonly_accessor_own_key_row.test.js": "dafa3ed94d56cca2",
         "test/unit/protocol_changes/vm_twin/regex_group_depth_row.test.js": "f6b0ef1f7a92e7d8",
-        "test/unit/protocol_changes/vm_twin/resource_fault_signal_matches_vm.test.js": "1d568bd1407c225a",
+        "test/unit/protocol_changes/vm_twin/resource_fault_signal_matches_vm.test.js": "485250df1b21c29c",
         "test/unit/protocol_changes/vm_twin/state_key_storable_row.test.js": "6774e6b116294c77",
-        "test/unit/protocol_changes/vm_twin/string_receiver_meter_matches_vm.test.js": "8631561396ca1ece",
-        "test/unit/protocol_changes/vm_twin/string_result_meter_matches_vm.test.js": "6bb97e3d469d3a8d",
+        "test/unit/protocol_changes/vm_twin/string_receiver_meter_matches_vm.test.js": "6b0689a020374d28",
+        "test/unit/protocol_changes/vm_twin/string_result_meter_matches_vm.test.js": "675ececccc918603",
         "test/unit/protocol_changes/vm_twin/tostring_size_meter_matches_vm.test.js": "871567d15a6d9b15",
         "test/unit/protocol_changes/vm_twin/vm_lint_syntax_depth_matches_vm.test.js": "39deaa3f8a62287c",
         "test/unit/recovery/anchor_recovery_coverage.test.js": "e66b0c886d519c64",

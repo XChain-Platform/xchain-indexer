@@ -97,7 +97,7 @@ describe('consensus identity GATES field and pin comparison', function () {
         assert.match(pin.active_gates_unit_aware_note, /constant rows/);
         for (const block of ['bare_checkout', 'armed_regtest_venue']) {
             assert.strictEqual(pin[block].consensus_rules_gates[key],
-                '{"mainnet":9999999999,"regtest":0,"testnet":5082}', block);
+                '{"mainnet":0,"regtest":0,"testnet":5082}', block);
             assert.strictEqual(pin[block].gate_key_count, 49, block);
             assert.strictEqual(pin[block].gates_field_hash,
                 'c2b5119873e4784e961cab9e5c25f15c1cdad6eca9a619c4c7894c62e8870488', block);

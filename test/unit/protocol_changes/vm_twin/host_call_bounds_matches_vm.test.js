@@ -48,16 +48,16 @@ function indexerEnabledAt(network, time) {
 }
 
 describe('protocol_changes/vm_twin/host_call_bounds_matches_vm: activation parity @regression @tier1', function () {
-    it('registers the time-table row in part 5, unarmed on mainnet, armed on testnet at its v0.24.0 heights, live on regtest', function () {
+    it('registers the time-table row in part 5, active from mainnet and regtest genesis, armed on testnet at its v0.24.0 heights', function () {
         const row = ProtocolChanges.get(KEY);
         assert.deepStrictEqual(new ProtocolChanges({ config: {}, util: {} }).changes[NAME], row);
         assert.deepStrictEqual(table.find((entry) => entry[0] === NAME), [
-            NAME, '0.2.0', ProtocolChanges.UNARMED, 1792303200, 0, 0, 0, 0,
+            NAME, '0.2.0', 0, 1792303200, 0, 0, 0, 0,
         ]);
-        assert.strictEqual(ProtocolChanges.HOST_CALL_BOUNDS_MAINNET_TIME, ProtocolChanges.UNARMED);
-        // The v0.24.0 cut arms testnet at its shared change instant; mainnet stays unarmed.
+        assert.strictEqual(ProtocolChanges.HOST_CALL_BOUNDS_MAINNET_TIME, 0);
+        // The v0.24.0 cut arms testnet at its shared change instant; mainnet is active from genesis.
         assert.strictEqual(ProtocolChanges.HOST_CALL_BOUNDS_TESTNET_TIME, 1792303200);
-        assert.strictEqual(ProtocolChanges.get('protocol_changes.HOST_CALL_BOUNDS_MAINNET_TIME'), ProtocolChanges.UNARMED);
+        assert.strictEqual(ProtocolChanges.get('protocol_changes.HOST_CALL_BOUNDS_MAINNET_TIME'), 0);
         assert.strictEqual(ProtocolChanges.get('protocol_changes.HOST_CALL_BOUNDS_TESTNET_TIME'), 1792303200);
     });
 

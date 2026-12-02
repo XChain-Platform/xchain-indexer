@@ -126,14 +126,14 @@ describe('Deploy (DEPLOY) @regression @tier2', function () {
             const regtest = await optsFor('regtest', 'BTC', 0);
             assert.strictEqual(regtest.opts.enforceLintDestructure, true, 'regtest is genesis-armed');
             const mainnet = await optsFor('mainnet', 'BTC', 10000000);
-            assert.strictEqual(mainnet.opts.enforceLintDestructure, false, 'mainnet is unarmed');
+            assert.strictEqual(mainnet.opts.enforceLintDestructure, true, 'mainnet is genesis-armed');
         });
 
         it('threads enforceBannedWith from its own height row', async function () {
             const regtest = await optsFor('regtest', 'BTC', 0);
             assert.strictEqual(regtest.opts.enforceBannedWith, true, 'regtest is genesis-armed');
             const mainnet = await optsFor('mainnet', 'BTC', 10000000);
-            assert.strictEqual(mainnet.opts.enforceBannedWith, false, 'mainnet is unarmed');
+            assert.strictEqual(mainnet.opts.enforceBannedWith, true, 'mainnet is genesis-armed');
         });
 
         it('below the flag day: enforceBannedRest OFF, contract still accepted', async function () {
