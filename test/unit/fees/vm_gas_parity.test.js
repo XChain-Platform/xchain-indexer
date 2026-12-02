@@ -48,10 +48,12 @@ function makeUtil(){
 // the format version, (for inline DEPLOY) the decoded code bytes, and the GAS token row, which
 // the stub DB answers as present so the handler's charged branch is the one compared.
 function makeCtx(util, { base64CodeEra = true } = {}){
+    let db = { suppressIndexIdCreation: false, getTokenInfo: async () => ({ TICK_ID: 1 }) };
+    db.apiView = () => db;
     return {
         config:                 util.config,
         util:                   util,
-        indexerDb:              { suppressIndexIdCreation: false, getTokenInfo: async () => ({ TICK_ID: 1 }) },
+        indexerDb:              db,
         protocolChanges:        { isEnabled: async (n) => (n === 'DEPLOY_BASE64_CODE' ? base64CodeEra : true) },
         gasTokenPresent:       Actions.prototype.gasTokenPresent,
         decodeDeployCodeBytes: Actions.prototype.decodeDeployCodeBytes,

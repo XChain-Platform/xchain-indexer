@@ -39,28 +39,30 @@ function makeCtx({ record, feeAmount = '0.40000000', balance = '0.50000000' } = 
     util.config['GAS']     = 'XCHAIN';
     util.config['ADDRESS'] = Object.assign({}, util.config['ADDRESS'] || {}, { FEE_DESTINATION: FEE_DEST });
     let calls = { feeReads: [], priced: 0 };
+    let db = {
+        getLatestBlockIndex: async () => 100,
+        getBlockTime:        async () => 1000,
+        beginTransaction:    async () => {},
+        rollbackTransaction: async () => {},
+        currentTxEpoch:      () => 0,
+        runInTxEpoch:        (epoch, fn) => fn(),
+        runInDryRunEpoch:    (epoch, fn) => fn(),
+        getFeeRecord:        async (ai) => {
+            calls.feeReads.push(ai);
+            return (feeAmount == null) ? null : { amount: feeAmount, payment_mode: 1 };
+        },
+        getAddressId:        async () => 7,
+        getTickerId:         async () => 1,
+        getAddressBalances:  async () => ({ 1: balance })
+    };
+    db.apiView = () => db;
     let ctx = {
         util,
         config: util.config,
         actionAliases: {},
         _preflightMemo: new PreflightMemo(8),
         _feeQuotePending: 0,
-        indexerDb: {
-            getLatestBlockIndex: async () => 100,
-            getBlockTime:        async () => 1000,
-            beginTransaction:    async () => {},
-            rollbackTransaction: async () => {},
-            currentTxEpoch:      () => 0,
-            runInTxEpoch:        (epoch, fn) => fn(),
-            runInDryRunEpoch:    (epoch, fn) => fn(),
-            getFeeRecord:        async (ai) => {
-                calls.feeReads.push(ai);
-                return (feeAmount == null) ? null : { amount: feeAmount, payment_mode: 1 };
-            },
-            getAddressId:        async () => 7,
-            getTickerId:         async () => 1,
-            getAddressBalances:  async () => ({ 1: balance })
-        },
+        indexerDb: db,
         processTransaction: async () => Object.assign({}, record),
         priceFeeQuote: async (base) => { calls.priced++; return Object.assign(base, { valid: true, requiredFeeSats: 1 }); },
         dryRunAction:          Actions.prototype.dryRunAction,

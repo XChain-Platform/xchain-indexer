@@ -34,9 +34,11 @@ const PIPED = ['EXECUTE|0|contract|method', 'DEPLOY|0|code', 'ATTEST|1|x', 'XEXE
 function preflightCtx(){
     let calls = { dryRuns: 0 };
     let util  = makeUtil('BTC', FEE_DEST);
+    let db = { getLatestBlockIndex: async () => 100, getBlockTime: async () => 1000 };
+    db.apiView = () => db;
     let ctx = {
         config: util.config, util: util,
-        indexerDb: { getLatestBlockIndex: async () => 100, getBlockTime: async () => 1000 },
+        indexerDb: db,
         actionAliases: { TRANSFER: 'SEND' },
         _preflightMemo: new PreflightMemo(4), _feeQuotePending: 0,
         dryRunAction: async () => { calls.dryRuns++; return { blockIndex: 100, blockTime: 1000, status: 'valid', error: null, xchainFee: '0', sourceFeeBalance: null }; },

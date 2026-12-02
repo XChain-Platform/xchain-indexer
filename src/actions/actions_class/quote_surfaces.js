@@ -238,8 +238,9 @@ async function staticFeeQuote(policy, base, action, params, feeOutputSats){
                     ? ' (no fee quote is available for it on ' + this.config['COIN'] + ')'
                     : ' (pay the fee in XCHAIN)') });
 
-    let blockIndex = await this.indexerDb.getLatestBlockIndex();
-    let blockTime  = await this.indexerDb.getBlockTime(blockIndex);
+    let quoteDb    = this.indexerDb.apiView();
+    let blockIndex = await quoteDb.getLatestBlockIndex();
+    let blockTime  = await quoteDb.getBlockTime(blockIndex);
     base.blockIndex = blockIndex;
     base.blockTime  = blockTime;
 
@@ -270,9 +271,10 @@ async function staticFeeQuote(policy, base, action, params, feeOutputSats){
 // Static and exempt answers skip dryRunAction, so apply the block loop's launch gate here.
 async function mainnetLaunchRefusal(actions, base, action, params, source, knownBlockIndex){
     if(actions.config['NETWORK'] !== 'mainnet') return null;
+    let quoteDb = actions.indexerDb.apiView();
     let blockIndex = knownBlockIndex == null
-        ? await actions.indexerDb.getLatestBlockIndex() : knownBlockIndex;
-    let tipTime = await actions.indexerDb.getBlockTime(blockIndex);
+        ? await quoteDb.getLatestBlockIndex() : knownBlockIndex;
+    let tipTime = await quoteDb.getBlockTime(blockIndex);
     let tx = { data: [action].concat(params).join('|'), source: source, block_time: tipTime };
     return launchGateAdmits(actions, tx)
         ? null
@@ -308,8 +310,9 @@ async function computeFeeQuote(policy, { action, params, source, feeOutputSats }
     if(!isUsableFeeDestination(feeDestination))
         return Object.assign(base, { supported: false, valid: false, error: 'native coin fee not enabled (no FEE_DESTINATION configured)' });
     let batchNativeQuote = action === 'BATCH' && this.nativeFeeMandatory();
+    let quoteDb = this.indexerDb.apiView();
     let tipBlockIndex = (action === 'EXECUTE' || batchNativeQuote)
-        ? await this.indexerDb.getLatestBlockIndex() : null;
+        ? await quoteDb.getLatestBlockIndex() : null;
     let meteredExecuteQuote = action === 'EXECUTE' && executeNativeMeteredGasActive(this, tipBlockIndex);
     let batchExecuteAllowed = exact !== false && batchNativeQuote &&
         executeNativeMeteredGasActive(this, tipBlockIndex);
@@ -369,7 +372,7 @@ async function computeFeeQuote(policy, { action, params, source, feeOutputSats }
         if(!meteredExecuteQuote) throw e;
         run = {
             blockIndex: tipBlockIndex,
-            blockTime: await this.indexerDb.getBlockTime(tipBlockIndex),
+            blockTime: await quoteDb.getBlockTime(tipBlockIndex),
             status: null,
             error: 'handler threw: ' + ((e && e.message) ? e.message : e),
         };
@@ -502,7 +505,7 @@ async function computePreflight(policy, { action, params, source, feeMode }){
 
     // Verdict memo keyed on (action, params, source, blockIndex, feeMode). A new tip
     // changes the key; so does the settlement mode, whose verdicts genuinely differ.
-    let blockIndex = await this.indexerDb.getLatestBlockIndex();
+    let blockIndex = await this.indexerDb.apiView().getLatestBlockIndex();
     // Keyed on the literal wire for a BATCH, whose verdict depends on bytes normalization drops
     let memoKey    = this._preflightMemo.key(action, (rawData === null) ? params : rawData, source, blockIndex, resolvedMode);
     let cached     = this._preflightMemo.get(memoKey);

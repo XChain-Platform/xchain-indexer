@@ -241,10 +241,12 @@ describe('BATCH pre-flight : a guard-inert sub-command is UNJUDGED, not invalid 
             let u = new Utility();
             u.config['COIN']    = 'BTC';
             u.config['ADDRESS'] = Object.assign({}, u.config['ADDRESS'] || {}, { FEE_DESTINATION: FEE_DEST });
+            let db = { getLatestBlockIndex: async () => 100, getBlockTime: async () => 1000 };
+            db.apiView = () => db;
             return {
                 config:    u.config,
                 util:      u,
-                indexerDb: { getLatestBlockIndex: async () => 100, getBlockTime: async () => 1000 },
+                indexerDb: db,
                 actionAliases: {},
                 _preflightMemo: new PreflightMemo(4),
                 _feeQuotePending: 0,

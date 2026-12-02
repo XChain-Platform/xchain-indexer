@@ -128,8 +128,9 @@ module.exports = {
         }
 
         // Value it in native coin via current oracle prices (shared with validateNativeCoinFee).
+        let quoteDb            = this.indexerDb.apiView();
         let blockIndex         = (base.blockIndex !== undefined && base.blockIndex !== null)
-                               ? base.blockIndex : await this.indexerDb.getLatestBlockIndex();
+                               ? base.blockIndex : await quoteDb.getLatestBlockIndex();
         let maxPriceAgeSeconds = maxPriceAgeSecondsAt(
             this.config, this.config['NETWORK'], coin, blockIndex);
         // Anchor the WHOLE price read (round selection, staleness, flag-day gate) on the
@@ -143,7 +144,7 @@ module.exports = {
         // Wall clock is the fallback only when the quote carries no usable block time at all.
         let chainTime          = Number(base.blockTime);
         let refTime            = Number.isFinite(chainTime) ? chainTime : Math.floor(Date.now() / 1000);
-        let prices = await this.util.getFeeOraclePrices(this.indexerDb, coin, blockIndex, refTime, maxPriceAgeSeconds);
+        let prices = await this.util.getFeeOraclePrices(quoteDb, coin, blockIndex, refTime, maxPriceAgeSeconds);
         if(prices.error)
             return Object.assign(base, { valid: false, error: prices.error });
 
@@ -180,16 +181,11 @@ module.exports = {
         return this.config['COIN'] !== 'BTC';
     },
 
-    // Probe the GAS token without interning an unknown ticker on this read-only surface.
+    // Probe the GAS token through the committed, resolve-only API view.
+    // Avoid changing the block loop's shared flag from this unlocked public path.
     async gasTokenPresent(blockIndex, actionIndex){
-        let prior = this.indexerDb.suppressIndexIdCreation;
-        this.indexerDb.suppressIndexIdCreation = true;
-        try {
-            return !!(await this.indexerDb.getTokenInfo(
-                this.config['GAS'], blockIndex, actionIndex, { supply: false }));
-        } finally {
-            this.indexerDb.suppressIndexIdCreation = prior;
-        }
+        return !!(await this.indexerDb.apiView().getTokenInfo(
+            this.config['GAS'], blockIndex, actionIndex, { supply: false }));
     },
 
     // Decode a DEPLOY's inline CODE_ENCODING to its UTF-8 source byte count, byte-identically to

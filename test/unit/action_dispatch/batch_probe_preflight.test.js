@@ -39,10 +39,12 @@ function makeUtil(){
 function makeCtx({ dryRun } = {}){
     let util  = makeUtil();
     let calls = { dryRuns: 0, lastArgs: null };
+    let db = { getLatestBlockIndex: async () => 100, getBlockTime: async () => 1000 };
+    db.apiView = () => db;
     let ctx = {
         config:    util.config,
         util:      util,
-        indexerDb: { getLatestBlockIndex: async () => 100, getBlockTime: async () => 1000 },
+        indexerDb: db,
         actionAliases: { TRANSFER: 'SEND', ADDR: 'ADDRESS', DROP: 'AIRDROP', CAST: 'BROADCAST', MSG: 'MESSAGE' },
         _preflightMemo: new PreflightMemo(4),
         _feeQuotePending: 0,

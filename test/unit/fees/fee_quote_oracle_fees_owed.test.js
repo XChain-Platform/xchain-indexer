@@ -37,8 +37,12 @@ function makeCtx(run, coin){
         config:    util.config,
         util:      util,
         actionAliases: {},
-        indexerDb: { getLatestBlockIndex: async () => 100, getBlockTime: async () => 1000,
-                     suppressIndexIdCreation: false, getTokenInfo: async () => ({ TICK_ID: 1 }) },
+        indexerDb: (() => {
+            let db = { getLatestBlockIndex: async () => 100, getBlockTime: async () => 1000,
+                       suppressIndexIdCreation: false, getTokenInfo: async () => ({ TICK_ID: 1 }) };
+            db.apiView = () => db;
+            return db;
+        })(),
         _preflightMemo: new PreflightMemo(4),
         _feeQuotePending: 0,
         dryRunAction: async () => Object.assign({ blockIndex: 100, blockTime: 1000, status: 'valid', error: null,

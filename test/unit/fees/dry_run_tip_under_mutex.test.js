@@ -102,11 +102,13 @@ describe('dry-run reads the tip under the transaction mutex @regression @tier1',
         let util = new Utility();
         util.config['COIN'] = 'BTC';
         util.config['GAS']  = 'XCHAIN';
+        let db = { getLatestBlockIndex: async () => 100, getBlockTime: async () => 1000 };
+        db.apiView = () => db;
         let ctx = {
             config:    util.config,
             util:      util,
             actionAliases: {},
-            indexerDb: { getLatestBlockIndex: async () => 100, getBlockTime: async () => 1000 },
+            indexerDb: db,
             _preflightMemo: new PreflightMemo(8),
             _feeQuotePending: 0,
             dryRunAction: async () => ({ blockIndex: 101, blockTime: 1010, status: 'valid', error: null,

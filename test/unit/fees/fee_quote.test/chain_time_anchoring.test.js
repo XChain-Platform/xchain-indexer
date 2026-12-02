@@ -46,6 +46,7 @@ function makePriceDb(rows, { blockIndex = 100, blockTime = null } = {}){
             return { price: row.price, roundNumber: row.round, block_timestamp: row.ts };
         }
     };
+    db.apiView = () => db;
     return { db, seen };
 }
 

@@ -95,6 +95,9 @@ module.exports = {
             // (s.params[0]=VERSION, [1]=COIN, [2]=DESTINATION, [3]=ENCRYPTED_MESSAGE)
             let ver  = String(s.params[0] || '');
             let dest = String(s.params[2] || '');
+            // Compare the raw VERSION field with the canonical spelling. Do not use
+            // getFormatVersion here; widening accepted spellings changes SEND validity
+            // and requires an activation gate.
             if(ver !== '2') continue;
 
             // Caret-only, so a full-address handoff costs no extra read, and

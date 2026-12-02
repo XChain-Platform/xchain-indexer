@@ -82,12 +82,14 @@ describe('fee destination sentinel : the fee views @regression @tier1', function
     function viewCtx(destination){
         const util = new Utility();
         const calls = { priced: 0 };
+        const db = { getLatestBlockIndex: async () => 100, getBlockTime: async () => 1000 };
+        db.apiView = () => db;
         const ctx = {
             util,
             config: Object.assign({}, util.config, configFor('BTC', destination)),
             actionAliases: {},
             calls,
-            indexerDb: { getLatestBlockIndex: async () => 100, getBlockTime: async () => 1000 },
+            indexerDb: db,
             dryRunAction: async () => ({ status: 'valid', xchainFee: '1', blockIndex: 100, blockTime: 1000 }),
             priceFeeQuote: async () => { calls.priced++; return { valid: true, requiredFeeSatsExact: '5' }; }
         };

@@ -36,7 +36,8 @@ function makeCtx(util, { dryRun, blockIndex = 100 } = {}){
     let ctx = {
         config:    util.config,
         util:      util,
-        indexerDb: { getLatestBlockIndex: async () => blockIndex, getBlockTime: async () => 1000 },
+        indexerDb: { getLatestBlockIndex: async () => blockIndex, getBlockTime: async () => 1000,
+                     apiView(){ return this; } },
         actionAliases: { TRANSFER: 'SEND', ADDR: 'ADDRESS', DROP: 'AIRDROP', CAST: 'BROADCAST', MSG: 'MESSAGE' },
         _preflightMemo: new PreflightMemo(4),
         _feeQuotePending: 0,

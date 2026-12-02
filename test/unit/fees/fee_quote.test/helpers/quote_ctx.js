@@ -45,7 +45,7 @@ function makeUtil(coin, feeDestination){
 // a pair set to null models a missing/stale price.
 function makeDb({ prices = {}, blockIndex = 100, blockTime = 1000,
                   gasToken = { TICK_ID: 1 }, tokenError = null } = {}){
-    return {
+    let db = {
         suppressIndexIdCreation: false,
         getLatestBlockIndex: async () => blockIndex,
         getBlockTime:        async () => blockTime,
@@ -58,6 +58,8 @@ function makeDb({ prices = {}, blockIndex = 100, blockTime = 1000,
             return { price: prices[pair], roundNumber: 7, block_timestamp: 1000 };
         }
     };
+    db.apiView = () => db;
+    return db;
 }
 
 // Actions-like context exposing the REAL computeFeeQuote/priceFeeQuote prototype methods
