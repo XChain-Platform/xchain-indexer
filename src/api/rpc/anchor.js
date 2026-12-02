@@ -24,7 +24,8 @@ const anchorActionQuery = require('../../actions/anchor/anchor_action_query');
 const { getLogger } = require('../../observability/index.js');
 
 function buildAnchorRpc(ctx){
-    return Object.assign({}, anchorActionRpc(ctx), anchorConfirmationsRpc(ctx), archiveAnchorRpc(ctx));
+    return Object.assign({}, anchorActionRpc(ctx), anchorConfirmationsRpc(ctx),
+        latestAnchorRpc(ctx), archiveAnchorRpc(ctx));
 }
 
 // Look up the on-chain ANCHOR checkpoint record (from anchor_actions, the
@@ -107,6 +108,30 @@ function anchorConfirmationsRpc({ indexer }){
             } catch (err) {
                 getLogger().error('getanchorconfirmations error:', err);
                 return { error: 'failed to look up anchor confirmations' };
+            }
+        },
+    };
+}
+
+// Return the newest usable v0 bundle section for a checkpoint network. The
+// dashboard uses its DOGE landing time to detect a network whose anchors stopped.
+function latestAnchorRpc({ indexer }){
+    return {
+        async getlatestanchor({network}){
+            if(!indexer.indexerDb)
+                return { error: 'indexer database not ready' };
+            let v = anchorActionQuery.validateLatestAnchorParams({ network });
+            if(!v.ok) return { error: v.error };
+            // Federation READ isolation: committed-only, off the block tx.
+            let db = indexer.indexerDb.apiView();
+            try {
+                // An unmatchable key cannot occur in the utf8mb3 network column.
+                let rows = v.unmatchable ? []
+                    : await db.doQuery(anchorActionQuery.LATEST_ANCHOR_SQL, [v.network]);
+                return anchorActionQuery.buildLatestAnchorResponse(v.network, rows);
+            } catch (err) {
+                getLogger().error('getlatestanchor error:', err);
+                return { error: 'failed to look up latest anchor' };
             }
         },
     };

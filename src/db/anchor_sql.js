@@ -318,11 +318,27 @@ const ANCHOR_BY_TXID_AFTER_SQL =
      ORDER BY a.action_index ASC, a.section_index ASC
      LIMIT ${ANCHOR_ROW_LIMIT + 1}`;
 
+// Read the newest usable v0 bundle section for one checkpoint network. Expected
+// MariaDB plan: scan `a` backward on idx_anchor_block_doge until LIMIT 1, then
+// resolve `s`, `ac`, `t` and `it` by unique keys and `b` by its block_index index.
+const LATEST_ANCHOR_SQL =
+    `SELECT STRAIGHT_JOIN it.hash AS tx_hash, a.block_index_doge, b.block_time, s.status
+     FROM anchor_actions a FORCE INDEX (idx_anchor_block_doge)
+     JOIN index_statuses s     ON s.id            = a.status_id
+     JOIN actions ac           ON ac.action_index = a.action_index
+     JOIN transactions t       ON t.tx_index      = ac.tx_index
+     JOIN index_transactions it ON it.id           = t.tx_hash_id
+     JOIN blocks b             ON b.block_index    = a.block_index_doge
+     WHERE a.version = 0 AND a.network = ? AND s.status IN ('valid', 'unverified')
+     ORDER BY a.block_index_doge DESC
+     LIMIT 1`;
+
 module.exports = {
     CHECKPOINT_VERSIONS, CHECKPOINT_SECTION_VERSIONS, CHECKPOINT_SECTION_VERSIONS_SQL,
     ANCHOR_KEY_MAX_LENGTH, ANCHOR_ROW_LIMIT, ANCHOR_ACTIONS_SQL,
     ARCHIVE_HEAD_AUTHOR_SQL, ARCHIVE_CHUNK_SET_SQL, ARCHIVE_CHUNK_SET_BY_AUTHOR_SQL,
     ARCHIVE_HEAD_GATE_SQL,
     ARCHIVE_ANCHOR_ROW_LIMIT, ARCHIVE_ANCHOR_BY_CONTENT_SQL,
-    ANCHOR_BY_TXID_COLUMNS, ANCHOR_BY_TXID_SQL, ANCHOR_BY_TXID_AFTER_SQL
+    ANCHOR_BY_TXID_COLUMNS, ANCHOR_BY_TXID_SQL, ANCHOR_BY_TXID_AFTER_SQL,
+    LATEST_ANCHOR_SQL
 };

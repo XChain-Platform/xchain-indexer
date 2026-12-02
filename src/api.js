@@ -176,6 +176,7 @@ const FEDERATION_READ_METHODS = new Set([
     'getpricebatchpayload',
     'getattestbatches',
     'getanchorconfirmations',
+    'getlatestanchor',
     'getrollcallsigners',
     'getarchiveanchor',
     'getreorghistory',

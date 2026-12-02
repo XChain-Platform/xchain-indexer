@@ -39,7 +39,8 @@ const {
     ARCHIVE_HEAD_AUTHOR_SQL, ARCHIVE_CHUNK_SET_SQL, ARCHIVE_CHUNK_SET_BY_AUTHOR_SQL,
     ARCHIVE_HEAD_GATE_SQL,
     ARCHIVE_ANCHOR_ROW_LIMIT, ARCHIVE_ANCHOR_BY_CONTENT_SQL,
-    ANCHOR_BY_TXID_COLUMNS, ANCHOR_BY_TXID_SQL, ANCHOR_BY_TXID_AFTER_SQL
+    ANCHOR_BY_TXID_COLUMNS, ANCHOR_BY_TXID_SQL, ANCHOR_BY_TXID_AFTER_SQL,
+    LATEST_ANCHOR_SQL
 } = require('../../db/anchor_sql.js');
 
 // The three reads this module serves live in anchor_action_query/, one file per
@@ -50,6 +51,8 @@ const { validateAnchorActionParams, selectAnchorRow,
         buildAnchorActionResponse } = require('./anchor_action_query/action_query.js');
 const { validateAnchorConfirmationsParams,
         buildAnchorConfirmationsResponse } = require('./anchor_action_query/confirmations_query.js');
+const { validateLatestAnchorParams,
+        buildLatestAnchorResponse } = require('./anchor_action_query/latest_query.js');
 const { ARCHIVE_CRC_RE, dedupeArchiveChunks, archiveChunkCoverage,
         validateArchiveAnchorParams, selectArchiveHeadRow, presentChunkIndexes,
         buildArchiveAnchorResponse } = require('./anchor_action_query/archive_query.js');
@@ -64,5 +67,6 @@ module.exports = {
     presentChunkIndexes, buildArchiveAnchorResponse,
     validateAnchorActionParams, selectAnchorRow, buildAnchorActionResponse,
     ANCHOR_BY_TXID_SQL, ANCHOR_BY_TXID_AFTER_SQL,
-    validateAnchorConfirmationsParams, buildAnchorConfirmationsResponse
+    validateAnchorConfirmationsParams, buildAnchorConfirmationsResponse,
+    LATEST_ANCHOR_SQL, validateLatestAnchorParams, buildLatestAnchorResponse
 };

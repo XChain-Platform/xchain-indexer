@@ -154,6 +154,26 @@ describe('JSON-RPC anchor family @regression @tier1', function () {
         assert.ok((await rpc.getanchorconfirmations({ txid: 'nope' })).error);
     });
 
+    it('getlatestanchor stays at one query for one row and many rows', async function () {
+        const latest = {
+            tx_hash: TXID, block_index_doge: 60, block_time: 1700000000, status: 'valid'
+        };
+        for (const rows of [[latest], [latest, latest, latest]]) {
+            const view = recordingView({ doQuery: rows });
+            const rpc = buildAnchorRpc({ indexer: fakeIndexer({ view }) });
+            const res = await rpc.getlatestanchor({ network: 'regtest' });
+            assert.strictEqual(res.exists, true);
+            assert.deepStrictEqual(view.calls,
+                [['doQuery', anchorActionQuery.LATEST_ANCHOR_SQL, ['regtest']]]);
+        }
+        const view = recordingView({ doQuery: [] });
+        const rpc = buildAnchorRpc({ indexer: fakeIndexer({ view }) });
+        assert.deepStrictEqual(await rpc.getlatestanchor({ network: 'testnet' }),
+            { exists: false, network: 'testnet' });
+        assert.ok((await rpc.getlatestanchor({})).error);
+        assert.strictEqual(view.calls.length, 1, 'invalid requests must not query');
+    });
+
     it('getarchiveanchor reads by content commitment and author', async function () {
         const view = recordingView({ getLatestBlockIndex: 60, getArchiveAnchorByContent: { head: null, chunks: [] } });
         const rpc = buildAnchorRpc({ indexer: fakeIndexer({ view, config: { COIN: 'DOGE' } }) });
@@ -172,6 +192,7 @@ describe('JSON-RPC anchor family @regression @tier1', function () {
         for (const [name, body, message] of [
             ['getanchoraction', checkpoint, 'failed to look up anchor action'],
             ['getanchorconfirmations', { txid: TXID }, 'failed to look up anchor confirmations'],
+            ['getlatestanchor', { network: 'regtest' }, 'failed to look up latest anchor'],
             ['getarchiveanchor', archive, 'failed to look up archive anchor']
         ]) {
             assert.deepStrictEqual(await notReady[name](body), NOT_READY, name);

@@ -27,7 +27,7 @@ const DECLARED = [
     'gettokenpolicy', 'getappliedpolicy', 'getlistat', 'getsharedlists', 'getsharedlist',
     'getpendingcrosschaincalls', 'getcrosschaincallresult', 'getpricebatches', 'getpricebatchpayload',
     'getattestbatches', 'getactionconfirmations', 'getanchoraction', 'getrollcallsigners',
-    'getanchorconfirmations', 'getarchiveanchor', 'getreorghistory', 'getstakesourcebypubkey',
+    'getanchorconfirmations', 'getlatestanchor', 'getarchiveanchor', 'getreorghistory', 'getstakesourcebypubkey',
     'getrollcalls', 'getrollcallabsences', 'getcapabilitystakeproof'
 ];
 
