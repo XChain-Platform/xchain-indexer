@@ -78,9 +78,10 @@ const HEIGHTS  = [0, 1, 145000, 958500, 962500, 3160000, 6335000, 67500000, 9999
 // "every INERT chain" loops below scope themselves around it. Those loops must
 // derive their exclusions from this set rather than hardcoding a pair, or they
 // silently narrow: the loop would claim every other chain gates to null while
-// walking over chains that do not. What is inert here is mainnet plus the two
-// non-BTC regtests.
+// walking over chains that do not. What is inert here is the two non-BTC
+// regtests: mainnet arms contract_state_root from genesis on every coin, like testnet.
 const ARMED = { contract_state_root: {
+    'BTC:mainnet': 0, 'LTC:mainnet': 0, 'DOGE:mainnet': 0,
     'BTC:regtest': 10000, 'BTC:testnet': 0, 'LTC:testnet': 0, 'DOGE:testnet': 0 } };
 
 // Is this chain armed for ANY reserved slot, at any height?
@@ -189,11 +190,12 @@ describe('state_root reserved sub-trees: gate is inert EXCEPT the armed set @reg
         for(const coin of ['LTC', 'DOGE'])
             assert.strictEqual(SUB.isSubtreeActive('contract_state_root', 10000, 'regtest', coin), false,
                 'arming BTC regtest must not arm ' + coin);
-        // Mainnet only in this direction. BTC:testnet is armed from genesis in its
-        // own right, so it is no longer evidence about whether the regtest height
-        // leaked across networks; the exhaustive test above still pins its value.
-        assert.strictEqual(SUB.isSubtreeActive('contract_state_root', 10000, 'mainnet', 'BTC'), false,
-            'arming regtest must not arm mainnet at the REGTEST height');
+        // Testnet and mainnet are both armed from genesis in their own right, so neither
+        // answers whether the regtest height leaked across networks by being off. What
+        // still proves it is that each carries its OWN height, not the regtest one.
+        for(const network of ['mainnet', 'testnet'])
+            assert.strictEqual(SUB.STATE_SUBTREE_ACTIVATION.contract_state_root['BTC:' + network], 0,
+                'BTC:' + network + ' must carry its own genesis height, not the REGTEST height');
     });
 });
 
@@ -226,19 +228,16 @@ describe('state_root reserved sub-trees: gate is inert EXCEPT the armed set @reg
         for(const coin of ['BTC', 'LTC', 'DOGE'])
             assert.ok(gateRegistry.activeAt('state_key_collation_activation.STATE_KEY_COLLATION_ACTIVATION', 'testnet', coin, 0, null),
                 coin + ':testnet Stage A arms at 0, so its collation must be genesis-active too');
-        // Genesis on testnet must not have leaked onto the other two networks: the
-        // maps are read by an exact '<COIN>:<network>' key, and a genesis height is
-        // the one value that arms EVERY height at once if it lands on a wrong key.
-        for(const coin of ['BTC', 'LTC', 'DOGE'])
-            for(const network of ['mainnet', 'regtest']){
-                if(coin === 'BTC' && network === 'regtest') continue;   // its own armed height
-                assert.strictEqual(SUB.isSubtreeActive('contract_state_root', 0, network, coin), false,
-                    'genesis arming leaked onto ' + coin + ':' + network);
-            }
+        // Genesis on testnet and mainnet must not have leaked onto regtest: the maps
+        // are read by an exact '<COIN>:<network>' key, and a genesis height is the one
+        // value that arms EVERY height at once if it lands on a wrong key.
+        for(const coin of ['LTC', 'DOGE'])
+            assert.strictEqual(SUB.isSubtreeActive('contract_state_root', 0, 'regtest', coin), false,
+                'genesis arming leaked onto ' + coin + ':regtest');
         // The escrow leaf is a SEPARATE flag day from Stage A, and this pins that it
-        // does not ride along with a Stage A arming. The assertion is made against
-        // MAINNET, the network where a silent ride-along would change a committed root.
-        assert.strictEqual(SUB.isEscrowLockedLeafActive(0, 'mainnet', 'BTC'), false,
+        // does not ride along with a Stage A arming. BTC:regtest is the one chain where
+        // the two heights differ (10000 and 11200), so it is where a ride-along shows.
+        assert.strictEqual(SUB.isEscrowLockedLeafActive(10000, 'regtest', 'BTC'), false,
             'Stage B must not ride along with a Stage A arming');
     });
 });
@@ -246,16 +245,23 @@ describe('state_root reserved sub-trees: gate is inert EXCEPT the armed set @reg
 // Same title, continued: the readability limit splits the block, not the suite.
 describe('state_root reserved sub-trees: gate is inert EXCEPT the armed set @regression', function(){
 
-    it('MAINNET IS UNARMED for every slot, at every height (the launch guard)', function(){
-        // The one assertion that must never be relaxed by a venue exercise.
-        for(const name of SUB.RESERVED_SUBTREES)
-            for(const coin of COINS)
-                for(const h of [0, 1, 962500, 3160000, 6335000, 1e9])
-                    assert.strictEqual(SUB.isSubtreeActive(name, h, 'mainnet', coin), false,
-                        name + ' is armed on ' + coin + ' MAINNET at ' + h);
-        for(const coin of COINS)
-            for(const h of [0, 962500, 1e9])
-                assert.strictEqual(SUB.isEscrowLockedLeafActive(h, 'mainnet', coin), false);
+    it('MAINNET arms contract_state_root and the escrow leaf from GENESIS on every coin, and no other slot', function(){
+        // The mainnet arming (MR-20) gives every coin its own '<COIN>:mainnet' key at 0,
+        // exactly as testnet. Each height is checked per coin and per slot, so a bare
+        // `mainnet` key (which this gate never reads) or a slot armed by accident fails.
+        for(const coin of COINS){
+            assert.strictEqual(SUB.STATE_SUBTREE_ACTIVATION.contract_state_root[coin + ':mainnet'], 0);
+            assert.strictEqual(SUB.ESCROW_LOCKED_LEAF_ACTIVATION[coin + ':mainnet'], 0);
+            for(const h of [0, 1, 962500, 3160000, 6335000, 1e9]){
+                for(const name of SUB.RESERVED_SUBTREES)
+                    assert.strictEqual(SUB.isSubtreeActive(name, h, 'mainnet', coin), name === 'contract_state_root',
+                        name + ' on ' + coin + ' MAINNET at ' + h);
+                assert.strictEqual(SUB.isEscrowLockedLeafActive(h, 'mainnet', coin), true,
+                    'escrow leaf on ' + coin + ' MAINNET at ' + h);
+            }
+        }
+        assert.ok(!Object.prototype.hasOwnProperty.call(SUB.ESCROW_LOCKED_LEAF_ACTIVATION, 'mainnet'),
+            'the escrow map carries no bare mainnet key: the gate reads <COIN>:<network> only');
     });
 
     it('the escrow locked-balance leaf is off everywhere EXCEPT the armed chain', function(){
@@ -266,12 +272,13 @@ describe('state_root reserved sub-trees: gate is inert EXCEPT the armed set @reg
         for(const coin of COINS)
             for(const network of NETWORKS)
                 for(const h of HEIGHTS){
-                    // Armed set as of 2026-08-18: BTC:regtest from 11200, plus ALL THREE
-                    // testnet chains from genesis (pre-launch ruling, every feature live on
-                    // testnet). Still scoped rather than blanket-removed, so an unintended
-                    // arming on any other chain is still a failure.
+                    // Armed set: BTC:regtest from 11200, plus ALL THREE testnet chains
+                    // (pre-launch ruling, every feature live on testnet) and ALL THREE
+                    // mainnet chains (MR-20 mainnet arming) from genesis. Still scoped
+                    // rather than blanket-removed, so an unintended arming on LTC or DOGE
+                    // regtest is still a failure.
                     const armed = (coin === 'BTC' && network === 'regtest' && h >= 11200)
-                                  || network === 'testnet';
+                                  || network === 'testnet' || network === 'mainnet';
                     assert.strictEqual(SUB.isEscrowLockedLeafActive(h, network, coin), armed,
                         coin + '/' + network + '@' + h);
                 }
@@ -300,10 +307,12 @@ describe('state_root reserved sub-trees: gate is inert EXCEPT the armed set @reg
                 for(const h of HEIGHTS)
                     assert.strictEqual(SUB.isEscrowLockedLeafShadowActive(h, network, coin), false,
                         coin + ':' + network + ' at ' + h + ' must not shadow');
-        const shadowMainnet = gateRegistry.get(ESCROW_SHADOW_GATE).mainnet;
-        const expectedShadow = shadowMainnet === undefined ? {} : { mainnet: shadowMainnet };
-        assert.deepStrictEqual(SUB.ESCROW_LOCKED_LEAF_SHADOW, expectedShadow,
+        // Mainnet is empty for the same reason as testnet: the leaf arms there at genesis,
+        // so ARMED WINS would leave any mainnet shadow height unreachable.
+        assert.deepStrictEqual(SUB.ESCROW_LOCKED_LEAF_SHADOW, {},
             'the shadow map must stay empty: opening a window is a reviewed code change');
+        assert.deepStrictEqual(gateRegistry.get(ESCROW_SHADOW_GATE), {},
+            'the registry row the gate copies must be empty too');
         // The heights the retired entry straddled, checked explicitly rather than
         // left to the sweep's coarse list, so re-adding it would fail here first.
         assert.strictEqual(SUB.isEscrowLockedLeafShadowActive(147999, 'testnet', 'BTC'), false);
@@ -364,9 +373,15 @@ describe('state_root reserved sub-trees: gate is inert EXCEPT the armed set @reg
             for(const h of [0, 1, 146500, 999999999])
                 assert.strictEqual(SUB.stateRootVersion(h, 'testnet', coin), 2,
                     coin + ':testnet must report version 2 at ' + h);
-        // Mainnet is the network with no armed slot at all, so it is the one that still
-        // proves the version is not simply hardcoded to 2.
-        assert.strictEqual(SUB.stateRootVersion(999999999, 'mainnet', 'BTC'), 1);
+        // Mainnet arms both stages at genesis too, so it reports 2 from block 0. LTC and
+        // DOGE regtest have no armed slot and no escrow leaf, so they are the chains that
+        // still prove the version is not simply hardcoded to 2.
+        for(const coin of COINS)
+            for(const h of [0, 999999999])
+                assert.strictEqual(SUB.stateRootVersion(h, 'mainnet', coin), 2,
+                    coin + ':mainnet must report version 2 at ' + h);
+        for(const coin of ['LTC', 'DOGE'])
+            assert.strictEqual(SUB.stateRootVersion(999999999, 'regtest', coin), 1);
         // The frozen wire constant still declares 1: it is the FLOOR every chain
         // starts at, not a claim about armed chains, and merkle.js does not know
         // about heights. The per-height value is what api.js reports.

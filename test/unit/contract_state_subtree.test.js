@@ -220,17 +220,21 @@ async function armedAt(height, fn){
 
 describe('contract_state_root: inertness @regression', function(){
 
-    it('the activation maps hold exactly the armed set, and MAINNET is untouched', function(){
+    it('the activation maps hold exactly the armed set, and MAINNET arms only contract_state_root, from genesis', function(){
         // Was "every map is still empty", which was correct while nothing was
         // armed and had to be replaced (not deleted) the moment regtest armed.
-        // The mainnet half is the assertion that must never be relaxed.
+        // The MR-20 mainnet arming adds one <COIN>:mainnet key at 0 per coin.
         assert.deepStrictEqual(SUB.STATE_SUBTREE_ACTIVATION.ownership_root, {});
         assert.deepStrictEqual(SUB.STATE_SUBTREE_ACTIVATION.tokens_root, {});
         assert.deepStrictEqual(SUB.STATE_SUBTREE_ACTIVATION.contract_state_root,
-            { 'BTC:regtest': 10000, 'BTC:testnet': 0, 'LTC:testnet': 0, 'DOGE:testnet': 0 });
+            { 'BTC:mainnet': 0, 'LTC:mainnet': 0, 'DOGE:mainnet': 0,
+              'BTC:regtest': 10000, 'BTC:testnet': 0, 'LTC:testnet': 0, 'DOGE:testnet': 0 });
+        // Every mainnet key is coin-qualified and sits in contract_state_root alone: the
+        // gate reads no bare network key, and the other two slots have no derivation.
         for(const slot of SUB.RESERVED_SUBTREES)
-            for(const key of Object.keys(SUB.STATE_SUBTREE_ACTIVATION[slot]))
-                assert.ok(!/mainnet/.test(key), slot + ' is armed on mainnet (' + key + ')');
+            for(const key of Object.keys(SUB.STATE_SUBTREE_ACTIVATION[slot]).filter(k => /mainnet/.test(k)))
+                assert.ok(slot === 'contract_state_root' && /^(BTC|LTC|DOGE):mainnet$/.test(key),
+                    slot + ' carries an unexpected mainnet key (' + key + ')');
     });
 });
 
@@ -282,27 +286,29 @@ describe('contract_state_root: inertness @regression', function(){
 // Same title, continued: the readability limit splits the block, not the suite.
 describe('contract_state_root: inertness @regression', function(){
 
-    it('every GENESIS-armed testnet chain queries from block 0, with no below-arming region', async function(){
+    it('every GENESIS-armed testnet and mainnet chain queries from block 0, with no below-arming region', async function(){
         // LTC and DOGE testnet had no entry in this map at all before the genesis
         // arming, so nothing here exercised them and their removal would have been
         // invisible. A genesis height also has no "below" to check, which is exactly
         // why the block above keeps BTC:regtest's real boundary: between them the
         // gate is proven to open AND to still be capable of answering false.
+        for(const network of ['testnet', 'mainnet'])
+            for(const coin of ['BTC', 'LTC', 'DOGE']){
+                const db = new FakeDb();
+                db.write(0, 7, 'k', '"v"');
+                const candidates = await SC.reservedSubRootCandidates(db, coin, network, 0);
+                assert.ok(candidates && candidates.contract_state_root,
+                    coin + ':' + network + ' must offer a candidate at its first block');
+                assert.ok(db.stateQueries > 0, coin + ':' + network + ' must read contract_state at block 0');
+            }
+        // Regtest is the control: the same call on the same coins at block 0 reads
+        // nothing (BTC:regtest arms at 10000, LTC and DOGE never), so the assertions
+        // above are about the armed map and not about the fake db.
         for(const coin of ['BTC', 'LTC', 'DOGE']){
             const db = new FakeDb();
             db.write(0, 7, 'k', '"v"');
-            const candidates = await SC.reservedSubRootCandidates(db, coin, 'testnet', 0);
-            assert.ok(candidates && candidates.contract_state_root,
-                coin + ':testnet must offer a candidate at its first block');
-            assert.ok(db.stateQueries > 0, coin + ':testnet must read contract_state at block 0');
-        }
-        // Mainnet is the control: the same call on the same coins reads nothing, so
-        // the assertions above are about the armed map and not about the fake db.
-        for(const coin of ['BTC', 'LTC', 'DOGE']){
-            const db = new FakeDb();
-            db.write(0, 7, 'k', '"v"');
-            assert.strictEqual(await SC.reservedSubRootCandidates(db, coin, 'mainnet', 0), null);
-            assert.strictEqual(db.stateQueries, 0, coin + ' mainnet must stay inert at block 0');
+            assert.strictEqual(await SC.reservedSubRootCandidates(db, coin, 'regtest', 0), null);
+            assert.strictEqual(db.stateQueries, 0, coin + ' regtest must stay inert at block 0');
         }
     });
 

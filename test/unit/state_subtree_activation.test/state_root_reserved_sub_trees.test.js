@@ -61,9 +61,10 @@ const HEIGHTS  = [0, 1, 145000, 958500, 962500, 3160000, 6335000, 67500000, 9999
 // "every INERT chain" loops below scope themselves around it. Those loops must
 // derive their exclusions from this set rather than hardcoding a pair, or they
 // silently narrow: the loop would claim every other chain gates to null while
-// walking over chains that do not. What is inert here is mainnet plus the two
-// non-BTC regtests.
+// walking over chains that do not. What is inert here is the two non-BTC
+// regtests: mainnet arms contract_state_root from genesis on every coin, like testnet.
 const ARMED = { contract_state_root: {
+    'BTC:mainnet': 0, 'LTC:mainnet': 0, 'DOGE:mainnet': 0,
     'BTC:regtest': 10000, 'BTC:testnet': 0, 'LTC:testnet': 0, 'DOGE:testnet': 0 } };
 
 // Is this chain armed for ANY reserved slot, at any height?
@@ -98,13 +99,16 @@ describe('state_root reserved sub-trees: gate is inert EXCEPT the armed set @reg
         // orders of magnitude, so a bare-network key arms three chains at one
         // number. Unlike state_commitment_gate.js there is NO bare-network
         // fallback in this gate at all; this pins the key shape.
-        const maps = Object.values(SUB.STATE_SUBTREE_ACTIVATION).concat([SUB.ESCROW_LOCKED_LEAF_ACTIVATION]);
+        // A bare key such as `mainnet` would also be SILENTLY inert here, since the
+        // gate never reads it, so it fails on both counts and none is allowed.
+        const maps = Object.values(SUB.STATE_SUBTREE_ACTIVATION)
+            .concat([SUB.ESCROW_LOCKED_LEAF_ACTIVATION, SUB.ESCROW_LOCKED_LEAF_SHADOW]);
         for(const map of maps)
             for(const key of Object.keys(map))
-                assert.ok(/^[A-Z0-9]+:(mainnet|testnet|regtest)$/.test(key) ||
-                    (key === 'mainnet' && map === SUB.ESCROW_LOCKED_LEAF_ACTIVATION &&
-                     map[key] === gateRegistry.get(ESCROW_GATE).mainnet),
-                'activation key "' + key + '" is neither coin-qualified nor the registered mainnet fallback');
+                assert.ok(/^[A-Z0-9]+:(mainnet|testnet|regtest)$/.test(key),
+                    'activation key "' + key + '" is not coin-qualified');
+        // The gate reads a COPY of the registry row, so the row is checked too.
+        assert.deepStrictEqual(gateRegistry.get(ESCROW_GATE), SUB.ESCROW_LOCKED_LEAF_ACTIVATION);
     });
 
     it('no environment variable can arm a slot', function(){
@@ -184,7 +188,7 @@ describe('state_root reserved sub-trees: gateSubRoots @regression', function(){
             assert.strictEqual(SUB.isSubtreeActive('contract_state_root', 501, 'regtest', 'BTC'), true);
             // Scoped to the armed chain and slot only.
             assert.strictEqual(SUB.isSubtreeActive('contract_state_root', 501, 'regtest', 'LTC'), false);
-            assert.strictEqual(SUB.isSubtreeActive('contract_state_root', 501, 'mainnet', 'BTC'), false);
+            assert.strictEqual(SUB.isSubtreeActive('contract_state_root', 501, 'regtest', 'DOGE'), false);
             assert.strictEqual(SUB.isSubtreeActive('ownership_root', 501, 'regtest', 'BTC'), false);
             // Version derives from the gate, and only for the armed chain.
             assert.strictEqual(SUB.stateRootVersion(501, 'regtest', 'BTC'), 2);

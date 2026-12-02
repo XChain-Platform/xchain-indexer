@@ -40,20 +40,23 @@ describe('state_root reserved sub-trees: gate is inert EXCEPT the armed set @reg
         assert.deepStrictEqual(SUB.STATE_SUBTREE_ACTIVATION.tokens_root, {});
         // All three testnet chains armed at genesis 2026-08-20. BTC:testnet's 146500
         // was left inert by the 2026-08-10 re-genesis; LTC and DOGE had no entry.
+        // All three mainnet chains armed at genesis by the MR-20 mainnet arming.
         assert.deepStrictEqual(SUB.STATE_SUBTREE_ACTIVATION.contract_state_root,
-            { 'BTC:regtest': 10000, 'BTC:testnet': 0, 'LTC:testnet': 0, 'DOGE:testnet': 0 });
+            { 'BTC:mainnet': 0, 'LTC:mainnet': 0, 'DOGE:mainnet': 0,
+              'BTC:regtest': 10000, 'BTC:testnet': 0, 'LTC:testnet': 0, 'DOGE:testnet': 0 });
         // Stage B armed on regtest above Stage A's height: it cannot arm before Stage A
         // holds, and 11200 > 10000 pins that ordering here rather than in prose. The
         // same ordering rule holds trivially on the testnet chains, where both stages
         // sit at genesis, and that is asserted below rather than assumed.
         const escrowExpected =
             // All three testnet chains armed at genesis 2026-08-18 (pre-launch ruling:
-            // every feature live on testnet). Pinned exactly, so an arming anywhere else
-            // - mainnet above all - still fails here.
-            { 'BTC:regtest': 11200, 'BTC:testnet': 0, 'LTC:testnet': 0, 'DOGE:testnet': 0 };
-        const escrowMainnet = gateRegistry.get(ESCROW_GATE).mainnet;
-        if(escrowMainnet !== undefined) escrowExpected.mainnet = escrowMainnet;
+            // every feature live on testnet), and all three mainnet chains at genesis by
+            // the MR-20 mainnet arming, each under its own <COIN>:mainnet key (the gate
+            // reads no bare network key). Pinned exactly, so an arming anywhere else fails.
+            { 'BTC:mainnet': 0, 'LTC:mainnet': 0, 'DOGE:mainnet': 0,
+              'BTC:regtest': 11200, 'BTC:testnet': 0, 'LTC:testnet': 0, 'DOGE:testnet': 0 };
         assert.deepStrictEqual(SUB.ESCROW_LOCKED_LEAF_ACTIVATION, escrowExpected);
+        assert.deepStrictEqual(gateRegistry.get(ESCROW_GATE), escrowExpected);
         // Stage B at or above Stage A on EVERY chain that carries both, not just on
         // regtest: a chain armed for the escrow leaf below its own reserved-slot
         // height would run Stage B against a chain that is still assembling v1.
@@ -71,9 +74,8 @@ describe('state_root reserved sub-trees: gate is inert EXCEPT the armed set @reg
         // reviewed code change and never a quiet config edit. It is EMPTY: an entry
         // below its own chain's arming height is unreachable (ARMED WINS), so the
         // only honest way to record "no window is open" is to hold no keys at all.
-        const shadowMainnet = gateRegistry.get(ESCROW_SHADOW_GATE).mainnet;
-        assert.deepStrictEqual(SUB.ESCROW_LOCKED_LEAF_SHADOW,
-            shadowMainnet === undefined ? {} : { mainnet: shadowMainnet });
+        assert.deepStrictEqual(SUB.ESCROW_LOCKED_LEAF_SHADOW, {});
+        assert.deepStrictEqual(gateRegistry.get(ESCROW_SHADOW_GATE), {});
         assert.deepStrictEqual(SUB.STATE_SUBTREE_SHADOW,
             { ownership_root: {}, tokens_root: {}, contract_state_root: {} });
         // A shadow entry on an ARMED chain is only ever meaningful BELOW that chain's

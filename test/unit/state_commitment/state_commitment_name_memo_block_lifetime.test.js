@@ -82,7 +82,7 @@ describe('stateCommitment: name memos do not outlive the block @regression', fun
         assert.strictEqual(db._smtAddressNameCache.size, 2);
         assert.strictEqual(db._smtTickNameCache.size, 1);
 
-        await SC.computeAndStoreRoots(db, 'LTC', 'mainnet', 500, false);
+        await SC.computeAndStoreRoots(db, 'LTC', 'regtest', 500, false);
 
         assert.strictEqual(db._smtAddressNameCache, null,
             'address name memo must not survive the block that filled it');
@@ -92,7 +92,7 @@ describe('stateCommitment: name memos do not outlive the block @regression', fun
 
     it('does not require the clear hook, so query-only mocks still drive the orchestrator', async function(){
         const db = makeMemoMockDb({ withClear: false });
-        const out = await SC.computeAndStoreRoots(db, 'LTC', 'mainnet', 500, false);
+        const out = await SC.computeAndStoreRoots(db, 'LTC', 'regtest', 500, false);
         assert.strictEqual(out.balances_root, SC.EMPTY_ROOT_HEX);
         assert.strictEqual(db._smtAddressNameCache.size, 2);
     });
