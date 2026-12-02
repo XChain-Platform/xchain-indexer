@@ -723,18 +723,6 @@
       "list share ticker apply pass halts when ticker qualification is unarmed",
       "list share ticker apply pass stores full and delta ticker membership exactly as signed"
     ],
-    "0a64a672c0991eba": [
-      "state_root reserved sub-trees: gate is inert EXCEPT the armed set @regression MAINNET arms contract_state_root and the escrow leaf from GENESIS on every coin, and no other slot",
-      "state_root reserved sub-trees: gate is inert EXCEPT the armed set @regression all three testnet chains arm contract_state_root from GENESIS",
-      "state_root reserved sub-trees: gate is inert EXCEPT the armed set @regression exactly the armed set is armed, and nothing else on any chain or height",
-      "state_root reserved sub-trees: gate is inert EXCEPT the armed set @regression stateRootVersion reports 1 everywhere EXCEPT at and above an armed height",
-      "state_root reserved sub-trees: gate is inert EXCEPT the armed set @regression the armed height is a real boundary, and is chain-local",
-      "state_root reserved sub-trees: gate is inert EXCEPT the armed set @regression the escrow locked-balance leaf is off everywhere EXCEPT the armed chain",
-      "state_root reserved sub-trees: gate is inert EXCEPT the armed set @regression the escrow-leaf SHADOW window is CLOSED everywhere, and ARMED WINS when both maps name a height",
-      "state_root reserved sub-trees: slot list @regression RESERVED_SUBTREES is exactly the non-v1 tail of merkle.STATE_SUBTREES, in order",
-      "state_root reserved sub-trees: slot list @regression the frozen slot list has exactly five names (a sixth would change every historical state_root)",
-      "state_root reserved sub-trees: slot list @regression there is no escrow sub-root: the locked leaf lives inside balances_root"
-    ],
     "0aa5897f5f625a79": [
       "guard gas reservation: keyed on the chain, not on the XCHAIN row @regression @tier1 isGuardGasReserved falls back to the action's own stamped COIN when the config carries none, as detectFeePaymentMode does",
       "guard gas reservation: keyed on the chain, not on the XCHAIN row @regression @tier1 isGuardGasReserved is true on BTC and false on the chains the bridge mints XCHAIN on",
@@ -3512,14 +3500,6 @@
       "LIST metadata activation @regression @tier2 stores renames only in list_metas and keeps them invisible to a containing union",
       "LIST metadata activation @regression @tier2 treats a rename index as unknown to LIST and token consumers",
       "LIST metadata activation @regression @tier2 uses the transferred owner for a rename"
-    ],
-    "2eab1ada682a211d": [
-      "strict same-chain price landings @regression @tier1 advances the own landing block when protocol time is unchanged",
-      "strict same-chain price landings @regression @tier1 excludes a DOGE round stamped at exactly T(B) when strict landing is armed",
-      "strict same-chain price landings @regression @tier1 keeps the inclusive query byte-for-byte when strict landing is unarmed",
-      "strict same-chain price landings @regression @tier1 leaves BTC inclusive even when the strict gate seam is forced active",
-      "strict same-chain price landings @regression @tier1 reads the mainnet value, leaves bare testnet and regtest unpinned, and arms at the DOGE testnet cut height",
-      "strict same-chain price landings @regression @tier1 waits for the preceding own landing block instead of own protocol time"
     ],
     "2eb700fe5f2cbcf6": [
       "LIST rename does not become a membership head @regression @tier2 builds the edit after a rename on the preceding membership head"
@@ -9230,6 +9210,14 @@
       "flag-day placeholder guard @regression @tier1 sibling copies carry no placeholder regression xchain-documentation/protocol/constants.js pins PRICE_SIG_TALLY_ACTIVATION by named export, value-equal to the local copy",
       "flag-day placeholder guard @regression @tier1 sibling copies carry no placeholder regression xchain-hub/src/validators/governance.js declares GOV_SNAPSHOT_ACTIVATION at the cohort height"
     ],
+    "6b78a0251336786e": [
+      "strict same-chain price landings @regression @tier1 advances the own landing block when protocol time is unchanged",
+      "strict same-chain price landings @regression @tier1 arms every mainnet coin at genesis, leaves bare testnet and regtest unpinned, and arms at the DOGE testnet cut height",
+      "strict same-chain price landings @regression @tier1 excludes a DOGE round stamped at exactly T(B) when strict landing is armed",
+      "strict same-chain price landings @regression @tier1 keeps the inclusive query byte-for-byte when strict landing is unarmed",
+      "strict same-chain price landings @regression @tier1 leaves BTC inclusive even when the strict gate seam is forced active",
+      "strict same-chain price landings @regression @tier1 waits for the preceding own landing block instead of own protocol time"
+    ],
     "6ba155881978b478": [
       "HubClient: a reorg retraction to a hub without that engine is terminal does not drop a forward push on an engine-not-active reply",
       "HubClient: a reorg retraction to a hub without that engine is terminal does not drop a retraction on another engine's reply",
@@ -9689,6 +9677,18 @@
     "708c6b0d4ac32950": [
       "repair-validator-stats fulfilled_count @regression logs and skips non-array signatures but accepts null as empty",
       "repair-validator-stats fulfilled_count @regression logs and skips unparseable signatures while retaining valid counts"
+    ],
+    "70e61ed21296c22c": [
+      "state_root reserved sub-trees: gate is inert EXCEPT the armed set @regression MAINNET arms contract_state_root and the escrow leaf at each coin's KEY COLLATION height, and no other slot",
+      "state_root reserved sub-trees: gate is inert EXCEPT the armed set @regression all three testnet chains arm contract_state_root from GENESIS",
+      "state_root reserved sub-trees: gate is inert EXCEPT the armed set @regression exactly the armed set is armed, and nothing else on any chain or height",
+      "state_root reserved sub-trees: gate is inert EXCEPT the armed set @regression stateRootVersion reports 1 everywhere EXCEPT at and above an armed height",
+      "state_root reserved sub-trees: gate is inert EXCEPT the armed set @regression the armed height is a real boundary, and is chain-local",
+      "state_root reserved sub-trees: gate is inert EXCEPT the armed set @regression the escrow locked-balance leaf is off everywhere EXCEPT the armed chain",
+      "state_root reserved sub-trees: gate is inert EXCEPT the armed set @regression the escrow-leaf SHADOW window is CLOSED everywhere, and ARMED WINS when both maps name a height",
+      "state_root reserved sub-trees: slot list @regression RESERVED_SUBTREES is exactly the non-v1 tail of merkle.STATE_SUBTREES, in order",
+      "state_root reserved sub-trees: slot list @regression the frozen slot list has exactly five names (a sixth would change every historical state_root)",
+      "state_root reserved sub-trees: slot list @regression there is no escrow sub-root: the locked leaf lives inside balances_root"
     ],
     "711d1b13de89ba49": [
       "ANCHOR v3 wire splitter accepts SECTION_COUNT 0 without trying to read a chain section",
@@ -10513,6 +10513,19 @@
     ],
     "7b64478cdfbc1bf7": [
       "Rollback coverage guard @regression indexer<->sync twin byte-identity (reciprocal guard) the contract slash-restore SQL is identical across xchain-indexer and xchain-sync (cross-repo twin)"
+    ],
+    "7b906130dfdf4d59": [
+      "contract_state_root: frozen row-to-leaf mapping @regression MAX(id) runs over tombstones too: a deleted key stays deleted (the ordering trap)",
+      "contract_state_root: frozen row-to-leaf mapping @regression a SQL-NULL state_value is the deletion tombstone: no leaf, never a hash of null or \"\"",
+      "contract_state_root: frozen row-to-leaf mapping @regression a resurrected key comes back with its NEW value, not its pre-delete one",
+      "contract_state_root: frozen row-to-leaf mapping @regression an ordinary value hashes the RAW STORED STRING, never the JSON.parse form",
+      "contract_state_root: frozen row-to-leaf mapping @regression state_value = \"\" commits leafHash(\"\") and is distinct from absent",
+      "contract_state_root: frozen row-to-leaf mapping @regression the tombstone mapping DIFFERS from the block-merkle mapping, deliberately",
+      "contract_state_root: inertness @regression an INERT chain issues ZERO contract_state queries and offers no candidate",
+      "contract_state_root: inertness @regression an inert block stores NULL in the extension column, which is what EMPTY means",
+      "contract_state_root: inertness @regression every GENESIS-armed testnet chain queries from block 0, and each mainnet chain from its key collation height",
+      "contract_state_root: inertness @regression the ARMED chain DOES query and DOES offer a candidate (the gate really opened)",
+      "contract_state_root: inertness @regression the activation maps hold exactly the armed set, and MAINNET arms only contract_state_root, at key collation"
     ],
     "7bed9231bd01caf8": [
       "protocol_changes unarmed rows use the named sentinel @regression @tier1 detects a stray all-nines value without treating prose as a value",
@@ -11952,19 +11965,6 @@
       "policy apply: token-policy inheritance onto a bridged copy the membership hash is FROZEN: these digests are what the hub signed and cannot move",
       "policy apply: token-policy inheritance onto a bridged copy the membership hash is the canonical text, with \"-\" for an ABSENT list and \"0\" for an EMPTY one",
       "policy apply: token-policy inheritance onto a bridged copy the signed canonical is the spec field order, wrapped by the EQUIV header under the POLICY tag"
-    ],
-    "8c765fdafc0c1b24": [
-      "contract_state_root: frozen row-to-leaf mapping @regression MAX(id) runs over tombstones too: a deleted key stays deleted (the ordering trap)",
-      "contract_state_root: frozen row-to-leaf mapping @regression a SQL-NULL state_value is the deletion tombstone: no leaf, never a hash of null or \"\"",
-      "contract_state_root: frozen row-to-leaf mapping @regression a resurrected key comes back with its NEW value, not its pre-delete one",
-      "contract_state_root: frozen row-to-leaf mapping @regression an ordinary value hashes the RAW STORED STRING, never the JSON.parse form",
-      "contract_state_root: frozen row-to-leaf mapping @regression state_value = \"\" commits leafHash(\"\") and is distinct from absent",
-      "contract_state_root: frozen row-to-leaf mapping @regression the tombstone mapping DIFFERS from the block-merkle mapping, deliberately",
-      "contract_state_root: inertness @regression an INERT chain issues ZERO contract_state queries and offers no candidate",
-      "contract_state_root: inertness @regression an inert block stores NULL in the extension column, which is what EMPTY means",
-      "contract_state_root: inertness @regression every GENESIS-armed testnet and mainnet chain queries from block 0, with no below-arming region",
-      "contract_state_root: inertness @regression the ARMED chain DOES query and DOES offer a candidate (the gate really opened)",
-      "contract_state_root: inertness @regression the activation maps hold exactly the armed set, and MAINNET arms only contract_state_root, from genesis"
     ],
     "8c9c2189fe754abc": [
       "rollcall signature parsing lowercases valid pairs and skips malformed pairs independently",
@@ -22475,7 +22475,7 @@
         "test/unit/consensus/vm_lint_optional_chain_matches_vm.test/matches_vm.test.js": "df674cd2b0f33ed5",
         "test/unit/consensus/vm_lint_optional_chain_matches_vm.test/parity.test.js": "f28f4fd6949fe068",
         "test/unit/consensus/vm_lint_rows_match_vm.test.js": "11bf3ff84fbe3d03",
-        "test/unit/contract_state_subtree.test.js": "8c765fdafc0c1b24",
+        "test/unit/contract_state_subtree.test.js": "7b906130dfdf4d59",
         "test/unit/contract_state_subtree.test/contract_state_root_arming_boundary.test.js": "1e2917ef8e99fd7f",
         "test/unit/contract_state_subtree.test/contract_state_root_frozen_row.test.js": "3498ab5bdacfbd7d",
         "test/unit/contract_state_subtree.test/contract_state_root_incremental_equals.test.js": "ed046892e95da65f",
@@ -22671,7 +22671,7 @@
         "test/unit/db/orders/cross_chain_offer_lists_fold.test.js": "e411489fced259a6",
         "test/unit/db/orders/order_u64_exact_read.test.js": "a0d748730ca77c3b",
         "test/unit/db/prices/landed_bound_clause.test.js": "d5f3085637164b79",
-        "test/unit/db/prices/landed_strict_same_chain.test.js": "2eab1ada682a211d",
+        "test/unit/db/prices/landed_strict_same_chain.test.js": "6b78a0251336786e",
         "test/unit/db/remote_token_snapshots.test.js": "7d2fbf0d10540698",
         "test/unit/db/rollback/in_place_flips_contract_stakes_reset.test.js": "c1dd57bac53e1487",
         "test/unit/db/rollback/price_snapshots_purge_chunked.test.js": "6afc76b1b2470aaa",
@@ -23247,7 +23247,7 @@
         "test/unit/state_commitment/state_hash/state_hash_token_supply.test.js": "de2588208d06b802",
         "test/unit/state_commitment/state_hash/token_supply_query_shape.test.js": "b7100bdf92b50f73",
         "test/unit/state_commitment/state_hash/tolerant_query_errors.test.js": "b8ab70a085c3bf10",
-        "test/unit/state_subtree_activation.test.js": "0a64a672c0991eba",
+        "test/unit/state_subtree_activation.test.js": "70e61ed21296c22c",
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees.test.js": "d623f47649b38518",
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_2.test.js": "ee22ef37c7d06c2b",
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_armed_set.test.js": "8e78b69ca3426aa3",
@@ -24386,7 +24386,7 @@
         "test/unit/consensus/vm_lint_optional_chain_matches_vm.test/matches_vm.test.js": "df674cd2b0f33ed5",
         "test/unit/consensus/vm_lint_optional_chain_matches_vm.test/parity.test.js": "f28f4fd6949fe068",
         "test/unit/consensus/vm_lint_rows_match_vm.test.js": "11bf3ff84fbe3d03",
-        "test/unit/contract_state_subtree.test.js": "8c765fdafc0c1b24",
+        "test/unit/contract_state_subtree.test.js": "7b906130dfdf4d59",
         "test/unit/contract_state_subtree.test/contract_state_root_arming_boundary.test.js": "1e2917ef8e99fd7f",
         "test/unit/contract_state_subtree.test/contract_state_root_frozen_row.test.js": "3498ab5bdacfbd7d",
         "test/unit/contract_state_subtree.test/contract_state_root_incremental_equals.test.js": "ed046892e95da65f",
@@ -24543,7 +24543,7 @@
         "test/unit/db/misc/address_credit_debit_fold_baseline.test.js": "58c95497712f6e76",
         "test/unit/db/misc/address_credit_debit_sql_sum.test.js": "e9ee1883647156f8",
         "test/unit/db/orders/order_u64_exact_read.test.js": "a0d748730ca77c3b",
-        "test/unit/db/prices/landed_strict_same_chain.test.js": "2eab1ada682a211d",
+        "test/unit/db/prices/landed_strict_same_chain.test.js": "6b78a0251336786e",
         "test/unit/db/rollback/price_snapshots_purge_chunked.test.js": "6afc76b1b2470aaa",
         "test/unit/db/sql_datetime_anchor_reward.test.js": "82feb1c0ac0026e0",
         "test/unit/db/sql_datetime_bridge_policy.test.js": "36a9ac63e8e4ebc7",
@@ -24979,7 +24979,7 @@
         "test/unit/state_commitment/state_hash/state_hash_token_supply.test.js": "de2588208d06b802",
         "test/unit/state_commitment/state_hash/token_supply_query_shape.test.js": "b7100bdf92b50f73",
         "test/unit/state_commitment/state_hash/tolerant_query_errors.test.js": "b8ab70a085c3bf10",
-        "test/unit/state_subtree_activation.test.js": "0a64a672c0991eba",
+        "test/unit/state_subtree_activation.test.js": "70e61ed21296c22c",
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees.test.js": "d623f47649b38518",
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_2.test.js": "ee22ef37c7d06c2b",
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_armed_set.test.js": "8e78b69ca3426aa3",
@@ -25423,7 +25423,7 @@
         "test/unit/db/misc/address_credit_debit_fold_baseline.test.js": "58c95497712f6e76",
         "test/unit/db/misc/address_credit_debit_sql_sum.test.js": "e9ee1883647156f8",
         "test/unit/db/orders/order_u64_exact_read.test.js": "a0d748730ca77c3b",
-        "test/unit/db/prices/landed_strict_same_chain.test.js": "2eab1ada682a211d",
+        "test/unit/db/prices/landed_strict_same_chain.test.js": "6b78a0251336786e",
         "test/unit/db/sql_datetime_bridge_policy.test.js": "36a9ac63e8e4ebc7",
         "test/unit/db/sql_quote_backslash_escapes.test.js": "c8655466e49bee5a",
         "test/unit/db/stakes/db_contract_delegation_held_key_gate_off.test.js": "7e9e0954be3bb895",
@@ -26431,7 +26431,7 @@
         "test/unit/consensus/vm_lint_optional_chain_matches_vm.test/matches_vm.test.js": "df674cd2b0f33ed5",
         "test/unit/consensus/vm_lint_optional_chain_matches_vm.test/parity.test.js": "f28f4fd6949fe068",
         "test/unit/consensus/vm_lint_rows_match_vm.test.js": "11bf3ff84fbe3d03",
-        "test/unit/contract_state_subtree.test.js": "8c765fdafc0c1b24",
+        "test/unit/contract_state_subtree.test.js": "7b906130dfdf4d59",
         "test/unit/contract_state_subtree.test/contract_state_root_arming_boundary.test.js": "1e2917ef8e99fd7f",
         "test/unit/contract_state_subtree.test/contract_state_root_frozen_row.test.js": "3498ab5bdacfbd7d",
         "test/unit/contract_state_subtree.test/contract_state_root_incremental_equals.test.js": "ed046892e95da65f",
@@ -26588,7 +26588,7 @@
         "test/unit/db/misc/address_credit_debit_fold_baseline.test.js": "58c95497712f6e76",
         "test/unit/db/misc/address_credit_debit_sql_sum.test.js": "e9ee1883647156f8",
         "test/unit/db/orders/order_u64_exact_read.test.js": "a0d748730ca77c3b",
-        "test/unit/db/prices/landed_strict_same_chain.test.js": "2eab1ada682a211d",
+        "test/unit/db/prices/landed_strict_same_chain.test.js": "6b78a0251336786e",
         "test/unit/db/rollback/price_snapshots_purge_chunked.test.js": "6afc76b1b2470aaa",
         "test/unit/db/sql_datetime_anchor_reward.test.js": "82feb1c0ac0026e0",
         "test/unit/db/sql_datetime_bridge_policy.test.js": "36a9ac63e8e4ebc7",
@@ -27024,7 +27024,7 @@
         "test/unit/state_commitment/state_hash/state_hash_token_supply.test.js": "de2588208d06b802",
         "test/unit/state_commitment/state_hash/token_supply_query_shape.test.js": "b7100bdf92b50f73",
         "test/unit/state_commitment/state_hash/tolerant_query_errors.test.js": "b8ab70a085c3bf10",
-        "test/unit/state_subtree_activation.test.js": "0a64a672c0991eba",
+        "test/unit/state_subtree_activation.test.js": "70e61ed21296c22c",
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees.test.js": "d623f47649b38518",
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_2.test.js": "ee22ef37c7d06c2b",
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_armed_set.test.js": "8e78b69ca3426aa3",

@@ -220,14 +220,14 @@ async function armedAt(height, fn){
 
 describe('contract_state_root: inertness @regression', function(){
 
-    it('the activation maps hold exactly the armed set, and MAINNET arms only contract_state_root, from genesis', function(){
+    it('the activation maps hold exactly the armed set, and MAINNET arms only contract_state_root, at key collation', function(){
         // Was "every map is still empty", which was correct while nothing was
         // armed and had to be replaced (not deleted) the moment regtest armed.
-        // The MR-20 mainnet arming adds one <COIN>:mainnet key at 0 per coin.
+        // The MR-61 mainnet arming adds one <COIN>:mainnet key per coin at its key collation height.
         assert.deepStrictEqual(SUB.STATE_SUBTREE_ACTIVATION.ownership_root, {});
         assert.deepStrictEqual(SUB.STATE_SUBTREE_ACTIVATION.tokens_root, {});
         assert.deepStrictEqual(SUB.STATE_SUBTREE_ACTIVATION.contract_state_root,
-            { 'BTC:mainnet': 0, 'LTC:mainnet': 0, 'DOGE:mainnet': 0,
+            { 'BTC:mainnet': 962500, 'LTC:mainnet': 3160000, 'DOGE:mainnet': 6335000,
               'BTC:regtest': 10000, 'BTC:testnet': 0, 'LTC:testnet': 0, 'DOGE:testnet': 0 });
         // Every mainnet key is coin-qualified and sits in contract_state_root alone: the
         // gate reads no bare network key, and the other two slots have no derivation.
@@ -286,20 +286,29 @@ describe('contract_state_root: inertness @regression', function(){
 // Same title, continued: the readability limit splits the block, not the suite.
 describe('contract_state_root: inertness @regression', function(){
 
-    it('every GENESIS-armed testnet and mainnet chain queries from block 0, with no below-arming region', async function(){
+    it('every GENESIS-armed testnet chain queries from block 0, and each mainnet chain from its key collation height', async function(){
         // LTC and DOGE testnet had no entry in this map at all before the genesis
         // arming, so nothing here exercised them and their removal would have been
         // invisible. A genesis height also has no "below" to check, which is exactly
         // why the block above keeps BTC:regtest's real boundary: between them the
         // gate is proven to open AND to still be capable of answering false.
+        // Mainnet arms at collation, so it reads nothing one block below and queries at it.
+        const at = { testnet: { BTC: 0, LTC: 0, DOGE: 0 }, mainnet: { BTC: 962500, LTC: 3160000, DOGE: 6335000 } };
         for(const network of ['testnet', 'mainnet'])
             for(const coin of ['BTC', 'LTC', 'DOGE']){
+                const h = at[network][coin];
+                if(h > 0){
+                    const below = new FakeDb();
+                    below.write(0, 7, 'k', '"v"');
+                    assert.strictEqual(await SC.reservedSubRootCandidates(below, coin, network, h - 1), null);
+                    assert.strictEqual(below.stateQueries, 0, coin + ':' + network + ' must be inert below ' + h);
+                }
                 const db = new FakeDb();
                 db.write(0, 7, 'k', '"v"');
-                const candidates = await SC.reservedSubRootCandidates(db, coin, network, 0);
+                const candidates = await SC.reservedSubRootCandidates(db, coin, network, h);
                 assert.ok(candidates && candidates.contract_state_root,
-                    coin + ':' + network + ' must offer a candidate at its first block');
-                assert.ok(db.stateQueries > 0, coin + ':' + network + ' must read contract_state at block 0');
+                    coin + ':' + network + ' must offer a candidate at ' + h);
+                assert.ok(db.stateQueries > 0, coin + ':' + network + ' must read contract_state at ' + h);
             }
         // Regtest is the control: the same call on the same coins at block 0 reads
         // nothing (BTC:regtest arms at 10000, LTC and DOGE never), so the assertions

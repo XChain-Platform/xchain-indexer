@@ -40,9 +40,9 @@ describe('state_root reserved sub-trees: gate is inert EXCEPT the armed set @reg
         assert.deepStrictEqual(SUB.STATE_SUBTREE_ACTIVATION.tokens_root, {});
         // All three testnet chains armed at genesis 2026-08-20. BTC:testnet's 146500
         // was left inert by the 2026-08-10 re-genesis; LTC and DOGE had no entry.
-        // All three mainnet chains armed at genesis by the MR-20 mainnet arming.
+        // All three mainnet chains armed at their key collation heights (MR-61).
         assert.deepStrictEqual(SUB.STATE_SUBTREE_ACTIVATION.contract_state_root,
-            { 'BTC:mainnet': 0, 'LTC:mainnet': 0, 'DOGE:mainnet': 0,
+            { 'BTC:mainnet': 962500, 'LTC:mainnet': 3160000, 'DOGE:mainnet': 6335000,
               'BTC:regtest': 10000, 'BTC:testnet': 0, 'LTC:testnet': 0, 'DOGE:testnet': 0 });
         // Stage B armed on regtest above Stage A's height: it cannot arm before Stage A
         // holds, and 11200 > 10000 pins that ordering here rather than in prose. The
@@ -50,10 +50,10 @@ describe('state_root reserved sub-trees: gate is inert EXCEPT the armed set @reg
         // sit at genesis, and that is asserted below rather than assumed.
         const escrowExpected =
             // All three testnet chains armed at genesis 2026-08-18 (pre-launch ruling:
-            // every feature live on testnet), and all three mainnet chains at genesis by
-            // the MR-20 mainnet arming, each under its own <COIN>:mainnet key (the gate
-            // reads no bare network key). Pinned exactly, so an arming anywhere else fails.
-            { 'BTC:mainnet': 0, 'LTC:mainnet': 0, 'DOGE:mainnet': 0,
+            // every feature live on testnet), and all three mainnet chains at their Stage A
+            // (key collation) heights, each under its own <COIN>:mainnet key (the gate reads
+            // no bare network key). Pinned exactly, so an arming anywhere else fails.
+            { 'BTC:mainnet': 962500, 'LTC:mainnet': 3160000, 'DOGE:mainnet': 6335000,
               'BTC:regtest': 11200, 'BTC:testnet': 0, 'LTC:testnet': 0, 'DOGE:testnet': 0 };
         assert.deepStrictEqual(SUB.ESCROW_LOCKED_LEAF_ACTIVATION, escrowExpected);
         assert.deepStrictEqual(gateRegistry.get(ESCROW_GATE), escrowExpected);

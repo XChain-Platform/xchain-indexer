@@ -146,21 +146,21 @@ describe('XCHAIN_ESC locked leaf: inertness @regression', function(){
         // arming anywhere outside the set still fails.
         const expected =
             // All three testnet chains armed at genesis 2026-08-18 (pre-launch ruling:
-            // every feature live on testnet), and all three mainnet chains at genesis by
-            // the MR-20 mainnet arming, each under its own <COIN>:mainnet key (the gate
+            // every feature live on testnet), and all three mainnet chains at their key
+            // collation heights (MR-61), each under its own <COIN>:mainnet key (the gate
             // reads no bare network key, so a bare one would be silently inert).
-            { 'BTC:mainnet': 0, 'LTC:mainnet': 0, 'DOGE:mainnet': 0,
+            { 'BTC:mainnet': 962500, 'LTC:mainnet': 3160000, 'DOGE:mainnet': 6335000,
               'BTC:regtest': 11200, 'BTC:testnet': 0, 'LTC:testnet': 0, 'DOGE:testnet': 0 };
         assert.deepStrictEqual(SUB.ESCROW_LOCKED_LEAF_ACTIVATION, expected);
         assert.deepStrictEqual(gateRegistry.get(ESCROW_GATE), expected);
         for(const coin of ['BTC', 'LTC', 'DOGE'])
             for(const network of ['mainnet', 'testnet', 'regtest'])
                 for(const h of [0, 1, 958500, 962500, 6335000, 999999999]){
-                    // Armed set: BTC:regtest from 11200, plus ALL THREE testnet and ALL
-                    // THREE mainnet chains from genesis. LTC and DOGE regtest stay off,
-                    // and the sweep proves it.
+                    // Armed set: BTC:regtest from 11200, ALL THREE testnet chains from
+                    // genesis and ALL THREE mainnet chains from their key collation heights.
+                    // LTC and DOGE regtest stay off, and the sweep proves it.
                     const armed = (coin === 'BTC' && network === 'regtest' && h >= 11200)
-                                  || network === 'testnet' || network === 'mainnet';
+                                  || network === 'testnet' || (network === 'mainnet' && h >= expected[coin + ':mainnet']);
                     assert.strictEqual(SUB.isEscrowLockedLeafActive(h, network, coin), armed,
                         coin + '/' + network + '@' + h);
                 }

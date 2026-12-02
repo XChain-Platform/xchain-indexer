@@ -150,8 +150,9 @@ addGate('state_subtree_activation.RESERVED_SUBTREES', 'constant', ['ownership_ro
 // OWN block_index. At/after the height the slot MAY carry a real sub-root; below
 // it (and for any chain absent from the map) the slot commits EMPTY_SMT_ROOT.
 //
-// *** ARMED: contract_state_root on BTC:regtest at 10000 (2026-07-28) and from
-// *** GENESIS on BTC, LTC and DOGE testnet.
+// *** ARMED: contract_state_root on BTC:regtest at 10000 (2026-07-28), from
+// *** GENESIS on BTC, LTC and DOGE testnet, and on each mainnet chain at its own
+// *** state_key_collation_activation height (MR-61).
 // The testnet entries read 0 rather than a measured height because those chains
 // are rebuilt from chain before launch, so every block is derived under this rule
 // and no row written without it survives to disagree. BTC:testnet held 146500
@@ -166,8 +167,10 @@ addGate('state_subtree_activation.RESERVED_SUBTREES', 'constant', ['ownership_ro
 // there too (see the state_key_collation_activation row above), so nothing
 // precedes it.
 //
-// Everything else is still inert, on every chain and network. MAINNET IS UNARMED
-// for every slot.
+// Mainnet arms at each chain's collation height rather than 0, because collation
+// is NOT genesis-active there: 0 would build the SMT over the collation-FOLDED key
+// set for every block below it. At the collation height the ordering rule holds
+// with equality. ownership_root and tokens_root stay inert everywhere.
 //
 // Regtest armed FIRST and alone, and only once the derivation existed. The
 // earlier rule here ("a slot stays off even on regtest, because an armed slot
@@ -186,8 +189,9 @@ addGate('state_subtree_activation.RESERVED_SUBTREES', 'constant', ['ownership_ro
 //   2. NUL keys: isStateKeyNulRejectActive returns true unconditionally for
 //      testnet AND regtest (xchain-vm), so on neither network can a contract
 //      plant a key that throws in joinFields and halts the arming block's
-//      buildFull. Mainnet is a DATE and is why no mainnet height may be set
-//      here yet.
+//      buildFull. On mainnet the rejection is a block-time flag day
+//      (2026-08-07), which precedes every mainnet collation height (blocks of
+//      2026-08-13 to 08-15), so it already holds where mainnet arms.
 //
 // No per-chain argument separates the three: since the fresh testnet genesis
 // their collation heights are all 0, so precondition 1 is satisfied identically
@@ -214,9 +218,9 @@ addGate('state_subtree_activation.STATE_SUBTREE_ACTIVATION', 'constant', {
     ownership_root:      {},
     tokens_root:         {},
     contract_state_root: {
-        'BTC:mainnet':  0,
-        'LTC:mainnet':  0,
-        'DOGE:mainnet': 0,
+        'BTC:mainnet':  962500,     // = state_key_collation_activation BTC:mainnet
+        'LTC:mainnet':  3160000,    // = state_key_collation_activation LTC:mainnet
+        'DOGE:mainnet': 6335000,    // = state_key_collation_activation DOGE:mainnet
         'BTC:regtest':  10000,
         'BTC:testnet':  0,
         'LTC:testnet':  0,
@@ -282,12 +286,12 @@ addGate('state_subtree_activation.STATE_SUBTREE_SHADOW', 'constant', {
 // chain, which is a precondition of this height.
 //
 // The derivation carries no coin gate (see escrow_leaf_subtree.js and escrow_journal_writer.js),
-// so the three chains arm together. Mainnet stays unarmed because live light clients depend
-// on balances_root there, which is the whole reason this is staged at all.
+// so the three chains arm together. Mainnet arms each chain at its Stage A height, the
+// collation height, since Stage B may never precede Stage A.
 addGate('state_subtree_activation.ESCROW_LOCKED_LEAF_ACTIVATION', 'height', {
-    'BTC:mainnet':  0,
-    'LTC:mainnet':  0,
-    'DOGE:mainnet': 0,
+    'BTC:mainnet':  962500,     // = contract_state_root BTC:mainnet (Stage B never below Stage A)
+    'LTC:mainnet':  3160000,
+    'DOGE:mainnet': 6335000,
     'BTC:regtest':  11200,
     'BTC:testnet':  0,
     'LTC:testnet':  0,

@@ -56,15 +56,18 @@ function makeSync(){
 // The armed height is read from the registry so the next cut moves it without a test edit.
 function assertStrictRowArming(){
     const row = gateRegistry.get(STRICT_ROW);
-    assert.ok(row.mainnet === null || row.mainnet === 0);
+    // Mainnet is armed per coin at genesis, the same key form as testnet, with no bare
+    // mainnet key: a coin-less lookup has no landing chain to be strict about.
+    for(const coin of ['BTC', 'LTC', 'DOGE']) assert.strictEqual(row[coin + ':mainnet'], 0);
+    assert.ok(!Object.prototype.hasOwnProperty.call(row, 'mainnet'));
+    assert.strictEqual(gateRegistry.activeAt(STRICT_ROW, 'mainnet', null, 1, null), false);
     assert.strictEqual(row.testnet, null);
     assert.strictEqual(row.regtest, null);
     const armed = row['DOGE:testnet'];
     assert.ok(Number.isSafeInteger(armed) && armed > 1, String(armed));
     assert.strictEqual(gateRegistry.activeAt(STRICT_ROW, 'testnet', 'DOGE', armed, null), true);
     assert.strictEqual(gateRegistry.activeAt(STRICT_ROW, 'testnet', 'DOGE', 1, null), false);
-    assert.strictEqual(gateRegistry.activeAt(STRICT_ROW, 'mainnet', 'DOGE', armed, null),
-        row.mainnet !== null && armed >= row.mainnet);
+    assert.strictEqual(gateRegistry.activeAt(STRICT_ROW, 'mainnet', 'DOGE', 0, null), true);
 }
 
 afterEach(function () {
@@ -76,7 +79,7 @@ describe('strict same-chain price landings @regression @tier1', function () {
         stubActiveAt(sinon, LANDED_ROW, true);
     });
 
-    it('reads the mainnet value, leaves bare testnet and regtest unpinned, and arms at the DOGE testnet cut height',
+    it('arms every mainnet coin at genesis, leaves bare testnet and regtest unpinned, and arms at the DOGE testnet cut height',
         assertStrictRowArming);
 
     it('excludes a DOGE round stamped at exactly T(B) when strict landing is armed', async function () {
