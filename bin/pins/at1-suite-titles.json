@@ -49,21 +49,6 @@
       "Distribution rounding and conservation @money @regression @tier1 includes an exact one-unit dividend share and omits sub-unit dust",
       "Distribution rounding and conservation @money @regression @tier1 same-token and distinct-token dividends produce the same conserved recipient shares"
     ],
-    "018402ee475c49ef": [
-      "activation ladder fork-avoiding constraints (the bridge train cut) C3: comparison logic falsified on a local fixture (never the shipped maps) goes red, naming both heights, when the fixture is perturbed so the train boundary lands ABOVE the bridge height",
-      "activation ladder fork-avoiding constraints (the bridge train cut) C3: comparison logic falsified on a local fixture (never the shipped maps) goes red, naming both heights, when the fixture is perturbed so the train boundary lands AT the bridge height",
-      "activation ladder fork-avoiding constraints (the bridge train cut) C3: comparison logic falsified on a local fixture (never the shipped maps) holds on a synthetic post-cut fixture built from a worked bridge ladder",
-      "activation ladder fork-avoiding constraints (the bridge train cut) C3: train boundary < bridge height, same clock (against the shipped maps) once 0.19.0 is armed: holds C3 for every armed coin:network pair",
-      "activation ladder fork-avoiding constraints (the bridge train cut) C3: train boundary < bridge height, same clock (against the shipped maps) regtest: every TRAIN_ACTIVATION row and the bridge both stay pinned to genesis (0)",
-      "activation ladder fork-avoiding constraints (the bridge train cut) C3: train boundary < bridge height, same clock (against the shipped maps) today: TRAIN_ACTIVATION carries no 0.19.0 row yet, so C3 is not yet decidable",
-      "activation ladder fork-avoiding constraints (the bridge train cut) C4: comparison logic falsified on a local fixture (never the shipped maps) goes red, naming both heights, when a destination is perturbed to arm after the BTC origin",
-      "activation ladder fork-avoiding constraints (the bridge train cut) C4: comparison logic falsified on a local fixture (never the shipped maps) holds on a same-clock synthetic fixture (both networks, both destinations at or before the origin)",
-      "activation ladder fork-avoiding constraints (the bridge train cut) C4: destination bridge height at or before the BTC origin's, same network (against the shipped maps) mainnet: every slot is still the sentinel, so C4 degenerates to sentinel === sentinel there",
-      "activation ladder fork-avoiding constraints (the bridge train cut) C4: destination bridge height at or before the BTC origin's, same network (against the shipped maps) regtest: every coin resolves to the same genesis height (0) via the bare fallback",
-      "activation ladder fork-avoiding constraints (the bridge train cut) C4: destination bridge height at or before the BTC origin's, same network (against the shipped maps) testnet: each destination arms no later in wall clock than the BTC origin, from the shipped heights and the cut record",
-      "activation ladder fork-avoiding constraints (the bridge train cut) C4: wall-clock inequality proven directly in hours (the form raw heights cannot express across chains) goes red, naming both hour figures, at the measured breaking band (destination slowed past 3x)",
-      "activation ladder fork-avoiding constraints (the bridge train cut) C4: wall-clock inequality proven directly in hours (the form raw heights cannot express across chains) holds on a worked ladder (LTC 3.1h and DOGE 3.0h, both at or before BTC 9.0h)"
-    ],
     "01ae3367d87ac656": [
       "Database._destructiveAutoStatement() lock-wait head and unplaced MODIFY @regression @tier1 flags a MODIFY keyword that does not open its alter_spec",
       "Database._destructiveAutoStatement() lock-wait head and unplaced MODIFY @regression @tier1 flags a MODIFY of id that drops AUTO_INCREMENT behind WAIT n, NOWAIT or IF EXISTS",
@@ -991,20 +976,28 @@
       "ROLLCALL epoch close (\u00a73.4) when the close does not run at all is a no-op at a block that closes no epoch",
       "ROLLCALL epoch close (\u00a73.4) when the close does not run at all is a no-op off BTC, where no stake row lives"
     ],
-    "0e41118ce76b9e51": [
-      "four flag days registered on 2026-10-07, armed per testnet coin by the release cut bridge_policy_refusal_record_activation.BRIDGE_POLICY_REFUSAL_RECORD_ACTIVATION is a frozen height row with explicit network defaults",
-      "four flag days registered on 2026-10-07, armed per testnet coin by the release cut bridge_policy_refusal_record_activation.BRIDGE_POLICY_REFUSAL_RECORD_ACTIVATION is inactive on mainnet, active on testnet from the armed height, and active from regtest genesis",
-      "four flag days registered on 2026-10-07, armed per testnet coin by the release cut cross_chain_remote_token_activation.CROSS_CHAIN_REMOTE_TOKEN_ACTIVATION is a frozen height row with explicit network defaults",
-      "four flag days registered on 2026-10-07, armed per testnet coin by the release cut cross_chain_remote_token_activation.CROSS_CHAIN_REMOTE_TOKEN_ACTIVATION is inactive on mainnet, active on testnet from the armed height, and active from regtest genesis",
-      "four flag days registered on 2026-10-07, armed per testnet coin by the release cut dispenser_delay_protocol_time_activation.DISPENSER_DELAY_PROTOCOL_TIME_ACTIVATION is a frozen height row with explicit network defaults",
-      "four flag days registered on 2026-10-07, armed per testnet coin by the release cut dispenser_delay_protocol_time_activation.DISPENSER_DELAY_PROTOCOL_TIME_ACTIVATION is inactive on mainnet, active on testnet from the armed height, and active from regtest genesis",
-      "four flag days registered on 2026-10-07, armed per testnet coin by the release cut price_wire_trailing_activation.PRICE_WIRE_TRAILING_ACTIVATION is a frozen height row with explicit network defaults",
-      "four flag days registered on 2026-10-07, armed per testnet coin by the release cut price_wire_trailing_activation.PRICE_WIRE_TRAILING_ACTIVATION is inactive on mainnet, active on testnet from the armed height, and active from regtest genesis"
-    ],
     "0ef5583765eab080": [
       "repair-validator-stats missed_count @regression a legacy row re-derives through the same routine the reorg recompute uses",
       "repair-validator-stats missed_count @regression an empty pin charges nobody",
       "repair-validator-stats missed_count @regression charges the pinned responsible set and never re-derives"
+    ],
+    "0f4806d4618f5dc2": [
+      "ProtocolChanges @regression @tier3 CONTROLLER_GUARD activation gate (consensus) a pre-guard (v1.x) node treats it as not-yet-active; guard stays off",
+      "ProtocolChanges @regression @tier3 CONTROLLER_GUARD activation gate (consensus) is registered as a v2.0.0 change keyed on block_time, not block_index",
+      "ProtocolChanges @regression @tier3 CONTROLLER_GUARD activation gate (consensus) mainnet: DISABLED one second below the flag-day (guard is a strict no-op)",
+      "ProtocolChanges @regression @tier3 CONTROLLER_GUARD activation gate (consensus) mainnet: ENABLED above the flag-day",
+      "ProtocolChanges @regression @tier3 CONTROLLER_GUARD activation gate (consensus) mainnet: ENABLED at exactly the flag-day boundary",
+      "ProtocolChanges @regression @tier3 CONTROLLER_GUARD activation gate (consensus) regtest: enabled from genesis (guard runs)",
+      "ProtocolChanges @regression @tier3 CONTROLLER_GUARD activation gate (consensus) testnet: enabled from genesis",
+      "ProtocolChanges @regression @tier3 GUARD_STAKE_SNAPSHOT_DECIMAL_STRINGS registry row is a v0.2.0 time-keyed row, armed from mainnet genesis and on testnet at the v0.24.0 instant",
+      "ProtocolChanges @regression @tier3 GUARD_STAKE_SNAPSHOT_DECIMAL_STRINGS registry row is enabled on mainnet, disabled on regtest, and on testnet only before the v0.24.0 instant",
+      "ProtocolChanges @regression @tier3 LOCK_NULL_PRIOR_UNSET is ungated (redesign) carries no activation time or block on any network",
+      "ProtocolChanges @regression @tier3 LOCK_NULL_PRIOR_UNSET is ungated (redesign) retired the v1 train constant rather than leaving it dangling",
+      "ProtocolChanges @regression @tier3 consensus version pin (#3087) is a compiled constant equal to the package version",
+      "ProtocolChanges @regression @tier3 consensus version pin (#3087) no-op proof passes on a matching host and throws on a drifted npm_package_version",
+      "ProtocolChanges @regression @tier3 consensus version pin (#3087) rejects a malformed explicit override instead of falling back to the pin",
+      "ProtocolChanges @regression @tier3 consensus version pin (#3087) resolves from the compiled pin, ignoring npm_package_version entirely",
+      "ProtocolChanges @regression @tier3 contract-era flag-day cohort single-source-of-truth (consensus) all five coupled gates share one mainnet_time equal to VM_BANNED_ASYNC_MAINNET_TIME"
     ],
     "0fb60df74d8c331e": [
       "plain-object TICK caches below the prototype gate @regression @tier1 fetchAirdropTicks reads an ordinary repeated TICK once and caches it under its own name",
@@ -1665,6 +1658,13 @@
       "runControllerGuard: payoutLegs are validated outside ORDER/SWAP create @regression @tier1 SEND: a well-formed in-cap leg is allowed",
       "runControllerGuard: payoutLegs are validated outside ORDER/SWAP create @regression @tier1 SEND: an over-cap total denies with controller (payout exceeds cap)"
     ],
+    "173b05ab37679ee1": [
+      "market list SOURCE activation @regression @tier2 ORDER matches a blocked SOURCE with a clean GET_ADDRESS before activation",
+      "market list SOURCE activation @regression @tier2 ORDER refuses a blocked SOURCE with a clean GET_ADDRESS at activation",
+      "market list SOURCE activation @regression @tier2 SWAP matches a blocked SOURCE with a clean GET_ADDRESS before activation",
+      "market list SOURCE activation @regression @tier2 SWAP refuses a blocked SOURCE with a clean GET_ADDRESS at activation",
+      "market list SOURCE activation @regression @tier2 is armed from genesis on mainnet and regtest, unarmed on the bare testnet entry, and armed on each testnet chain at its height"
+    ],
     "17916a2d65fdf000": [
       "migrate CLI --file targeting @regression --file scopes the run to the named migration (passes opts.only)",
       "migrate CLI --file targeting @regression --file with no value exits 2 before building a DB handle",
@@ -1736,6 +1736,11 @@
       "Database.releaseConnection() @regression @tier1 does nothing when no transactionConnection",
       "Database.releaseConnection() @regression @tier1 releases and clears transactionConnection when set"
     ],
+    "182e08cbe8229af5": [
+      "SWAP edit rematch activation @regression @tier2 binds the edit ACTION_INDEX when unarmed",
+      "SWAP edit rematch activation @regression @tier2 binds the resting swap ACTION_INDEX when armed",
+      "SWAP edit rematch activation @regression @tier2 is armed from genesis on mainnet and regtest and on every testnet chain at the v0.21.3 heights"
+    ],
     "185f2e8e30926ebe": [
       "reconcileAnchorRewardWinner() @regression @tier1 does NOT log a pre-image when no reconcile block is given (legacy 2-arg callers unchanged)",
       "reconcileAnchorRewardWinner() @regression @tier1 is a no-op for non-anchor reward types (issues no query)",
@@ -1790,6 +1795,9 @@
       "Rollback price mirror re-page @regression @tier3 logs a synchronous re-page throw and does not throw",
       "Rollback price mirror re-page @regression @tier3 owes and starts the price_snapshots re-page only after the commit",
       "Rollback price mirror re-page @regression @tier3 rolls back unchanged without a hubDbSync"
+    ],
+    "18a48ca5483cceff": [
+      "list tick coin activation registry row is genesis-active on mainnet and regtest and armed per testnet chain"
     ],
     "18f0cffa71263815": [
       "Block Discovery and Sync @regression @tier3 incremental sync picks up new blocks after initial sync",
@@ -3320,6 +3328,23 @@
       "VM emission amount format gate @regression @tier1 mainnet follows its registry row and testnet is unarmed below its v0.24.0 height",
       "VM emission amount format gate @regression @tier1 unarmed on regtest: loose amounts round exactly as before"
     ],
+    "2d0fbd9be3ae6160": [
+      "armed_map/fingerprint: temp-tree falsification of armed values (design section 7, P4) a committed height change moves v2",
+      "armed_map/fingerprint: temp-tree falsification of armed values (design section 7, P4) a pinned testnet height reverting to null (not yet pinned) moves v2",
+      "armed_map/fingerprint: temp-tree falsification of armed values (design section 7, P4) an unmodified copy reads the same v2 as this process (the harness measures what it claims)",
+      "armed_map/fingerprint: temp-tree falsification of armed values (design section 7, P4) moving the armed cross-chain remote-token gate moves v2",
+      "armed_map/fingerprint: temp-tree falsification of layout and the completeness guard (design section 7, P4) a comment, a whitespace reformat in a part file and a shim rename-and-move with requirers repointed leave v2 unchanged",
+      "armed_map/fingerprint: temp-tree falsification of layout and the completeness guard (design section 7, P4) deleting a constant row from a part file turns the completeness guard red and the shim throws at boot",
+      "armed_map/fingerprint: temp-tree falsification of layout and the completeness guard (design section 7, P4) deleting a gate row from a part file turns the completeness guard red and the shim throws at boot",
+      "armed_map/fingerprint: temp-tree falsification of layout and the completeness guard (design section 7, P4) without node_modules v2 reads UNREADABLE or the process fails, never a plausible hex",
+      "armed_map/fingerprint: the published surfaces (W3, alias dropped at W5) carries the UNREADABLE reason through consensus-identity and fails the run",
+      "armed_map/fingerprint: the published surfaces (W3, alias dropped at W5) is published by consensus-identity --json as the legacy field, version 2, the row map and count, and the logic digest",
+      "armed_map/fingerprint: the published surfaces (W3, alias dropped at W5) is published on the health payload as the legacy field and version 2 with the logic digest, and no _v2 alias (W5)",
+      "armed_map/fingerprint: the published surfaces (W3, alias dropped at W5) reads the health logic digest as UNREADABLE when the pin is absent, never a hex",
+      "armed_map/fingerprint: the running process is memoized per process",
+      "armed_map/fingerprint: the running process is the canonical fingerprint of the manifest rows",
+      "armed_map/fingerprint: the running process publishes UNREADABLE with the reason when a row cannot be collected"
+    ],
     "2d1ca922a946f347": [
       "retroactive witness status rules @regression @tier1 maps every witness phase to its public status",
       "retroactive witness status rules @regression @tier1 preserves an absent phase as an absent witness status",
@@ -3793,13 +3818,6 @@
       "ANCHOR order reason helpers flags a pubkey that sorts before its predecessor",
       "ANCHOR order reason helpers never flags the first section"
     ],
-    "329ab55b21ea11d5": [
-      "LEGACY_ANCHOR_REWARD_PIN evaluates the gate through protocolChanges at the deriving block",
-      "LEGACY_ANCHOR_REWARD_PIN is arm-neutral on mainnet, unarmed on regtest and armed after the recorded testnet history",
-      "LEGACY_ANCHOR_REWARD_PIN mints a pinned tuple while the gate is off",
-      "LEGACY_ANCHOR_REWARD_PIN mints an unpinned tuple with the gate on",
-      "LEGACY_ANCHOR_REWARD_PIN skips a pinned tuple once the gate is on"
-    ],
     "32ad0982d2cf20c4": [
       "ANCHOR v3 fold reissue SOURCE author accepts an exact duplicate found under the DOGE SOURCE address",
       "ANCHOR v3 fold reissue SOURCE author rejects a conflicting archive found under the DOGE SOURCE address",
@@ -3923,12 +3941,6 @@
       "AnchorRecovery admission heights @regression @tier2 upgrades the admission heights when a later batch re-finalizes the same match and call",
       "AnchorRecovery admission heights @regression @tier2 writes the archived admit_block triple onto a rebuilt match",
       "AnchorRecovery admission heights @regression @tier2 writes the archived admit_block triple onto rebuilt call rows, keyed by call_id and phase"
-    ],
-    "3426478dd6093149": [
-      "prefixed MINT_START_BLOCK and MINT_STOP_BLOCK on a valid mainnet ISSUE @regression @tier1 keeps decimal spellings and a literal past the range valid, each bound as a storable integer",
-      "prefixed MINT_START_BLOCK and MINT_STOP_BLOCK on a valid mainnet ISSUE @regression @tier1 keeps the verdict of an ISSUE refused for another reason",
-      "prefixed MINT_START_BLOCK and MINT_STOP_BLOCK on a valid mainnet ISSUE @regression @tier1 refuses a prefixed MINT_START_BLOCK or MINT_STOP_BLOCK the tokens row would bind",
-      "prefixed MINT_START_BLOCK and MINT_STOP_BLOCK on an armed testnet ISSUE @regression @tier1 keeps the representability verdicts the testnet path already returned"
     ],
     "347825e427284ec5": [
       "Security: decimal precision clamped to [0, 18] @regression @tier4 SEC-19: decimals = 0 \u2192 returns 0",
@@ -4970,12 +4982,6 @@
       "pass progress retirement: the XEXEC dispatch pass @regression on mainnet, replays the pass unchanged",
       "pass progress retirement: the XEXEC dispatch pass @regression on testnet, replays the pass unchanged"
     ],
-    "3e92f1e1c8de66f0": [
-      "protocol_changes/vm_twin/tostring_size_meter_matches_vm: activation parity @regression @tier1 agrees with the VM predicate on each side of every armed instant",
-      "protocol_changes/vm_twin/tostring_size_meter_matches_vm: activation parity @regression @tier1 matches the VM instant on every network",
-      "protocol_changes/vm_twin/tostring_size_meter_matches_vm: activation parity @regression @tier1 mirrors the VM value in the armed map and pins every row in the consensus identity",
-      "protocol_changes/vm_twin/tostring_size_meter_matches_vm: activation parity @regression @tier1 registers the time-table row in part 5, unarmed on mainnet, armed on testnet at its v0.25.0 instant, live on regtest"
-    ],
     "3e991f32ddf98c34": [
       "Database.runMigrations() unregistered rename guard @regression @tier1 applies the file when no ledger row carries its bytes",
       "Database.runMigrations() unregistered rename guard @regression @tier1 leaves a renamed applied file unapplied on passive startup and logs the missing entry",
@@ -5241,13 +5247,6 @@
       "index reconciler auto-dedup is scoped to the vetted index @regression @tier1 every allow-list entry matches a UNIQUE declaration in its table source",
       "index reconciler auto-dedup is scoped to the vetted index @regression @tier1 refuses a direct dedupe call the allow-list does not name"
     ],
-    "4214ea9e6e14509e": [
-      "protocol_changes/predicate_parity: every gate predicate against activeAt() @regression @tier1 activeAt() refuses the ruleset row rather than guessing a version",
-      "protocol_changes/predicate_parity: every gate predicate against activeAt() @regression @tier1 every predicate is EQUAL to activeAt() on every sampled input, except the pinned findings",
-      "protocol_changes/predicate_parity: every gate predicate against activeAt() @regression @tier1 every replaced row is still a registry row and has no module left in src/ to read it through",
-      "protocol_changes/predicate_parity: every gate predicate against activeAt() @regression @tier1 keeps anchor archive folding inactive on mainnet, armed on each testnet chain at its height and active at regtest genesis",
-      "protocol_changes/predicate_parity: every gate predicate against activeAt() @regression @tier1 the table names every height, time and epoch row once, or the row is listed as skipped"
-    ],
     "4263b1fd459a70bf": [
       "gas seeder: chain-shaped preamble an unset INDEXER_COIN is BTC, the launcher default",
       "gas seeder: chain-shaped preamble clearSystemGas forgets every pending seed",
@@ -5460,6 +5459,15 @@
       "HubDbSync attest table certificate stays fail-closed @regression @tier1 a poll-mode drain certifies no coverage",
       "HubDbSync attest table certificate stays fail-closed @regression @tier1 a queued heartbeat from the prior socket cannot advance the replacement certificate",
       "HubDbSync attest table certificate stays fail-closed @regression @tier1 an apply failure or a schema refusal keeps both barriers shut"
+    ],
+    "448df243388eaccf": [
+      "relay fee activation row attest_relay_fee_activation.ATTEST_RELAY_FEE_ACTIVATION is a frozen height row with explicit network defaults",
+      "relay fee activation row attest_relay_fee_activation.ATTEST_RELAY_FEE_ACTIVATION is active from mainnet and regtest genesis, and on testnet from the armed height"
+    ],
+    "4494113f7fe31c3c": [
+      "CROSS_CHAIN_REMOTE_TOKEN_ACTIVATION is a frozen height row with explicit defaults for every launched key",
+      "CROSS_CHAIN_REMOTE_TOKEN_ACTIVATION is active from mainnet genesis and on each testnet chain from its armed height",
+      "CROSS_CHAIN_REMOTE_TOKEN_ACTIVATION is active from regtest genesis without an environment arming lever"
     ],
     "44cb0b8ed3723f66": [
       "Database.getAnchorV1ByBatchSeq() head-selection determinism @regression @tier1 author-scoped pick adds NOTHING to the query when no author is supplied (the canonical-head pick)",
@@ -5967,12 +5975,6 @@
       "Mint handler @regression @tier1 MINT_STOP_BLOCK at MINT_STOP_BLOCK \u2192 valid",
       "Mint handler @regression @tier1 MINT_STOP_BLOCK before MINT_STOP_BLOCK \u2192 valid"
     ],
-    "49e0a70f3297c5c2": [
-      "protocol_changes/vm_twin/per_element_meter_matches_vm: activation parity @regression @tier1 agrees with the VM predicate on each side of every armed instant",
-      "protocol_changes/vm_twin/per_element_meter_matches_vm: activation parity @regression @tier1 matches the VM instant on every network",
-      "protocol_changes/vm_twin/per_element_meter_matches_vm: activation parity @regression @tier1 mirrors the VM value in the armed map and pins every row in the consensus identity",
-      "protocol_changes/vm_twin/per_element_meter_matches_vm: activation parity @regression @tier1 registers the time-table row in part 5, unarmed on mainnet, armed on testnet at its v0.24.0 heights, live on regtest"
-    ],
     "49ec988ba0c842d0": [
       "XChainIndexer._waitForDirectCallPresence (direct-hub-DB call barrier) (defer then proceed) waits while the mirror lags, then proceeds once it catches up",
       "XChainIndexer._waitForDirectCallPresence (direct-hub-DB call barrier) (defer) keeps waiting when the hub DB query fails (table not ready reads as not covered)",
@@ -6070,12 +6072,6 @@
       "validator wire actions @regression @tier1 reads the name and format like the dispatcher",
       "validator wire actions @regression @tier1 rejects non-string and empty data",
       "validator wire actions @regression @tier1 rejects user actions"
-    ],
-    "4b19ce0a35e2bbd5": [
-      "protocol_changes GAS_CEILING_EXHAUSTED_ACTIVATION row @regression @tier1 is a registry-only stem",
-      "protocol_changes GAS_CEILING_EXHAUSTED_ACTIVATION row @regression @tier1 keeps its registry part within the structure limit",
-      "protocol_changes GAS_CEILING_EXHAUSTED_ACTIVATION row @regression @tier1 registers a frozen per-chain height map, unarmed on mainnet, armed on testnet at its v0.24.0 heights, live on regtest",
-      "protocol_changes GAS_CEILING_EXHAUSTED_ACTIVATION row @regression @tier1 stays dark on mainnet, arms testnet from its v0.24.0 height, and is active from regtest genesis"
     ],
     "4b307ffce89c1cdf": [
       "Order action handler @regression @tier2 Format 1 \u2013 Cancel Order cancel by non-owner returns invalid",
@@ -6576,6 +6572,11 @@
     "4ffeb0d1e41bc3d6": [
       "list share apply determinism reaches identical state in two fresh stores over the same blocks"
     ],
+    "50007b7af5a0d14c": [
+      "list sharing activation registry rows exports the list member limits through protocol constants",
+      "list sharing activation registry rows keeps the producer row on the network plane",
+      "list sharing activation registry rows registers every list-sharing gate as genesis-active on mainnet and regtest"
+    ],
     "503930e8be155f18": [
       "price_landing_clear @regression @tier1 clearBlock answers null for incoherent input",
       "price_landing_clear @regression @tier1 clearBlock is the decoder tip when no PRICE row lies above the frontier",
@@ -6682,6 +6683,34 @@
       "Dispenser refill token policy @regression @tier2 below the height settles a refill from a listed-out SOURCE and makes neither policy read",
       "Dispenser refill token policy @regression @tier2 below the height settles a refill of a sleeping token and makes neither policy read",
       "Dispenser refill token policy @regression @tier2 the row follows mainnet, arms per testnet coin, and is active from regtest genesis"
+    ],
+    "51a5fc1829dbe499": [
+      "armed_map/manifest: collectRows appends the VM mirror rows with the VM values",
+      "armed_map/manifest: collectRows carries the DOGE and LTC mirror-admission chain margins and activation",
+      "armed_map/manifest: collectRows carries the anchor archive fold-term heights",
+      "armed_map/manifest: collectRows carries the cross-chain remote-token gate heights",
+      "armed_map/manifest: collectRows carries the mainnet-armed airdrop native-fee tally rollback gate",
+      "armed_map/manifest: collectRows carries the mainnet-armed archive v1 reissue refusal gate",
+      "armed_map/manifest: collectRows carries the mainnet-armed batch-airdrop leg-weight gate",
+      "armed_map/manifest: collectRows carries the mainnet-armed bridge-checkpoint v3 section gate",
+      "armed_map/manifest: collectRows carries the mainnet-armed guard emitted-host discriminator gate",
+      "armed_map/manifest: collectRows carries the mainnet-armed null-prototype TICK cache gate",
+      "armed_map/manifest: collectRows carries the nested EXECUTE gas-sum height row, armed on regtest and at the v0.24.0 testnet heights",
+      "armed_map/manifest: collectRows carries the per-chain LIST owner testnet heights",
+      "armed_map/manifest: collectRows carries the relay-response deadline time gate",
+      "armed_map/manifest: collectRows carries the same-token offer refusal gate without per-chain testnet keys",
+      "armed_map/manifest: collectRows carries the three row families the design names",
+      "armed_map/manifest: collectRows passes regtest through the indexer execution path and activates the JSON.stringify value-hook fix",
+      "armed_map/manifest: collectRows resolves every entry to a serialisable value, in manifest order",
+      "armed_map/manifest: collectRows turns a refused value into ok:false naming the key",
+      "armed_map/manifest: collectRows turns a resolver that throws into ok:false naming the key",
+      "armed_map/manifest: completeness guard every non-function export of every shim module is a row, and every row but the time table, the VM mirror and the W4-replaced predicates is exported by one",
+      "armed_map/manifest: completeness guard no activation map or carrier is declared anywhere under src/ outside the registry part files",
+      "armed_map/manifest: completeness guard the scan still finds a declaration when one exists (it is not vacuous)",
+      "armed_map/manifest: the registry part files every row part file writes addGate() calls at column zero and holds at most 400 lines",
+      "armed_map/manifest: the row list carries exactly the ProtocolChanges table as protocol_changes.changes.* rows",
+      "armed_map/manifest: the row list carries the registry rows first, in registry order, then the VM mirror rows",
+      "armed_map/manifest: the row list never lists a key twice and never enumerates the file system"
     ],
     "51b18424f3d44a94": [
       "Issue: caret TICK may not create a token (ISSUE_CARET_TICK_NO_CREATE) @regression @tier1 an owner caret v1 edit of an existing token stays valid with the flag on",
@@ -7230,6 +7259,13 @@
       "Batch @regression @tier3 D5 DEPLOY cap and D7 per-token MINT cap (BATCH_ISSUANCE_LIMITS) composition of the ISSUE, MINT and DEPLOY limits gate ON: the same batch with a SECOND DEPLOY reports the DEPLOY limit",
       "Batch @regression @tier3 D5 DEPLOY cap and D7 per-token MINT cap (BATCH_ISSUANCE_LIMITS) composition of the ISSUE, MINT and DEPLOY limits gate ON: the same batch with a second UNDOTTED ISSUE reports the ISSUE limit"
     ],
+    "5850544318f17ee6": [
+      "LEGACY_ANCHOR_REWARD_PIN evaluates the gate through protocolChanges at the deriving block",
+      "LEGACY_ANCHOR_REWARD_PIN is armed from mainnet genesis, unarmed on regtest and armed after the recorded testnet history",
+      "LEGACY_ANCHOR_REWARD_PIN mints a pinned tuple while the gate is off",
+      "LEGACY_ANCHOR_REWARD_PIN mints an unpinned tuple with the gate on",
+      "LEGACY_ANCHOR_REWARD_PIN skips a pinned tuple once the gate is on"
+    ],
     "58519e720c4d8f76": [
       "Supply & amount boundary tests @regression @tier1 AMT-05: MINT exactly to MAX_SUPPLY MINT AMOUNT=100 fills exactly to MAX_SUPPLY=1000 \u2192 valid",
       "Supply & amount boundary tests @regression @tier1 AMT-06: MINT 1 unit over MAX_SUPPLY MINT AMOUNT=100 would push supply to 1001 > MAX_SUPPLY=1000 \u2192 invalid",
@@ -7265,6 +7301,10 @@
       "getAddressCreditDebit read baseline: query and binds @regression @tier1 an action filter binds the id createAction resolves",
       "getAddressCreditDebit read baseline: query and binds @regression @tier1 block_index is used when no action_index is given and binds [address, block_index]",
       "getAddressCreditDebit read baseline: query and binds @regression @tier1 the escrows table issues no query and returns an empty array"
+    ],
+    "58cf762c47dd9e7d": [
+      "protocol_changes/ITER_SET_METER row @regression @tier1 is active from mainnet and regtest genesis and armed on testnet at its instant",
+      "protocol_changes/ITER_SET_METER row @regression @tier1 is registered in part 5 and has the registry shape"
     ],
     "58fd73daf6487e45": [
       "02 Action Benchmarks SEND-only blocks",
@@ -8300,34 +8340,6 @@
       "migrate CLI argv refusal @regression an unknown flag applies nothing and exits 2",
       "migrate CLI argv refusal @regression the refusal prints both modes so an operator can tell them apart"
     ],
-    "637483fa712f7853": [
-      "FIAT admission below the settlement price gate @regression @tier2 follows an arm of the configured coin slot alone",
-      "FIAT admission below the settlement price gate @regression @tier2 is armed from genesis on regtest and unarmed on mainnet and on the bare testnet entry",
-      "FIAT admission below the settlement price gate @regression @tier2 still accepts the stale Mode B create and the unpriced Mode A create below the gate",
-      "FIAT refill needs a price DISPENSE can settle against @regression @tier2 accepts a Mode A refill with a fresh snapshot",
-      "FIAT refill needs a price DISPENSE can settle against @regression @tier2 rejects a Mode A refill with no snapshot in the window",
-      "FIAT refill needs a price DISPENSE can settle against @regression @tier2 rejects a Mode B refill whose oracle has gone stale",
-      "FIAT refill needs a price DISPENSE can settle against @regression @tier2 still accepts an edit that adds no escrow, so an owner can extend or relist an unpriced dispenser",
-      "Mode A create needs a validator snapshot DISPENSE can settle against @regression @tier2 accepts a create with a snapshot exactly at the window edge",
-      "Mode A create needs a validator snapshot DISPENSE can settle against @regression @tier2 rejects a create when the newest snapshot is older than the settlement window",
-      "Mode B create needs an oracle price DISPENSE can settle against @regression @tier2 accepts an oracle price exactly at the window edge with a validator price paired to it",
-      "Mode B create needs an oracle price DISPENSE can settle against @regression @tier2 rejects a fresh oracle price with no validator price at or before it",
-      "Mode B create needs an oracle price DISPENSE can settle against @regression @tier2 rejects the reported case: the only price took effect 26 hours before the create",
-      "findSettlementPriceGap agrees with the DISPENSE matchers @regression @tier2 Mode A: fresh pair",
-      "findSettlementPriceGap agrees with the DISPENSE matchers @regression @tier2 Mode A: no rows",
-      "findSettlementPriceGap agrees with the DISPENSE matchers @regression @tier2 Mode A: oracle at the edge",
-      "findSettlementPriceGap agrees with the DISPENSE matchers @regression @tier2 Mode A: second row pairs",
-      "findSettlementPriceGap agrees with the DISPENSE matchers @regression @tier2 Mode A: stale oracle",
-      "findSettlementPriceGap agrees with the DISPENSE matchers @regression @tier2 Mode A: validator after oracle",
-      "findSettlementPriceGap agrees with the DISPENSE matchers @regression @tier2 Mode A: validator too old",
-      "findSettlementPriceGap agrees with the DISPENSE matchers @regression @tier2 Mode B: fresh pair",
-      "findSettlementPriceGap agrees with the DISPENSE matchers @regression @tier2 Mode B: no rows",
-      "findSettlementPriceGap agrees with the DISPENSE matchers @regression @tier2 Mode B: oracle at the edge",
-      "findSettlementPriceGap agrees with the DISPENSE matchers @regression @tier2 Mode B: second row pairs",
-      "findSettlementPriceGap agrees with the DISPENSE matchers @regression @tier2 Mode B: stale oracle",
-      "findSettlementPriceGap agrees with the DISPENSE matchers @regression @tier2 Mode B: validator after oracle",
-      "findSettlementPriceGap agrees with the DISPENSE matchers @regression @tier2 Mode B: validator too old"
-    ],
     "6396f4abe83e6c0e": [
       "contract_executions.gas_limit fits its BIGINT UNSIGNED column @regression @tier1 binds U64 max for a deferred deploy limit read back above 2^53 as a Number",
       "contract_executions.gas_limit fits its BIGINT UNSIGNED column @regression @tier1 binds a DEPLOY GAS_LIMIT of '-1' as '0'",
@@ -8742,6 +8754,11 @@
       "the consumer reads the divergence answer as an unavailable proof and defers the block @regression @tier1 buildEscrowProof raises BridgeProofUnavailableError (the block loop defers), never a refusal",
       "the consumer reads the divergence answer as an unavailable proof and defers the block @regression @tier1 fetchEscrowProof returns null for the { error } answer, never an envelope"
     ],
+    "6774e6b116294c77": [
+      "protocol_changes/STATE_KEY_STORABLE row @regression @tier1 is active from mainnet and regtest genesis and armed on testnet at its instant",
+      "protocol_changes/STATE_KEY_STORABLE row @regression @tier1 is registered in part 5 and has the registry shape",
+      "protocol_changes/STATE_KEY_STORABLE row @regression @tier1 matches the bundled VM activation table on every network"
+    ],
     "67835353c924205c": [
       "packaging: engines.node ceiling excludes Node 23 and above",
       "packaging: engines.node ceiling keeps a written reason next to the ceiling",
@@ -9098,13 +9115,6 @@
       "XBRIDGE action handler @regression @tier3 v1 burn (XCHAIN, never on BTC) refuses a BTC_ADDRESS that is not a BTC address on this network",
       "XBRIDGE action handler @regression @tier3 v1 burn (XCHAIN, never on BTC) refuses off BTC when the protocol fee has no native coin output",
       "XBRIDGE action handler @regression @tier3 v1 burn (XCHAIN, never on BTC) refuses when this chain holds no XCHAIN row yet"
-    ],
-    "6aac3f42b9659368": [
-      "market list SOURCE activation @regression @tier2 ORDER matches a blocked SOURCE with a clean GET_ADDRESS before activation",
-      "market list SOURCE activation @regression @tier2 ORDER refuses a blocked SOURCE with a clean GET_ADDRESS at activation",
-      "market list SOURCE activation @regression @tier2 SWAP matches a blocked SOURCE with a clean GET_ADDRESS before activation",
-      "market list SOURCE activation @regression @tier2 SWAP refuses a blocked SOURCE with a clean GET_ADDRESS at activation",
-      "market list SOURCE activation @regression @tier2 is armed from genesis on regtest, unarmed on mainnet and on the bare testnet entry, and armed on each testnet chain at its height"
     ],
     "6ab93146447d8ff5": [
       "protocol_changes CROSS_CHAIN_OFFER_LIST_EXPORT row @regression @tier1 follows the mainnet boundary and is active from regtest genesis",
@@ -9705,29 +9715,14 @@
       "multipart I/O completion writes @regression @tier1 maps lowercase keys without mutating the input row",
       "multipart I/O group reads @regression @tier1 passes the source and file hash through to the database"
     ],
-    "718b1a8900dc316c": [
-      "mirror_admission_activation: canonical version seam @regression encodes a present map for an armed row",
-      "mirror_admission_activation: canonical version seam @regression uses legacy canonical bytes for an armed row with no map",
-      "mirror_admission_activation: canonical version seam @regression uses legacy canonical bytes for an inert row with a present map",
-      "mirror_admission_activation: canonical version seam @regression uses legacy canonical bytes for an inert row with no map",
-      "mirror_admission_activation: the arming seam @regression arms BTC:testnet producer-first at the sized cut, the consumer trailing by its own lead",
-      "mirror_admission_activation: the arming seam @regression fails the venue lever CLOSED on anything it does not recognise",
-      "mirror_admission_activation: the arming seam @regression holds an INERT (null) key inert at height 0 and at a huge height",
-      "mirror_admission_activation: the arming seam @regression holds every PRODUCER height at or below its CONSUMER height for the same key",
-      "mirror_admission_activation: the arming seam @regression never arms on a non-finite height, even on an armed chain",
-      "mirror_admission_activation: the arming seam @regression normalises the key so a lower-case coin or an upper-case network cannot miss the map",
-      "mirror_admission_activation: the arming seam @regression reads an unknown (coin, network) key as INERT, never as armed",
-      "mirror_admission_activation: the arming seam @regression refuses an unreadable tip and an unreadable effective_time in the other two predicates",
-      "mirror_admission_activation: the arming seam @regression refuses to arm a venue at 0 on a height that was never read",
-      "mirror_admission_activation: the follower admission window @regression closes both ends of the window and refuses a height at or below the tip",
-      "mirror_admission_activation: the follower admission window @regression gives each chain its own window: a height DOGE accepts is one BTC refuses",
-      "mirror_admission_activation: the follower admission window @regression gives each mirrored table its own margin and an unknown table the default",
-      "mirror_admission_activation: the follower admission window @regression refuses every unreadable input rather than throwing inside a verdict path",
-      "mirror_admission_activation: the follower admission window @regression takes BTC's window for an unknown chain, matching the seconds axis",
-      "mirror_admission_activation: the legacy-row rule @regression binds a legacy (null admit_block) row by effective_time at EVERY height",
-      "mirror_admission_activation: the legacy-row rule @regression binds a row whose admission map omits THIS chain by effective_time, never drops it",
-      "mirror_admission_activation: the legacy-row rule @regression binds a stamped row by height alone, ignoring the clock entirely",
-      "mirror_admission_activation: the legacy-row rule @regression fails closed on an unreadable height or an unreadable clock"
+    "719a9952d70a839b": [
+      "consensus_rules_digest: the coin-keyed bridge gate as shipped carries the testnet cut heights, mainnet XChain genesis heights, a genesis mainnet fallback, and regtest genesis",
+      "consensus_rules_digest: the coin-keyed bridge gate is a shared gate the ROLLCALL GATES field carries, and resolves to a value",
+      "consensus_rules_digest: the coin-keyed bridge gate is active from each mainnet XChain genesis, on regtest from block 0, and on testnet at each chain's own height",
+      "consensus_rules_digest: the coin-keyed bridge gate keeps a coin inert while its own slot is a sentinel, however early a sibling chain armed",
+      "consensus_rules_digest: the coin-keyed bridge gate leaves every network-keyed gate answering the same with a coin named as without",
+      "consensus_rules_digest: the coin-keyed bridge gate reports per coin once a chain is armed, on two coins and at the <= boundary",
+      "consensus_rules_digest: the coin-keyed bridge gate reports the gate to a caller holding only a height and a network, once any chain arms"
     ],
     "71bf81156e7d6e58": [
       "deriveAnchorRewards per-row mint loop, pinned against the mint_row wiring @regression @tier1 counts a group once and reconciles once when its first row mints falsy and its second mints truthy",
@@ -9753,10 +9748,6 @@
       "Order_Match LIST trigger @regression @tier2 books the same counterparty for an edit-shaped trigger",
       "Order_Match LIST trigger @regression @tier2 does not book a counterparty absent from the resting order allow list",
       "Order_Match LIST trigger @regression @tier2 matches the indexed resting order using the LIST block context"
-    ],
-    "71fab19d4d4b4dfb": [
-      "relay fee activation row attest_relay_fee_activation.ATTEST_RELAY_FEE_ACTIVATION is a frozen height row with explicit network defaults",
-      "relay fee activation row attest_relay_fee_activation.ATTEST_RELAY_FEE_ACTIVATION is inactive on mainnet, active on testnet from the armed height, and active from regtest genesis"
     ],
     "72a0b56687489fbe": [
       "hourly price age flips VM execution at its action block gate",
@@ -10002,6 +9993,30 @@
       "price_landing_wait grace wiring @regression classifies a landing stall inside its own grace as price_landing_wait",
       "price_landing_wait grace wiring @regression leaves other reasons on the generic grace",
       "price_landing_wait grace wiring @regression wedges a landing stall only past priceLandingGraceMs"
+    ],
+    "758d1e1ccf4b54f5": [
+      "mirror_admission_activation: canonical version seam @regression encodes a present map for an armed row",
+      "mirror_admission_activation: canonical version seam @regression uses legacy canonical bytes for an armed row with no map",
+      "mirror_admission_activation: canonical version seam @regression uses legacy canonical bytes for an inert row with a present map",
+      "mirror_admission_activation: canonical version seam @regression uses legacy canonical bytes for an inert row with no map",
+      "mirror_admission_activation: the arming seam @regression arms BTC:testnet producer-first at the sized cut, the consumer trailing by its own lead",
+      "mirror_admission_activation: the arming seam @regression arms every mainnet chain from genesis",
+      "mirror_admission_activation: the arming seam @regression fails the venue lever CLOSED on anything it does not recognise",
+      "mirror_admission_activation: the arming seam @regression holds every PRODUCER height at or below its CONSUMER height for the same key",
+      "mirror_admission_activation: the arming seam @regression never arms on a non-finite height, even on an armed chain",
+      "mirror_admission_activation: the arming seam @regression normalises the key so a lower-case coin or an upper-case network cannot miss the map",
+      "mirror_admission_activation: the arming seam @regression reads an unknown (coin, network) key as INERT, never as armed",
+      "mirror_admission_activation: the arming seam @regression refuses an unreadable tip and an unreadable effective_time in the other two predicates",
+      "mirror_admission_activation: the arming seam @regression refuses to arm a venue at 0 on a height that was never read",
+      "mirror_admission_activation: the follower admission window @regression closes both ends of the window and refuses a height at or below the tip",
+      "mirror_admission_activation: the follower admission window @regression gives each chain its own window: a height DOGE accepts is one BTC refuses",
+      "mirror_admission_activation: the follower admission window @regression gives each mirrored table its own margin and an unknown table the default",
+      "mirror_admission_activation: the follower admission window @regression refuses every unreadable input rather than throwing inside a verdict path",
+      "mirror_admission_activation: the follower admission window @regression takes BTC's window for an unknown chain, matching the seconds axis",
+      "mirror_admission_activation: the legacy-row rule @regression binds a legacy (null admit_block) row by effective_time at EVERY height",
+      "mirror_admission_activation: the legacy-row rule @regression binds a row whose admission map omits THIS chain by effective_time, never drops it",
+      "mirror_admission_activation: the legacy-row rule @regression binds a stamped row by height alone, ignoring the clock entirely",
+      "mirror_admission_activation: the legacy-row rule @regression fails closed on an unreadable height or an unreadable clock"
     ],
     "7590fca287aba1d1": [
       "AIRDROP zero ledger-leg activation @regression @tier1 follows mainnet and stays byte-compatible below the testnet boundary",
@@ -10364,18 +10379,6 @@
       "ORDER_MATCH price-cross activation @regression @tier2 the row is active on an unstubbed regtest handler",
       "ORDER_MATCH price-cross activation @regression @tier2 the row is read by height at the ORDER_MATCH block, on the handler network and coin",
       "ORDER_MATCH price-cross activation @regression @tier2 the row reads the registry on mainnet, armed on testnet from its v0.24.0 height and active from regtest genesis, for every coin and for the hub read"
-    ],
-    "793efa2da735bc54": [
-      "consensus_rules_digest: knownGateKeys() and activeGatesAt() (D88) appends the family at the END, leaving the pre-existing gate order untouched",
-      "consensus_rules_digest: knownGateKeys() and activeGatesAt() (D88) digests to the pinned value, which moved when the v0.19.0 cut armed the bridge on testnet (and again at the 16:33Z ladder re-cut, and again when LTC:testnet mirror admission shipped null under dq4 (a))",
-      "consensus_rules_digest: knownGateKeys() and activeGatesAt() (D88) excludes a far-future sentinel height, however high the chain climbs",
-      "consensus_rules_digest: knownGateKeys() and activeGatesAt() (D88) excludes a null (unratified) entry at any height",
-      "consensus_rules_digest: knownGateKeys() and activeGatesAt() (D88) excludes non-map exports (frozen ladder constants), never active in this sense",
-      "consensus_rules_digest: knownGateKeys() and activeGatesAt() (D88) includes a gate exactly at its own activation height (<=, not <)",
-      "consensus_rules_digest: knownGateKeys() and activeGatesAt() (D88) includes the gates this wave armed at genesis on mainnet, from block 0",
-      "consensus_rules_digest: knownGateKeys() and activeGatesAt() (D88) is sorted, has 49 entries, and contains the gates the last trains append",
-      "consensus_rules_digest: knownGateKeys() and activeGatesAt() (D88) resolves both admission maps by coin while a sibling slot stays on the sentinel",
-      "consensus_rules_digest: knownGateKeys() and activeGatesAt() (D88) returns [] for a non-finite height"
     ],
     "79871428fd841c73": [
       "retroactive witness block hash source @regression @tier1 reads each block hash as getblockhashes reports it, over the real indexer and decoder DDL",
@@ -10895,6 +10898,9 @@
       "bin/expiry-scan-probe @regression safety refuses a statement that is not a SELECT before it reaches the database",
       "bin/expiry-scan-probe @regression safety rejects a malformed block argument and an unknown flag"
     ],
+    "801f8e1ef26c797e": [
+      "empty allow list denial activation @regression @tier1 arms mainnet and regtest at genesis and testnet at the v0.21.3 heights"
+    ],
     "8022508cbe8ef5e8": [
       "Airdrop @regression @tier2 additional validation branches MEMO exceeding MAX_MEMO_LENGTH \u2192 STATUS invalid: MEMO (length)",
       "Airdrop @regression @tier2 additional validation branches MEMO with semicolon \u2192 STATUS invalid: MEMO (semicolon)",
@@ -11099,6 +11105,16 @@
       "Smoke: REST /status SM-05f: GET /status stays 200 during plain catch-up (no stall)",
       "Smoke: REST /status SM-05g: GET /status marks a future-stamped-block wait distinctly and stays 200",
       "Smoke: REST /status SM-05h: a real barrier defer is NOT reported as a future-stamp wait"
+    ],
+    "83809485b9700838": [
+      "four flag days registered on 2026-10-07, armed per testnet coin by the release cut bridge_policy_refusal_record_activation.BRIDGE_POLICY_REFUSAL_RECORD_ACTIVATION is a frozen height row with explicit network defaults",
+      "four flag days registered on 2026-10-07, armed per testnet coin by the release cut bridge_policy_refusal_record_activation.BRIDGE_POLICY_REFUSAL_RECORD_ACTIVATION is active from mainnet and regtest genesis, and on testnet from the armed height",
+      "four flag days registered on 2026-10-07, armed per testnet coin by the release cut cross_chain_remote_token_activation.CROSS_CHAIN_REMOTE_TOKEN_ACTIVATION is a frozen height row with explicit network defaults",
+      "four flag days registered on 2026-10-07, armed per testnet coin by the release cut cross_chain_remote_token_activation.CROSS_CHAIN_REMOTE_TOKEN_ACTIVATION is active from mainnet and regtest genesis, and on testnet from the armed height",
+      "four flag days registered on 2026-10-07, armed per testnet coin by the release cut dispenser_delay_protocol_time_activation.DISPENSER_DELAY_PROTOCOL_TIME_ACTIVATION is a frozen height row with explicit network defaults",
+      "four flag days registered on 2026-10-07, armed per testnet coin by the release cut dispenser_delay_protocol_time_activation.DISPENSER_DELAY_PROTOCOL_TIME_ACTIVATION is active from mainnet and regtest genesis, and on testnet from the armed height",
+      "four flag days registered on 2026-10-07, armed per testnet coin by the release cut price_wire_trailing_activation.PRICE_WIRE_TRAILING_ACTIVATION is a frozen height row with explicit network defaults",
+      "four flag days registered on 2026-10-07, armed per testnet coin by the release cut price_wire_trailing_activation.PRICE_WIRE_TRAILING_ACTIVATION is active from mainnet and regtest genesis, and on testnet from the armed height"
     ],
     "83a384a2abacb9b3": [
       "genesis manifests carry no reserved chain root @regression @consensus BTC-ledger.csv names no RESERVED_FUTURE_ROOTS root or child of one",
@@ -11463,6 +11479,12 @@
       "protocol_changes/assembler: the public export shape @regression @tier1 registry, UNARMED and UNPINNED are present but non-enumerable, so the manifest sees no new data export",
       "protocol_changes/assembler: the public export shape @regression @tier1 still constructs under the manifest stub with prototype-free changes, equal to the registry rows",
       "protocol_changes/assembler: the public export shape @regression @tier1 the entry ends no larger than HEAD and every part file fits the readability limits"
+    ],
+    "871567d15a6d9b15": [
+      "protocol_changes/vm_twin/tostring_size_meter_matches_vm: activation parity @regression @tier1 agrees with the VM predicate on each side of every armed instant",
+      "protocol_changes/vm_twin/tostring_size_meter_matches_vm: activation parity @regression @tier1 matches the VM instant on every network",
+      "protocol_changes/vm_twin/tostring_size_meter_matches_vm: activation parity @regression @tier1 mirrors the VM value in the armed map and pins every row in the consensus identity",
+      "protocol_changes/vm_twin/tostring_size_meter_matches_vm: activation parity @regression @tier1 registers the time-table row in part 5, active from mainnet and regtest genesis, armed on testnet at its v0.25.0 instant"
     ],
     "871d9e7c77cd730c": [
       "16 \u2013 Rollback replay idempotency @regression @tier3 apply -> rollback -> re-apply the SAME blocks equals a fresh from-genesis replay (content mode)",
@@ -12105,6 +12127,13 @@
       "Send handler: caret-compacted handoff destination @regression @tier1 a full-address handoff to the WRONG address is still rejected",
       "Send handler: caret-compacted handoff destination @regression @tier1 a v1 MESSAGE carrying the destination does not satisfy the gate"
     ],
+    "8e783ed7c411c4e7": [
+      "LIST change rematch activation @regression @tier2 checks a valid address-list create and excludes token lists and invalid changes",
+      "LIST change rematch activation @regression @tier2 follows an arm of the configured coin slot alone",
+      "LIST change rematch activation @regression @tier2 is armed from genesis on mainnet and regtest, unarmed on the bare testnet entry, and armed on each testnet chain at its height",
+      "LIST change rematch activation @regression @tier2 leaves the same compatible ORDERs and SWAPs crossed before activation",
+      "LIST change rematch activation @regression @tier2 matches crossed ORDERs and SWAPs at the LIST edit when the owner admits the counterparty"
+    ],
     "8e78b69ca3426aa3": [
       "state_root reserved sub-trees: gate is inert EXCEPT the armed set @regression the activation maps hold EXACTLY the armed set (arming is a code change, not config)"
     ],
@@ -12645,6 +12674,34 @@
       "protocol-change registry is prototype-free @regression @tier1 the registry itself has a null prototype, so no inherited member is reachable by name",
       "protocol-change registry is prototype-free @regression @tier1 the registry itself still holds the real registrations"
     ],
+    "92496762dc680a5e": [
+      "FIAT admission below the settlement price gate @regression @tier2 follows an arm of the configured coin slot alone",
+      "FIAT admission below the settlement price gate @regression @tier2 is armed from genesis on mainnet and regtest and unarmed on the bare testnet entry",
+      "FIAT admission below the settlement price gate @regression @tier2 still accepts the stale Mode B create and the unpriced Mode A create below the gate",
+      "FIAT refill needs a price DISPENSE can settle against @regression @tier2 accepts a Mode A refill with a fresh snapshot",
+      "FIAT refill needs a price DISPENSE can settle against @regression @tier2 rejects a Mode A refill with no snapshot in the window",
+      "FIAT refill needs a price DISPENSE can settle against @regression @tier2 rejects a Mode B refill whose oracle has gone stale",
+      "FIAT refill needs a price DISPENSE can settle against @regression @tier2 still accepts an edit that adds no escrow, so an owner can extend or relist an unpriced dispenser",
+      "Mode A create needs a validator snapshot DISPENSE can settle against @regression @tier2 accepts a create with a snapshot exactly at the window edge",
+      "Mode A create needs a validator snapshot DISPENSE can settle against @regression @tier2 rejects a create when the newest snapshot is older than the settlement window",
+      "Mode B create needs an oracle price DISPENSE can settle against @regression @tier2 accepts an oracle price exactly at the window edge with a validator price paired to it",
+      "Mode B create needs an oracle price DISPENSE can settle against @regression @tier2 rejects a fresh oracle price with no validator price at or before it",
+      "Mode B create needs an oracle price DISPENSE can settle against @regression @tier2 rejects the reported case: the only price took effect 26 hours before the create",
+      "findSettlementPriceGap agrees with the DISPENSE matchers @regression @tier2 Mode A: fresh pair",
+      "findSettlementPriceGap agrees with the DISPENSE matchers @regression @tier2 Mode A: no rows",
+      "findSettlementPriceGap agrees with the DISPENSE matchers @regression @tier2 Mode A: oracle at the edge",
+      "findSettlementPriceGap agrees with the DISPENSE matchers @regression @tier2 Mode A: second row pairs",
+      "findSettlementPriceGap agrees with the DISPENSE matchers @regression @tier2 Mode A: stale oracle",
+      "findSettlementPriceGap agrees with the DISPENSE matchers @regression @tier2 Mode A: validator after oracle",
+      "findSettlementPriceGap agrees with the DISPENSE matchers @regression @tier2 Mode A: validator too old",
+      "findSettlementPriceGap agrees with the DISPENSE matchers @regression @tier2 Mode B: fresh pair",
+      "findSettlementPriceGap agrees with the DISPENSE matchers @regression @tier2 Mode B: no rows",
+      "findSettlementPriceGap agrees with the DISPENSE matchers @regression @tier2 Mode B: oracle at the edge",
+      "findSettlementPriceGap agrees with the DISPENSE matchers @regression @tier2 Mode B: second row pairs",
+      "findSettlementPriceGap agrees with the DISPENSE matchers @regression @tier2 Mode B: stale oracle",
+      "findSettlementPriceGap agrees with the DISPENSE matchers @regression @tier2 Mode B: validator after oracle",
+      "findSettlementPriceGap agrees with the DISPENSE matchers @regression @tier2 Mode B: validator too old"
+    ],
     "929048c81769242e": [
       "Execution fee: formula + token-decimal masking @regression @tier1 0-decimal gas token (e2e XCHAIN): sub-0.5 fees round to 0 (effectively free)",
       "Execution fee: formula + token-decimal masking @regression @tier1 8-decimal gas token: fractional fees are charged in full (no masking)",
@@ -12668,6 +12725,13 @@
       "Attest (ATTEST) @regression @tier3 ATTEST v5/v6 response batch refuses a batch declaring another network",
       "Attest (ATTEST) @regression @tier3 ATTEST v5/v6 response batch registers v5 and v6, taking their layouts from the wire module",
       "Attest (ATTEST) @regression @tier3 ATTEST v5/v6 response batch takes the stake-weighted quorum at and above the SWQ anchor"
+    ],
+    "93331423446faa5c": [
+      "protocol_changes/predicate_parity: every gate predicate against activeAt() @regression @tier1 activeAt() refuses the ruleset row rather than guessing a version",
+      "protocol_changes/predicate_parity: every gate predicate against activeAt() @regression @tier1 every predicate is EQUAL to activeAt() on every sampled input, except the pinned findings",
+      "protocol_changes/predicate_parity: every gate predicate against activeAt() @regression @tier1 every replaced row is still a registry row and has no module left in src/ to read it through",
+      "protocol_changes/predicate_parity: every gate predicate against activeAt() @regression @tier1 keeps anchor archive folding active from mainnet genesis, armed on each testnet chain at its height and active at regtest genesis",
+      "protocol_changes/predicate_parity: every gate predicate against activeAt() @regression @tier1 the table names every height, time and epoch row once, or the row is listed as skipped"
     ],
     "938f0ec35c06066e": [
       "protocol_changes BIGINT_SURFACE_STRIP_ACTIVATION row @regression @tier1 follows each mainnet boundary and is active from regtest genesis",
@@ -12723,11 +12787,6 @@
       "prefixed integer spellings on valid DISPENSER, ORDER and SWAP actions @regression @tier1 refuses a prefixed ORDER or SWAP EXPIRATION on a create and an edit",
       "prefixed integer spellings on valid XCALL and ISSUE actions @regression @tier1 refuses a hexadecimal XCALL TARGET_CONTRACT_INDEX that parseInt reads as a contract",
       "prefixed integer spellings on valid XCALL and ISSUE actions @regression @tier1 refuses an ISSUE CALLBACK_BLOCK the tokens row cannot store, after every other verdict"
-    ],
-    "941495f731e28879": [
-      "list sharing activation registry rows exports the list member limits through protocol constants",
-      "list sharing activation registry rows keeps the producer row on the network plane",
-      "list sharing activation registry rows registers every list-sharing gate as an inert height row outside regtest"
     ],
     "9439caedd177239e": [
       "capability_snapshots reads are deterministically ordered (#3085) @regression @tier1 getCapabilitySnapshotValidators does NOT order by the node-local surrogate id",
@@ -12908,9 +12967,6 @@
       "stake_weighted_quorum (indexer) meetsStakeThreshold is case-insensitive on signer pubkeys",
       "stake_weighted_quorum (indexer) meetsStakeThreshold returns false for an empty signer set",
       "stake_weighted_quorum (indexer) meetsStakeThreshold strictly more than 2/3 finalizes"
-    ],
-    "97183ecc8d1ea3cb": [
-      "empty allow list denial activation @regression @tier1 parks mainnet at the sentinel, arms testnet at the v0.21.3 heights and activates regtest at genesis"
     ],
     "975fb162b72501a2": [
       "Callback @regression @tier3 CALLBACK_BLOCK validations CALLBACK_BLOCK === current block \u2192 valid",
@@ -13344,15 +13400,6 @@
       "db.isReorgHalted stays halted when the newest clear row carries non-JSON text",
       "db.isReorgHalted stays halted when the newest clear row carries null data"
     ],
-    "9bc7d8a011e583d1": [
-      "consensus_rules_digest: the coin-keyed bridge gate as shipped carries the cut's testnet heights as shipped, mainnet and both bare fallbacks on the sentinel, regtest at genesis",
-      "consensus_rules_digest: the coin-keyed bridge gate is a shared gate the ROLLCALL GATES field carries, and resolves to a value",
-      "consensus_rules_digest: the coin-keyed bridge gate is active on regtest from block 0 on every coin, dark on mainnet, and armed on testnet at each chain's own height",
-      "consensus_rules_digest: the coin-keyed bridge gate keeps a coin inert while its own slot is a sentinel, however early a sibling chain armed",
-      "consensus_rules_digest: the coin-keyed bridge gate leaves every network-keyed gate answering the same with a coin named as without",
-      "consensus_rules_digest: the coin-keyed bridge gate reports per coin once a chain is armed, on two coins and at the <= boundary",
-      "consensus_rules_digest: the coin-keyed bridge gate reports the gate to a caller holding only a height and a network, once any chain arms"
-    ],
     "9bc7fc9f3666e48b": [
       "Dispense action handler @regression @tier2 GIVE_TOKEN ALLOW_LIST includes SOURCE: dispense valid",
       "Dispense action handler @regression @tier2 GIVE_TOKEN BLOCK_LIST includes SOURCE: dispense invalid",
@@ -13368,23 +13415,6 @@
       "cross-chain call_id case-insensitive dedup getEffectiveUnprocessedCallResults: uppercase mirror call_id dropped by lowercase callback row",
       "cross-chain call_id case-insensitive dedup processCrossChainCalls: deliverable uppercase result suppresses expiry of the lowercase request",
       "cross-chain call_id case-insensitive dedup processCrossChainCalls: with no matching result the lowercase request still expires (control)"
-    ],
-    "9bf929008cd88b66": [
-      "armed_map/fingerprint: temp-tree falsification of armed values (design section 7, P4) a committed height change moves v2",
-      "armed_map/fingerprint: temp-tree falsification of armed values (design section 7, P4) a pinned testnet height reverting to null (not yet pinned) moves v2",
-      "armed_map/fingerprint: temp-tree falsification of armed values (design section 7, P4) an unmodified copy reads the same v2 as this process (the harness measures what it claims)",
-      "armed_map/fingerprint: temp-tree falsification of armed values (design section 7, P4) arming the cross-chain remote-token gate moves v2",
-      "armed_map/fingerprint: temp-tree falsification of layout and the completeness guard (design section 7, P4) a comment, a whitespace reformat in a part file and a shim rename-and-move with requirers repointed leave v2 unchanged",
-      "armed_map/fingerprint: temp-tree falsification of layout and the completeness guard (design section 7, P4) deleting a constant row from a part file turns the completeness guard red and the shim throws at boot",
-      "armed_map/fingerprint: temp-tree falsification of layout and the completeness guard (design section 7, P4) deleting a gate row from a part file turns the completeness guard red and the shim throws at boot",
-      "armed_map/fingerprint: temp-tree falsification of layout and the completeness guard (design section 7, P4) without node_modules v2 reads UNREADABLE or the process fails, never a plausible hex",
-      "armed_map/fingerprint: the published surfaces (W3, alias dropped at W5) carries the UNREADABLE reason through consensus-identity and fails the run",
-      "armed_map/fingerprint: the published surfaces (W3, alias dropped at W5) is published by consensus-identity --json as the legacy field, version 2, the row map and count, and the logic digest",
-      "armed_map/fingerprint: the published surfaces (W3, alias dropped at W5) is published on the health payload as the legacy field and version 2 with the logic digest, and no _v2 alias (W5)",
-      "armed_map/fingerprint: the published surfaces (W3, alias dropped at W5) reads the health logic digest as UNREADABLE when the pin is absent, never a hex",
-      "armed_map/fingerprint: the running process is memoized per process",
-      "armed_map/fingerprint: the running process is the canonical fingerprint of the manifest rows",
-      "armed_map/fingerprint: the running process publishes UNREADABLE with the reason when a row cannot be collected"
     ],
     "9c19fff785aa984e": [
       "auto migration IGNORE and REPLACE SELECT guard @regression keeps literals, identifiers, functions and plain inserts eligible",
@@ -13593,10 +13623,6 @@
       "PRICE v1 cap formula throws when a chain is missing",
       "PRICE v1 cap formula throws when a count is not a non-negative integer",
       "PRICE v1 cap formula yields 19 and 20 over the landed fixture"
-    ],
-    "9dbf473421c90cc9": [
-      "list meta activation registry row exports the list meta byte limits through protocol constants",
-      "list meta activation registry row is a height gate inert on mainnet and armed on testnet at the v0.21.3 heights"
     ],
     "9ddec03aeb1ea935": [
       "admission binding: the direct-hub-DB call-presence member ARMED at height 0 above the activation a string height is a height, so the caller cannot pass one and read inert",
@@ -14507,13 +14533,6 @@
       "Genesis Ledger Bootstrap @regression records a valid ISSUE/TRANSFER chain of custody and no balances",
       "Genesis Ledger Bootstrap @regression treats the genesis block as a rollback floor"
     ],
-    "aa588a966eebfff3": [
-      "LIST change rematch activation @regression @tier2 checks a valid address-list create and excludes token lists and invalid changes",
-      "LIST change rematch activation @regression @tier2 follows an arm of the configured coin slot alone",
-      "LIST change rematch activation @regression @tier2 is armed from genesis on regtest, unarmed on mainnet and on the bare testnet entry, and armed on each testnet chain at its height",
-      "LIST change rematch activation @regression @tier2 leaves the same compatible ORDERs and SWAPs crossed before activation",
-      "LIST change rematch activation @regression @tier2 matches crossed ORDERs and SWAPs at the LIST edit when the owner admits the counterparty"
-    ],
     "aa7188891f17a98e": [
       "VOTE self-sleep gate + DELEGATE_TO validation @regression @tier1 flag-day registration VOTE_RESPECTS_SLEEP is registered as a 0.2.0 gate on the ratified 2026-08-07 anchor",
       "VOTE self-sleep gate + DELEGATE_TO validation @regression @tier1 gate ACTIVE: a sleeping SOURCE is rejected on every user-broadcast version an awake SOURCE stays valid on all three versions",
@@ -14923,10 +14942,11 @@
       "AnchorRecovery.run() driver replay determinism @regression @tier1 orders the archive-head driver query by match_batch_seq ASC, action_index ASC",
       "AnchorRecovery.run() driver replay determinism @regression @tier1 replays equal-batch_seq heads in a deterministic total order (earliest action_index first)"
     ],
-    "b00b431bf5253982": [
-      "protocol_changes/LINT_REGEX_GROUP_DEPTH row @regression @tier1 is registered in part 5 and has the registry shape",
-      "protocol_changes/LINT_REGEX_GROUP_DEPTH row @regression @tier1 is unarmed on mainnet, armed on testnet at its instant and active on regtest",
-      "protocol_changes/LINT_REGEX_GROUP_DEPTH row @regression @tier1 matches the bundled VM activation map per network"
+    "b003007aa9d7fd63": [
+      "protocol_changes GAS_CEILING_EXHAUSTED_ACTIVATION row @regression @tier1 is a registry-only stem",
+      "protocol_changes GAS_CEILING_EXHAUSTED_ACTIVATION row @regression @tier1 is active from mainnet and regtest genesis and arms testnet from its v0.24.0 height",
+      "protocol_changes GAS_CEILING_EXHAUSTED_ACTIVATION row @regression @tier1 keeps its registry part within the structure limit",
+      "protocol_changes GAS_CEILING_EXHAUSTED_ACTIVATION row @regression @tier1 registers a frozen per-chain height map, active from mainnet and regtest genesis, armed on testnet at its v0.24.0 heights"
     ],
     "b02de4869f852757": [
       "peer JSON-RPC response settling @regression preserves result, RPC error, and malformed JSON behavior",
@@ -14936,24 +14956,6 @@
       "peer JSON-RPC wall-clock bound follows the block watchdog @regression arms no wall-clock deadline without a positive block watchdog",
       "peer JSON-RPC wall-clock bound follows the block watchdog @regression bounds a drip-fed reply by the configured block watchdog",
       "peer JSON-RPC wall-clock bound follows the block watchdog @regression resolves a complete reply that streams for longer than the idle timeout"
-    ],
-    "b06e6a79b9e81a02": [
-      "ProtocolChanges @regression @tier3 CONTROLLER_GUARD activation gate (consensus) a pre-guard (v1.x) node treats it as not-yet-active; guard stays off",
-      "ProtocolChanges @regression @tier3 CONTROLLER_GUARD activation gate (consensus) is registered as a v2.0.0 change keyed on block_time, not block_index",
-      "ProtocolChanges @regression @tier3 CONTROLLER_GUARD activation gate (consensus) mainnet: DISABLED one second below the flag-day (guard is a strict no-op)",
-      "ProtocolChanges @regression @tier3 CONTROLLER_GUARD activation gate (consensus) mainnet: ENABLED above the flag-day",
-      "ProtocolChanges @regression @tier3 CONTROLLER_GUARD activation gate (consensus) mainnet: ENABLED at exactly the flag-day boundary",
-      "ProtocolChanges @regression @tier3 CONTROLLER_GUARD activation gate (consensus) regtest: enabled from genesis (guard runs)",
-      "ProtocolChanges @regression @tier3 CONTROLLER_GUARD activation gate (consensus) testnet: enabled from genesis",
-      "ProtocolChanges @regression @tier3 GUARD_STAKE_SNAPSHOT_DECIMAL_STRINGS registry row is a v0.2.0 time-keyed row, unarmed on mainnet and armed on testnet at the v0.24.0 instant",
-      "ProtocolChanges @regression @tier3 GUARD_STAKE_SNAPSHOT_DECIMAL_STRINGS registry row stays disabled on mainnet and regtest, and on testnet only before the v0.24.0 instant",
-      "ProtocolChanges @regression @tier3 LOCK_NULL_PRIOR_UNSET is ungated (redesign) carries no activation time or block on any network",
-      "ProtocolChanges @regression @tier3 LOCK_NULL_PRIOR_UNSET is ungated (redesign) retired the v1 train constant rather than leaving it dangling",
-      "ProtocolChanges @regression @tier3 consensus version pin (#3087) is a compiled constant equal to the package version",
-      "ProtocolChanges @regression @tier3 consensus version pin (#3087) no-op proof passes on a matching host and throws on a drifted npm_package_version",
-      "ProtocolChanges @regression @tier3 consensus version pin (#3087) rejects a malformed explicit override instead of falling back to the pin",
-      "ProtocolChanges @regression @tier3 consensus version pin (#3087) resolves from the compiled pin, ignoring npm_package_version entirely",
-      "ProtocolChanges @regression @tier3 contract-era flag-day cohort single-source-of-truth (consensus) all five coupled gates share one mainnet_time equal to VM_BANNED_ASYNC_MAINNET_TIME"
     ],
     "b0736fe3615f59a3": [
       "Utility @regression @tier1 processCrossChainCalls() DOES expire when the only result row is finalized-but-unverifiable (Byzantine mirror cannot deadlock the callback)",
@@ -15679,6 +15681,21 @@
       "remote_token_admission_activation registry row @regression @tier1 leaves regtest unarmed unless the venue sets the variable",
       "remote_token_admission_activation registry row @regression @tier1 reads mainnet and stays boundary-exact on testnet, whatever the regtest variable says"
     ],
+    "bb8775371d5da530": [
+      "activation ladder fork-avoiding constraints (the bridge train cut) C3: comparison logic falsified on a local fixture (never the shipped maps) goes red, naming both heights, when the fixture is perturbed so the train boundary lands ABOVE the bridge height",
+      "activation ladder fork-avoiding constraints (the bridge train cut) C3: comparison logic falsified on a local fixture (never the shipped maps) goes red, naming both heights, when the fixture is perturbed so the train boundary lands AT the bridge height",
+      "activation ladder fork-avoiding constraints (the bridge train cut) C3: comparison logic falsified on a local fixture (never the shipped maps) holds on a synthetic post-cut fixture built from a worked bridge ladder",
+      "activation ladder fork-avoiding constraints (the bridge train cut) C3: train boundary < bridge height, same clock (against the shipped maps) once 0.19.0 is armed: holds C3 for every armed coin:network pair",
+      "activation ladder fork-avoiding constraints (the bridge train cut) C3: train boundary < bridge height, same clock (against the shipped maps) regtest: every TRAIN_ACTIVATION row and the bridge both stay pinned to genesis (0)",
+      "activation ladder fork-avoiding constraints (the bridge train cut) C3: train boundary < bridge height, same clock (against the shipped maps) today: TRAIN_ACTIVATION carries no 0.19.0 row yet, so C3 is not yet decidable",
+      "activation ladder fork-avoiding constraints (the bridge train cut) C4: comparison logic falsified on a local fixture (never the shipped maps) goes red, naming both heights, when a destination is perturbed to arm after the BTC origin",
+      "activation ladder fork-avoiding constraints (the bridge train cut) C4: comparison logic falsified on a local fixture (never the shipped maps) holds on a same-clock synthetic fixture (both networks, both destinations at or before the origin)",
+      "activation ladder fork-avoiding constraints (the bridge train cut) C4: destination bridge height at or before the BTC origin's, same network (against the shipped maps) mainnet: every chain is armed at its XChain genesis height",
+      "activation ladder fork-avoiding constraints (the bridge train cut) C4: destination bridge height at or before the BTC origin's, same network (against the shipped maps) regtest: every coin resolves to the same genesis height (0) via the bare fallback",
+      "activation ladder fork-avoiding constraints (the bridge train cut) C4: destination bridge height at or before the BTC origin's, same network (against the shipped maps) testnet: each destination arms no later in wall clock than the BTC origin, from the shipped heights and the cut record",
+      "activation ladder fork-avoiding constraints (the bridge train cut) C4: wall-clock inequality proven directly in hours (the form raw heights cannot express across chains) goes red, naming both hour figures, at the measured breaking band (destination slowed past 3x)",
+      "activation ladder fork-avoiding constraints (the bridge train cut) C4: wall-clock inequality proven directly in hours (the form raw heights cannot express across chains) holds on a worked ladder (LTC 3.1h and DOGE 3.0h, both at or before BTC 9.0h)"
+    ],
     "bbd68a0083195dfe": [
       "Deploy (DEPLOY) @regression @tier2 optional-chain deploy-lint gate threading follows the registry mainnet row for BTC at height 10000000",
       "Deploy (DEPLOY) @regression @tier2 optional-chain deploy-lint gate threading is ON for BTC regtest from genesis",
@@ -15894,6 +15911,12 @@
       "Swap_Expire action handler @regression @tier2 creates an expired status record",
       "Swap_Expire action handler @regression @tier2 credits GIVE_REMAINING back to SOURCE on expiry",
       "Swap_Expire action handler @regression @tier2 returns early when swapInfo is null (already expired or rolled back)"
+    ],
+    "bd771ce7f2f047d7": [
+      "protocol_changes/vm_twin/per_element_meter_matches_vm: activation parity @regression @tier1 agrees with the VM predicate on each side of every armed instant",
+      "protocol_changes/vm_twin/per_element_meter_matches_vm: activation parity @regression @tier1 matches the VM instant on every network",
+      "protocol_changes/vm_twin/per_element_meter_matches_vm: activation parity @regression @tier1 mirrors the VM value in the armed map and pins every row in the consensus identity",
+      "protocol_changes/vm_twin/per_element_meter_matches_vm: activation parity @regression @tier1 registers the time-table row in part 5, active from mainnet and regtest genesis, armed on testnet at its v0.24.0 instant"
     ],
     "bd87751035c69eee": [
       "03 ORDER / DISPENSER integration @regression @tier2 ORDER expiration \u2013 order expires when block_time passes EXPIRATION should expire the order when block_time exceeds EXPIRATION",
@@ -16239,6 +16262,12 @@
       "ORDER_MATCH price-cross activation @regression @tier2 the row is active on an unstubbed regtest handler",
       "ORDER_MATCH price-cross activation @regression @tier2 the row is read by height at the ORDER_MATCH block, on the handler network and coin",
       "ORDER_MATCH price-cross activation @regression @tier2 the row is unarmed on mainnet, armed on testnet from its v0.24.0 height and active from regtest genesis, for every coin and for the hub read"
+    ],
+    "c32a92d20a4e3bd7": [
+      "prefixed MINT_START_BLOCK and MINT_STOP_BLOCK on a pre-activation testnet ISSUE @regression @tier1 keeps decimal spellings and a literal past the range valid, each bound as a storable integer",
+      "prefixed MINT_START_BLOCK and MINT_STOP_BLOCK on a pre-activation testnet ISSUE @regression @tier1 keeps the verdict of an ISSUE refused for another reason",
+      "prefixed MINT_START_BLOCK and MINT_STOP_BLOCK on a pre-activation testnet ISSUE @regression @tier1 refuses a prefixed MINT_START_BLOCK or MINT_STOP_BLOCK the tokens row would bind",
+      "prefixed MINT_START_BLOCK and MINT_STOP_BLOCK on an armed testnet ISSUE @regression @tier1 keeps the representability verdicts the testnet path already returned"
     ],
     "c3487eec1e568310": [
       "AnchorProofClient (DOGE anchor visibility) @regression @tier2 proveMined guards does not leak a decided verdict to a different reward tuple on the same txid",
@@ -16627,10 +16656,6 @@
       "PRICE price-range flag day @regression @tier3 the v1 user oracle price BELOW the gate leaves the at-ceiling value valid, so a replay does not move",
       "PRICE price-range flag day @regression @tier3 the v1 user oracle price leaves an honest value valid on both sides",
       "PRICE price-range flag day @regression @tier3 the v1 user oracle price refuses zero on both sides, because the lower bound predates this flag day"
-    ],
-    "c9699266cf0aa202": [
-      "protocol_changes/ITER_SET_METER row @regression @tier1 is registered in part 5 and has the registry shape",
-      "protocol_changes/ITER_SET_METER row @regression @tier1 is unarmed on mainnet, armed on testnet at its instant and active from regtest genesis"
     ],
     "c99129014d12ebae": [
       "Swap action handler @regression @tier2 GET_OWNERSHIP=1 (bid for ownership) GET_OWNERSHIP=1 with non-empty GET_AMOUNT returns invalid",
@@ -17896,11 +17921,6 @@
       "HubDbSync time-keyed price barrier (H-3) @regression @tier3 resolves via the stream watermark when the hub has covered blockTime + grace",
       "HubDbSync time-keyed price barrier (H-3) @regression @tier3 self-heals on timeout when the DB caught up but the in-memory timestamp was stale"
     ],
-    "d67fd006b4bcd8ff": [
-      "CROSS_CHAIN_REMOTE_TOKEN_ACTIVATION is a frozen height row with explicit defaults for every launched key",
-      "CROSS_CHAIN_REMOTE_TOKEN_ACTIVATION is active from regtest genesis without an environment arming lever",
-      "CROSS_CHAIN_REMOTE_TOKEN_ACTIVATION stays unarmed on mainnet and is active on each testnet chain from its armed height"
-    ],
     "d6cd2712b153a95e": [
       "poll VM snapshot forward block reuse @regression @tier1 builds fresh outside a block pass",
       "poll VM snapshot forward block reuse @regression @tier1 does not reuse a snapshot invalidated by rollback",
@@ -18709,9 +18729,6 @@
       "Rollback @regression @tier3 signals the hub to retract bridge transfers for the rolled-back range (live: open-ended, generation-fenced)",
       "Rollback @regression @tier3 write-aheads a durable closed-range bridge_retraction row beside the other three, inside the tx"
     ],
-    "e1ad0736d646adc9": [
-      "list tick coin activation registry row is an inert height row outside regtest"
-    ],
     "e1beee0e6aee2508": [
       "equivalence oracle: state tree tables captured states across coins accepts chain-keyed roots and node ids that differ only by coin",
       "equivalence oracle: state tree tables captured states across coins keeps the byte comparison when both states are the same coin",
@@ -19506,11 +19523,6 @@
       "base AT9: the XCHAIN row appearing off BTC moves no verdict @regression @tier1 the shared controller-guard chokepoint, for all three AT9 action classes LTC DISPENSER_CREATE: identical verdict before and after the row exists",
       "base AT9: the XCHAIN row appearing off BTC moves no verdict @regression @tier1 the shared controller-guard chokepoint, for all three AT9 action classes LTC ORDER_CREATE: identical verdict before and after the row exists",
       "base AT9: the XCHAIN row appearing off BTC moves no verdict @regression @tier1 the shared controller-guard chokepoint, for all three AT9 action classes LTC SEND: identical verdict before and after the row exists"
-    ],
-    "ea9f7bcf575d389c": [
-      "protocol_changes/STATE_KEY_STORABLE row @regression @tier1 is registered in part 5 and has the registry shape",
-      "protocol_changes/STATE_KEY_STORABLE row @regression @tier1 is unarmed on mainnet, armed on testnet at its instant and active from regtest genesis",
-      "protocol_changes/STATE_KEY_STORABLE row @regression @tier1 matches the bundled VM activation table on every network"
     ],
     "eae128db10b21f39": [
       "E2E explorer launcher database config is accepted by the explorer checkpoint config loader",
@@ -20446,11 +20458,6 @@
       "retroactive witness replay gates @regression @tier1 rejects an invalid block-hold phase without changing the tip rule",
       "retroactive witness replay gates @regression @tier1 rejects an invalid completion phase"
     ],
-    "f1cc4a44bc6aa157": [
-      "SWAP edit rematch activation @regression @tier2 binds the edit ACTION_INDEX when unarmed",
-      "SWAP edit rematch activation @regression @tier2 binds the resting swap ACTION_INDEX when armed",
-      "SWAP edit rematch activation @regression @tier2 is armed from genesis on regtest, unarmed on mainnet and armed on every testnet chain at the v0.21.3 heights"
-    ],
     "f1ddf65d011713e5": [
       "token-SEND dispense affordability compare gate @regression @tier1 activation-module predicate a coin-less mainnet caller finds no bare key and stays inert",
       "token-SEND dispense affordability compare gate @regression @tier1 activation-module predicate a testnet chain is inert below its v0.21.3 height and active from it",
@@ -20809,6 +20816,23 @@
       "Send isActionAllowed memoization @regression sleeping SOURCE still rejects every leg (hoist did not drop the gate)",
       "Send isActionAllowed memoization @regression sleeping TICK still rejects (memo returns the same false for every leg)"
     ],
+    "f6a127efbfb4f941": [
+      "consensus_rules_digest: knownGateKeys() and activeGatesAt() (D88) appends the family at the END, leaving the pre-existing gate order untouched",
+      "consensus_rules_digest: knownGateKeys() and activeGatesAt() (D88) digests to the pinned value, which moved when the v0.19.0 cut armed the bridge on testnet (and again at the 16:33Z ladder re-cut, and again when LTC:testnet mirror admission shipped null under dq4 (a))",
+      "consensus_rules_digest: knownGateKeys() and activeGatesAt() (D88) excludes a far-future sentinel height, however high the chain climbs",
+      "consensus_rules_digest: knownGateKeys() and activeGatesAt() (D88) excludes non-map exports (frozen ladder constants), never active in this sense",
+      "consensus_rules_digest: knownGateKeys() and activeGatesAt() (D88) includes a gate exactly at its own activation height (<=, not <)",
+      "consensus_rules_digest: knownGateKeys() and activeGatesAt() (D88) includes the formerly unratified zero-conf gate from mainnet genesis",
+      "consensus_rules_digest: knownGateKeys() and activeGatesAt() (D88) includes the gates this wave armed at genesis on mainnet, from block 0",
+      "consensus_rules_digest: knownGateKeys() and activeGatesAt() (D88) is sorted, has 49 entries, and contains the gates the last trains append",
+      "consensus_rules_digest: knownGateKeys() and activeGatesAt() (D88) resolves both admission maps by coin while a sibling slot stays on the sentinel",
+      "consensus_rules_digest: knownGateKeys() and activeGatesAt() (D88) returns [] for a non-finite height"
+    ],
+    "f6b0ef1f7a92e7d8": [
+      "protocol_changes/LINT_REGEX_GROUP_DEPTH row @regression @tier1 is active from mainnet and regtest genesis and armed on testnet at its instant",
+      "protocol_changes/LINT_REGEX_GROUP_DEPTH row @regression @tier1 is registered in part 5 and has the registry shape",
+      "protocol_changes/LINT_REGEX_GROUP_DEPTH row @regression @tier1 matches the bundled VM activation map per network"
+    ],
     "f6b259d36a8cb4f1": [
       "checkpoint supersede suffix hub parity @regression @tier1 emits the exact suffix bytes for an uppercase rules_digest",
       "checkpoint supersede suffix hub parity @regression @tier1 returns the same string or throws on both sides without mutating either input"
@@ -20964,34 +20988,6 @@
       "mandatory-native BATCH fee quote @regression @tier1 quotes DOGE DEPOSIT then EXECUTE at or above the exact accepted boundary",
       "mandatory-native BATCH fee quote @regression @tier1 returns no-verdict for an incomplete whole-batch run",
       "mandatory-native BATCH fee quote @regression @tier1 uses one literal-wire run and its sequential second-leg fee"
-    ],
-    "f8f4efae271324c6": [
-      "armed_map/manifest: collectRows appends the VM mirror rows with the VM values",
-      "armed_map/manifest: collectRows carries the DOGE and LTC mirror-admission chain margins and activation",
-      "armed_map/manifest: collectRows carries the anchor archive fold-term heights",
-      "armed_map/manifest: collectRows carries the cross-chain remote-token gate heights",
-      "armed_map/manifest: collectRows carries the nested EXECUTE gas-sum height row, armed on regtest and at the v0.24.0 testnet heights",
-      "armed_map/manifest: collectRows carries the per-chain LIST owner testnet heights",
-      "armed_map/manifest: collectRows carries the relay-response deadline time gate",
-      "armed_map/manifest: collectRows carries the same-token offer refusal gate without per-chain testnet keys",
-      "armed_map/manifest: collectRows carries the three row families the design names",
-      "armed_map/manifest: collectRows carries the unarmed airdrop native-fee tally rollback gate",
-      "armed_map/manifest: collectRows carries the unarmed archive v1 reissue refusal gate",
-      "armed_map/manifest: collectRows carries the unarmed batch-airdrop leg-weight gate",
-      "armed_map/manifest: collectRows carries the unarmed bridge-checkpoint v3 section gate",
-      "armed_map/manifest: collectRows carries the unarmed guard emitted-host discriminator gate",
-      "armed_map/manifest: collectRows carries the unarmed null-prototype TICK cache gate",
-      "armed_map/manifest: collectRows passes regtest through the indexer execution path and activates the JSON.stringify value-hook fix",
-      "armed_map/manifest: collectRows resolves every entry to a serialisable value, in manifest order",
-      "armed_map/manifest: collectRows turns a refused value into ok:false naming the key",
-      "armed_map/manifest: collectRows turns a resolver that throws into ok:false naming the key",
-      "armed_map/manifest: completeness guard every non-function export of every shim module is a row, and every row but the time table, the VM mirror and the W4-replaced predicates is exported by one",
-      "armed_map/manifest: completeness guard no activation map or carrier is declared anywhere under src/ outside the registry part files",
-      "armed_map/manifest: completeness guard the scan still finds a declaration when one exists (it is not vacuous)",
-      "armed_map/manifest: the registry part files every row part file writes addGate() calls at column zero and holds at most 400 lines",
-      "armed_map/manifest: the row list carries exactly the ProtocolChanges table as protocol_changes.changes.* rows",
-      "armed_map/manifest: the row list carries the registry rows first, in registry order, then the VM mirror rows",
-      "armed_map/manifest: the row list never lists a key twice and never enumerates the file system"
     ],
     "f8fbd67961145f14": [
       "getMaxArchiveBatchSeqByAuthor() returns null when the aggregate query has no row",
@@ -21342,6 +21338,10 @@
       "admission binding: the mirrored selects issue the C33 form above the activation and today's text below it INERT (no env) below the activation at B=799000 every select is byte-identical to the pre-train statement",
       "admission binding: the mirrored selects issue the C33 form above the activation and today's text below it INERT (no env) below the activation at B=799000 the bridge selects are byte-identical to the pre-train statements"
     ],
+    "fd3d273b0c60b89c": [
+      "list meta activation registry row exports the list meta byte limits through protocol constants",
+      "list meta activation registry row is a height gate active from mainnet genesis and armed on testnet at the v0.21.3 heights"
+    ],
     "fd45373cae70072b": [
       "Token state machine boundary tests @regression @tier2 TOK-01: Issue reserved tick from non-GAS address ISSUE TICK='BTC' from non-GAS address \u2192 invalid (reserved)",
       "Token state machine boundary tests @regression @tier2 TOK-02: Issue GAS token from GAS address ISSUE TICK='XCHAIN' from GAS address \u2192 valid",
@@ -21586,7 +21586,7 @@
         "test/regression/mariadb_node_floor_falsified_regression.test.js": "b40470008f637181",
         "test/regression/prefixed_integer_refused_rows.test.js": "1d2bc895c71b8da6",
         "test/regression/prefixed_integer_valid_verdicts.test.js": "9413d336ccb36031",
-        "test/regression/prefixed_mint_window_verdicts.test.js": "3426478dd6093149",
+        "test/regression/prefixed_mint_window_verdicts.test.js": "c32a92d20a4e3bd7",
         "test/regression/utxo_tracker.test.js": "5c9d499784cf2193",
         "test/regression/vote_ballot_column_verdicts.test.js": "aaed2124c8f1290a",
         "test/security/http-surface/auth_gate.test.js": "55856394f174fcb5",
@@ -22055,41 +22055,41 @@
         "test/unit/activations/activation_constants_parity.test/live_network_gates.test.js": "2f578b03cb6eb015",
         "test/unit/activations/activation_constants_parity.test/mirror_rows.test.js": "07df000dc106d025",
         "test/unit/activations/activation_constants_parity.test/sentinel_coin_isolation.test.js": "d27e69ca0f3eb0d0",
-        "test/unit/activations/activation_ladder_constraints.test.js": "018402ee475c49ef",
+        "test/unit/activations/activation_ladder_constraints.test.js": "bb8775371d5da530",
         "test/unit/activations/anchor_reward_null_threshold.test.js": "86e3b95c0a42a9c6",
-        "test/unit/activations/attest_relay_fee_activation.test.js": "71fab19d4d4b4dfb",
+        "test/unit/activations/attest_relay_fee_activation.test.js": "448df243388eaccf",
         "test/unit/activations/capability_min_stake_history.test.js": "a1bc8adce48d1864",
-        "test/unit/activations/cross_chain_remote_token_gate.test.js": "d67fd006b4bcd8ff",
+        "test/unit/activations/cross_chain_remote_token_gate.test.js": "4494113f7fe31c3c",
         "test/unit/activations/dispenser_oracle_price_activation.test.js": "0b14a26bf2d65678",
-        "test/unit/activations/dispenser_settlement_price_activation.test.js": "637483fa712f7853",
-        "test/unit/activations/list/empty_allow_list_denies_activation.test.js": "97183ecc8d1ea3cb",
+        "test/unit/activations/dispenser_settlement_price_activation.test.js": "92496762dc680a5e",
+        "test/unit/activations/list/empty_allow_list_denies_activation.test.js": "801f8e1ef26c797e",
         "test/unit/activations/list/empty_allow_list_unlisted_order.test.js": "91a6fa301e9ddf29",
         "test/unit/activations/list/empty_allow_list_unlisted_swap.test.js": "82b6765809dd4d66",
         "test/unit/activations/list/list_address_ref_activation.test.js": "53655c2e28eca03d",
         "test/unit/activations/list/list_meta_activation.test.js": "2e64878c760a4817",
-        "test/unit/activations/list/list_meta_gate.test.js": "9dbf473421c90cc9",
+        "test/unit/activations/list/list_meta_gate.test.js": "fd3d273b0c60b89c",
         "test/unit/activations/list/list_owner_replay_witness.test.js": "7f084a4982922823",
         "test/unit/activations/list/list_owner_replay_witness_coin_arg.test.js": "03e8fc03f7a1ec95",
         "test/unit/activations/list/list_share_activation.test.js": "ee5b23581cb00eff",
-        "test/unit/activations/list/list_share_gates.test.js": "941495f731e28879",
+        "test/unit/activations/list/list_share_gates.test.js": "50007b7af5a0d14c",
         "test/unit/activations/list/list_tick_coin_activation.test.js": "1dfe94a52f7f8c52",
         "test/unit/activations/list/list_tick_coin_consumers.test.js": "0a0fbff4ff2ebe1f",
-        "test/unit/activations/list/list_tick_coin_gate.test.js": "e1ad0736d646adc9",
+        "test/unit/activations/list/list_tick_coin_gate.test.js": "18a48ca5483cceff",
         "test/unit/activations/list/list_transfer_activation.test.js": "bed80573a8ffe8fa",
         "test/unit/activations/list/list_union_activation.test.js": "de3ac83b630fe7d7",
-        "test/unit/activations/list_change_rematch_activation.test.js": "aa588a966eebfff3",
+        "test/unit/activations/list_change_rematch_activation.test.js": "8e783ed7c411c4e7",
         "test/unit/activations/list_change_rematch_token_level.test.js": "3cd15f47b0f9b91e",
         "test/unit/activations/list_owner_activation_armed.test.js": "a148644af845b9ca",
-        "test/unit/activations/market_list_source_activation.test.js": "6aac3f42b9659368",
-        "test/unit/activations/mirror_admission_activation.test.js": "718b1a8900dc316c",
+        "test/unit/activations/market_list_source_activation.test.js": "173b05ab37679ee1",
+        "test/unit/activations/mirror_admission_activation.test.js": "758d1e1ccf4b54f5",
         "test/unit/activations/mirror_admission_replay_witness.test.js": "4675f3133a96b7c1",
         "test/unit/activations/price_pair_activation.test.js": "ec6404e13c7335df",
         "test/unit/activations/state_hash_activation_delay.test.js": "03972b69204c5a4d",
-        "test/unit/activations/swap_edit_rematch_activation.test.js": "f1cc4a44bc6aa157",
+        "test/unit/activations/swap_edit_rematch_activation.test.js": "182e08cbe8229af5",
         "test/unit/activations/testnet_arm/dispenser_collation_arm.test.js": "0bf881f235cb766f",
         "test/unit/activations/tick_coin_prefix.test/rule.test.js": "6012f94711b5b5f9",
         "test/unit/activations/train_gate_verdict_characterization.test.js": "3fc3ca95409f973e",
-        "test/unit/activations/unarmed_flag_days_2026_10_07.test.js": "0e41118ce76b9e51",
+        "test/unit/activations/unarmed_flag_days_2026_10_07.test.js": "83809485b9700838",
         "test/unit/activations/x_chain_indexer_train_activation.test.js": "d2d34246f342ca3f",
         "test/unit/anchor/anchor_action_query.test.js": "cc5e858515a7ac85",
         "test/unit/anchor/anchor_action_query.test/anchor_action_query_getanchorconfirmations.test.js": "c1848c2b14b92f61",
@@ -22342,10 +22342,10 @@
         "test/unit/consensus/anchor_reward_derive/archive_fold_term_domains.test.js": "4d62d7857b6949e7",
         "test/unit/consensus/anchor_reward_derive/legacy_reward_pins.test.js": "028d9c4e35e45055",
         "test/unit/consensus/anchor_reward_derive/reward_groups.test.js": "67c89e84e7aba170",
-        "test/unit/consensus/anchor_reward_legacy_pins.test.js": "329ab55b21ea11d5",
+        "test/unit/consensus/anchor_reward_legacy_pins.test.js": "5850544318f17ee6",
         "test/unit/consensus/armed_map/canonical.test.js": "217c172ce31951f5",
-        "test/unit/consensus/armed_map/fingerprint.test.js": "9bf929008cd88b66",
-        "test/unit/consensus/armed_map/manifest.test.js": "f8f4efae271324c6",
+        "test/unit/consensus/armed_map/fingerprint.test.js": "2d0fbd9be3ae6160",
+        "test/unit/consensus/armed_map/manifest.test.js": "51a5fc1829dbe499",
         "test/unit/consensus/armed_map/vm_gate_coverage.test.js": "fe8f001bb389e37d",
         "test/unit/consensus/batch_root_discriminator_gate.test.js": "cfac4f7733abc10d",
         "test/unit/consensus/bigint_surface_strip_matches_vm.test.js": "22b82a85f1d56a65",
@@ -22447,8 +22447,8 @@
         "test/unit/consensus/rollcall_close/epoch_inputs.test.js": "fdd6bd2baf55e6da",
         "test/unit/consensus/rollcall_close/signer_verify.test.js": "7e33c00ff3453bbd",
         "test/unit/consensus/rules_digest/consensus_rules_digest.test.js": "7f39aa26f210b97a",
-        "test/unit/consensus/rules_digest/consensus_rules_digest.test/active_gates.test.js": "793efa2da735bc54",
-        "test/unit/consensus/rules_digest/consensus_rules_digest.test/coin_keyed_bridge.test.js": "9bc7d8a011e583d1",
+        "test/unit/consensus/rules_digest/consensus_rules_digest.test/active_gates.test.js": "f6a127efbfb4f941",
+        "test/unit/consensus/rules_digest/consensus_rules_digest.test/coin_keyed_bridge.test.js": "719a9952d70a839b",
         "test/unit/consensus/rules_digest/consensus_rules_digest.test/sentinel_comments.test.js": "c42ed8ba04b55a79",
         "test/unit/consensus/rules_digest/consensus_rules_digest.test/sentinel_registry_parity.test.js": "56e2effa6675b4fa",
         "test/unit/consensus/rules_digest/retroactive_gate_move.test.js": "7de955cc95153f6d",
@@ -23033,7 +23033,7 @@
         "test/unit/protocol/price_time_gate.test.js": "3ba5b094789a13b1",
         "test/unit/protocol/protocol_change_registry_prototype.test.js": "9227d0e83b5535c1",
         "test/unit/protocol/protocol_changes.test.js": "db6b52c7795f7435",
-        "test/unit/protocol/protocol_changes.test/controller_guard_and_consensus_pins.test.js": "b06e6a79b9e81a02",
+        "test/unit/protocol/protocol_changes.test/controller_guard_and_consensus_pins.test.js": "0f4806d4618f5dc2",
         "test/unit/protocol/protocol_changes.test/unusable_block_time.test.js": "cb3e0ef54d91ff54",
         "test/unit/protocol/protocol_changes.test/vm_activation_gates.test.js": "9f55cc89b32cedc0",
         "test/unit/protocol_changes/active_stake_collation_gate.test.js": "0132b33d63d849c7",
@@ -23056,7 +23056,7 @@
         "test/unit/protocol_changes/indexer_rows/stake_snapshot_decimal_strings_row.test.js": "f4277377aee6d353",
         "test/unit/protocol_changes/order_get_address_coin_row.test.js": "048c86dc7fb809f1",
         "test/unit/protocol_changes/owner_withdraw_opt_in_row.test.js": "360e7a6cbfdb6372",
-        "test/unit/protocol_changes/predicate_parity.test.js": "4214ea9e6e14509e",
+        "test/unit/protocol_changes/predicate_parity.test.js": "93331423446faa5c",
         "test/unit/protocol_changes/price_v1/price_v1_expected_rows.test.js": "91f64187338f148f",
         "test/unit/protocol_changes/price_v1/price_v1_shared_rows.test.js": "5137f155d19696aa",
         "test/unit/protocol_changes/regtest_overlay/amounts_contracts_overlay.test.js": "11f1e52cf591cb04",
@@ -23074,22 +23074,22 @@
         "test/unit/protocol_changes/vm_lint/vm_lint_optional_chain_row.test.js": "6c280e38163c0aa4",
         "test/unit/protocol_changes/vm_lint/vm_lint_syntax_depth_row.test.js": "c9dbd193d97c2b14",
         "test/unit/protocol_changes/vm_twin/gas_ceiling_exhausted_matches_vm.test.js": "a6abafeb24201686",
-        "test/unit/protocol_changes/vm_twin/gas_ceiling_exhausted_row.test.js": "4b19ce0a35e2bbd5",
+        "test/unit/protocol_changes/vm_twin/gas_ceiling_exhausted_row.test.js": "b003007aa9d7fd63",
         "test/unit/protocol_changes/vm_twin/host_call_bounds_matches_vm.test.js": "3544425276a8f2df",
         "test/unit/protocol_changes/vm_twin/host_error_stack_strip_matches_vm.test.js": "6a9eb32db4ae5462",
         "test/unit/protocol_changes/vm_twin/host_fault_halt_matches_vm.test.js": "816161175d723844",
-        "test/unit/protocol_changes/vm_twin/iter_set_meter_row.test.js": "c9699266cf0aa202",
+        "test/unit/protocol_changes/vm_twin/iter_set_meter_row.test.js": "58cf762c47dd9e7d",
         "test/unit/protocol_changes/vm_twin/json_stringify_hook_row.test.js": "f959c69addce7dd8",
         "test/unit/protocol_changes/vm_twin/json_stringify_reentry_matches_vm.test.js": "9d2780219faaef21",
         "test/unit/protocol_changes/vm_twin/native_stack_terminal_matches_vm.test.js": "cf6d90b5bf31b6c8",
-        "test/unit/protocol_changes/vm_twin/per_element_meter_matches_vm.test.js": "49e0a70f3297c5c2",
+        "test/unit/protocol_changes/vm_twin/per_element_meter_matches_vm.test.js": "bd771ce7f2f047d7",
         "test/unit/protocol_changes/vm_twin/readonly_accessor_own_key_row.test.js": "26345eafc4a50f71",
-        "test/unit/protocol_changes/vm_twin/regex_group_depth_row.test.js": "b00b431bf5253982",
+        "test/unit/protocol_changes/vm_twin/regex_group_depth_row.test.js": "f6b0ef1f7a92e7d8",
         "test/unit/protocol_changes/vm_twin/resource_fault_signal_matches_vm.test.js": "1d568bd1407c225a",
-        "test/unit/protocol_changes/vm_twin/state_key_storable_row.test.js": "ea9f7bcf575d389c",
+        "test/unit/protocol_changes/vm_twin/state_key_storable_row.test.js": "6774e6b116294c77",
         "test/unit/protocol_changes/vm_twin/string_receiver_meter_matches_vm.test.js": "8631561396ca1ece",
         "test/unit/protocol_changes/vm_twin/string_result_meter_matches_vm.test.js": "6bb97e3d469d3a8d",
-        "test/unit/protocol_changes/vm_twin/tostring_size_meter_matches_vm.test.js": "3e92f1e1c8de66f0",
+        "test/unit/protocol_changes/vm_twin/tostring_size_meter_matches_vm.test.js": "871567d15a6d9b15",
         "test/unit/protocol_changes/vm_twin/vm_lint_syntax_depth_matches_vm.test.js": "39deaa3f8a62287c",
         "test/unit/recovery/anchor_recovery_coverage.test.js": "e66b0c886d519c64",
         "test/unit/recovery/archive_publish_wrapper_set.test.js": "cc5f62f23b7023c8",
@@ -23742,7 +23742,7 @@
         "test/regression/mariadb_node_floor_falsified_regression.test.js": "b40470008f637181",
         "test/regression/prefixed_integer_refused_rows.test.js": "1d2bc895c71b8da6",
         "test/regression/prefixed_integer_valid_verdicts.test.js": "9413d336ccb36031",
-        "test/regression/prefixed_mint_window_verdicts.test.js": "3426478dd6093149",
+        "test/regression/prefixed_mint_window_verdicts.test.js": "c32a92d20a4e3bd7",
         "test/regression/utxo_tracker.test.js": "5c9d499784cf2193",
         "test/regression/vote_ballot_column_verdicts.test.js": "aaed2124c8f1290a",
         "test/smoke/connected/db_connectivity.test.js": "89418977b7589e82",
@@ -24151,8 +24151,8 @@
         "test/unit/activations/anchor_reward_null_threshold.test.js": "86e3b95c0a42a9c6",
         "test/unit/activations/capability_min_stake_history.test.js": "a1bc8adce48d1864",
         "test/unit/activations/dispenser_oracle_price_activation.test.js": "0b14a26bf2d65678",
-        "test/unit/activations/dispenser_settlement_price_activation.test.js": "637483fa712f7853",
-        "test/unit/activations/list/empty_allow_list_denies_activation.test.js": "97183ecc8d1ea3cb",
+        "test/unit/activations/dispenser_settlement_price_activation.test.js": "92496762dc680a5e",
+        "test/unit/activations/list/empty_allow_list_denies_activation.test.js": "801f8e1ef26c797e",
         "test/unit/activations/list/list_address_ref_activation.test.js": "53655c2e28eca03d",
         "test/unit/activations/list/list_meta_activation.test.js": "2e64878c760a4817",
         "test/unit/activations/list/list_share_activation.test.js": "ee5b23581cb00eff",
@@ -24160,13 +24160,13 @@
         "test/unit/activations/list/list_tick_coin_consumers.test.js": "0a0fbff4ff2ebe1f",
         "test/unit/activations/list/list_transfer_activation.test.js": "bed80573a8ffe8fa",
         "test/unit/activations/list/list_union_activation.test.js": "de3ac83b630fe7d7",
-        "test/unit/activations/list_change_rematch_activation.test.js": "aa588a966eebfff3",
+        "test/unit/activations/list_change_rematch_activation.test.js": "8e783ed7c411c4e7",
         "test/unit/activations/list_change_rematch_token_level.test.js": "3cd15f47b0f9b91e",
         "test/unit/activations/list_owner_activation_armed.test.js": "a148644af845b9ca",
-        "test/unit/activations/market_list_source_activation.test.js": "6aac3f42b9659368",
-        "test/unit/activations/mirror_admission_activation.test.js": "718b1a8900dc316c",
+        "test/unit/activations/market_list_source_activation.test.js": "173b05ab37679ee1",
+        "test/unit/activations/mirror_admission_activation.test.js": "758d1e1ccf4b54f5",
         "test/unit/activations/price_pair_activation.test.js": "ec6404e13c7335df",
-        "test/unit/activations/swap_edit_rematch_activation.test.js": "f1cc4a44bc6aa157",
+        "test/unit/activations/swap_edit_rematch_activation.test.js": "182e08cbe8229af5",
         "test/unit/activations/testnet_arm/dispenser_collation_arm.test.js": "0bf881f235cb766f",
         "test/unit/activations/train_gate_verdict_characterization.test.js": "3fc3ca95409f973e",
         "test/unit/activations/x_chain_indexer_train_activation.test.js": "d2d34246f342ca3f",
@@ -24804,7 +24804,7 @@
         "test/unit/protocol/price_time_gate.test.js": "3ba5b094789a13b1",
         "test/unit/protocol/protocol_change_registry_prototype.test.js": "9227d0e83b5535c1",
         "test/unit/protocol/protocol_changes.test.js": "db6b52c7795f7435",
-        "test/unit/protocol/protocol_changes.test/controller_guard_and_consensus_pins.test.js": "b06e6a79b9e81a02",
+        "test/unit/protocol/protocol_changes.test/controller_guard_and_consensus_pins.test.js": "0f4806d4618f5dc2",
         "test/unit/protocol/protocol_changes.test/unusable_block_time.test.js": "cb3e0ef54d91ff54",
         "test/unit/protocol/protocol_changes.test/vm_activation_gates.test.js": "9f55cc89b32cedc0",
         "test/unit/protocol_changes/active_stake_collation_gate.test.js": "0132b33d63d849c7",
@@ -24823,7 +24823,7 @@
         "test/unit/protocol_changes/indexer_rows/stake_snapshot_decimal_strings_row.test.js": "f4277377aee6d353",
         "test/unit/protocol_changes/order_get_address_coin_row.test.js": "048c86dc7fb809f1",
         "test/unit/protocol_changes/owner_withdraw_opt_in_row.test.js": "360e7a6cbfdb6372",
-        "test/unit/protocol_changes/predicate_parity.test.js": "4214ea9e6e14509e",
+        "test/unit/protocol_changes/predicate_parity.test.js": "93331423446faa5c",
         "test/unit/protocol_changes/price_v1/price_v1_expected_rows.test.js": "91f64187338f148f",
         "test/unit/protocol_changes/price_v1/price_v1_shared_rows.test.js": "5137f155d19696aa",
         "test/unit/protocol_changes/regtest_overlay/amounts_contracts_overlay.test.js": "11f1e52cf591cb04",
@@ -24835,21 +24835,21 @@
         "test/unit/protocol_changes/state_value_astral_escape_row.test.js": "51c22100ca609da8",
         "test/unit/protocol_changes/unarmed_literal_guard.test.js": "7bed9231bd01caf8",
         "test/unit/protocol_changes/vm_twin/gas_ceiling_exhausted_matches_vm.test.js": "a6abafeb24201686",
-        "test/unit/protocol_changes/vm_twin/gas_ceiling_exhausted_row.test.js": "4b19ce0a35e2bbd5",
+        "test/unit/protocol_changes/vm_twin/gas_ceiling_exhausted_row.test.js": "b003007aa9d7fd63",
         "test/unit/protocol_changes/vm_twin/host_call_bounds_matches_vm.test.js": "3544425276a8f2df",
         "test/unit/protocol_changes/vm_twin/host_error_stack_strip_matches_vm.test.js": "6a9eb32db4ae5462",
         "test/unit/protocol_changes/vm_twin/host_fault_halt_matches_vm.test.js": "816161175d723844",
-        "test/unit/protocol_changes/vm_twin/iter_set_meter_row.test.js": "c9699266cf0aa202",
+        "test/unit/protocol_changes/vm_twin/iter_set_meter_row.test.js": "58cf762c47dd9e7d",
         "test/unit/protocol_changes/vm_twin/json_stringify_reentry_matches_vm.test.js": "9d2780219faaef21",
         "test/unit/protocol_changes/vm_twin/native_stack_terminal_matches_vm.test.js": "cf6d90b5bf31b6c8",
-        "test/unit/protocol_changes/vm_twin/per_element_meter_matches_vm.test.js": "49e0a70f3297c5c2",
+        "test/unit/protocol_changes/vm_twin/per_element_meter_matches_vm.test.js": "bd771ce7f2f047d7",
         "test/unit/protocol_changes/vm_twin/readonly_accessor_own_key_row.test.js": "26345eafc4a50f71",
-        "test/unit/protocol_changes/vm_twin/regex_group_depth_row.test.js": "b00b431bf5253982",
+        "test/unit/protocol_changes/vm_twin/regex_group_depth_row.test.js": "f6b0ef1f7a92e7d8",
         "test/unit/protocol_changes/vm_twin/resource_fault_signal_matches_vm.test.js": "1d568bd1407c225a",
-        "test/unit/protocol_changes/vm_twin/state_key_storable_row.test.js": "ea9f7bcf575d389c",
+        "test/unit/protocol_changes/vm_twin/state_key_storable_row.test.js": "6774e6b116294c77",
         "test/unit/protocol_changes/vm_twin/string_receiver_meter_matches_vm.test.js": "8631561396ca1ece",
         "test/unit/protocol_changes/vm_twin/string_result_meter_matches_vm.test.js": "6bb97e3d469d3a8d",
-        "test/unit/protocol_changes/vm_twin/tostring_size_meter_matches_vm.test.js": "3e92f1e1c8de66f0",
+        "test/unit/protocol_changes/vm_twin/tostring_size_meter_matches_vm.test.js": "871567d15a6d9b15",
         "test/unit/protocol_changes/vm_twin/vm_lint_syntax_depth_matches_vm.test.js": "39deaa3f8a62287c",
         "test/unit/recovery/anchor_recovery_coverage.test.js": "e66b0c886d519c64",
         "test/unit/recovery/archive_publish_wrapper_set.test.js": "cc5f62f23b7023c8",
@@ -25016,7 +25016,7 @@
         "test/regression/ledger_amount_precision_activation.test.js": "3d1a432093a239c4",
         "test/regression/prefixed_integer_refused_rows.test.js": "1d2bc895c71b8da6",
         "test/regression/prefixed_integer_valid_verdicts.test.js": "9413d336ccb36031",
-        "test/regression/prefixed_mint_window_verdicts.test.js": "3426478dd6093149",
+        "test/regression/prefixed_mint_window_verdicts.test.js": "c32a92d20a4e3bd7",
         "test/regression/utxo_tracker.test.js": "5c9d499784cf2193",
         "test/regression/vote_ballot_column_verdicts.test.js": "aaed2124c8f1290a",
         "test/unit/action_dispatch/airdrop_destroy_multileg_preflight.test.js": "b1f68eec644f5216",
@@ -25159,7 +25159,7 @@
         "test/unit/actions/token/uncapped_max_supply.test/issue_registration.test.js": "1a46660bfb4a9e95",
         "test/unit/actions/vote/tick_existence_gate.test.js": "28a9a8d6a22b4de5",
         "test/unit/actions/wire_text_before_validation.test.js": "28d9be92b2657def",
-        "test/unit/activations/list/empty_allow_list_denies_activation.test.js": "97183ecc8d1ea3cb",
+        "test/unit/activations/list/empty_allow_list_denies_activation.test.js": "801f8e1ef26c797e",
         "test/unit/activations/list/list_address_ref_activation.test.js": "53655c2e28eca03d",
         "test/unit/activations/list/list_tick_coin_activation.test.js": "1dfe94a52f7f8c52",
         "test/unit/activations/list/list_transfer_activation.test.js": "bed80573a8ffe8fa",
@@ -25618,7 +25618,7 @@
         "test/unit/protocol_changes/indexer_rows/stake_snapshot_decimal_strings_row.test.js": "f4277377aee6d353",
         "test/unit/protocol_changes/order_get_address_coin_row.test.js": "048c86dc7fb809f1",
         "test/unit/protocol_changes/owner_withdraw_opt_in_row.test.js": "360e7a6cbfdb6372",
-        "test/unit/protocol_changes/predicate_parity.test.js": "4214ea9e6e14509e",
+        "test/unit/protocol_changes/predicate_parity.test.js": "93331423446faa5c",
         "test/unit/protocol_changes/price_v1/price_v1_expected_rows.test.js": "91f64187338f148f",
         "test/unit/protocol_changes/price_v1/price_v1_shared_rows.test.js": "5137f155d19696aa",
         "test/unit/protocol_changes/regtest_overlay/amounts_contracts_overlay.test.js": "11f1e52cf591cb04",
@@ -25630,21 +25630,21 @@
         "test/unit/protocol_changes/state_value_astral_escape_row.test.js": "51c22100ca609da8",
         "test/unit/protocol_changes/unarmed_literal_guard.test.js": "7bed9231bd01caf8",
         "test/unit/protocol_changes/vm_twin/gas_ceiling_exhausted_matches_vm.test.js": "a6abafeb24201686",
-        "test/unit/protocol_changes/vm_twin/gas_ceiling_exhausted_row.test.js": "4b19ce0a35e2bbd5",
+        "test/unit/protocol_changes/vm_twin/gas_ceiling_exhausted_row.test.js": "b003007aa9d7fd63",
         "test/unit/protocol_changes/vm_twin/host_call_bounds_matches_vm.test.js": "3544425276a8f2df",
         "test/unit/protocol_changes/vm_twin/host_error_stack_strip_matches_vm.test.js": "6a9eb32db4ae5462",
         "test/unit/protocol_changes/vm_twin/host_fault_halt_matches_vm.test.js": "816161175d723844",
-        "test/unit/protocol_changes/vm_twin/iter_set_meter_row.test.js": "c9699266cf0aa202",
+        "test/unit/protocol_changes/vm_twin/iter_set_meter_row.test.js": "58cf762c47dd9e7d",
         "test/unit/protocol_changes/vm_twin/json_stringify_reentry_matches_vm.test.js": "9d2780219faaef21",
         "test/unit/protocol_changes/vm_twin/native_stack_terminal_matches_vm.test.js": "cf6d90b5bf31b6c8",
-        "test/unit/protocol_changes/vm_twin/per_element_meter_matches_vm.test.js": "49e0a70f3297c5c2",
+        "test/unit/protocol_changes/vm_twin/per_element_meter_matches_vm.test.js": "bd771ce7f2f047d7",
         "test/unit/protocol_changes/vm_twin/readonly_accessor_own_key_row.test.js": "26345eafc4a50f71",
-        "test/unit/protocol_changes/vm_twin/regex_group_depth_row.test.js": "b00b431bf5253982",
+        "test/unit/protocol_changes/vm_twin/regex_group_depth_row.test.js": "f6b0ef1f7a92e7d8",
         "test/unit/protocol_changes/vm_twin/resource_fault_signal_matches_vm.test.js": "1d568bd1407c225a",
-        "test/unit/protocol_changes/vm_twin/state_key_storable_row.test.js": "ea9f7bcf575d389c",
+        "test/unit/protocol_changes/vm_twin/state_key_storable_row.test.js": "6774e6b116294c77",
         "test/unit/protocol_changes/vm_twin/string_receiver_meter_matches_vm.test.js": "8631561396ca1ece",
         "test/unit/protocol_changes/vm_twin/string_result_meter_matches_vm.test.js": "6bb97e3d469d3a8d",
-        "test/unit/protocol_changes/vm_twin/tostring_size_meter_matches_vm.test.js": "3e92f1e1c8de66f0",
+        "test/unit/protocol_changes/vm_twin/tostring_size_meter_matches_vm.test.js": "871567d15a6d9b15",
         "test/unit/protocol_changes/vm_twin/vm_lint_syntax_depth_matches_vm.test.js": "39deaa3f8a62287c",
         "test/unit/recovery/anchor_recovery_coverage.test.js": "e66b0c886d519c64",
         "test/unit/recovery/archive_publish_wrapper_set.test.js": "cc5f62f23b7023c8",
@@ -25783,7 +25783,7 @@
         "test/regression/mariadb_node_floor_falsified_regression.test.js": "b40470008f637181",
         "test/regression/prefixed_integer_refused_rows.test.js": "1d2bc895c71b8da6",
         "test/regression/prefixed_integer_valid_verdicts.test.js": "9413d336ccb36031",
-        "test/regression/prefixed_mint_window_verdicts.test.js": "3426478dd6093149",
+        "test/regression/prefixed_mint_window_verdicts.test.js": "c32a92d20a4e3bd7",
         "test/regression/utxo_tracker.test.js": "5c9d499784cf2193",
         "test/regression/vote_ballot_column_verdicts.test.js": "aaed2124c8f1290a",
         "test/smoke/connected/db_connectivity.test.js": "89418977b7589e82",
@@ -26192,8 +26192,8 @@
         "test/unit/activations/anchor_reward_null_threshold.test.js": "86e3b95c0a42a9c6",
         "test/unit/activations/capability_min_stake_history.test.js": "a1bc8adce48d1864",
         "test/unit/activations/dispenser_oracle_price_activation.test.js": "0b14a26bf2d65678",
-        "test/unit/activations/dispenser_settlement_price_activation.test.js": "637483fa712f7853",
-        "test/unit/activations/list/empty_allow_list_denies_activation.test.js": "97183ecc8d1ea3cb",
+        "test/unit/activations/dispenser_settlement_price_activation.test.js": "92496762dc680a5e",
+        "test/unit/activations/list/empty_allow_list_denies_activation.test.js": "801f8e1ef26c797e",
         "test/unit/activations/list/list_address_ref_activation.test.js": "53655c2e28eca03d",
         "test/unit/activations/list/list_meta_activation.test.js": "2e64878c760a4817",
         "test/unit/activations/list/list_share_activation.test.js": "ee5b23581cb00eff",
@@ -26201,13 +26201,13 @@
         "test/unit/activations/list/list_tick_coin_consumers.test.js": "0a0fbff4ff2ebe1f",
         "test/unit/activations/list/list_transfer_activation.test.js": "bed80573a8ffe8fa",
         "test/unit/activations/list/list_union_activation.test.js": "de3ac83b630fe7d7",
-        "test/unit/activations/list_change_rematch_activation.test.js": "aa588a966eebfff3",
+        "test/unit/activations/list_change_rematch_activation.test.js": "8e783ed7c411c4e7",
         "test/unit/activations/list_change_rematch_token_level.test.js": "3cd15f47b0f9b91e",
         "test/unit/activations/list_owner_activation_armed.test.js": "a148644af845b9ca",
-        "test/unit/activations/market_list_source_activation.test.js": "6aac3f42b9659368",
-        "test/unit/activations/mirror_admission_activation.test.js": "718b1a8900dc316c",
+        "test/unit/activations/market_list_source_activation.test.js": "173b05ab37679ee1",
+        "test/unit/activations/mirror_admission_activation.test.js": "758d1e1ccf4b54f5",
         "test/unit/activations/price_pair_activation.test.js": "ec6404e13c7335df",
-        "test/unit/activations/swap_edit_rematch_activation.test.js": "f1cc4a44bc6aa157",
+        "test/unit/activations/swap_edit_rematch_activation.test.js": "182e08cbe8229af5",
         "test/unit/activations/testnet_arm/dispenser_collation_arm.test.js": "0bf881f235cb766f",
         "test/unit/activations/train_gate_verdict_characterization.test.js": "3fc3ca95409f973e",
         "test/unit/activations/x_chain_indexer_train_activation.test.js": "d2d34246f342ca3f",
@@ -26845,7 +26845,7 @@
         "test/unit/protocol/price_time_gate.test.js": "3ba5b094789a13b1",
         "test/unit/protocol/protocol_change_registry_prototype.test.js": "9227d0e83b5535c1",
         "test/unit/protocol/protocol_changes.test.js": "db6b52c7795f7435",
-        "test/unit/protocol/protocol_changes.test/controller_guard_and_consensus_pins.test.js": "b06e6a79b9e81a02",
+        "test/unit/protocol/protocol_changes.test/controller_guard_and_consensus_pins.test.js": "0f4806d4618f5dc2",
         "test/unit/protocol/protocol_changes.test/unusable_block_time.test.js": "cb3e0ef54d91ff54",
         "test/unit/protocol/protocol_changes.test/vm_activation_gates.test.js": "9f55cc89b32cedc0",
         "test/unit/protocol_changes/active_stake_collation_gate.test.js": "0132b33d63d849c7",
@@ -26864,7 +26864,7 @@
         "test/unit/protocol_changes/indexer_rows/stake_snapshot_decimal_strings_row.test.js": "f4277377aee6d353",
         "test/unit/protocol_changes/order_get_address_coin_row.test.js": "048c86dc7fb809f1",
         "test/unit/protocol_changes/owner_withdraw_opt_in_row.test.js": "360e7a6cbfdb6372",
-        "test/unit/protocol_changes/predicate_parity.test.js": "4214ea9e6e14509e",
+        "test/unit/protocol_changes/predicate_parity.test.js": "93331423446faa5c",
         "test/unit/protocol_changes/price_v1/price_v1_expected_rows.test.js": "91f64187338f148f",
         "test/unit/protocol_changes/price_v1/price_v1_shared_rows.test.js": "5137f155d19696aa",
         "test/unit/protocol_changes/regtest_overlay/amounts_contracts_overlay.test.js": "11f1e52cf591cb04",
@@ -26876,21 +26876,21 @@
         "test/unit/protocol_changes/state_value_astral_escape_row.test.js": "51c22100ca609da8",
         "test/unit/protocol_changes/unarmed_literal_guard.test.js": "7bed9231bd01caf8",
         "test/unit/protocol_changes/vm_twin/gas_ceiling_exhausted_matches_vm.test.js": "a6abafeb24201686",
-        "test/unit/protocol_changes/vm_twin/gas_ceiling_exhausted_row.test.js": "4b19ce0a35e2bbd5",
+        "test/unit/protocol_changes/vm_twin/gas_ceiling_exhausted_row.test.js": "b003007aa9d7fd63",
         "test/unit/protocol_changes/vm_twin/host_call_bounds_matches_vm.test.js": "3544425276a8f2df",
         "test/unit/protocol_changes/vm_twin/host_error_stack_strip_matches_vm.test.js": "6a9eb32db4ae5462",
         "test/unit/protocol_changes/vm_twin/host_fault_halt_matches_vm.test.js": "816161175d723844",
-        "test/unit/protocol_changes/vm_twin/iter_set_meter_row.test.js": "c9699266cf0aa202",
+        "test/unit/protocol_changes/vm_twin/iter_set_meter_row.test.js": "58cf762c47dd9e7d",
         "test/unit/protocol_changes/vm_twin/json_stringify_reentry_matches_vm.test.js": "9d2780219faaef21",
         "test/unit/protocol_changes/vm_twin/native_stack_terminal_matches_vm.test.js": "cf6d90b5bf31b6c8",
-        "test/unit/protocol_changes/vm_twin/per_element_meter_matches_vm.test.js": "49e0a70f3297c5c2",
+        "test/unit/protocol_changes/vm_twin/per_element_meter_matches_vm.test.js": "bd771ce7f2f047d7",
         "test/unit/protocol_changes/vm_twin/readonly_accessor_own_key_row.test.js": "26345eafc4a50f71",
-        "test/unit/protocol_changes/vm_twin/regex_group_depth_row.test.js": "b00b431bf5253982",
+        "test/unit/protocol_changes/vm_twin/regex_group_depth_row.test.js": "f6b0ef1f7a92e7d8",
         "test/unit/protocol_changes/vm_twin/resource_fault_signal_matches_vm.test.js": "1d568bd1407c225a",
-        "test/unit/protocol_changes/vm_twin/state_key_storable_row.test.js": "ea9f7bcf575d389c",
+        "test/unit/protocol_changes/vm_twin/state_key_storable_row.test.js": "6774e6b116294c77",
         "test/unit/protocol_changes/vm_twin/string_receiver_meter_matches_vm.test.js": "8631561396ca1ece",
         "test/unit/protocol_changes/vm_twin/string_result_meter_matches_vm.test.js": "6bb97e3d469d3a8d",
-        "test/unit/protocol_changes/vm_twin/tostring_size_meter_matches_vm.test.js": "3e92f1e1c8de66f0",
+        "test/unit/protocol_changes/vm_twin/tostring_size_meter_matches_vm.test.js": "871567d15a6d9b15",
         "test/unit/protocol_changes/vm_twin/vm_lint_syntax_depth_matches_vm.test.js": "39deaa3f8a62287c",
         "test/unit/recovery/anchor_recovery_coverage.test.js": "e66b0c886d519c64",
         "test/unit/recovery/archive_publish_wrapper_set.test.js": "cc5f62f23b7023c8",

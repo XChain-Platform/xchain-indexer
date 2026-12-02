@@ -31,7 +31,7 @@ const { addGate, UNARMED } = require('./shared_rows.js');
 // index_addresses row counts, byte-identically. Keyed on block time like the other
 // dispenser-family rows. Unarmed on mainnet, armed on testnet per chain at the row's instants.
 addGate('dispenser_freshness_proven_use_activation.DISPENSER_FRESHNESS_PROVEN_USE_ACTIVATION', 'time', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 1791061097,
     'LTC:testnet': 1791061097,
     'DOGE:testnet': 1791061097,
@@ -42,7 +42,7 @@ addGate('dispenser_freshness_proven_use_activation.DISPENSER_FRESHNESS_PROVEN_US
 // dispenser_settlement_price_activation: against data['BLOCK_TIME']. A FIAT create or refill
 // needs the price a DISPENSE at that block would settle against (Mode A snapshot, Mode B pair).
 addGate('dispenser_settlement_price_activation.DISPENSER_SETTLEMENT_PRICE_ACTIVATION', 'time', {
-    mainnet: UNARMED,       // UNARMED (house sentinel) until a release names the instant
+    mainnet: 0,       // UNARMED (house sentinel) until a release names the instant
     'BTC:testnet': 1791061097,
     'LTC:testnet': 1791061097,
     'DOGE:testnet': 1791061097,
@@ -55,7 +55,7 @@ addGate('dispenser_settlement_price_activation.DISPENSER_SETTLEMENT_PRICE_ACTIVA
 // denies every address in ORDER_MATCH, SWAP_MATCH and CALLBACK. Below it those
 // consumers retain their legacy empty-list fail-open behavior.
 addGate('empty_allow_list_denies_activation.EMPTY_ALLOW_LIST_DENIES', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 155001,
     'LTC:testnet': 4906040,
     'DOGE:testnet': 67962387,
@@ -70,7 +70,7 @@ addGate('empty_allow_list_denies_activation.EMPTY_ALLOW_LIST_DENIES', 'height', 
 // row can hold it. Keyed on block time; unarmed on mainnet, armed on testnet per chain at
 // the row's instants.
 addGate('list_edit_remove_activation.LIST_EDIT_REMOVE_ACTIVATION', 'time', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 1791061097,
     'LTC:testnet': 1791061097,
     'DOGE:testnet': 1791061097,
@@ -83,7 +83,7 @@ addGate('list_edit_remove_activation.LIST_EDIT_REMOVE_ACTIVATION', 'time', {
 // LIST membership at the action's block. Below it they retain the unbounded
 // legacy lookup so historical replay remains byte-identical.
 addGate('token_gate_list_at_block.TOKEN_GATE_LIST_AT_BLOCK', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 155001,
     'LTC:testnet': 4906040,
     'DOGE:testnet': 67962387,
@@ -95,7 +95,7 @@ addGate('token_gate_list_at_block.TOKEN_GATE_LIST_AT_BLOCK', 'height', {
 // At or above this height a local ORDER or SWAP maker's GET_ADDRESS must pass
 // both token policies before the GIVE side enters escrow.
 addGate('order_swap_maker_policy_admission.ORDER_SWAP_MAKER_POLICY_ADMISSION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 155001,
     'LTC:testnet': 4906040,
     'DOGE:testnet': 67962387,
@@ -108,7 +108,7 @@ addGate('order_swap_maker_policy_admission.ORDER_SWAP_MAKER_POLICY_ADMISSION', '
 // reference validation accepts any stored LIST row of the right type. An invalid
 // stored reference counts as no list for policy consumers after activation.
 addGate('list_reference_validity_activation.LIST_REFERENCE_REQUIRES_VALID_LIST', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 155001,
     'LTC:testnet': 4906040,
     'DOGE:testnet': 67962387,
@@ -120,7 +120,7 @@ addGate('list_reference_validity_activation.LIST_REFERENCE_REQUIRES_VALID_LIST',
 // At or above this height, LIST head resolution follows legacy edits that
 // reference another edit instead of only considering direct children of CREATE.
 addGate('list_head_follows_edit_chain.LIST_HEAD_FOLLOWS_EDIT_CHAIN', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 155001,
     'LTC:testnet': 4906040,
     'DOGE:testnet': 67962387,
@@ -132,7 +132,7 @@ addGate('list_head_follows_edit_chain.LIST_HEAD_FOLLOWS_EDIT_CHAIN', 'height', {
 // Reject a CALLBACK when a holder of the recalled TICK cannot receive the
 // CALLBACK_TICK compensation. Below this height legacy settlement is retained.
 addGate('callback_compensation_activation.CALLBACK_COMPENSATES_EVERY_DEBITED_HOLDER', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 155001,
     'LTC:testnet': 4906040,
     'DOGE:testnet': 67962387,
@@ -144,7 +144,7 @@ addGate('callback_compensation_activation.CALLBACK_COMPENSATES_EVERY_DEBITED_HOL
 // Require a VOTE binding callback to target a currently active contract and a
 // callable export. Below this height creation checks only contract existence.
 addGate('vote_callback_binding_activation.VOTE_CALLBACK_BINDING_REQUIRES_USABLE_METHOD', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 155001,
     'LTC:testnet': 4906040,
     'DOGE:testnet': 67962387,
@@ -156,7 +156,7 @@ addGate('vote_callback_binding_activation.VOTE_CALLBACK_BINDING_REQUIRES_USABLE_
 // At or above this height, each ORDER or SWAP payout address is checked only
 // against the generic policy of the token delivered to it.
 addGate('order_swap_payout_policy_activation.ORDER_SWAP_PAYOUT_POLICY_PER_TOKEN', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 155001,
     'LTC:testnet': 4906040,
     'DOGE:testnet': 67962387,
@@ -168,7 +168,7 @@ addGate('order_swap_payout_policy_activation.ORDER_SWAP_PAYOUT_POLICY_PER_TOKEN'
 // At or above this height an ISSUE format 5 may carry `0` in ALLOW_LIST or
 // BLOCK_LIST to detach that policy list. Empty fields inherit current ids.
 addGate('issue_policy_list_detach.ISSUE_POLICY_LIST_DETACH', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 155001,
     'LTC:testnet': 4906040,
     'DOGE:testnet': 67962387,
@@ -181,7 +181,7 @@ addGate('issue_policy_list_detach.ISSUE_POLICY_LIST_DETACH', 'height', {
 // At or above it a signed snapshot whose allow or block list is null detaches the bridged copy's matching list; below it a null list leaves the copy's list attached (byte-identical replay).
 // It must never arm ahead of issue_policy_list_detach.ISSUE_POLICY_LIST_DETACH, whose `0` sentinel it injects.
 addGate('bridge_policy_detach_activation.BRIDGE_POLICY_DETACH', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 155001,
     'LTC:testnet': 4906040,
     'DOGE:testnet': 67962387,
@@ -196,9 +196,9 @@ addGate('bridge_policy_detach_activation.BRIDGE_POLICY_DETACH', 'height', {
 // per chain at the row's heights. MUST equal xchain-vm
 // LINT_OPTIONAL_CHAIN_ACTIVATION, whose null is this row's UNARMED.
 addGate('vm_lint_optional_chain_heights.VM_LINT_OPTIONAL_CHAIN_ACTIVATION', 'height', {
-    'BTC:mainnet': UNARMED,
-    'LTC:mainnet': UNARMED,
-    'DOGE:mainnet': UNARMED,
+    'BTC:mainnet': 0,
+    'LTC:mainnet': 0,
+    'DOGE:mainnet': 0,
     'BTC:testnet': 155001,
     'LTC:testnet': 4906040,
     'DOGE:testnet': 67962387,
@@ -209,9 +209,9 @@ addGate('vm_lint_optional_chain_heights.VM_LINT_OPTIONAL_CHAIN_ACTIVATION', 'hei
 // Per-chain deploy-lint `with` ban, unarmed on mainnet and armed on testnet per chain.
 // MUST equal xchain-vm LINT_BANNED_WITH_ACTIVATION; VM null is UNARMED here.
 addGate('vm_lint_banned_with_heights.VM_LINT_BANNED_WITH_ACTIVATION', 'height', {
-    'BTC:mainnet': UNARMED,
-    'LTC:mainnet': UNARMED,
-    'DOGE:mainnet': UNARMED,
+    'BTC:mainnet': 0,
+    'LTC:mainnet': 0,
+    'DOGE:mainnet': 0,
     'BTC:testnet': 156230,
     'LTC:testnet': 4912984,
     'DOGE:testnet': 67989993,
@@ -223,9 +223,9 @@ addGate('vm_lint_banned_with_heights.VM_LINT_BANNED_WITH_ACTIVATION', 'height', 
 // Height on the processing chain's own block_index. Mainnet stays unarmed, and
 // testnet is armed per chain at the row's heights.
 addGate('vm_lint_nesting_depth_activation.VM_LINT_NESTING_DEPTH_ACTIVATION', 'height', {
-    'BTC:mainnet': UNARMED,
-    'LTC:mainnet': UNARMED,
-    'DOGE:mainnet': UNARMED,
+    'BTC:mainnet': 0,
+    'LTC:mainnet': 0,
+    'DOGE:mainnet': 0,
     'BTC:testnet': 156230,
     'LTC:testnet': 4912984,
     'DOGE:testnet': 67989993,
@@ -237,7 +237,7 @@ addGate('vm_lint_nesting_depth_activation.VM_LINT_NESTING_DEPTH_ACTIVATION', 'he
 // At or above this height a SWAP edit looks for matches against the resting
 // swap it updates. Below it the lookup retains the edit action index.
 addGate('swap_edit_rematch_activation.SWAP_EDIT_REMATCH_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 155001,
     'LTC:testnet': 4906040,
     'DOGE:testnet': 67962387,
@@ -249,7 +249,7 @@ addGate('swap_edit_rematch_activation.SWAP_EDIT_REMATCH_ACTIVATION', 'height', {
 // At or above this height each ORDER or SWAP also applies its own allow and
 // block lists to the counterparty's SOURCE. Existing GET_ADDRESS checks remain.
 addGate('market_list_source_activation.MARKET_LIST_SOURCE_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 154777,
     'LTC:testnet': 4905004,
     'DOGE:testnet': 67956922,
@@ -261,7 +261,7 @@ addGate('market_list_source_activation.MARKET_LIST_SOURCE_ACTIVATION', 'height',
 // At or above this height a valid address LIST create or edit re-runs matching
 // for open ORDERs and SWAPs whose own policy resolves to the changed list.
 addGate('list_change_rematch_activation.LIST_CHANGE_REMATCH_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 154777,
     'LTC:testnet': 4905004,
     'DOGE:testnet': 67956922,
@@ -273,7 +273,7 @@ addGate('list_change_rematch_activation.LIST_CHANGE_REMATCH_ACTIVATION', 'height
 // At or above this height LIST format 2, shared-edit fees and the shared-list
 // member cap are active on the chain being parsed.
 addGate('list_share_activation.LIST_SHARE_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 154777,
     'LTC:testnet': 4905004,
     'DOGE:testnet': 67956922,
@@ -284,7 +284,7 @@ addGate('list_share_activation.LIST_SHARE_ACTIVATION', 'height', {
 // list_union_activation
 // At or above this height LIST type 3 resolves the union of its member lists.
 addGate('list_union_activation.LIST_UNION_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 154777,
     'LTC:testnet': 4905004,
     'DOGE:testnet': 67956922,
@@ -295,7 +295,7 @@ addGate('list_union_activation.LIST_UNION_ACTIVATION', 'height', {
 // list_transfer_activation
 // At or above this height LIST format 3 transfers ownership to its destination.
 addGate('list_transfer_activation.LIST_TRANSFER_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 154777,
     'LTC:testnet': 4905004,
     'DOGE:testnet': 67956922,
@@ -306,7 +306,7 @@ addGate('list_transfer_activation.LIST_TRANSFER_ACTIVATION', 'height', {
 // list_address_ref_activation
 // At or above this height an address LIST item may use an index-id reference.
 addGate('list_address_ref_activation.LIST_ADDRESS_REF_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 154777,
     'LTC:testnet': 4905004,
     'DOGE:testnet': 67956922,
@@ -321,7 +321,7 @@ addGate('protocol/constants.LIST_UNION_MAX_MEMBERS', 'constant', 16);
 
 // list_tick_coin_activation
 addGate('list_tick_coin_activation.LIST_TICK_COIN_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     testnet: UNARMED,
     'BTC:testnet': 154777,
     'LTC:testnet': 4905004,
@@ -333,7 +333,7 @@ addGate('list_tick_coin_activation.LIST_TICK_COIN_ACTIVATION', 'height', {
 // Mainnet stays inert; the v0.21.3 cut arms testnet per chain. Moved here from
 // gates_1.js when the testnet keys took that part file past its 400-line limit.
 addGate('archive_match_count_activation.ARCHIVE_MATCH_COUNT_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 155001,
     'LTC:testnet': 4906040,
     'DOGE:testnet': 67962387,
@@ -342,7 +342,7 @@ addGate('archive_match_count_activation.ARCHIVE_MATCH_COUNT_ACTIVATION', 'height
 });
 
 addGate('dispenser_delay_protocol_time_activation.DISPENSER_DELAY_PROTOCOL_TIME_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 156230,
     'LTC:testnet': 4912984,
     'DOGE:testnet': 67989993,
@@ -351,7 +351,7 @@ addGate('dispenser_delay_protocol_time_activation.DISPENSER_DELAY_PROTOCOL_TIME_
 });
 
 addGate('bridge_policy_refusal_record_activation.BRIDGE_POLICY_REFUSAL_RECORD_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 156230,
     'LTC:testnet': 4912984,
     'DOGE:testnet': 67989993,
@@ -360,7 +360,7 @@ addGate('bridge_policy_refusal_record_activation.BRIDGE_POLICY_REFUSAL_RECORD_AC
 });
 
 addGate('price_wire_trailing_activation.PRICE_WIRE_TRAILING_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 156230,
     'LTC:testnet': 4912984,
     'DOGE:testnet': 67989993,
@@ -369,7 +369,7 @@ addGate('price_wire_trailing_activation.PRICE_WIRE_TRAILING_ACTIVATION', 'height
 });
 
 addGate('oracle_snapshot_age_seconds_activation.ORACLE_SNAPSHOT_AGE_SECONDS_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 156230,
     'LTC:testnet': 4912984,
     'DOGE:testnet': 67989993,
@@ -382,7 +382,7 @@ addGate('oracle_snapshot_age_seconds_activation.ORACLE_SNAPSHOT_AGE_SECONDS_ACTI
 // block list references. Mainnet stays inert, and testnet is armed per chain at
 // the row's heights.
 addGate('bet_feed_list_edit_activation.BET_FEED_LIST_EDIT_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 156230,
     'LTC:testnet': 4912984,
     'DOGE:testnet': 67989993,
@@ -391,10 +391,10 @@ addGate('bet_feed_list_edit_activation.BET_FEED_LIST_EDIT_ACTIVATION', 'height',
 });
 
 addGate('cross_chain_offer_list_export_activation.CROSS_CHAIN_OFFER_LIST_EXPORT', 'height', {
-    mainnet: UNARMED, 'BTC:testnet': 156230, 'LTC:testnet': 4912984,
+    mainnet: 0, 'BTC:testnet': 156230, 'LTC:testnet': 4912984,
     'DOGE:testnet': 67989993, testnet: UNARMED, regtest: 0,
 });
 addGate('anchor_fold_reissue_source_author_activation.ANCHOR_FOLD_REISSUE_SOURCE_AUTHOR_ACTIVATION', 'height', {
-    mainnet: UNARMED, 'BTC:testnet': 156230, 'LTC:testnet': 4912984,
+    mainnet: 0, 'BTC:testnet': 156230, 'LTC:testnet': 4912984,
     'DOGE:testnet': 67989993, testnet: UNARMED, regtest: 0,
 });

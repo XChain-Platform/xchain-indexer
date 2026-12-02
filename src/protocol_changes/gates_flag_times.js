@@ -160,9 +160,9 @@ addGate('protocol_changes.ORDER_GET_ADDRESS_COIN_TESTNET_TIME', 'constant', ORDE
 
 // vm_lint_destructure_heights
 addGate('vm_lint_destructure_heights.VM_LINT_DESTRUCTURE_ACTIVATION', 'height', {
-    'BTC:mainnet': UNARMED,
-    'LTC:mainnet': UNARMED,
-    'DOGE:mainnet': UNARMED,
+    'BTC:mainnet': 0,
+    'LTC:mainnet': 0,
+    'DOGE:mainnet': 0,
     'BTC:testnet': 156230,
     'LTC:testnet': 4912984,
     'DOGE:testnet': 67989993,
@@ -177,9 +177,9 @@ addGate('vm_lint_destructure_heights.VM_LINT_DESTRUCTURE_ACTIVATION', 'height', 
 // stack overflow as a host fault. MUST equal xchain-vm LINT_SYNTAX_DEPTH_ACTIVATION,
 // whose null is this row's UNARMED.
 addGate('vm_lint_syntax_depth_heights.VM_LINT_SYNTAX_DEPTH_ACTIVATION', 'height', {
-    'BTC:mainnet': UNARMED,
-    'LTC:mainnet': UNARMED,
-    'DOGE:mainnet': UNARMED,
+    'BTC:mainnet': 0,
+    'LTC:mainnet': 0,
+    'DOGE:mainnet': 0,
     'BTC:testnet': 156908,
     'LTC:testnet': 4927400,
     'DOGE:testnet': 68005165,
@@ -189,9 +189,9 @@ addGate('vm_lint_syntax_depth_heights.VM_LINT_SYNTAX_DEPTH_ACTIVATION', 'height'
 
 // nested_execute_gas_sum_activation
 addGate('nested_execute_gas_sum_activation.NESTED_EXECUTE_GAS_SUM_ACTIVATION', 'height', {
-    'BTC:mainnet': UNARMED,
-    'LTC:mainnet': UNARMED,
-    'DOGE:mainnet': UNARMED,
+    'BTC:mainnet': 0,
+    'LTC:mainnet': 0,
+    'DOGE:mainnet': 0,
     'BTC:testnet': 156908,
     'LTC:testnet': 4927400,
     'DOGE:testnet': 68005165,

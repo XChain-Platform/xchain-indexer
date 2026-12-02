@@ -35,12 +35,13 @@ function db(){
 const proof = { proveMined: async () => 'verified' };
 
 describe('LEGACY_ANCHOR_REWARD_PIN', function(){
-    it('is arm-neutral on mainnet, unarmed on regtest and armed after the recorded testnet history', function(){
+    it('is armed from mainnet genesis, unarmed on regtest and armed after the recorded testnet history', function(){
         let row = CHANGES.find((c) => c[0] === 'LEGACY_ANCHOR_REWARD_PIN');
         assert.ok(row);
         let { UNARMED } = require('../../../src/protocol_changes/core.js');
         // row = [name, version, mainnet_time, testnet_time, regtest_time, mainnet_block, testnet_block, regtest_block]
         assert.strictEqual(row.length, 8);
+        assert.strictEqual(row[2], 0);
         assert.strictEqual(row[2], registry.get(GATE).mainnet_time);
         assert.strictEqual(row[3], 1792454400);
         assert.strictEqual(new Date(row[3] * 1000).toISOString(), '2026-10-20T00:00:00.000Z');

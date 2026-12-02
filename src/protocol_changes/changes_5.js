@@ -157,12 +157,12 @@ const CHANGES = [
     // Groups sibling guards on one native-action leg under an outer savepoint.
     // It follows the custody guard on testnet, stays inert on mainnet, and is
     // genesis-active on regtest so fresh test chains exercise the corrected rule.
-    ['CONTROLLER_GUARD_LEG_SAVEPOINTS', '0.2.0', UNARMED,
+    ['CONTROLLER_GUARD_LEG_SAVEPOINTS', '0.2.0', 0,
         CONTROLLER_CUSTODY_GUARD_TESTNET_TIME, 0, 0, 0, 0],
     // EMISSION_DEPTH_EXECUTE_ONLY: only an EXECUTE emission stamps the incremented CALL_DEPTH;
     // other emissions keep the emitter's depth. Unarmed on mainnet and regtest; testnet is armed
     // at the instant in its row (2026-10-18T06:00Z, the v0.24.0 cut).
-    ['EMISSION_DEPTH_EXECUTE_ONLY', '0.2.0', UNARMED, 1792303200, UNARMED, 0, 0, 0],
+    ['EMISSION_DEPTH_EXECUTE_ONLY', '0.2.0', 0, 1792303200, UNARMED, 0, 0, 0],
     ['STAKE_SNAPSHOT_DECIMAL_STRINGS','0.2.0', STAKE_SNAPSHOT_DECIMAL_STRINGS_MAINNET_TIME,
         STAKE_SNAPSHOT_DECIMAL_STRINGS_TESTNET_TIME, 0, 0, 0, 0],
 
@@ -171,21 +171,21 @@ const CHANGES = [
     // A v3 archive head row carries no checkpoint_seq, so below the flag the watermark only
     // ever sees v1 heads. Judged by the block that carries the ANCHOR. Unarmed on mainnet and
     // regtest; testnet is armed at the instant in its row (2026-10-18T06:00Z, the v0.24.0 cut).
-    ['ARCHIVE_REPLAY_WRAPPER_WATERMARK', '0.2.0', UNARMED, 1792303200, UNARMED, 0, 0, 0],
+    ['ARCHIVE_REPLAY_WRAPPER_WATERMARK', '0.2.0', 0, 1792303200, UNARMED, 0, 0, 0],
 
     // LEGACY_ANCHOR_REWARD_PIN: below the flag the anchor reward mint ignores the legacy
     // pin list. At or above it, a reward tuple pinned in legacy_reward_pins.json is not
     // minted again. Judged by the BTC block that derives the reward. A 2026-10-20 testnet
     // history reading found 64 attestations, latest at 1792400035, and the three pinned
     // rewards unchanged at ids 4, 5 and 6. The wired rule starts after that history.
-    ['LEGACY_ANCHOR_REWARD_PIN', '0.2.0', UNARMED, 1792454400, UNARMED, 0, 0, 0],
+    ['LEGACY_ANCHOR_REWARD_PIN', '0.2.0', 0, 1792454400, UNARMED, 0, 0, 0],
 
     // GUARD_STAKE_SNAPSHOT_DECIMAL_STRINGS: the controller-guard stake snapshot
     // (actions/execute/controller_guard.js) hands the VM decimal strings, as the primary
     // EXECUTE path does under STAKE_SNAPSHOT_DECIMAL_STRINGS. Mainnet is unarmed, testnet is
     // armed at the instant in its row, and regtest is inert unless a venue sets
     // GUARD_STAKE_SNAPSHOT_DECIMAL_STRINGS_REGTEST_TIME.
-    ['GUARD_STAKE_SNAPSHOT_DECIMAL_STRINGS', '0.2.0', UNARMED, 1792303200,
+    ['GUARD_STAKE_SNAPSHOT_DECIMAL_STRINGS', '0.2.0', 0, 1792303200,
         () => regtestTimeOverride('GUARD_STAKE_SNAPSHOT_DECIMAL_STRINGS_REGTEST_TIME')() || UNARMED, 0, 0, 0],
 
     // HOST_CALL_BOUNDS: mirrors xchain-vm HOST_CALL_BOUNDS_ACTIVATION, judged by block time. From the
@@ -219,7 +219,7 @@ const CHANGES = [
     // injects the callback. Unarmed on mainnet, armed on testnet at the instant in its row
     // (2026-10-18T06:00Z, the v0.24.0 cut), and genesis-active on regtest unless a venue sets
     // CALLBACK_ARGS_EXACT_REGTEST_TIME.
-    ['CALLBACK_ARGS_EXACT', '0.2.0', UNARMED, 1792303200,
+    ['CALLBACK_ARGS_EXACT', '0.2.0', 0, 1792303200,
         regtestTimeOverride('CALLBACK_ARGS_EXACT_REGTEST_TIME'), 0, 0, 0],
 
     // STRING_RESULT_METER mirrors the VM's block-time activation table.
@@ -239,13 +239,13 @@ const CHANGES = [
     // mainnet until the operator sizes the instant from the read-only per-chain count
     // of tokens created through a caret TICK; armed on testnet at the instant in its row
     // (2026-10-22T13:00Z, the v0.26.2 cut); active from genesis on regtest.
-    ['ISSUE_CARET_TICK_NO_CREATE', '0.2.0', UNARMED, 1792674000, 0, 0, 0, 0],
+    ['ISSUE_CARET_TICK_NO_CREATE', '0.2.0', 0, 1792674000, 0, 0, 0, 0],
     // STATE_KEY_STORABLE: the twin of xchain-vm STATE_KEY_STORABLE_ACTIVATION, under which
     // StateManager.set() refuses a key contract_state.state_key cannot hold. Regtest is a
     // fixed 0 because the VM table is, and the coupling tests hold the two equal.
     ['STATE_KEY_STORABLE', '0.2.0', STATE_KEY_STORABLE_MAINNET_TIME,
         STATE_KEY_STORABLE_TESTNET_TIME, 0, 0, 0, 0],
-    ['FILE_MULTIPART', '0.2.0', UNARMED, FILE_MULTIPART_TESTNET_TIME,
+    ['FILE_MULTIPART', '0.2.0', 0, FILE_MULTIPART_TESTNET_TIME,
         regtestTimeOverride('FILE_MULTIPART_REGTEST_TIME'), 0, 0, 0],
     // ORDER_GET_ADDRESS_COIN: a cross-chain ORDER's GET_ADDRESS must be a valid address on
     // GET_COIN's network, as a SWAP's is. Below the flag it is checked against the local
@@ -260,7 +260,7 @@ const CHANGES = [
     // state_value_text.js). JSON.parse gives the same value either way, and text with no such
     // character is byte-identical on both sides. Judged by the block that writes the state.
     // Unarmed on mainnet, armed on testnet at 2026-11-17T00:00Z, active from genesis on regtest.
-    ['STATE_VALUE_ASTRAL_ESCAPE', '0.2.0', UNARMED, STATE_VALUE_ASTRAL_ESCAPE_TESTNET_TIME, 0, 0, 0, 0],
+    ['STATE_VALUE_ASTRAL_ESCAPE', '0.2.0', 0, STATE_VALUE_ASTRAL_ESCAPE_TESTNET_TIME, 0, 0, 0, 0],
 ];
 
 module.exports = CHANGES;

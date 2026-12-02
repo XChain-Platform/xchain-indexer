@@ -282,6 +282,7 @@ addGate('state_subtree_activation.STATE_SUBTREE_SHADOW', 'constant', {
 // so the three chains arm together. Mainnet stays unarmed because live light clients depend
 // on balances_root there, which is the whole reason this is staged at all.
 addGate('state_subtree_activation.ESCROW_LOCKED_LEAF_ACTIVATION', 'height', {
+    mainnet: 0,
     'BTC:regtest':  11200,
     'BTC:testnet':  0,
     'LTC:testnet':  0,
@@ -318,7 +319,7 @@ addGate('state_subtree_activation.ESCROW_LOCKED_LEAF_ACTIVATION', 'height', {
 // still read as though the leaf were unarmed there. A shadow height below its
 // own chain's arming height is unreachable by construction, so leaving it in
 // place taught the next reader something false about what testnet commits.
-addGate('state_subtree_activation.ESCROW_LOCKED_LEAF_SHADOW', 'height', {});
+addGate('state_subtree_activation.ESCROW_LOCKED_LEAF_SHADOW', 'height', { mainnet: 0 });
 
 // swq_source_cap_activation
 // CONSENSUS-CRITICAL caps on the source-keyed stake-weight snapshot. MUST be equal
@@ -377,7 +378,7 @@ addGate('swq_source_cap_activation.SWQ_SOURCE_CAP_ACTIVATION', 'height', {
 // slot because snapshot_block is a BTC height, so an arming cut must size BTC to arm LAST in
 // wall clock. Regtest is 0 so the e2e rail exercises the armed rule from genesis.
 addGate('token_bridge_activation.TOKEN_BRIDGE_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 154567, // set by the v0.21.0 freeze height plan
     'LTC:testnet': 4903068, // set by the v0.21.0 freeze height plan
     'DOGE:testnet': 67951140, // set by the v0.21.0 freeze height plan

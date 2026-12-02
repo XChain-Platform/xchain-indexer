@@ -38,7 +38,7 @@ describe('relay fee activation row', function () {
             assert.strictEqual(ProtocolChanges.registry.unitOf(key), 'height');
             const row = ProtocolChanges.get(key);
             assert.deepStrictEqual(Object.keys(row).sort(), ROW_KEYS);
-            assert.strictEqual(row.mainnet, ProtocolChanges.UNARMED);
+            assert.strictEqual(row.mainnet, 0);
             assert.strictEqual(row.regtest, 0);
             for (const coin of COINS) assert.ok(isArmed(row[coin + ':testnet']), coin + ':testnet is armed');
             // relay_fee_carve.js reads with a null coin against the BTC staking snapshot
@@ -47,9 +47,10 @@ describe('relay fee activation row', function () {
             assert.strictEqual(Object.isFrozen(row), true);
         });
 
-        it(key + ' is inactive on mainnet, active on testnet from the armed height, and active from regtest genesis', function () {
+        it(key + ' is active from mainnet and regtest genesis, and on testnet from the armed height', function () {
             const row = ProtocolChanges.get(key);
-            assert.strictEqual(ProtocolChanges.activeAt(key, 'mainnet', 'BTC', ProtocolChanges.UNARMED - 1, null), false);
+            assert.strictEqual(ProtocolChanges.activeAt(key, 'mainnet', 'BTC', 0, null), true);
+            assert.strictEqual(ProtocolChanges.activeAt(key, 'mainnet', 'BTC', -1, null), false);
             assertArmedAt(key, null, row.testnet);
             for (const coin of COINS) assertArmedAt(key, coin, row[coin + ':testnet']);
             assert.strictEqual(ProtocolChanges.activeAt(key, 'regtest', 'BTC', 0, null), true);

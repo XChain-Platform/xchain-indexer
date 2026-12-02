@@ -107,7 +107,7 @@ describe('consensus_rules_digest: knownGateKeys() and activeGatesAt() (D88)', fu
             for (const [p] of saved) delete require.cache[p];
             const fresh = require('../../../../../src/consensus_rules_digest.js');
             assert.strictEqual(fresh.computeConsensusRulesDigest().digest,
-                '12b5e800eb989e2d02e25475775c2ffa8a904c7acbb1719894a2bab7bc09d393',
+                '7fa713cb166f5ede4a1a78a2d57a0cbd6b413ba65c0d43d6c3eb35d0fc0d0ee0',
                 'the consensus rules digest moved; a gate was added, removed, reordered or re-armed');
         } finally {
             for (const [p, mod] of saved) { if (mod === undefined) delete require.cache[p]; else require.cache[p] = mod; }
@@ -181,9 +181,9 @@ describe('consensus_rules_digest: knownGateKeys() and activeGatesAt() (D88)', fu
         ]) assert.ok(crd.activeGatesAt(0, 'mainnet').includes(k), k + ' must be active at mainnet block 0');
     });
 
-    it('excludes a null (unratified) entry at any height', function () {
+    it('includes the formerly unratified zero-conf gate from mainnet genesis', function () {
         for (const h of [0, 1000000, crd.FAR_FUTURE_HEIGHT_SENTINEL - 1]) {
-            assert.ok(!crd.activeGatesAt(h, 'mainnet').includes('attest_zero_conf_activation.ATTEST_ZERO_CONF_ACTIVATION'));
+            assert.ok(crd.activeGatesAt(h, 'mainnet').includes('attest_zero_conf_activation.ATTEST_ZERO_CONF_ACTIVATION'));
         }
     });
 

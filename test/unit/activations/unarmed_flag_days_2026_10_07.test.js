@@ -34,15 +34,16 @@ describe('four flag days registered on 2026-10-07, armed per testnet coin by the
             assert.strictEqual(ProtocolChanges.registry.unitOf(key), 'height');
             const row = ProtocolChanges.get(key);
             assert.deepStrictEqual(Object.keys(row).sort(), ROW_KEYS);
-            assert.strictEqual(row.mainnet, ProtocolChanges.UNARMED);
+            assert.strictEqual(row.mainnet, 0);
             assert.strictEqual(row.testnet, ProtocolChanges.UNARMED);
             assert.strictEqual(row.regtest, 0);
             for (const coin of COINS) assert.ok(isArmed(row[coin + ':testnet']), coin + ':testnet is armed');
             assert.strictEqual(Object.isFrozen(row), true);
         });
 
-        it(key + ' is inactive on mainnet, active on testnet from the armed height, and active from regtest genesis', function () {
-            assert.strictEqual(ProtocolChanges.activeAt(key, 'mainnet', 'BTC', ProtocolChanges.UNARMED - 1, null), false);
+        it(key + ' is active from mainnet and regtest genesis, and on testnet from the armed height', function () {
+            assert.strictEqual(ProtocolChanges.activeAt(key, 'mainnet', 'BTC', 0, null), true);
+            assert.strictEqual(ProtocolChanges.activeAt(key, 'mainnet', 'BTC', -1, null), false);
             const row = ProtocolChanges.get(key);
             for (const coin of COINS) {
                 const armed = row[coin + ':testnet'];

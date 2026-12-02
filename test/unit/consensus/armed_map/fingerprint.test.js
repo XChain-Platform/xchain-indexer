@@ -46,7 +46,7 @@ describe('armed_map/fingerprint: the running process', function () {
         assert.strictEqual(out.rows['list_owner_activation.LIST_OWNER_ACTIVATION'],
             'fcc08a9502c12cda2dbd29452342101310d6f2c7c947e596315eb73b1bf7be11');
         assert.strictEqual(out.rows['cross_chain_remote_token_activation.CROSS_CHAIN_REMOTE_TOKEN_ACTIVATION'],
-            '813f95010af2ab02a8d76a1ab03feb8fe4c0542e6251f34a2530737c312234b9');
+            'ffea5e49d395bd7abf31736701e946c07fdc26b40d22dbe60d5491edefffcaff');
     });
 
     it('is memoized per process', function () {
@@ -263,10 +263,10 @@ describe('armed_map/fingerprint: temp-tree falsification of armed values (design
         assert.notStrictEqual(r.out.hex, baseline.hex);
     });
 
-    it('arming the cross-chain remote-token gate moves v2', function () {
+    it('moving the armed cross-chain remote-token gate moves v2', function () {
         const dir = makeTree();
         editFile(dir, partDeclaring('cross_chain_remote_token_activation.CROSS_CHAIN_REMOTE_TOKEN_ACTIVATION'),
-            "CROSS_CHAIN_REMOTE_TOKEN_ACTIVATION', 'height', { mainnet: UNARMED,",
+            "CROSS_CHAIN_REMOTE_TOKEN_ACTIVATION', 'height', { mainnet: 0,",
             "CROSS_CHAIN_REMOTE_TOKEN_ACTIVATION', 'height', { mainnet: 1,");
         const r = readTree(dir);
         assert.strictEqual(r.status, 0, r.stderr);

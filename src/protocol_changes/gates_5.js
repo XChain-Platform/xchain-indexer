@@ -48,9 +48,9 @@ addGate('prelaunch_seed_sources.PRELAUNCH_SEED_SOURCES', 'constant', { 'BTC:main
 // armed on testnet per chain at the row's heights. MUST equal xchain-vm
 // GAS_CEILING_EXHAUSTED_ACTIVATION, whose null is this row's UNARMED.
 addGate('gas_ceiling_exhausted_heights.GAS_CEILING_EXHAUSTED_ACTIVATION', 'height', {
-    'BTC:mainnet': UNARMED,
-    'LTC:mainnet': UNARMED,
-    'DOGE:mainnet': UNARMED,
+    'BTC:mainnet': 0,
+    'LTC:mainnet': 0,
+    'DOGE:mainnet': 0,
     'BTC:testnet': 156908,
     'LTC:testnet': 4927400,
     'DOGE:testnet': 68005165,
@@ -67,9 +67,9 @@ addGate('gas_ceiling_exhausted_heights.GAS_CEILING_EXHAUSTED_ACTIVATION', 'heigh
 // Unarmed on mainnet, armed on testnet per chain at the row's heights. MUST equal xchain-vm
 // RESOURCE_FAULT_SIGNAL_ACTIVATION, whose null is this row's UNARMED.
 addGate('resource_fault_signal_heights.RESOURCE_FAULT_SIGNAL_ACTIVATION', 'height', {
-    'BTC:mainnet': UNARMED,
-    'LTC:mainnet': UNARMED,
-    'DOGE:mainnet': UNARMED,
+    'BTC:mainnet': 0,
+    'LTC:mainnet': 0,
+    'DOGE:mainnet': 0,
     'BTC:testnet': 156908,
     'LTC:testnet': 4927400,
     'DOGE:testnet': 68005165,
@@ -84,9 +84,9 @@ addGate('resource_fault_signal_heights.RESOURCE_FAULT_SIGNAL_ACTIVATION', 'heigh
 // armed on testnet per chain at the row's heights. MUST equal xchain-vm
 // HOST_FAULT_HALT_ACTIVATION, whose null is this row's UNARMED.
 addGate('host_fault_halt_heights.HOST_FAULT_HALT_ACTIVATION', 'height', {
-    'BTC:mainnet': UNARMED,
-    'LTC:mainnet': UNARMED,
-    'DOGE:mainnet': UNARMED,
+    'BTC:mainnet': 0,
+    'LTC:mainnet': 0,
+    'DOGE:mainnet': 0,
     'BTC:testnet': 157073,
     'LTC:testnet': 4928460,
     'DOGE:testnet': 68009330,
@@ -103,9 +103,9 @@ addGate('host_fault_halt_heights.HOST_FAULT_HALT_ACTIVATION', 'height', {
 // row's heights. MUST equal xchain-vm HOST_ERROR_STACK_STRIP_ACTIVATION, whose null is this
 // row's UNARMED.
 addGate('host_error_stack_strip_heights.HOST_ERROR_STACK_STRIP_ACTIVATION', 'height', {
-    'BTC:mainnet': UNARMED,
-    'LTC:mainnet': UNARMED,
-    'DOGE:mainnet': UNARMED,
+    'BTC:mainnet': 0,
+    'LTC:mainnet': 0,
+    'DOGE:mainnet': 0,
     'BTC:testnet': 156908,
     'LTC:testnet': 4927400,
     'DOGE:testnet': 68005165,
@@ -122,9 +122,9 @@ addGate('host_error_stack_strip_heights.HOST_ERROR_STACK_STRIP_ACTIVATION', 'hei
 // at the row's heights. MUST equal xchain-vm JSON_STRINGIFY_REENTRY_ACTIVATION, whose null is
 // this row's UNARMED.
 addGate('json_stringify_reentry_heights.JSON_STRINGIFY_REENTRY_ACTIVATION', 'height', {
-    'BTC:mainnet': UNARMED,
-    'LTC:mainnet': UNARMED,
-    'DOGE:mainnet': UNARMED,
+    'BTC:mainnet': 0,
+    'LTC:mainnet': 0,
+    'DOGE:mainnet': 0,
     'BTC:testnet': 156908,
     'LTC:testnet': 4927400,
     'DOGE:testnet': 68005165,
@@ -141,9 +141,9 @@ addGate('json_stringify_reentry_heights.JSON_STRINGIFY_REENTRY_ACTIVATION', 'hei
 // armed on testnet per chain at the row's heights. MUST equal xchain-vm
 // NATIVE_STACK_TERMINAL_ACTIVATION, whose null is this row's UNARMED.
 addGate('native_stack_terminal_heights.NATIVE_STACK_TERMINAL_ACTIVATION', 'height', {
-    'BTC:mainnet': UNARMED,
-    'LTC:mainnet': UNARMED,
-    'DOGE:mainnet': UNARMED,
+    'BTC:mainnet': 0,
+    'LTC:mainnet': 0,
+    'DOGE:mainnet': 0,
     'BTC:testnet': 156908,
     'LTC:testnet': 4927400,
     'DOGE:testnet': 68005165,
@@ -159,7 +159,7 @@ addGate('native_stack_terminal_heights.NATIVE_STACK_TERMINAL_ACTIVATION', 'heigh
 // block. Below it all three replay as before. Unarmed on mainnet, armed on testnet per chain at
 // the row's heights, and active from genesis on regtest.
 addGate('vote_settlement_exact_activation.VOTE_SETTLEMENT_EXACT_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 156908,
     'LTC:testnet': 4927400,
     'DOGE:testnet': 68005165,
@@ -176,7 +176,7 @@ addGate('vote_settlement_exact_activation.VOTE_SETTLEMENT_EXACT_ACTIVATION', 'he
 // COINPAY paying it is refused. Below it both replay as before. Unarmed on mainnet, armed on
 // testnet per chain at the row's heights, and active from genesis on regtest.
 addGate('settlement_bounds_activation.SETTLEMENT_BOUNDS_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 156908,
     'LTC:testnet': 4927400,
     'DOGE:testnet': 68005165,
@@ -196,7 +196,7 @@ addGate('settlement_bounds_activation.SETTLEMENT_BOUNDS_ACTIVATION', 'height', {
 // and wallet CI keep today's passes unless they opt in. The grace and the age rule live in
 // src/consensus/pass_retirement/index.js.
 addGate('pass_progress_retirement_activation.PASS_PROGRESS_RETIREMENT_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 156908,
     'LTC:testnet': 4927400,
     'DOGE:testnet': 68005165,
@@ -213,7 +213,7 @@ addGate('pass_progress_retirement_activation.PASS_PROGRESS_RETIREMENT_ACTIVATION
 // it the reads sum the current stakes.amount. Unarmed on mainnet, armed on testnet per chain at
 // the row's heights. The regtest entry is UNPINNED: a venue arms it with XC_SLASH_HISTORICAL_SET_REGTEST_ACTIVATION (shared_rows.js).
 addGate('slash_historical_set_activation.SLASH_HISTORICAL_SET_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 156908,
     'LTC:testnet': 4927400,
     'DOGE:testnet': 68005165,
@@ -232,7 +232,7 @@ addGate('slash_historical_set_activation.SLASH_HISTORICAL_SET_ACTIVATION', 'heig
 // armed on testnet per chain at the row's heights. The regtest entry is UNPINNED: a venue arms it with
 // XC_ANCHOR_REWARD_COPY_SELECTION_REGTEST_ACTIVATION (shared_rows.js).
 addGate('anchor_reward_copy_selection_activation.ANCHOR_REWARD_COPY_SELECTION_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 156908,
     'LTC:testnet': 4927400,
     'DOGE:testnet': 68005165,
@@ -244,7 +244,7 @@ addGate('anchor_reward_copy_selection_activation.ANCHOR_REWARD_COPY_SELECTION_AC
 // Height on the chain's own block_index. From it an ISSUE whose MINT_SUPPLY (first issue or reissue) or a MINT whose AMOUNT would carry the token's total supply past MAX_TOKEN_SUPPLY is refused whether or not the token declares MAX_SUPPLY, so no supply or balance outgrows the 42 integer digits of the DECIMAL(60,18) ledger sums the per-block sanity check compares.
 // From the same height the per-block supply refresh writes tokens.supply in fixed notation, the form the rollback rebuild writes, instead of the exponent form a bignumber stringifies to from 1e21 up and below 1e-7. Below it both replay as before. Unarmed on mainnet, armed on testnet per chain at the row's heights. The regtest entry is UNPINNED: a venue arms it with XC_TOKEN_SUPPLY_REPRESENTATION_REGTEST_ACTIVATION (shared_rows.js).
 addGate('token_supply_representation_activation.TOKEN_SUPPLY_REPRESENTATION_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 156908,
     'LTC:testnet': 4927400,
     'DOGE:testnet': 68005165,
@@ -266,7 +266,7 @@ addGate('token_supply_representation_activation.TOKEN_SUPPLY_REPRESENTATION_ACTI
 // XC_DISPENSER_FIAT_PRICING_REGTEST_ACTIVATION
 // (shared_rows.js).
 addGate('dispenser_fiat_pricing_activation.DISPENSER_FIAT_PRICING_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 156908,
     'LTC:testnet': 4927400,
     'DOGE:testnet': 68005165,
@@ -278,7 +278,7 @@ addGate('dispenser_fiat_pricing_activation.DISPENSER_FIAT_PRICING_ACTIVATION', '
 // Height on the chain's own block_index. From it the bridge settle pass selects token policy snapshots only for ticks with a bridged copy on this chain (a local token row, or a due lock in-leg that creates one), before the XPOLICY_MAX_PER_BLOCK cap, so snapshots for ticks bridged elsewhere stop taking every slot. From the same height a tick's snapshots apply in contiguous policy_seq order: a seq waits while an earlier one is neither applied nor recorded refused, a seq at or below the applied one never applies, and a seq still waiting XPOLICY_SEQ_GAP_BOUND_S of block time past its own effective_time applies over the gap.
 // Below it the pass replays as before. Unarmed on mainnet, armed on testnet per chain at the row's heights. The regtest entry is UNPINNED: a venue arms it with XC_BRIDGE_POLICY_APPLY_ORDER_REGTEST_ACTIVATION (shared_rows.js). The selection and the bound live in src/consensus/bridge_settle/policy_order.js.
 addGate('bridge_policy_apply_order_activation.BRIDGE_POLICY_APPLY_ORDER_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 156908,
     'LTC:testnet': 4927400,
     'DOGE:testnet': 68005165,
@@ -295,7 +295,7 @@ addGate('bridge_policy_apply_order_activation.BRIDGE_POLICY_APPLY_ORDER_ACTIVATI
 // mainnet, armed on testnet per chain at the row's heights. The regtest entry is UNPINNED: a venue arms it with
 // XC_VM_EMISSION_AMOUNT_FORMAT_REGTEST_ACTIVATION (shared_rows.js).
 addGate('vm_emission_amount_format_activation.VM_EMISSION_AMOUNT_FORMAT_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 156908,
     'LTC:testnet': 4927400,
     'DOGE:testnet': 68005165,
@@ -307,7 +307,7 @@ addGate('vm_emission_amount_format_activation.VM_EMISSION_AMOUNT_FORMAT_ACTIVATI
 // Height on the chain's own block_index. From it an EXECUTE's XCHAIN-balance fee debit is capped at the GAS the caller holds when the run settles, floored at zero, so the debit never leaves the caller's balance negative; the run's outcome and its metered gas stand. Below it the full metered fee is debited, as before: the state commitment reads end-of-block nets, so a block whose later action re-credits the caller commits with the uncapped debit, and below STATE_COMMITMENT_ACTIVATION a negative balance commits, so capping without a height would change committed balances.
 // Unarmed on mainnet, armed on testnet per chain at the row's heights. The regtest entry is UNPINNED: a venue arms it with XC_EXECUTE_FEE_CAP_REGTEST_ACTIVATION (shared_rows.js).
 addGate('execute_fee_cap_activation.EXECUTE_FEE_CAP_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 156908,
     'LTC:testnet': 4927400,
     'DOGE:testnet': 68005165,
@@ -315,13 +315,13 @@ addGate('execute_fee_cap_activation.EXECUTE_FEE_CAP_ACTIVATION', 'height', {
     regtest: UNPINNED,   // ARMS by XC_EXECUTE_FEE_CAP_REGTEST_ACTIVATION at read
 });
 
-addGate('execute_native_metered_gas_activation.EXECUTE_NATIVE_METERED_GAS_ACTIVATION', 'height', { mainnet: UNARMED, testnet: UNARMED, regtest: UNPINNED });
+addGate('execute_native_metered_gas_activation.EXECUTE_NATIVE_METERED_GAS_ACTIVATION', 'height', { mainnet: 0, testnet: UNARMED, regtest: UNPINNED });
 
 // vote_v3_tick_existence_activation
 // Height on the chain's own block_index. From it a VOTE v3 delegation names an issued TICK:
 // the false result getTokenInfo returns for an unknown ticker is refused instead of passing the null-only legacy check and storing a delegation row. Below it the old verdict replays exactly. Unarmed on mainnet, armed on testnet per chain at the row's heights. The regtest entry is UNPINNED: a venue arms it with XC_VOTE_V3_TICK_EXISTENCE_REGTEST_ACTIVATION (shared_rows.js).
 addGate('vote_v3_tick_existence_activation.VOTE_V3_TICK_EXISTENCE_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 156908,
     'LTC:testnet': 4927400,
     'DOGE:testnet': 68005165,
@@ -333,7 +333,7 @@ addGate('vote_v3_tick_existence_activation.VOTE_V3_TICK_EXISTENCE_ACTIVATION', '
 // Height on the chain's own block_index. From it ORDER_MATCH and SWAP_MATCH re-read the originating offer and return before candidate
 // lookup unless its latest status is open. This covers a LIST rematch plan whose earlier step made a later planned origin terminal and the match an ORDER or SWAP cancel dispatches from the offer it just cancelled, so escrow already settled or refunded is not settled again. Below it both handlers replay as before. Unarmed on mainnet, armed on testnet per chain at the row's heights. The regtest entry is UNPINNED: a venue arms it with XC_MATCH_ORIGIN_OPEN_REGTEST_ACTIVATION (shared_rows.js).
 addGate('match_origin_open_activation.MATCH_ORIGIN_OPEN_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 156908,
     'LTC:testnet': 4927400,
     'DOGE:testnet': 68005165,
@@ -344,7 +344,7 @@ addGate('match_origin_open_activation.MATCH_ORIGIN_OPEN_ACTIVATION', 'height', {
 // match_equal_price_oldest_first_activation
 // Height on the chain's own block_index. From it equal-price ORDER makers match by lowest action_index first; below it the highest action_index remains first. Mainnet and testnet are unarmed, while regtest is venue-armed through shared_rows.js.
 addGate('match_equal_price_oldest_first_activation.MATCH_EQUAL_PRICE_OLDEST_FIRST', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 158557,
     'LTC:testnet': 4949697,
     'DOGE:testnet': 68035864,
@@ -359,7 +359,7 @@ addGate('match_equal_price_oldest_first_activation.MATCH_EQUAL_PRICE_OLDEST_FIRS
 // The regtest entry is UNPINNED: a venue arms it with
 // XC_DIVIDEND_EMPTY_ALLOW_LIST_DENIES_REGTEST_ACTIVATION (shared_rows.js).
 addGate('dividend_empty_allow_list_denies_activation.DIVIDEND_EMPTY_ALLOW_LIST_DENIES_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 158557,
     'LTC:testnet': 4949697,
     'DOGE:testnet': 68035864,
@@ -374,7 +374,7 @@ addGate('dividend_empty_allow_list_denies_activation.DIVIDEND_EMPTY_ALLOW_LIST_D
 // Unarmed on mainnet and testnet. The regtest entry is UNPINNED: a venue arms it
 // with XC_AIRDROP_ZERO_LEGS_OMITTED_REGTEST_ACTIVATION (shared_rows.js).
 addGate('airdrop_zero_legs_omitted_activation.AIRDROP_ZERO_LEGS_OMITTED_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 158557,
     'LTC:testnet': 4949697,
     'DOGE:testnet': 68035864,
@@ -389,7 +389,7 @@ addGate('airdrop_zero_legs_omitted_activation.AIRDROP_ZERO_LEGS_OMITTED_ACTIVATI
 // mainnet and testnet. The regtest entry is UNPINNED: a venue arms it with
 // XC_TICK_NORMALIZE_REGTEST_ACTIVATION (shared_rows.js).
 addGate('tick_normalize_activation.TICK_NORMALIZE_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 158557,
     'LTC:testnet': 4949697,
     'DOGE:testnet': 68035864,

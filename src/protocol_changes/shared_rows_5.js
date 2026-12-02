@@ -68,7 +68,7 @@ const { addGate, UNARMED, UNPINNED } = require('./shared_rows.js');
 //     chain; below that gate the legacy create-index read runs and the membership the
 //     federation signs would not be the membership the chain actually held.
 addGate('token_policy_activation.TOKEN_POLICY_INHERITANCE_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 154567, // set by the v0.21.0 freeze height plan
     'LTC:testnet': 4903068, // set by the v0.21.0 freeze height plan
     'DOGE:testnet': 67951140, // set by the v0.21.0 freeze height plan
@@ -101,7 +101,7 @@ addGate('train_activation.TRAIN_ACTIVATION', 'ruleset', {
     // fleet roll must finish inside (over 6x the 90 minute roll budget), and every testnet
     // bridge height below sits above it on the same BTC clock, so a node lacking this rule
     // set halts before it can grade a bridge action.
-    '0.19.0': { mainnet: UNARMED, testnet: 152787, regtest: 0 },
+    '0.19.0': { mainnet: 0, testnet: 152787, regtest: 0 },
     // The mirror-admission rule set, armed at the v0.20.0 cut: the producer and consumer
     // admission maps and the anchor-attest barrier replace the effective_time binding, so a
     // node without them grades an admission-stamped row under the rule it replaced. Mainnet
@@ -122,8 +122,8 @@ addGate('train_activation.TRAIN_ACTIVATION', 'ruleset', {
     // mirror-admission family below re-slides onto the same instant plus its own 17 h and 6 h
     // offsets. LTC:testnet mirror admission ships disabled on this train and is
     // untouched by this reslide; it arms on a later train.
-    '0.20.0': { mainnet: UNARMED, testnet: 154074, regtest: 0 },
-    '0.21.0': { mainnet: UNARMED, testnet: 154566, regtest: 0 },
+    '0.20.0': { mainnet: 0, testnet: 154074, regtest: 0 },
+    '0.21.0': { mainnet: 0, testnet: 154566, regtest: 0 },
 });
 
 // xchain_bridge_activation
@@ -160,10 +160,10 @@ addGate('train_activation.TRAIN_ACTIVATION', 'ruleset', {
 // action. Regtest is 0 and stays bare, because one regtest number fits every chain and the
 // e2e rail exercises the armed rule from genesis.
 addGate('xchain_bridge_activation.XCHAIN_BRIDGE_ACTIVATION', 'height', {
-    'BTC:mainnet':  UNARMED,
-    'LTC:mainnet':  UNARMED,
-    'DOGE:mainnet': UNARMED,
-    mainnet:        UNARMED,   // fallback for a coin with no entry above
+    'BTC:mainnet':  950000,
+    'LTC:mainnet':  3120000,
+    'DOGE:mainnet': 6240000,
+    mainnet:        0,   // fallback for a coin with no entry above
     'BTC:testnet':  152929,       // SIZED 2026-09-16, re-cut 16:33Z: chain_tip 152,716 + 213 (30 h at 508.8 s/blk), about 30.1 h, the origin, last
     'LTC:testnet':  4887898,      // SIZED 2026-09-16, re-cut 16:33Z: chain_tip 4,887,644 + 254 (10 h at 141.8 s/blk), about 10.0 h
     'DOGE:testnet': 67902062,     // SIZED 2026-09-16, re-cut 16:33Z: chain_tip 67,900,748 + 1314 (10 h at 27.4 s/blk), about 10.0 h
@@ -173,7 +173,7 @@ addGate('xchain_bridge_activation.XCHAIN_BRIDGE_ACTIVATION', 'height', {
 // Part 5 holds these earlier rows because parts 1 to 4 are near their line limit and have concurrent additions.
 // anchor_empty_fold_reject_activation
 addGate('anchor_empty_fold_reject_activation.ANCHOR_EMPTY_FOLD_REJECT_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 156230,
     'LTC:testnet': 4912984,
     'DOGE:testnet': 67989993,
@@ -187,7 +187,7 @@ addGate('anchor_empty_fold_reject_activation.ANCHOR_EMPTY_FOLD_REJECT_ACTIVATION
 // block. Gated because the delete moves the supply a reorged node hashes afterwards, so
 // the fleet needs one switch height per network.
 addGate('cooldown_maturity_escrow_reversal_activation.COOLDOWN_MATURITY_ESCROW_REVERSAL_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 156230,
     'LTC:testnet': 4912984,
     'DOGE:testnet': 67989993,
@@ -201,7 +201,7 @@ addGate('cooldown_maturity_escrow_reversal_activation.COOLDOWN_MATURITY_ESCROW_R
 // Keyed on the edit's own block. Gated because the refusal turns a refill every node
 // accepted into an invalid one, so the fleet needs one switch height per network.
 addGate('dispenser_refill_policy_activation.DISPENSER_REFILL_POLICY_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 156230,
     'LTC:testnet': 4912984,
     'DOGE:testnet': 67989993,
@@ -209,22 +209,22 @@ addGate('dispenser_refill_policy_activation.DISPENSER_REFILL_POLICY_ACTIVATION',
     regtest: 0,
 });
 // anchor_fold_activation
-addGate('anchor_fold_activation.ANCHOR_FOLD_ACTIVATION', 'height', { mainnet: UNARMED, 'BTC:testnet': 155001, 'LTC:testnet': 4906040, 'DOGE:testnet': 67962387, testnet: UNARMED, regtest: UNPINNED });
+addGate('anchor_fold_activation.ANCHOR_FOLD_ACTIVATION', 'height', { mainnet: 0, 'BTC:testnet': 155001, 'LTC:testnet': 4906040, 'DOGE:testnet': 67962387, testnet: UNARMED, regtest: UNPINNED });
 // archive_rollcall_presence_activation: the height on the BTC snapshot_block at/above
 // which the archive leg is judged against the archive_publish set, the stake-weighted
 // oracle_publish set minus every source the latest rolled roll-call epoch (close_block at
 // or below that block) recorded absent. Read with coin BTC on every side, the DOGE indexer
 // included. Mainnet is unpinned and testnet ships on the sentinel until a cut arms it after
 // the fleet roll. Regtest is 0: with no rolled epoch the set equals oracle_publish.
-addGate('archive_rollcall_presence_activation.ARCHIVE_ROLLCALL_PRESENCE_ACTIVATION', 'height', { mainnet: UNPINNED, 'BTC:testnet': 158557, 'LTC:testnet': 4949697, 'DOGE:testnet': 68035864, testnet: UNARMED, regtest: 0 });
+addGate('archive_rollcall_presence_activation.ARCHIVE_ROLLCALL_PRESENCE_ACTIVATION', 'height', { mainnet: 0, 'BTC:testnet': 158557, 'LTC:testnet': 4949697, 'DOGE:testnet': 68035864, testnet: UNARMED, regtest: 0 });
 // archive_section_verdict_activation
-addGate('archive_section_verdict_activation.ARCHIVE_SECTION_VERDICT_STATE_HASH_ACTIVATION', 'height', { mainnet: UNARMED, 'BTC:testnet': 155001, 'LTC:testnet': 4906040, 'DOGE:testnet': 67962387, testnet: UNARMED, regtest: UNPINNED });
+addGate('archive_section_verdict_activation.ARCHIVE_SECTION_VERDICT_STATE_HASH_ACTIVATION', 'height', { mainnet: 0, 'BTC:testnet': 155001, 'LTC:testnet': 4906040, 'DOGE:testnet': 67962387, testnet: UNARMED, regtest: UNPINNED });
 // attest_relay_response_deadline_activation: relay responses landing on an origin
 // chain after the request's deadline are rejected. The flag day is the landing
 // block's consensus timestamp; the deadline comparison itself stays in that
 // chain's block-height plane.
 addGate('attest_relay_response_deadline_activation.ATTEST_RELAY_RESPONSE_DEADLINE_ACTIVATION', 'time', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 1791804379,
     'LTC:testnet': 1791804379,
     'DOGE:testnet': 1791804379,
@@ -234,7 +234,7 @@ addGate('attest_relay_response_deadline_activation.ATTEST_RELAY_RESPONSE_DEADLIN
 // bridge_row_fields_terminal_activation: malformed transfer rows stop consuming
 // bridge settle cap slots after the flag day.
 addGate('bridge_row_fields_terminal_activation.BRIDGE_ROW_FIELDS_TERMINAL_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 156230,
     'LTC:testnet': 4912984,
     'DOGE:testnet': 67989993,
@@ -249,16 +249,16 @@ addGate('bridge_row_fields_terminal_activation.BRIDGE_ROW_FIELDS_TERMINAL_ACTIVA
 // superseded; below it a checkpoint carrying the fields is refused. Read with coin BTC on
 // every side. Mainnet is unpinned and testnet ships on the sentinel until a cut arms it
 // after the fleet roll. Regtest is 0 so the rail drill runs it.
-addGate('checkpoint_supersede_activation.CHECKPOINT_SUPERSEDE_ACTIVATION', 'height', { mainnet: UNPINNED, 'BTC:testnet': 158557, 'LTC:testnet': 4949697, 'DOGE:testnet': 68035864, testnet: UNARMED, regtest: 0 });
+addGate('checkpoint_supersede_activation.CHECKPOINT_SUPERSEDE_ACTIVATION', 'height', { mainnet: 0, 'BTC:testnet': 158557, 'LTC:testnet': 4949697, 'DOGE:testnet': 68035864, testnet: UNARMED, regtest: 0 });
 // list_share_producer_activation: the hub snapshot plane begins producing shared-list versions.
 addGate('list_share_producer_activation.LIST_SHARE_PRODUCER_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     testnet: 154777,
     regtest: 0,
 });
 // list_share_consumer_activation: each chain begins applying shared-list versions and references.
 addGate('list_share_consumer_activation.LIST_SHARE_CONSUMER_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     testnet: UNARMED,
     'BTC:testnet': 154777,
     'LTC:testnet': 4905004,
@@ -267,7 +267,7 @@ addGate('list_share_consumer_activation.LIST_SHARE_CONSUMER_ACTIVATION', 'height
 });
 // list_meta_activation: the hub reads it with coin BTC at snapshot_block.
 addGate('list_meta_activation.LIST_META_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     testnet: UNARMED,
     'BTC:testnet': 155001,
     'LTC:testnet': 4906040,
@@ -301,17 +301,17 @@ addGate('mirror_admission_margin_activation.ADMIT_CHAIN_MARGIN_BLOCKS', 'constan
     },
 });
 addGate('mirror_admission_margin_activation.ADMIT_CHAIN_MARGIN_ACTIVATION', 'height', {
-    mainnet:        UNPINNED,
-    'DOGE:mainnet': UNPINNED,
+    mainnet:        0,
+    'DOGE:mainnet': 0,
     'DOGE:testnet': 67989993,
-    'LTC:mainnet':  UNPINNED,
+    'LTC:mainnet':  0,
     'LTC:testnet':  4949697,
     regtest:        0,
 });
 // oracle_price_age_hourly_activation: gates the hourly price-snapshot age limit
 // for fee pricing, fee views, attest settlement and VM oracle data.
 addGate('oracle_price_age_hourly_activation.ORACLE_PRICE_AGE_HOURLY_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     testnet: UNARMED,
     'BTC:testnet': 154778,
     'LTC:testnet': 4905005,
@@ -321,14 +321,14 @@ addGate('oracle_price_age_hourly_activation.ORACLE_PRICE_AGE_HOURLY_ACTIVATION',
 // oracle_hourly_window_activation: gates the first oracle round from which hubs
 // group rounds into hourly windows.
 addGate('oracle_hourly_window_activation.ORACLE_HOURLY_WINDOW_FIRST_ROUND', 'constant', {
-    mainnet: UNARMED,
+    mainnet: 0,
     testnet: 5082,
     regtest: 0,
 });
 // oracle_round_time_activation: gates that the signed PRICE v0 timestamp is
 // the nominal round start and that followers refuse any other timestamp.
 addGate('oracle_round_time_activation.ORACLE_ROUND_TIME_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     testnet: UNARMED,
     'BTC:testnet': 155158,
     'LTC:testnet': 4907593,
@@ -347,7 +347,7 @@ addGate('oracle_round_time_activation.ORACLE_ROUND_TIME_ACTIVATION', 'height', {
 // Unarmed on mainnet; armed on testnet per chain, with the bare entry at the BTC height for
 // the hub; armed from genesis on regtest.
 addGate('order_match_price_cross_activation.ORDER_MATCH_PRICE_CROSS_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 156908,
     'LTC:testnet': 4927400,
     'DOGE:testnet': 68005165,
@@ -368,7 +368,7 @@ addGate('order_match_price_cross_activation.ORDER_MATCH_PRICE_CROSS_ACTIVATION',
 // XC_REMOTE_TOKEN_ADMISSION_REGTEST_ACTIVATION (shared_rows.js), because a pin-reading block
 // waits about one xdex round window for the height watermark.
 addGate('remote_token_admission_activation.REMOTE_TOKEN_ADMISSION_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 156908,
     'LTC:testnet': 4927400,
     'DOGE:testnet': 68005165,
@@ -378,7 +378,7 @@ addGate('remote_token_admission_activation.REMOTE_TOKEN_ADMISSION_ACTIVATION', '
 // stateHash: the state_hash class for the batch-completion stamp on a surviving v5 attest head.
 // Inert on mainnet, armed on testnet per chain at the row's heights, and armed from genesis on regtest.
 addGate('stateHash.ATTEST_BATCH_HEAD_STATE_HASH_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 156230,
     'LTC:testnet': 4912984,
     'DOGE:testnet': 67989993,

@@ -27,7 +27,7 @@ const { addGate, UNARMED, UNPINNED } = require('./shared_rows.js');
 // reassemble_chunk_parent_status_activation
 // Height on the completing continuation chunk's DOGE block_index. From it chunk-side archive reassembly runs only when its parent head has the same valid or gated-unverified status the head-side path admits. Below it the continuation's own status remains the only status guard. Unarmed on mainnet, armed on testnet at the row's heights. The regtest entry is UNPINNED: a venue arms it with XC_REASSEMBLE_CHUNK_PARENT_STATUS_REGTEST_ACTIVATION (shared_rows.js).
 addGate('reassemble_chunk_parent_status_activation.REASSEMBLE_CHUNK_PARENT_STATUS_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 157073,
     'LTC:testnet': 4928460,
     'DOGE:testnet': 68009330,
@@ -38,7 +38,7 @@ addGate('reassemble_chunk_parent_status_activation.REASSEMBLE_CHUNK_PARENT_STATU
 // unstake_delegated_row_journal_activation
 // Height on the processing chain's own block_index. From it a contract UNSTAKE under a delegated key journals its rows so a delegation revert restores the original key. Unarmed on mainnet, armed on testnet per chain at the row's heights with the bare testnet entry UNARMED, and on regtest armed by XC_UNSTAKE_DELEGATED_ROW_JOURNAL_REGTEST_ACTIVATION (shared_rows.js).
 addGate('unstake_delegated_row_journal_activation.UNSTAKE_DELEGATED_ROW_JOURNAL_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 157073,
     'LTC:testnet': 4928460,
     'DOGE:testnet': 68009330,
@@ -49,7 +49,7 @@ addGate('unstake_delegated_row_journal_activation.UNSTAKE_DELEGATED_ROW_JOURNAL_
 // anchor_checkpoint_seq_bind_activation
 // From its ANCHOR DOGE height each sequence equals its canonical safe-integer snapshot block. Unarmed on mainnet, armed on testnet per chain at the row's heights with the bare testnet entry UNARMED, and on regtest armed by XC_ANCHOR_CHECKPOINT_SEQ_BIND_REGTEST_ACTIVATION (shared_rows.js).
 addGate('anchor_checkpoint_seq_bind_activation.ANCHOR_CHECKPOINT_SEQ_BIND_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 157073,
     'LTC:testnet': 4928460,
     'DOGE:testnet': 68009330,
@@ -60,7 +60,7 @@ addGate('anchor_checkpoint_seq_bind_activation.ANCHOR_CHECKPOINT_SEQ_BIND_ACTIVA
 // active_stake_collation_activation
 // Height on the reading chain's own block_index. From it validator-set reads pin the binary collation. Below it they use the legacy collation. Unarmed on mainnet, armed on testnet per chain at the row's heights, and active from genesis on regtest with no venue arming overlay.
 addGate('active_stake_collation_activation.ACTIVE_STAKE_COLLATION_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 157073,
     'LTC:testnet': 4928460,
     'DOGE:testnet': 68009330,
@@ -70,7 +70,7 @@ addGate('active_stake_collation_activation.ACTIVE_STAKE_COLLATION_ACTIVATION', '
 
 // Copies a response's BATCH_POSITION into its callback EXECUTE context.
 addGate('attest_callback_batch_position_activation.ATTEST_CALLBACK_BATCH_POSITION_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 157073,
     'LTC:testnet': 4928460,
     'DOGE:testnet': 68009330,
@@ -81,7 +81,7 @@ addGate('attest_callback_batch_position_activation.ATTEST_CALLBACK_BATCH_POSITIO
 // airdrop_native_fee_tally_activation
 // Height on the processing chain's own block_index. From it a non-BATCH multi-leg AIRDROP pays native fees from one action tally, and a fee probe quotes the summed fee without drawing it. Below it each leg reads the output independently. Unarmed on mainnet, armed on testnet per chain at the row's heights, and active from genesis on regtest.
 addGate('airdrop_native_fee_tally_activation.AIRDROP_NATIVE_FEE_TALLY_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 157073,
     'LTC:testnet': 4928460,
     'DOGE:testnet': 68009330,
@@ -96,7 +96,7 @@ addGate('airdrop_native_fee_tally_activation.AIRDROP_NATIVE_FEE_TALLY_ACTIVATION
 // replay refuses a gate moved at or below the tip and a TBTC genesis rebuild cannot reach tip (replay forks at 150698).
 // TLTC and TDOGE enforced 162658 from their v0.28.0 boot and held or refused no row in the moved window.
 addGate('capability_snapshot_proof_activation.CAPABILITY_SNAPSHOT_PROOF_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 162900,
     testnet: UNARMED,
     regtest: 0,
@@ -109,7 +109,7 @@ addGate('capability_snapshot_proof_activation.CAPABILITY_SNAPSHOT_PROOF_ACTIVATI
 // chain's block_index. BTC-origin selection is unchanged at every height. Must be armed on a
 // network at or before TOKEN_BRIDGE_ACTIVATION there, or no DOGE- or LTC-origin lock settles.
 addGate('bridge_escrow_anchor_match_activation.BRIDGE_ESCROW_ANCHOR_MATCH_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 157235,
     'LTC:testnet': 4930600,
     'DOGE:testnet': 68012800,
@@ -123,7 +123,7 @@ addGate('bridge_escrow_anchor_match_activation.BRIDGE_ESCROW_ANCHOR_MATCH_ACTIVA
 // sub-command carries the flat table weight. Unarmed on mainnet, armed on testnet per chain at the
 // row's heights with the bare testnet entry UNARMED, and active from genesis on regtest.
 addGate('batch_airdrop_leg_weight_activation.BATCH_AIRDROP_LEG_WEIGHT_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 157295,
     'LTC:testnet': 4930117,
     'DOGE:testnet': 68015000,
@@ -134,7 +134,7 @@ addGate('batch_airdrop_leg_weight_activation.BATCH_AIRDROP_LEG_WEIGHT_ACTIVATION
 // Height on the archive head's DOGE block_index. From it author-scoped chunk
 // reads ignore orphan rows whose declared total_chunks differs from that head.
 addGate('archive_orphan_geometry_activation.ARCHIVE_ORPHAN_GEOMETRY_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 157073,
     'LTC:testnet': 4928460,
     'DOGE:testnet': 68009330,
@@ -146,7 +146,7 @@ addGate('archive_orphan_geometry_activation.ARCHIVE_ORPHAN_GEOMETRY_ACTIVATION',
 // activation. Unarmed on mainnet, armed on testnet per chain at the row's heights with the bare
 // testnet entry UNARMED, and active from genesis on regtest.
 addGate('bridge_checkpoint_v3_section_activation.BRIDGE_CHECKPOINT_V3_SECTION_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 157295,
     'LTC:testnet': 4930117,
     'DOGE:testnet': 68015000,
@@ -157,7 +157,7 @@ addGate('bridge_checkpoint_v3_section_activation.BRIDGE_CHECKPOINT_V3_SECTION_AC
 // tick_cache_null_prototype_activation
 // Height on the processing chain's own block_index. From it AIRDROP, SEND and DESTROY keep their per-action TICK cache on a null-prototype object, so a TICK spelled like an Object.prototype member (constructor, __proto__) reads as unknown. Below it the cache is a plain object as before. Unarmed on mainnet, armed on testnet per chain at the row's heights with the bare testnet entry UNARMED, and active from genesis on regtest.
 addGate('tick_cache_null_prototype_activation.TICK_CACHE_NULL_PROTOTYPE_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 157295,
     'LTC:testnet': 4930117,
     'DOGE:testnet': 68015000,
@@ -168,7 +168,7 @@ addGate('tick_cache_null_prototype_activation.TICK_CACHE_NULL_PROTOTYPE_ACTIVATI
 // airdrop_native_fee_tally_rollback_activation
 // Height on the processing chain's own block_index. From it a multi-leg AIRDROP leg that fails its native coin fee check takes its fee and gas back out of the action tally, so the tally covers only the valid legs. Below it a failed leg's fee and gas stay in the tally. Kept apart from airdrop_native_fee_tally_activation, which arms earlier on testnet, so blocks between the rows' per-chain heights use the tally without this rollback. Unarmed on mainnet, armed on testnet per chain at the row's heights with the bare testnet entry UNARMED, and active from genesis on regtest.
 addGate('airdrop_native_fee_tally_rollback_activation.AIRDROP_NATIVE_FEE_TALLY_ROLLBACK_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 157295,
     'LTC:testnet': 4930117,
     'DOGE:testnet': 68015000,
@@ -183,7 +183,7 @@ addGate('airdrop_native_fee_tally_rollback_activation.AIRDROP_NATIVE_FEE_TALLY_R
 // mainnet, armed on testnet per chain at the row's heights with the bare testnet entry UNARMED, and
 // active from genesis on regtest.
 addGate('guard_emitted_host_discriminator_activation.GUARD_EMITTED_HOST_DISCRIMINATOR_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 157295,
     'LTC:testnet': 4930117,
     'DOGE:testnet': 68015000,
@@ -198,7 +198,7 @@ addGate('guard_emitted_host_discriminator_activation.GUARD_EMITTED_HOST_DISCRIMI
 // refusal. Unarmed on mainnet, armed on testnet per chain at the row's heights with the bare
 // testnet entry UNARMED, and active from genesis on regtest.
 addGate('archive_v1_reissue_refusal_activation.ARCHIVE_V1_REISSUE_REFUSAL_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 157295,
     'LTC:testnet': 4930117,
     'DOGE:testnet': 68015000,
@@ -214,7 +214,7 @@ addGate('archive_v1_reissue_refusal_activation.ARCHIVE_V1_REISSUE_REFUSAL_ACTIVA
 // keys; the end-of-week cut adds BTC:testnet, LTC:testnet and DOGE:testnet heights. Active
 // from genesis on regtest.
 addGate('same_token_offer_refusal_activation.SAME_TOKEN_OFFER_REFUSAL_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 158557,
     'LTC:testnet': 4949697,
     'DOGE:testnet': 68035864,
@@ -227,7 +227,7 @@ addGate('protocol/constants.MULTIPART_FILE_MAX_BYTES', 'constant', 262140000000)
 
 // Preserve the pre-BRIDGED VM token-info bytes until the first post-XBRIDGE fleet block.
 addGate('vm_token_info_legacy_window.VM_TOKEN_INFO_LEGACY_WINDOW_END', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 152738,
     testnet: UNARMED,
     regtest: UNARMED,
@@ -238,7 +238,7 @@ addGate('vm_token_info_legacy_window.VM_TOKEN_INFO_LEGACY_WINDOW_END', 'height',
 // refuses exponent notation. Mainnet rollout must arm this no later than
 // vm_emission_amount_format_activation. This row leaves every network unarmed for that rollout.
 addGate('vm_balance_snapshot_fixed_notation.VM_BALANCE_SNAPSHOT_FIXED_NOTATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     testnet: UNARMED,
     regtest: UNARMED,
 });

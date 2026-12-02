@@ -178,7 +178,7 @@ function assertSizedTestnetSlot(value, label) {
 }
 
 function assertArmedHeightRow(row) {
-    assert.strictEqual(row.mainnet, ProtocolChanges.UNARMED);
+    assert.strictEqual(row.mainnet, 0);
     assert.strictEqual(row.testnet, ProtocolChanges.UNARMED, 'the bare testnet fallback stays on the sentinel');
     assert.strictEqual(row.regtest, 0);
     for (const coin of ['BTC', 'LTC', 'DOGE']) assertSizedTestnetSlot(row[coin + ':testnet'], coin + ':testnet');
@@ -205,7 +205,7 @@ describe('armed_map/manifest: collectRows', function () {
         assert.deepStrictEqual(row, { ...ProtocolChanges.get(key) });
         assert.deepStrictEqual(Object.keys(row).sort(),
             ['BTC:testnet', 'DOGE:testnet', 'LTC:testnet', 'mainnet', 'regtest', 'testnet']);
-        assert.strictEqual(row.mainnet, ProtocolChanges.UNARMED);
+        assert.strictEqual(row.mainnet, 0);
         assert.strictEqual(row.regtest, 0);
         // A time gate arms one instant for the whole network, so the bare fallback carries
         // it too and every chain agrees.
@@ -223,13 +223,13 @@ describe('armed_map/manifest: collectRows', function () {
         assertArmedHeightRow(row);
     });
 
-    it('carries the unarmed batch-airdrop leg-weight gate', function () {
+    it('carries the mainnet-armed batch-airdrop leg-weight gate', function () {
         const byKey = new Map(manifest.collectRows().rows);
         const key = 'batch_airdrop_leg_weight_activation.BATCH_AIRDROP_LEG_WEIGHT_ACTIVATION';
         const row = byKey.get(key);
         assert.deepStrictEqual(row, { ...ProtocolChanges.get(key) });
         assert.deepStrictEqual(row, {
-            mainnet: ProtocolChanges.UNARMED,
+            mainnet: 0,
             'BTC:testnet': 157295,
             'LTC:testnet': 4930117,
             'DOGE:testnet': 68015000,
@@ -238,13 +238,13 @@ describe('armed_map/manifest: collectRows', function () {
         });
     });
 
-    it('carries the unarmed bridge-checkpoint v3 section gate', function () {
+    it('carries the mainnet-armed bridge-checkpoint v3 section gate', function () {
         const byKey = new Map(manifest.collectRows().rows);
         const key = 'bridge_checkpoint_v3_section_activation.BRIDGE_CHECKPOINT_V3_SECTION_ACTIVATION';
         const row = byKey.get(key);
         assert.deepStrictEqual(row, { ...ProtocolChanges.get(key) });
         assert.deepStrictEqual(row, {
-            mainnet: ProtocolChanges.UNARMED,
+            mainnet: 0,
             'BTC:testnet': 157295,
             'LTC:testnet': 4930117,
             'DOGE:testnet': 68015000,
@@ -253,13 +253,13 @@ describe('armed_map/manifest: collectRows', function () {
         });
     });
 
-    it('carries the unarmed null-prototype TICK cache gate', function () {
+    it('carries the mainnet-armed null-prototype TICK cache gate', function () {
         const byKey = new Map(manifest.collectRows().rows);
         const key = 'tick_cache_null_prototype_activation.TICK_CACHE_NULL_PROTOTYPE_ACTIVATION';
         const row = byKey.get(key);
         assert.deepStrictEqual(row, { ...ProtocolChanges.get(key) });
         assert.deepStrictEqual(row, {
-            mainnet: ProtocolChanges.UNARMED,
+            mainnet: 0,
             'BTC:testnet': 157295,
             'LTC:testnet': 4930117,
             'DOGE:testnet': 68015000,
@@ -268,13 +268,13 @@ describe('armed_map/manifest: collectRows', function () {
         });
     });
 
-    it('carries the unarmed airdrop native-fee tally rollback gate', function () {
+    it('carries the mainnet-armed airdrop native-fee tally rollback gate', function () {
         const byKey = new Map(manifest.collectRows().rows);
         const key = 'airdrop_native_fee_tally_rollback_activation.AIRDROP_NATIVE_FEE_TALLY_ROLLBACK_ACTIVATION';
         const row = byKey.get(key);
         assert.deepStrictEqual(row, { ...ProtocolChanges.get(key) });
         assert.deepStrictEqual(row, {
-            mainnet: ProtocolChanges.UNARMED,
+            mainnet: 0,
             'BTC:testnet': 157295,
             'LTC:testnet': 4930117,
             'DOGE:testnet': 68015000,
@@ -283,13 +283,13 @@ describe('armed_map/manifest: collectRows', function () {
         });
     });
 
-    it('carries the unarmed guard emitted-host discriminator gate', function () {
+    it('carries the mainnet-armed guard emitted-host discriminator gate', function () {
         const byKey = new Map(manifest.collectRows().rows);
         const key = 'guard_emitted_host_discriminator_activation.GUARD_EMITTED_HOST_DISCRIMINATOR_ACTIVATION';
         const row = byKey.get(key);
         assert.deepStrictEqual(row, { ...ProtocolChanges.get(key) });
         assert.deepStrictEqual(row, {
-            mainnet: ProtocolChanges.UNARMED,
+            mainnet: 0,
             'BTC:testnet': 157295,
             'LTC:testnet': 4930117,
             'DOGE:testnet': 68015000,
@@ -298,13 +298,13 @@ describe('armed_map/manifest: collectRows', function () {
         });
     });
 
-    it('carries the unarmed archive v1 reissue refusal gate', function () {
+    it('carries the mainnet-armed archive v1 reissue refusal gate', function () {
         const byKey = new Map(manifest.collectRows().rows);
         const key = 'archive_v1_reissue_refusal_activation.ARCHIVE_V1_REISSUE_REFUSAL_ACTIVATION';
         const row = byKey.get(key);
         assert.deepStrictEqual(row, { ...ProtocolChanges.get(key) });
         assert.deepStrictEqual(row, {
-            mainnet: ProtocolChanges.UNARMED,
+            mainnet: 0,
             'BTC:testnet': 157295,
             'LTC:testnet': 4930117,
             'DOGE:testnet': 68015000,
@@ -319,7 +319,7 @@ describe('armed_map/manifest: collectRows', function () {
         const row = byKey.get(key);
         assert.deepStrictEqual(row, { ...ProtocolChanges.get(key) });
         assert.deepStrictEqual(row, {
-            mainnet: ProtocolChanges.UNARMED,
+            mainnet: 0,
             'BTC:testnet': 158557,
             'LTC:testnet': 4949697,
             'DOGE:testnet': 68035864,
@@ -348,9 +348,9 @@ describe('armed_map/manifest: collectRows', function () {
         assert.deepStrictEqual(row, { ...ProtocolChanges.get(key) });
         assert.deepStrictEqual(Object.keys(row).sort(),
             ['DOGE:mainnet', 'DOGE:testnet', 'LTC:mainnet', 'LTC:testnet', 'mainnet', 'regtest']);
-        assert.strictEqual(row.mainnet, null);
-        assert.strictEqual(row['DOGE:mainnet'], null);
-        assert.strictEqual(row['LTC:mainnet'], null);
+        assert.strictEqual(row.mainnet, 0);
+        assert.strictEqual(row['DOGE:mainnet'], 0);
+        assert.strictEqual(row['LTC:mainnet'], 0);
         assertSizedTestnetSlot(row['DOGE:testnet'], 'DOGE:testnet');
         // Shipped on the sentinel; the cut that arms it replaces it with a sized height.
         if (row['LTC:testnet'] !== ProtocolChanges.UNARMED) assertSizedTestnetSlot(row['LTC:testnet'], 'LTC:testnet');
@@ -389,9 +389,9 @@ describe('armed_map/manifest: collectRows', function () {
         assert.deepStrictEqual(Object.keys(row).sort(),
             ['BTC:mainnet', 'BTC:testnet', 'DOGE:mainnet', 'DOGE:testnet', 'LTC:mainnet', 'LTC:testnet', 'regtest', 'testnet']);
         assert.strictEqual(row.regtest, 0);
-        // The v0.24.0 cut arms the three per-chain testnet keys; mainnet and the bare testnet key stay unarmed.
+        // The v0.24.0 cut arms the three per-chain testnet keys; mainnet is genesis-active and the bare testnet key stays unarmed.
         const ARMED = { 'BTC:testnet': 156908, 'LTC:testnet': 4927400, 'DOGE:testnet': 68005165 };
-        for (const k of Object.keys(row)) if (k !== 'regtest') assert.strictEqual(row[k], ARMED[k] || ProtocolChanges.UNARMED, k);
+        for (const k of Object.keys(row)) if (k !== 'regtest') assert.strictEqual(row[k], k.endsWith(':mainnet') ? 0 : (ARMED[k] || ProtocolChanges.UNARMED), k);
         assert.strictEqual(ProtocolChanges.registry.unitOf(key), 'height');
         // The fingerprint covers the row: collectRows() is the production armed map, so the
         // gate has to be in it and its digest has to come out of the fingerprint of that map.
