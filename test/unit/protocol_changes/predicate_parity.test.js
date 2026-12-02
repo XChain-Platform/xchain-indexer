@@ -129,7 +129,7 @@ describe('protocol_changes/predicate_parity: every gate predicate against active
         assert.throws(() => ProtocolChanges.activeAt('train_activation.TRAIN_ACTIVATION', 'mainnet', null, 0, 0), /unsupported unit ruleset/);
     });
 
-    it('keeps anchor archive folding inactive on mainnet, armed on each testnet chain at its height and active at regtest genesis', function () {
+    it('keeps anchor archive folding active from mainnet genesis, armed on each testnet chain at its height and active at regtest genesis', function () {
         // The v0.23.0 cut armed the fold term on each testnet chain: dark at 1 and one block
         // short of the chain's own height (read from the registry), live from it.
         const row = ProtocolChanges.get(ANCHOR_ARCHIVE_FOLD_TERM);
@@ -140,7 +140,7 @@ describe('protocol_changes/predicate_parity: every gate predicate against active
             assert.strictEqual(ProtocolChanges.activeAt(ANCHOR_ARCHIVE_FOLD_TERM, 'testnet', coin, h - 1, null), false);
             assert.strictEqual(ProtocolChanges.activeAt(ANCHOR_ARCHIVE_FOLD_TERM, 'testnet', coin, h, null), true);
         }
-        assert.strictEqual(ProtocolChanges.activeAt(ANCHOR_ARCHIVE_FOLD_TERM, 'mainnet', 'BTC', 9999999998, null), false);
+        assert.strictEqual(ProtocolChanges.activeAt(ANCHOR_ARCHIVE_FOLD_TERM, 'mainnet', 'BTC', 0, null), true);
         assert.strictEqual(ProtocolChanges.activeAt(ANCHOR_ARCHIVE_FOLD_TERM, 'regtest', 'BTC', 0, null), true);
     });
 });

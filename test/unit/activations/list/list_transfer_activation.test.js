@@ -142,7 +142,7 @@ function declaresTransferFormat(){
 
 async function keepsTransferInactiveBelowGate(){
     const { indexer, handler } = makeListContext();
-    handler.config['NETWORK'] = 'mainnet';
+    handler.config['NETWORK'] = 'testnet';
     handler.config['COIN'] = 'LTC';
     indexer.indexerDb.getListSource.withArgs(ROOT).resolves(SOURCE);
     const activeAt = sinon.spy(gateRegistry, 'activeAt');
@@ -154,7 +154,7 @@ async function keepsTransferInactiveBelowGate(){
     sinon.assert.notCalled(indexer.indexerDb.resolveAddressRefChecked);
     assert.strictEqual(transferInserts(indexer.indexerDb).length, 0);
     assert.strictEqual(await handler.listOwner(ROOT, data), SOURCE);
-    sinon.assert.calledWithExactly(activeAt, GATE, 'mainnet', 'LTC', data['BLOCK_INDEX'], null);
+    sinon.assert.calledWithExactly(activeAt, GATE, 'testnet', 'LTC', data['BLOCK_INDEX'], null);
     sinon.assert.calledOnceWithExactly(indexer.indexerDb.getListSource, ROOT);
     assert.strictEqual(indexer.indexerDb.doQuery.callCount, 0,
         'below-gate owner resolution must not read list_transfers');

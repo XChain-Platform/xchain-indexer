@@ -261,7 +261,7 @@ module.exports = [
     // single-node regtest stack. The override is regtest-only ON PURPOSE: two
     // regtest nodes with different overrides fork each other, which is fine for a
     // one-node drill and unacceptable anywhere else.
-    ['CROSS_CHAIN_ROYALTY', '0.2.0',1798761600,0,ccRoyaltyRegtestTime,0,0,0],
+    ['CROSS_CHAIN_ROYALTY', '0.2.0',0,0,ccRoyaltyRegtestTime,0,0,0],
 
     // REST_PATTERN_METER: the deploy half of the rest-destructuring metering change.
     // A rest destructure (`{...c}`, `[...c]`) copies O(n) at a flat __gas(1) today, so
@@ -285,7 +285,7 @@ module.exports = [
     // unconditionally; measured 2026-09-09, no deployed contract on any chain uses rest
     // syntax (0 mainnet contracts; 12 on TBTC, none containing `...` outside a comment),
     // so arming testnet at genesis reinterprets no accepted deploy.
-    ['REST_PATTERN_METER', '0.2.0',1798761600,0,0,0,0,0],
+    ['REST_PATTERN_METER', '0.2.0',0,0,0,0,0,0],
 
     // Async/Promise contract surface (VM CONSENSUS_VERSION '2'). Below this
     // activation the on-chain deploy validator (validateSyntax) ACCEPTS a

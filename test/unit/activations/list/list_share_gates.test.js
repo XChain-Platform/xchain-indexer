@@ -25,10 +25,10 @@ const KEYS = [
 ];
 
 describe('list sharing activation registry rows', function () {
-    it('registers every list-sharing gate as an inert height row outside regtest', function () {
+    it('registers every list-sharing gate as genesis-active on mainnet and regtest', function () {
         for (const key of KEYS) {
             assert.strictEqual(ProtocolChanges.registry.unitOf(key), 'height', key);
-            assert.strictEqual(ProtocolChanges.activeAt(key, 'mainnet', 'BTC', 9999999998, null), false, key);
+            assert.strictEqual(ProtocolChanges.activeAt(key, 'mainnet', 'BTC', 0, null), true, key);
             for (const coin of ['BTC', 'LTC', 'DOGE']) {
                 const armedAt = key === PRODUCER_KEY ? 154777 : { BTC: 154777, LTC: 4905004, DOGE: 67956922 }[coin];
                 assert.strictEqual(ProtocolChanges.activeAt(key, 'testnet', coin, armedAt - 1, null), false,

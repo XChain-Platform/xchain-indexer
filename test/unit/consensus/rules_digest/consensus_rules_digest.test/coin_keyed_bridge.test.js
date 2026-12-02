@@ -53,12 +53,13 @@ describe('consensus_rules_digest: the coin-keyed bridge gate', function () {
     // sentinel, and one sized testnet height per chain (BTC 152929, LTC 4887898,
     // DOGE 67902062, read from the map rather than repeated here so this case grades the
     // resolver against whatever the train wrote) with the bare testnet fallback still dark.
-    it('is active on regtest from block 0 on every coin, dark on mainnet, and armed on testnet at each chain\'s own height', function () {
+    it('is active from each mainnet XChain genesis, on regtest from block 0, and on testnet at each chain\'s own height', function () {
         const map = JSON.parse(crd.computeConsensusRulesDigest().gates[KEY]); // the digest carries each gate's canonical JSON
         for (const coin of ['BTC', 'LTC', 'DOGE']) {
             assert.ok(crd.activeGatesAt(0, 'regtest', coin).includes(KEY), 'regtest ' + coin);
-            assert.ok(!crd.activeGatesAt(crd.FAR_FUTURE_HEIGHT_SENTINEL, 'mainnet', coin).includes(KEY),
-                'an unsized slot must stay dark however high mainnet climbs: ' + coin);
+            const mainnetHeight = map[coin + ':mainnet'];
+            assert.ok(!crd.activeGatesAt(mainnetHeight - 1, 'mainnet', coin).includes(KEY), coin + ' below mainnet genesis');
+            assert.ok(crd.activeGatesAt(mainnetHeight, 'mainnet', coin).includes(KEY), coin + ' at mainnet genesis');
             const h = map[coin + ':testnet'];
             assert.ok(Number.isFinite(h) && h > 0 && h < crd.FAR_FUTURE_HEIGHT_SENTINEL, coin + ':testnet is not a sized height');
             assert.ok(!crd.activeGatesAt(h - 1, 'testnet', coin).includes(KEY), coin + ' one block below its testnet height');
@@ -167,14 +168,14 @@ describe('consensus_rules_digest: the coin-keyed bridge gate as shipped', functi
     // TLTC 4,887,644, TDOGE 67,900,748) and its measured cadence: the destinations 10 h above
     // their tips, the BTC origin 30 h above its own. A later train re-arms by a new row and a
     // new literal here, never by editing the row alone.
-    it('carries the cut\'s testnet heights as shipped, mainnet and both bare fallbacks on the sentinel, regtest at genesis', function () {
+    it('carries the testnet cut heights, mainnet XChain genesis heights, a genesis mainnet fallback, and regtest genesis', function () {
         const ARMED_TESTNET = { 'BTC:testnet': 152929, 'LTC:testnet': 4887898, 'DOGE:testnet': 67902062 };
+        const ARMED_MAINNET = { 'BTC:mainnet': 950000, 'LTC:mainnet': 3120000, 'DOGE:mainnet': 6240000 };
         const map = JSON.parse(crd.computeConsensusRulesDigest().gates[KEY]);
-        for (const net of ['mainnet', 'testnet'])
-            assert.strictEqual(map[net], crd.FAR_FUTURE_HEIGHT_SENTINEL, net + ' fallback is not the sentinel');
+        assert.strictEqual(map.mainnet, 0);
+        assert.strictEqual(map.testnet, crd.FAR_FUTURE_HEIGHT_SENTINEL);
         for (const coin of ['BTC', 'LTC', 'DOGE']) {
-            assert.strictEqual(map[coin + ':mainnet'], crd.FAR_FUTURE_HEIGHT_SENTINEL,
-                coin + ':mainnet carries a height; nothing arms on mainnet before the checkpoint cross-check lands');
+            assert.strictEqual(map[coin + ':mainnet'], ARMED_MAINNET[coin + ':mainnet'], coin + ':mainnet genesis height');
             assert.strictEqual(map[coin + ':testnet'], ARMED_TESTNET[coin + ':testnet'],
                 coin + ':testnet does not carry the height the v0.19.0 cut sized; a height written here is the train\'s act, not a build\'s');
         }

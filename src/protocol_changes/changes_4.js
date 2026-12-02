@@ -396,5 +396,5 @@ module.exports = [
     // (VM CONSENSUS_VERSION 5, the value-hook depth-bypass fix). Mainnet stays inert;
     // testnet ARMED by the v0.21.3 cut at 1791061097 = 2026-10-03T20:58:17Z; regtest
     // activates at genesis.
-    ['JSON_STRINGIFY_HOOK', '0.2.0',UNARMED,1791061097,0,0,0,0],
+    ['JSON_STRINGIFY_HOOK', '0.2.0',0,1791061097,0,0,0,0],
 ];

@@ -27,21 +27,21 @@ describe('protocol_changes/LINT_REGEX_GROUP_DEPTH row @regression @tier1', funct
         assert.ok(Object.prototype.hasOwnProperty.call(changes, 'LINT_REGEX_GROUP_DEPTH'));
         assert.deepStrictEqual(changes.LINT_REGEX_GROUP_DEPTH, ProtocolChanges.get(KEY));
         assert.deepStrictEqual(entry, [
-            'LINT_REGEX_GROUP_DEPTH', '0.2.0', ProtocolChanges.UNARMED,
+            'LINT_REGEX_GROUP_DEPTH', '0.2.0', 0,
             1794873600, 0, 0, 0, 0
         ]);
     });
 
-    it('is unarmed on mainnet, armed on testnet at its instant and active on regtest', async function () {
+    it('is active from mainnet and regtest genesis and armed on testnet at its instant', async function () {
         const row = ProtocolChanges.get(KEY);
-        assert.strictEqual(row.mainnet_time, ProtocolChanges.UNARMED);
+        assert.strictEqual(row.mainnet_time, 0);
         assert.strictEqual(row.testnet_time, 1794873600);
         assert.strictEqual(row.regtest_time, 0);
         assert.strictEqual(await enabledAt('LINT_REGEX_GROUP_DEPTH', 'testnet', 1794873599), false);
         assert.strictEqual(await enabledAt('LINT_REGEX_GROUP_DEPTH', 'testnet', 1794873600), true);
-        assert.strictEqual(await enabledAt('LINT_REGEX_GROUP_DEPTH', 'mainnet', 9999999998), false);
+        assert.strictEqual(await enabledAt('LINT_REGEX_GROUP_DEPTH', 'mainnet', 0), true);
         assert.strictEqual(await enabledAt('LINT_REGEX_GROUP_DEPTH', 'regtest', 0), true);
-        assert.strictEqual(ProtocolChanges.LINT_REGEX_GROUP_DEPTH_MAINNET_TIME, ProtocolChanges.UNARMED);
+        assert.strictEqual(ProtocolChanges.LINT_REGEX_GROUP_DEPTH_MAINNET_TIME, 0);
         assert.strictEqual(ProtocolChanges.LINT_REGEX_GROUP_DEPTH_TESTNET_TIME, row.testnet_time);
     });
 

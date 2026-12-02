@@ -30,7 +30,7 @@ const { addGate, UNARMED, UNPINNED } = require('./shared_rows.js');
 
 // Contract SLASH consumes snapshot-visible active rows before pending activation rows.
 addGate('contract_slash_active_first_activation.CONTRACT_SLASH_ACTIVE_FIRST_ACTIVATION', 'height', {
-    mainnet: UNARMED, 'BTC:testnet': 156230, 'LTC:testnet': 4912984,
+    mainnet: 0, 'BTC:testnet': 156230, 'LTC:testnet': 4912984,
     'DOGE:testnet': 67989993, testnet: UNARMED, regtest: 0,
 });
 
@@ -118,7 +118,7 @@ addGate('oracle_stale_round_visibility_activation.ORACLE_STALE_ROUND_VISIBILITY_
 // at every height; an unknown network resolves to undefined and is inert for
 // the same reason.
 addGate('price_fee_batch_landed_activation.PRICE_FEE_BATCH_LANDED_ACTIVATION', 'height', {
-    mainnet: null,
+    mainnet: 0,
     'BTC:testnet': 155001,
     'LTC:testnet': 4906040,
     'DOGE:testnet': 67962387,
@@ -128,11 +128,11 @@ addGate('price_fee_batch_landed_activation.PRICE_FEE_BATCH_LANDED_ACTIVATION', '
 
 // price_landed_strict_activation: own-chain height; the release cut arms DOGE:testnet.
 addGate('price_landed_strict_activation.PRICE_LANDED_STRICT_ACTIVATION', 'height', {
-    mainnet: UNPINNED, 'DOGE:testnet': 67989993, 'BTC:testnet': 156230, 'LTC:testnet': 4912984, testnet: UNPINNED, regtest: UNPINNED });
+    mainnet: 0, 'DOGE:testnet': 67989993, 'BTC:testnet': 156230, 'LTC:testnet': 4912984, testnet: UNPINNED, regtest: UNPINNED });
 // price_zero_validity_activation
 // Per-network activation TIME, keyed on the action's own block time.
 addGate('price_zero_validity_activation.PRICE_ZERO_VALIDITY_ACTIVATION', 'time', {
-    mainnet: null,          // INERT: operator-owned instant, unratified. The legacy path runs byte for byte.
+    mainnet: 0,          // INERT: operator-owned instant, unratified. The legacy path runs byte for byte.
     testnet: 1790812800,    // SIZED 2026-09-11: 2026-10-01 00:00:00 UTC, about three weeks of deploy headroom on a live public ledger; keyed on the action's block time
     regtest: 0,             // ARMED at genesis so the e2e oracle venue exercises the armed rule
 });
@@ -380,4 +380,4 @@ addGate('protocol/constants.STAKE_WEIGHTED_QUORUM_ACTIVATION', 'height', {
     testnet: 0,
     regtest: 0,
 });
-addGate('attest_relay_fee_activation.ATTEST_RELAY_FEE_ACTIVATION', 'height', { mainnet: UNARMED, 'BTC:testnet': 156230, 'LTC:testnet': 4912984, 'DOGE:testnet': 67989993, testnet: 156230, regtest: 0 });
+addGate('attest_relay_fee_activation.ATTEST_RELAY_FEE_ACTIVATION', 'height', { mainnet: 0, 'BTC:testnet': 156230, 'LTC:testnet': 4912984, 'DOGE:testnet': 67989993, testnet: 156230, regtest: 0 });

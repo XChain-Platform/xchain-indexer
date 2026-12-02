@@ -22,6 +22,7 @@ describeMeterTwinParity({
     vmModule: 'src/index/per_element_meter.js',
     activationExport: 'PER_ELEMENT_METER_ACTIVATION',
     predicateExport: 'isPerElementMeterActive',
+    mainnetTime: 0,
     testnetTime: 1792303200,
-    registrationTitle: 'registers the time-table row in part 5, unarmed on mainnet, armed on testnet at its v0.24.0 heights, live on regtest',
+    registrationTitle: 'registers the time-table row in part 5, active from mainnet and regtest genesis, armed on testnet at its v0.24.0 instant',
 });
