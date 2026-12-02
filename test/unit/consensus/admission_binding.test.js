@@ -87,7 +87,7 @@ describe('admission binding: the verify-side canonical twins byte-match the hub 
             for (const [rail, rowOf, legacyBytes] of RAILS) {
 
                 it(rail + ': a legacy row below the activation rebuilds the pre-train bytes, equal to the hub', function () {
-                    const row = (arm.legacyBlock !== null) ? rowOf(arm.legacyBlock) : rowOf(5, { network: 'mainnet' });
+                    const row = (arm.legacyBlock !== null) ? rowOf(arm.legacyBlock) : rowOf(5, { network: 'testnet' });
                     const got = twins[rail](row);
                     assert.strictEqual(got, legacyBytes(row), 'the legacy bytes must be the pre-train format exactly');
                     assert.ok(!/\|[A-Z]+:\d+(,[A-Z]+:\d+)*$/.test(got), 'no admission field on a legacy row: ' + got.slice(-40));
@@ -141,9 +141,15 @@ describe('admission binding: the verify-side canonical twins byte-match the hub 
                 }
 
                 it(rail + ': a legacy-era row handed columns keeps the legacy bytes in the other direction', function () {
-                    const row = (arm.legacyBlock !== null) ? rowOf(arm.legacyBlock, COLS) : rowOf(5, Object.assign({ network: 'mainnet' }, COLS));
+                    const row = (arm.legacyBlock !== null) ? rowOf(arm.legacyBlock, COLS) : rowOf(5, Object.assign({ network: 'testnet' }, COLS));
                     assert.strictEqual(twins[rail](row), legacyBytes(row));
                     if (hub) assert.strictEqual(hub[rail](row), legacyBytes(row));
+                    if (arm.legacyBlock === null) {
+                        const armedRow = rowOf(5, Object.assign({ network: 'mainnet' }, COLS));
+                        const armedGot = twins[rail](armedRow);
+                        assert.strictEqual(armedGot, legacyBytes(armedRow) + '|' + FIELD);
+                        if (hub) assert.strictEqual(hub[rail](armedRow), armedGot);
+                    }
                 });
             }
         });

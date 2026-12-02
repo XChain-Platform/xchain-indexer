@@ -76,14 +76,14 @@ function policyRow(block, extra) {
 }
 
 // The pre-train bytes of each rail, spelled out by hand so the legacy identity is checked
-// against the FORMAT and not against the module's own output. regtest arms the royalty and
-// EQUIV gates at 0, so a regtest row carries the two royalty legs and the wrapper.
+// against the FORMAT and not against the module's own output. testnet and regtest arm the
+// royalty and EQUIV gates at 0, so their rows carry the two royalty legs and the wrapper.
 function legacyMatchBytes(r) {
     let raw = ['XMATCH', r.match_id, String(r.snapshot_block),
         r.a_chain, String(r.a_action_index), r.a_tick, String(r.a_amount), String(r.a_ownership), r.a_payout_addr,
         r.b_chain, String(r.b_action_index), r.b_tick, String(r.b_amount), String(r.b_ownership), r.b_payout_addr,
         String(r.effective_time), r.network, r.a_kind, String(r.a_filled_before), r.b_kind, String(r.b_filled_before)].join('|');
-    if (r.network === NETWORK) raw += '|' + r.a_payout_legs + '|' + r.b_payout_legs;
+    if (r.network !== 'mainnet') raw += '|' + r.a_payout_legs + '|' + r.b_payout_legs;
     return eq.isEquivHeaderActive(r.snapshot_block, r.network)
         ? eq.buildEquivCanonical(eq.ENGINE_TAGS.DEX, r.match_id, 0, raw) : raw;
 }
