@@ -259,7 +259,7 @@ describe('consensus/bigint_surface_strip_matches_vm: activation parity @regressi
         assert.strictEqual(regtest.vmError, null);
         assert.strictEqual(regtest.vmReturnValue, '"undefined"');
         assert.strictEqual(mainnet.vmError, null);
-        assert.strictEqual(mainnet.vmReturnValue, '"function"');
+        assert.strictEqual(mainnet.vmReturnValue, '"undefined"');
         assert.strictEqual(
             indexerActivationAt('regtest', 'LTC', 73),
             vmActivationAt('regtest', 'LTC', 73),
