@@ -82,6 +82,6 @@ describe('anchor-action-query: getlatestanchor', function () {
             assert.match(LATEST_ANCHOR_SQL, new RegExp('JOIN ' + join + '\\b'), join);
         assert.match(LATEST_ANCHOR_SQL, /a\.version = 0 AND a\.network = \?/);
         assert.match(LATEST_ANCHOR_SQL, /s\.status IN \('valid', 'unverified'\)/);
-        assert.match(LATEST_ANCHOR_SQL, /ORDER BY a\.block_index_doge DESC\s+LIMIT 1/);
+        assert.match(LATEST_ANCHOR_SQL, /ORDER BY a\.block_index_doge DESC, a\.action_index DESC, a\.section_index DESC\s+LIMIT 1/);
     });
 });

@@ -330,7 +330,7 @@ const LATEST_ANCHOR_SQL =
      JOIN index_transactions it ON it.id           = t.tx_hash_id
      JOIN blocks b             ON b.block_index    = a.block_index_doge
      WHERE a.version = 0 AND a.network = ? AND s.status IN ('valid', 'unverified')
-     ORDER BY a.block_index_doge DESC
+     ORDER BY a.block_index_doge DESC, a.action_index DESC, a.section_index DESC
      LIMIT 1`;
 
 module.exports = {
