@@ -474,5 +474,9 @@
   "2026-11-19-vote-watermark-action-index-idx.sql": {
     "residue": "8d7b48509aad3b370e22c58e1e379e5096ce2bba12d57989ca0f09dca2c4b54e",
     "sha256": "cf86d73e231ffa9b2e4a58f20d70f5f2e820c8f4d0b4bf0d878dfd623f7b626f"
+  },
+  "2026-12-01-state-tree-nodes-drop-child-indexes.sql": {
+    "residue": "808e0ecf7ee26210f12cc9736b9e40c08c1e9168006be879f80fa1f38f8dce57",
+    "sha256": "b3d96fa223c1e30ecb8c853b1c328ac3387d891c7f0e8eaba63620721a37b6c1"
   }
 }
