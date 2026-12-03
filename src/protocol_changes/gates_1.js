@@ -32,7 +32,7 @@ const { addGate, UNARMED, UNPINNED } = require('./shared_rows.js');
 // Per-network activation, interpreted against the block's consensus timestamp
 // (data['BLOCK_TIME']).
 addGate('amount_representability_activation.AMOUNT_REPRESENTABILITY_ACTIVATION', 'time', {
-    mainnet: 0,       // UNARMED (house sentinel, year 2286): mainnet writes are held
+    mainnet: 0,       // ARMED at genesis (0) on mainnet
     'BTC:testnet': 1791061097,
     'LTC:testnet': 1791061097,
     'DOGE:testnet': 1791061097,
@@ -243,10 +243,10 @@ addGate('dispenser_freshness_activation.DISPENSER_FRESHNESS_ACTIVATION', 'height
 // block_index. At/after the height a shape-violating non-null get_first_seen
 // result throws; below it the legacy fail-open null is returned.
 addGate('dispenser_freshness_shape_activation.DISPENSER_FRESHNESS_SHAPE_ACTIVATION', 'height', {
-    'BTC:mainnet':  0,   // INERT: operator-owned, sized below 961000 on the arming train
-    'LTC:mainnet':  0,   // INERT: operator-owned, sized below 3154250 on the arming train
-    'DOGE:mainnet': 0,   // INERT: operator-owned, sized below 6319000 on the arming train
-    mainnet:        0,   // INERT: a coin with no entry above inherits the inert posture
+    'BTC:mainnet':  0,   // ARMED at genesis (0)
+    'LTC:mainnet':  0,   // ARMED at genesis (0)
+    'DOGE:mainnet': 0,   // ARMED at genesis (0)
+    mainnet:        0,   // ARMED at genesis (0) for a coin with no entry above
     testnet:        0,      // genesis-active: the tracker path is unreachable there, nothing replays differently
     regtest:        0,      // genesis-active so the venue exercises the strict path
 });

@@ -107,7 +107,7 @@ describe('consensus_rules_digest: knownGateKeys() and activeGatesAt() (D88)', fu
             for (const [p] of saved) delete require.cache[p];
             const fresh = require('../../../../../src/consensus_rules_digest.js');
             assert.strictEqual(fresh.computeConsensusRulesDigest().digest,
-                '7fa713cb166f5ede4a1a78a2d57a0cbd6b413ba65c0d43d6c3eb35d0fc0d0ee0',
+                '3028963a33eb8401c4d507191138711c05907d323c6b9c8e7fb701a0ef98585a',
                 'the consensus rules digest moved; a gate was added, removed, reordered or re-armed');
         } finally {
             for (const [p, mod] of saved) { if (mod === undefined) delete require.cache[p]; else require.cache[p] = mod; }

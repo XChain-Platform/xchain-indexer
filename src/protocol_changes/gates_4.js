@@ -42,7 +42,7 @@ addGate('dispenser_freshness_proven_use_activation.DISPENSER_FRESHNESS_PROVEN_US
 // dispenser_settlement_price_activation: against data['BLOCK_TIME']. A FIAT create or refill
 // needs the price a DISPENSE at that block would settle against (Mode A snapshot, Mode B pair).
 addGate('dispenser_settlement_price_activation.DISPENSER_SETTLEMENT_PRICE_ACTIVATION', 'time', {
-    mainnet: 0,       // UNARMED (house sentinel) until a release names the instant
+    mainnet: 0,       // ARMED at genesis (0) on mainnet
     'BTC:testnet': 1791061097,
     'LTC:testnet': 1791061097,
     'DOGE:testnet': 1791061097,
@@ -284,7 +284,7 @@ addGate('list_share_activation.LIST_SHARE_ACTIVATION', 'height', {
 // list_union_activation
 // At or above this height LIST type 3 resolves the union of its member lists.
 addGate('list_union_activation.LIST_UNION_ACTIVATION', 'height', {
-    mainnet: 0,
+    'BTC:mainnet': 963000, 'LTC:mainnet': 3162000, 'DOGE:mainnet': 6338000, mainnet: 0,   // = LIST_SHARE_CONSUMER_ACTIVATION per coin
     'BTC:testnet': 154777,
     'LTC:testnet': 4905004,
     'DOGE:testnet': 67956922,
