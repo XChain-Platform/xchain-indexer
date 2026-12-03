@@ -57,7 +57,7 @@ const SECRET_KEY_RE = /(pass(word|phrase)?|secret|token|api[_-]?key|apikey|auth|
 // `HUB_DB_SECRET`, `INDEXER_DB_PASS`, `db_password`. Those are precisely what an
 // env-validation failure puts on stdout, and with LOG_SHIP_* on they would go
 // off-box in the clear.
-const SECRET_INLINE_RE = /(?<![A-Za-z0-9])([A-Za-z0-9_]*(?:pass(?:word|phrase|wd)?|secret|token|api[_-]?key|apikey|authorization|credential|wif|priv(?:ate)?[_-]?key|mnemonic|seed)[A-Za-z0-9_]*\s*[:=]\s*)(?:bearer\s+)?("[^"]*"|'[^']*'|\S+)/gi;
+const SECRET_INLINE_RE = /(?<![A-Za-z0-9_-])((?:["'])?[A-Za-z0-9_-]*(?:pass(?:word|phrase|wd)?|secret|token|api[_-]?key|apikey|authorization|credential|wif|priv(?:ate)?[_-]?key|mnemonic|seed)[A-Za-z0-9_-]*(?:["'])?\s*[:=]\s*)(?:bearer\s+)?("[^"]*"|'[^']*'|\S+)/gi;
 
 // A bearer token with no key in front of it, as a header line is usually quoted.
 // The `authorization: Bearer x` shape is handled above, where the value group
