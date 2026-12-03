@@ -96,8 +96,8 @@ describe('PRICE price-range flag day @regression @tier3', function () {
             // entry keeps the path this alarm names, so the module is read whole. Reading
             // the entry alone counts zero sites and reads as hub drift the hub never had.
             const text = readSiblingModuleSource(hubSrc);
-            const lower = /!\(parseFloat\(String\(p\.price\)\) > 0\)/g;
-            const upper = /!\(parseFloat\(String\(p\.price\)\) < PRICE_MAX\)/g;
+            const lower = /!\(parseFloat\(p\.price\) > 0\)/g;
+            const upper = /!\(parseFloat\(p\.price\) < PRICE_MAX\)/g;
             assert.strictEqual((text.match(lower) || []).length, 2,
                 'both hub v0 ingest sites must still carry the transcribed lower bound');
             assert.strictEqual((text.match(upper) || []).length, 2,
