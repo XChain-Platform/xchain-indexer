@@ -2014,6 +2014,9 @@
       "Amount representability @regression @tier1 isValidAmountFormat(): the credited number vs the validated text the defect: 5e-19 validates but bcadd credits a DIFFERENT number",
       "Amount representability @regression @tier1 isValidAmountFormat(): the credited number vs the validated text the gate only ever REJECTS more: every legacy-valid case stays valid armed"
     ],
+    "1b9ea8f26227cc7d": [
+      "XBRIDGE settle action index determinism assigns identical indexes and state hash for different mirror arrival orders"
+    ],
     "1bdf11fda7eec5f4": [
       "Utility guardInertError() @regression @tier1 names a token binding while preserving the inert sentinel",
       "Utility guardInertError() @regression @tier1 names an address binding while preserving the inert sentinel"
@@ -21593,8 +21596,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1726,
-      "titleCount": 16681,
+      "fileCount": 1727,
+      "titleCount": 16682,
       "files": {
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
         "test/regression/api/json_body_limit_matches_preflight_ceiling.test.js": "92271c169965fc3a",
@@ -22068,6 +22071,7 @@
         "test/unit/actions/vote/tick_existence_gate.test.js": "28a9a8d6a22b4de5",
         "test/unit/actions/vote_binding_dry_run_refusal.test.js": "872ca5742d2027ab",
         "test/unit/actions/wire_text_before_validation.test.js": "28d9be92b2657def",
+        "test/unit/actions/xbridge/settle_action_index_determinism.test.js": "1b9ea8f26227cc7d",
         "test/unit/actions/xcall.test.js": "cdaf976c3205a143",
         "test/unit/actions/xcall.test/process_result.test.js": "23c7c709347d6c2b",
         "test/unit/actions/xcall.test/result_suppresses_expiry.test.js": "ecaebb857eb828c0",

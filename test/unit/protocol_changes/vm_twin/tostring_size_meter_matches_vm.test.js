@@ -24,5 +24,6 @@ describeMeterTwinParity({
     predicateExport: 'isToStringSizeMeterActive',
     mainnetTime: 0,
     testnetTime: 1792454400,
+    unknownNetworkActiveAtGenesis: true,
     registrationTitle: 'registers the time-table row in part 5, active from mainnet and regtest genesis, armed on testnet at its v0.25.0 instant',
 });

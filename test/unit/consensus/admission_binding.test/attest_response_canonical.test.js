@@ -74,10 +74,10 @@ describe('admission binding: the attest-response canonical twin', function () {
             });
 
             // Below the admission activation in this arm. When armed at 0 no regtest height is
-            // below it, so those cases run on mainnet, where the response mirror is ALSO inert
-            // and the request is therefore in the legacy attest era (no effective time at all).
+            // below it, so those cases run on testnet, where both gates remain in the legacy era
+            // and the request therefore has no effective time at all.
             const legacyBlock = (arm.legacyBlock !== null) ? arm.legacyBlock : 5;
-            const legacyNet   = (arm.legacyBlock !== null) ? NETWORK : 'mainnet';
+            const legacyNet   = (arm.legacyBlock !== null) ? NETWORK : 'testnet';
             const legacyEt    = (arm.legacyBlock !== null) ? 1234 : null;
             const legacyTail  = (arm.legacyBlock !== null) ? '|1234' : BASE.meta;
 

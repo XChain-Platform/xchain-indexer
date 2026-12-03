@@ -443,7 +443,7 @@ describe('armed_map/manifest: collectRows', function () {
         const { runVmExecution } = require('../../../../src/actions/execute/run_vm.js');
         assert.strictEqual(XChainVM.JSON_STRINGIFY_HOOK_ACTIVATION.regtest, 0);
         const timestamp = XChainVM.BINARY_ALLOC_GATE_BLOCK_TIME + 1;
-        assert.ok(timestamp < XChainVM.JSON_STRINGIFY_HOOK_ACTIVATION.mainnet);
+        assert.ok(timestamp < XChainVM.JSON_STRINGIFY_HOOK_ACTIVATION.testnet);
         const vm = new XChainVM({
             execution: 'in-process',
             gasSchedule: {
@@ -500,6 +500,23 @@ describe('armed_map/manifest: collectRows', function () {
             await runVmExecution.call(handler, ctx, { GAS_CEILING: 1000000 });
             assert.strictEqual(ctx.vmError, null);
             assert.strictEqual(JSON.parse(ctx.vmReturnValue), '{"x":{"armed":true}}');
+            const controlHandler = {
+                ...handler,
+                config: { ...handler.config, NETWORK: 'testnet' },
+            };
+            const controlCtx = {
+                ...ctx,
+                data: {
+                    ...ctx.data,
+                    ACTION_INDEX: 2,
+                    TX_HASH: 'testnet-hook-control-tx',
+                },
+                vmError: undefined,
+                vmReturnValue: undefined,
+            };
+            await runVmExecution.call(controlHandler, controlCtx, { GAS_CEILING: 1000000 });
+            assert.strictEqual(controlCtx.vmError, null);
+            assert.notStrictEqual(JSON.parse(controlCtx.vmReturnValue), '{"x":{"armed":true}}');
         } finally {
             vm.endBlock();
             await vm.shutdown();

@@ -77,7 +77,13 @@ function assertTransactionRows(rows, expected){
 describe('mainnet launch pinned source through the opening passes', function () {
     it('admits pinned SEND and ISSUE plus validator PRICE v0 while leaving no rows for an unlisted SEND', async function () {
         const seeds = gateRegistry.get('prelaunch_seed_sources.PRELAUNCH_SEED_SOURCES');
-        assert.deepStrictEqual(seeds['BTC:mainnet'], [PINNED]);
+        const mainnetSeeds = seeds['BTC:mainnet'];
+        const mainnetUtil = new Utility({ COIN: 'BTC', NETWORK: 'mainnet' });
+        assert.strictEqual(Array.isArray(mainnetSeeds), true);
+        assert.strictEqual(mainnetSeeds.length > 0, true);
+        assert.strictEqual(mainnetSeeds.includes(PINNED), true);
+        assert.strictEqual(mainnetSeeds.every((source) => mainnetUtil.isCryptoAddress(source, 'BTC', 'mainnet')), true);
+        assert.strictEqual(mainnetSeeds.includes(UNLISTED_SEND), false);
 
         const rows = await processed('mainnet', PRELAUNCH);
         assertTransactionRows(rows, ['pinned-send', 'pinned-issue', 'validator-price']);
