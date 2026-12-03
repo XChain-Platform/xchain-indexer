@@ -74,9 +74,14 @@ describe('state_hash attest_batch_head class @regression', function(){
 
     it('gate: regtest armed from genesis, mainnet registry-driven, testnet boundary-exact, unknown network off', function(){
         assert.strictEqual(isAttestBatchHeadStateHashActive(1, 'regtest', 'DOGE'), true);
+        // Mainnet is keyed per chain above each genesis dump block, with no bare fallback.
+        for(const coin of ['BTC', 'LTC', 'DOGE']){
+            const armed = ATTEST_BATCH_HEAD_STATE_HASH_ACTIVATION[coin + ':mainnet'];
+            assert.ok(Number.isSafeInteger(armed) && armed > 1, coin + ' mainnet ' + armed);
+            assert.strictEqual(isAttestBatchHeadStateHashActive(armed - 1, 'mainnet', coin), false, coin + ' mainnet below');
+            assert.strictEqual(isAttestBatchHeadStateHashActive(armed, 'mainnet', coin), true, coin + ' mainnet at');
+        }
         const mainnet = ATTEST_BATCH_HEAD_STATE_HASH_ACTIVATION.mainnet;
-        assert.strictEqual(isAttestBatchHeadStateHashActive(999999999, 'mainnet', 'DOGE'),
-            999999999 >= mainnet);
         // Each testnet chain's height is read from the registry row so the next cut moves it without a test edit.
         for(const coin of ['BTC', 'LTC', 'DOGE']){
             const armed = ATTEST_BATCH_HEAD_STATE_HASH_ACTIVATION[coin + ':testnet'];

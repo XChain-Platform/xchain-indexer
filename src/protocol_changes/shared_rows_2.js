@@ -63,7 +63,7 @@ addGate('attest_responsible_widening_activation.ATTEST_RESPONSIBLE_WIDENING_V2',
 // Per-network activation height (LOCAL COPY, parity-tested). Compared against
 // the ATTEST v0 request's own BTC block_index.
 addGate('attest_zero_conf_activation.ATTEST_ZERO_CONF_ACTIVATION', 'height', {
-    mainnet: 0,        // INERT: operator-owned height, unratified. Ratified only after the mirror arms there.
+    mainnet: 0,        // ARMED at genesis, at the same height as the response mirror it depends on
     testnet: 151800,      // SIZED 2026-09-08 (tip 151483 at 07:32Z, about 5 blocks/h): above the 151324 mirror floor and past the v0.16.0 indexer-then-hub roll; keyed on the request block.
     regtest: 0,           // ARMED at genesis so the e2e mirror venue exercises the flip
 });
@@ -209,9 +209,10 @@ addGate('mirror_admission_activation.ADMIT_MAX_FUTURE_BLOCKS', 'constant', {
  * height on a BTC indexer, so the two legs of one cross-chain match would cross the flag day at
  * unrelated instants. The 'COIN:network' key shape is established precedent.
  *
- * Mainnet is null under the 2026-08-29 write hold. TESTNET SIZED 2026-09-16 20:41Z, LTC and DOGE
- * RE-CUT 2026-09-17 22:45Z onto the BTC instant after their cadences drifted off it; the measured
- * tips, the formula, the cadence-window rule, the epoch-close rule and the per-chain re-size rule
+ * Mainnet arms both maps at genesis (0); with no block below either, no row is produced legacy.
+ * TESTNET SIZED 2026-09-16 20:41Z, LTC and DOGE RE-CUT 2026-09-17 22:45Z onto the BTC instant
+ * after their cadences drifted off it; the measured tips, the formula, the cadence-window rule,
+ * the epoch-close rule and the per-chain re-size rule
  * are written once in the canon (xchain-documentation/protocol/constants.js), which this row is
  * held value-identical to. The v7 HUB_SCHEMA_VERSION roll completes BEFORE any of these heights:
  * the heights map rides frames carrying no schema_version, so a v7 indexer above the activation

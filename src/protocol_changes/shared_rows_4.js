@@ -257,7 +257,7 @@ addGate('state_subtree_activation.STATE_SUBTREE_SHADOW', 'constant', {
 });
 
 // Locked-balance leaf inside balances_root (SPV sub-tree spec §3 Stage B,
-// ). ARMED ON BTC:regtest AT BLOCK 11200 (2026-07-30), and nowhere else.
+// ). ARMED on every mainnet and testnet chain and on BTC:regtest (heights below).
 // The derivation exists: an append-only, source-authored and
 // replicated escrow_leaf_journal whose totals are the escrows LEDGER rows
 // re-keyed to their locker (xchain-indexer/src/consensus/escrow_journal_writer.js),
@@ -380,14 +380,14 @@ addGate('swq_source_cap_activation.SWQ_SOURCE_CAP_ACTIVATION', 'height', {
 // Keyed '<COIN>:<network>' (bare network as fallback) on the chain's OWN block_index, as
 // XCHAIN_BRIDGE_ACTIVATION.
 //
-// Mainnet and the bare testnet fallback sit at the house sentinel 9999999999. BTC, LTC and
+// Mainnet is ARMED per coin one block above its XChain genesis block; the bare testnet fallback is UNARMED. BTC, LTC and
 // DOGE testnet are armed at the v0.21.0 freeze heights, each at or above that chain's
 // XCHAIN_BRIDGE_ACTIVATION, and the indexer proves every mint against the origin's anchored
 // checkpoint (bridge_checkpoint_check.js) before any effect. The hub reads this map at BTC's
 // slot because snapshot_block is a BTC height, so an arming cut must size BTC to arm LAST in
 // wall clock. Regtest is 0 so the e2e rail exercises the armed rule from genesis.
 addGate('token_bridge_activation.TOKEN_BRIDGE_ACTIVATION', 'height', {
-    mainnet: 0,
+    'BTC:mainnet': 950001, 'LTC:mainnet': 3120001, 'DOGE:mainnet': 6240001, mainnet: 0,   // one block above each coin's genesis dump block, so the genesis block replays unarmed
     'BTC:testnet': 154567, // set by the v0.21.0 freeze height plan
     'LTC:testnet': 4903068, // set by the v0.21.0 freeze height plan
     'DOGE:testnet': 67951140, // set by the v0.21.0 freeze height plan

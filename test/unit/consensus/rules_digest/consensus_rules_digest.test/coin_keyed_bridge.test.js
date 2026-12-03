@@ -141,10 +141,12 @@ describe('consensus_rules_digest: the coin-keyed bridge gate', function () {
     // the cases above already carve out for KEY itself. The DOGE chain-margin activation
     // joined them when the v0.23.0 cut armed it: its map carries a DOGE:testnet slot and no
     // BTC, LTC or bare testnet slot, so the network-wide answer follows the armed DOGE height
-    // while BTC and LTC stay inert, by construction.
+    // while BTC and LTC stay inert, by construction. TOKEN_BRIDGE joined them when MR-69 armed
+    // it one block above each mainnet genesis with a bare mainnet fallback of 0.
     const COIN_DIVERGENT = [KEY, 'mirror_admission_activation.MIRROR_ADMISSION_ACTIVATION',
         'mirror_admission_activation.MIRROR_ADMISSION_CONSUMER_ACTIVATION',
-        'mirror_admission_margin_activation.ADMIT_CHAIN_MARGIN_ACTIVATION'];
+        'mirror_admission_margin_activation.ADMIT_CHAIN_MARGIN_ACTIVATION',
+        'token_bridge_activation.TOKEN_BRIDGE_ACTIVATION'];
     it('leaves every network-keyed gate answering the same with a coin named as without', function () {
         for (const net of ['mainnet', 'testnet', 'regtest']) {
             for (const h of [0, 150780, 999999999]) {

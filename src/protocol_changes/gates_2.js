@@ -132,7 +132,7 @@ addGate('price_landed_strict_activation.PRICE_LANDED_STRICT_ACTIVATION', 'height
 // price_zero_validity_activation
 // Per-network activation TIME, keyed on the action's own block time.
 addGate('price_zero_validity_activation.PRICE_ZERO_VALIDITY_ACTIVATION', 'time', {
-    mainnet: 0,          // INERT: operator-owned instant, unratified. The legacy path runs byte for byte.
+    mainnet: 0,          // ARMED at genesis (0): mainnet runs the armed rule from its first block
     testnet: 1790812800,    // SIZED 2026-09-11: 2026-10-01 00:00:00 UTC, about three weeks of deploy headroom on a live public ledger; keyed on the action's block time
     regtest: 0,             // ARMED at genesis so the e2e oracle venue exercises the armed rule
 });

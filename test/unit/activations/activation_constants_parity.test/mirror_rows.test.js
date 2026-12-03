@@ -30,7 +30,10 @@ const MIRRORED = [
 
 const REQUIRED_ROWS = new Map([
     ['stateHash.ATTEST_BATCH_HEAD_STATE_HASH_ACTIVATION', {
-        mainnet: 9999999999,
+        // Mainnet arms per chain above its genesis dump block, with no bare fallback.
+        'BTC:mainnet': 961000,
+        'LTC:mainnet': 3154250,
+        'DOGE:mainnet': 6319000,
         'BTC:testnet': 156230,
         'LTC:testnet': 4912984,
         'DOGE:testnet': 67989993,
@@ -79,10 +82,7 @@ describe('activation-gate constant parity to canonical constants.js @regression'
 
     it('carries every required activation row value-identical to its independent parity copy', function () {
         for (const [key, expected] of REQUIRED_ROWS) {
-            // Mainnet is either unarmed or armed from genesis; every other key is pinned here.
-            const mainnet = registry.get(key).mainnet;
-            assert.ok(mainnet === 0 || mainnet === expected.mainnet, key + ' mainnet is neither genesis nor unarmed');
-            assert.deepStrictEqual(registry.get(key), Object.assign({}, expected, { mainnet }),
+            assert.deepStrictEqual(registry.get(key), expected,
                 key + ' has drifted from the activation parity test');
         }
     });
