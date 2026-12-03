@@ -31,7 +31,8 @@ const { siblingCheckout, skipOrFail } = require('../../helpers/sibling_checkout.
 const { readSiblingModuleSource } = require('../../helpers/sibling_module_source.js');
 
 // The hub's admission predicate, transcribed from PriceAggregator's ingest
-// sites: `!(parseFloat(String(p.price)) > 0) || !(parseFloat(String(p.price)) < PRICE_MAX)`
+// sites (after the hub refuses a non-string price):
+// `!(parseFloat(p.price) > 0) || !(parseFloat(p.price) < PRICE_MAX)`
 // refuses. Written out rather than required so this suite needs no hub
 // checkout to grade the chain's verdict against it; the drift alarm below
 // re-reads the hub source when a sibling checkout is present and usable.
@@ -125,8 +126,8 @@ describe('PRICE price-bounds hub parity @regression @tier3', function () {
         // read whole; reading the entry alone would count zero sites and
         // read as hub drift the hub never had.
         const text  = readSiblingModuleSource(hubSrc);
-        const lower = /!\(parseFloat\(String\(p\.price\)\) > 0\)/g;
-        const upper = /!\(parseFloat\(String\(p\.price\)\) < PRICE_MAX\)/g;
+        const lower = /!\(parseFloat\(p\.price\) > 0\)/g;
+        const upper = /!\(parseFloat\(p\.price\) < PRICE_MAX\)/g;
         assert.strictEqual((text.match(lower) || []).length, 2,
             'both hub v0 ingest sites must still carry the transcribed lower bound');
         assert.strictEqual((text.match(upper) || []).length, 2,
