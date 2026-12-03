@@ -355,6 +355,9 @@ async function startApi(){
     const server = app.listen(INDEXER_API_PORT, () => {
       getLogger().info('API listening on port ' + INDEXER_API_PORT);
     });
+    server.requestTimeout = 30 * 1000;
+    server.headersTimeout = 15 * 1000;
+    server.connectionsCheckingInterval = 1000;
 
     // Start the Indexer (trap any errors and log them before exiting the indexer).
     // start() awaits the block loop, so this promise SETTLES when the loop breaks:

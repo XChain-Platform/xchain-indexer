@@ -77,25 +77,31 @@ module.exports = {
     // Set deactivation_block for the ALREADY-ACTIVE contract_stakes rows matching (target, pubkey, tick).
     // Used by UNSTAKE v1 (actions/unstake/index.js sweepContractStake, valid path only, after
     // createContractUnstake writes the contract_unstakes row) to start the cooldown on a staker's
-    // active (target, tick) rows.
+    // active (target, tick) rows. A source id scopes the write to the same owner rows
+    // the gated UNSTAKE aggregate counted.
     // Same load-bearing `currentBlock` filter as setStakeDeactivationByPubkey: a pending-activation
     // top-up (activation_block > currentBlock) is excluded from the unstake amount, so deactivating it
     // here would orphan its tokens (cooldown sweep never refunds it). It stays active until a later UNSTAKE.
-    async setContractStakeDeactivationByPubkey(targetContractIndex, pubkey, tick, deactivationBlock, currentBlock){
+    async setContractStakeDeactivationByPubkey(targetContractIndex, pubkey, tick,
+        deactivationBlock, currentBlock, sourceId){
         let pubkey_id = await this.getPubkeyId(String(pubkey).toLowerCase());
         if(pubkey_id === null) return false;
         let tick_id = await this.getTickerId(tick);
         if(tick_id === null) return false;
         let valid_id = await this.getStatusId('valid');
+        let sourceFilter = (sourceId === null || sourceId === undefined) ? '' : ' AND source_id=?';
         let query = `UPDATE contract_stakes SET deactivation_block=?
                      WHERE target_contract_index=? AND signing_pubkey_id=? AND tick_id=?
-                       AND status_id=? AND deactivation_block IS NULL
+                       AND status_id=? AND deactivation_block IS NULL${sourceFilter}
                        AND activation_block <= ?`;
-        await this.doQuery(query, [deactivationBlock, Number(targetContractIndex), pubkey_id, tick_id, valid_id, currentBlock]);
+        let args = [deactivationBlock, Number(targetContractIndex), pubkey_id, tick_id, valid_id];
+        if(sourceFilter) args.push(Number(sourceId));
+        args.push(currentBlock);
+        await this.doQuery(query, args);
         return true;
     },
 
-    // Get aggregate active contract-stake for (target, pubkey, tick).
+    // Get aggregate active contract-stake for (target, pubkey, tick), optionally one source.
     // Returns { source_id, signing_pubkey_id, signing_pubkey, tick_id, tick, amount, activation_block } or null.
     //
     // SIGNING-KEY ROTATIONS (#4366). `pubkey` is the CURRENT key on the stake row, so once a
@@ -127,6 +133,10 @@ module.exports = {
                          LEFT JOIN index_tickers t  ON (t.id  = cs.tick_id)
                      WHERE cs.target_contract_index=? AND cs.signing_pubkey_id=? AND cs.tick_id=? AND cs.status_id=?`;
         let args = [Number(targetContractIndex), pubkey_id, tick_id, valid_id];
+        if(opts && opts.sourceId !== null && opts.sourceId !== undefined){
+            query += ' AND cs.source_id=?';
+            args.push(Number(opts.sourceId));
+        }
         if(blockIndex !== undefined && blockIndex !== null){
             if(opts && opts.undeactivatedOnly){
                 // UNSTAKE path: only contract-stakes not already being unstaked

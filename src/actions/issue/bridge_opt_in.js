@@ -25,6 +25,9 @@
 // Ceiling on the membership of a list a bridged token may carry. Not a hash input:
 // enforced here and by the hub's refusal to sign a larger snapshot.
 const { XPOLICY_MAX_MEMBERS } = require('../../protocol/constants.js');
+const gateRegistry = require('../../consensus/gate_registry.js');
+const BRIDGE_TICK_HARDENING_KEY =
+    'bridge_tick_hardening_activation.BRIDGE_TICK_HARDENING_ACTIVATION';
 
 // The width of issues.min_depth, VARCHAR(15), which stores MIN_DEPTH as its wire text.
 const MIN_DEPTH_MAX_CHARS = 15;
@@ -57,7 +60,7 @@ async function validateBridgeRules(ctx){
 
 // Format 7 needs an existing, undotted row to opt in.
 function validateOptInTick(ctx){
-    let { data, tokenInfo, format } = ctx;
+    let { data, issue, tokenInfo, format } = ctx;
     let error = ctx.error;
 
     // Format 7 edits an existing row and carries no creation fields, so without this
@@ -92,6 +95,15 @@ function validateOptInTick(ctx){
     let optInTick = String((tokenInfo && tokenInfo['TICK']) ? tokenInfo['TICK'] : data['TICK']);
     if(!error && format === 7 && optInTick.indexOf('.') !== -1)
         error = 'invalid: TICK (subassets are not bridgeable yet)';
+
+    const bridgeChainsSet = issue && !this.util.isNull(issue['BRIDGE_CHAINS']) &&
+        String(issue['BRIDGE_CHAINS']) !== '-';
+    const hardening = gateRegistry.activeAt(BRIDGE_TICK_HARDENING_KEY,
+        this.config['NETWORK'], this.config['COIN'], data['BLOCK_INDEX'], null);
+    const rootedLength = String(this.config['COIN']).length + 1 + optInTick.length;
+    if(!error && format === 7 && bridgeChainsSet && hardening &&
+       rootedLength > this.config['MAX_TICK_LENGTH'])
+        error = 'invalid: TICK (too long to bridge)';
 
     ctx.error = error;
 }
@@ -201,4 +213,4 @@ function validatePolicyDirection(ctx, bridgeChainsSet){
     ctx.error = error;
 }
 
-module.exports = { validateBridgeRules };
+module.exports = { validateBridgeRules, validateOptInTick };

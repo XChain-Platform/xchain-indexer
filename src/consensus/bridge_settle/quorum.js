@@ -62,13 +62,16 @@ module.exports = function createQuorum(deps){
         if(!Array.isArray(sigs)) sigs = [];
 
         const snapPubkeys = new Set(validators.map(v => String(v.pubkey).toLowerCase()));
-        const validSigners = [], seen = new Set();
+        const validSigners = [], seen = new Set(), attempted = new Set();
         for(const s of sigs){
             const pk  = String((s && s.pubkey) || '').toLowerCase();
             const sig = String((s && s.sig) || '').toLowerCase();
             if(seen.has(pk)) continue;
             if(!/^[0-9a-f]{64}$/.test(pk) || !/^[0-9a-f]{128}$/.test(sig)) continue;
             if(!snapPubkeys.has(pk)) continue;
+            // A repeated identical pair repeats a deterministic failure, so verify it once.
+            if(attempted.has(pk + sig)) continue;
+            attempted.add(pk + sig);
             if(!ed25519.verify(canonical, sig, pk)) continue;
             seen.add(pk);
             validSigners.push(pk);

@@ -93,6 +93,7 @@ describe('Send handler @regression @tier1', function () {
                 .resolves(true);
             indexer.indexerDb.getTokenInfo.resolves(makeToken({ BLOCK_LIST: 99 }));
             indexer.indexerDb.getList.resolves([DESTINATION]);
+            indexer.indexerDb.getListItemIds.resolves([1]);
 
             const params = ['0', 'TEST', '100', DESTINATION, ''];
             const data   = makeData({ FORMAT: 0, SOURCE });

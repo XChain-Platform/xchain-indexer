@@ -174,6 +174,42 @@ describe('bridge_settle: the XBRIDGE settle pass', function(){
             assert.strictEqual(await PC.selectCheckpoint(row, ctx2), null);
         });
 
+        it('skips malformed or below-gate supersede fields without throwing', async function(){
+            const keys = [makeKey(), makeKey(), makeKey()];
+            const base = { chain: 'BTC', network: NETWORK, block_index: 1210, checkpoint_seq: 2,
+                           snapshot_block: 1210, state_root: 'b'.repeat(64), state_root_version: 1,
+                           block_hash: 'hash', ledger_hash: 'ledger', actions_hash: 'actions',
+                           contract_hash: 'contract', block_merkle_root: 'merkle', block_merkle_version: 1,
+                           validator_signatures: '[]' };
+            const db = { getValidatorsByCapability: async () => snapshotSet(keys),
+                         getStakeWeightsByCapability: async () => snapshotSet(keys) };
+            const refused = [
+                { supersedes_from: 5, rules_digest: null },
+                { supersedes_from: null, rules_digest: 'ab'.repeat(32) },
+                { supersedes_from: -1, rules_digest: 'ab'.repeat(32) },
+                { supersedes_from: 5, rules_digest: 'zz' },
+                { network: 'testnet', snapshot_block: 1, supersedes_from: 5, rules_digest: 'ab'.repeat(32) },
+            ];
+            for(const fields of refused)
+                assert.strictEqual(await PC.verifyCheckpointQuorum(Object.assign({}, base, fields), db), false);
+
+            const good = Object.assign({}, base, { supersedes_from: 5, rules_digest: 'ab'.repeat(32) });
+            good.validator_signatures = JSON.stringify(keys.map(k => ({
+                pubkey: k.pubkey, sig: sign(k.privateKey, PC.checkpointCanonical(good)),
+            })));
+            assert.strictEqual(await PC.verifyCheckpointQuorum(good, db), true);
+
+            const badFirst = Object.assign({}, base, {
+                checkpoint_seq: 3, supersedes_from: null, rules_digest: 'ab'.repeat(32),
+            });
+            const ctx = selectorCtx([], [badFirst, good]);
+            ctx.indexerDb.getValidatorsByCapability = db.getValidatorsByCapability;
+            ctx.indexerDb.getStakeWeightsByCapability = db.getStakeWeightsByCapability;
+            const picked = await PC.selectCheckpoint(makeTransfer([], {}), ctx);
+            assert.strictEqual(picked.source, 'state_checkpoints');
+            assert.strictEqual(picked.checkpoint_seq, 2);
+        });
+
         it('resolves the origin indexer endpoint through the three-tier idiom', function(){
             const saved = process.env.BTC_INDEXER_API_URL;
             delete process.env.BTC_INDEXER_API_URL;

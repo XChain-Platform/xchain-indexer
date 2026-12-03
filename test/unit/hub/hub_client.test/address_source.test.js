@@ -90,6 +90,9 @@ function registerAddressSourceFallbackTests(){
                               'http://config.example.com', 'config-key');
         let address = 'http://current.example.com';
         c.setAddressSource(() => address);
+        c.setCandidateSource(() => ({
+            current: address, candidates: [address], trusted: ['http://seed.example.com'], pinned: false
+        }));
         let stub = stubSuccessfulRequest();
 
         address = 'http://moved.example.com';
@@ -135,9 +138,32 @@ function registerAddressSourceFallbackTests(){
     });
 }
 
+function registerAddressSourceTrustTests(){
+    it('moves a keyed call off a learned current hub to a configured hub', async function(){
+        let c = new HubClient('', 'push-key');
+        c.reorgApiKey = 'reorg-key';
+        c.setAddressSource(() => 'http://learned.example.com');
+        c.setCandidateSource(() => ({
+            current: 'http://learned.example.com',
+            candidates: ['http://learned.example.com', 'http://seed.example.com'],
+            trusted: ['http://seed.example.com'], pinned: false
+        }));
+        let stub = stubSuccessfulRequest();
+
+        await c.push('pushpriceround', { round: 1 });
+        await c.retractPriceRange('BTC', 10, 20, 3);
+
+        assert.strictEqual(stub.callCount, 2);
+        for(let call of stub.getCalls())
+            assert.strictEqual(call.args[0].hostname, 'seed.example.com');
+        assert.strictEqual(stub.secondCall.args[0].headers['x-api-key'], 'reorg-key');
+    });
+}
+
 function registerSetAddressSourceTests(){
     registerAddressSourceRoutingTests();
     registerAddressSourceFallbackTests();
+    registerAddressSourceTrustTests();
 }
 
 function registerHubClientTests(){

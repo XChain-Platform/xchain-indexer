@@ -19,7 +19,7 @@
  *
  ********************************************************************/
 
-const { fitColumnText } = require('../column_text.js');
+const { exceedsText, fitColumnText } = require('../column_text.js');
 
 const U64_MAX = '18446744073709551615';   // BIGINT UNSIGNED
 const I32_MIN = '-2147483648';            // INT
@@ -49,11 +49,14 @@ function storableRequestLimits(util, data){
 // names of at most 64 bytes) already fit and bind unchanged, and every reader of these
 // columns selects valid rows, so the fitted value of a refused row is never read back.
 function storableRequestText(data){
+    const refused = data['STATUS'] !== 'valid';
     return {
         call_id:         fitColumnText(String(data['CALL_ID']).toLowerCase(), 80, true),
         target_chain:    fitColumnText(data['TARGET_CHAIN'], 10, true),
         method:          fitColumnText(data['METHOD'], 64, false),
-        callback_method: fitColumnText(data['CALLBACK_METHOD'], 64, false)
+        callback_method: fitColumnText(data['CALLBACK_METHOD'], 64, false),
+        params_json:     refused && exceedsText(data['PARAMS_JSON']) ? null : data['PARAMS_JSON'],
+        callback_params: refused && exceedsText(data['CALLBACK_PARAMS']) ? null : data['CALLBACK_PARAMS']
     };
 }
 
@@ -74,8 +77,8 @@ module.exports = {
               deadline_block, request_status, block_index, status_id)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [data['ACTION_INDEX'], 0, text.call_id, data['CONTRACT_INDEX'],
-             text.target_chain, limits.target_index, text.method, data['PARAMS_JSON'],
-             limits.gas_limit, limits.cross_hops, text.callback_method, data['CALLBACK_PARAMS'],
+             text.target_chain, limits.target_index, text.method, text.params_json,
+             limits.gas_limit, limits.cross_hops, text.callback_method, text.callback_params,
              limits.deadline_block, data['REQUEST_STATUS'], data['BLOCK_INDEX'], status_id]);
     },
 

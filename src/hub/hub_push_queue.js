@@ -1,6 +1,8 @@
 const { getLogger } = require('../observability/index.js');
 const { CONFIG_ENV } = require('../config.js');
 const AddressRetry = require('./hub_push_queue/address_retry.js');
+const deliverHubPush = require('./hub_push_queue/delivery.js');
+const RetryPolicy = require('./hub_push_queue/retry_policy.js');
 /*********************************************************************
  *
  * Copyright © 2025–2026 Dankest, LLC
@@ -68,6 +70,7 @@ class HubPushQueue {
         this.indexerDb = indexer.indexerDb;
         this.hubClient = indexer.hubClient;
         this.hubPushDeliveries = new AddressRetry(this, opts.selector);
+        this.retryPolicy = new RetryPolicy(this);
 
         // How often the poller wakes to drain due rows.
         this.intervalMs    = opts.intervalMs    || parseInt(CONFIG_ENV.HUB_PUSH_RETRY_INTERVAL_MS) || 30000;
@@ -105,6 +108,7 @@ class HubPushQueue {
         // back to back, so without this the first 429 is followed by 49 more, every one
         // of them charging an attempt against rows the hub never read. 0 = no hold.
         this._throttledUntilMs = 0;
+        this._addressHoldUntilMs = this.retryPolicy.addressHoldUntilMs;
         // Promise that resolves when the currently in-flight drain() finishes; null when idle. Lets
         // pause() await an in-flight drain instead of returning while it is still mid-batch.
         this._drainDone = null;
@@ -211,6 +215,10 @@ class HubPushQueue {
             let now = Date.now();
             let allDelivered = rows.length === this.batchSize;
             for(let row of rows){
+                if(this.paused){
+                    allDelivered = false;
+                    break;
+                }
                 if(!await this.hubPushDeliveries.isDueAfterMove(row, rows, now)){
                     allDelivered = false;
                     continue;
@@ -293,61 +301,8 @@ class HubPushQueue {
         }
     }
 
-    // Deliver one push over the wire for its push_type. This is the dispatch table
-    // alone, so the caller's success/failure
-    // bookkeeping stays in one place. Returns false when the row was already
-    // terminally recorded here (unknown push_type, never sent to the hub); errors
-    // from hubClient propagate to the caller's try/catch unchanged.
     async deliverHubPush(row, payload, client){
-        client = client || this.hubClient;
-        if(row.push_type === 'price_round'){
-            await client.pushPriceRound(payload);
-        } else if(row.push_type === 'oracle_price'){
-            await client.pushOraclePrice(payload);
-        } else if(row.push_type === 'price_batch'){
-            // PRICE v0: a signed window of rounds, delivered to pushpricebatch.
-            await client.pushPriceBatch(payload);
-        } else if(row.push_type === 'attest_batch'){
-            // ATTEST v5: a signed window of finalized attestation responses parsed off
-            // the DOGE rail, delivered to pushattestbatch.
-            await client.pushAttestBatch(payload);
-        } else if(row.push_type === 'price_retraction'){
-            // Reorg retraction written ahead by src/rollback/commit.js inside the rollback
-            // transaction, drained here when its post-commit delivery did not succeed.
-            // pushpricereorg is idempotent over a replayed range. A deferred drain bounds the
-            // delete to the CLOSED range [action_index, last_action_index] so a row re-published
-            // at A' inside the original open-ended range is not wiped. Old queued rows (no
-            // last_action_index) fall back to open-ended via undefined. retraction_generation
-            // fences the delete to push_generation <= it; absent on old queued rows.
-            // batches names the retracted PRICE batch round windows; rows staged before it
-            // existed carry none and keep the four-argument call.
-            let args = [payload.coin, payload.action_index, payload.last_action_index, payload.retraction_generation];
-            if(Array.isArray(payload.batches)) args.push(payload.batches);
-            await client.retractPriceRange(...args);
-        } else if(row.push_type === 'xcall_retraction'){
-            // Reorg XCALL relay retraction written ahead by src/rollback/commit.js, drained here
-            // when its post-commit delivery did not succeed. retractXcallRange is idempotent over a replayed range; closed-range bounded + gen-fenced.
-            await client.retractXcallRange(payload.coin, payload.action_index, payload.last_action_index, payload.retraction_generation);
-        } else if(row.push_type === 'attest_batch_retraction'){
-            // Reorg ATTEST batch-link retraction written ahead by src/rollback/commit.js, drained
-            // here when its post-commit delivery did not succeed. Keyed on ONE batch rather than on an action range (the hub clears a
-            // link column, never a row), and idempotent: the hub answers a retraction that
-            // matches no link with an accepted no-op, so a replayed drain is free.
-            await client.retractAttestBatch(payload.coin, payload);
-        } else if(row.push_type === 'match_retraction'){
-            // Reorg DEX cross-chain match retraction written ahead by src/rollback/commit.js,
-            // drained here when its post-commit delivery did not succeed. retractMatchRange is idempotent over a replayed range; closed-range bounded + gen-fenced.
-            await client.retractMatchRange(payload.coin, payload.action_index, payload.last_action_index, payload.retraction_generation);
-        } else if(row.push_type === 'bridge_retraction'){
-            // Reorg bridge transfer retraction written ahead by src/rollback/commit.js, drained
-            // here when its post-commit delivery did not succeed. retractBridgeRange is idempotent over a replayed range; closed-range bounded + gen-fenced.
-            await client.retractBridgeRange(payload.coin, payload.action_index, payload.last_action_index, payload.retraction_generation);
-        } else {
-            getLogger().warn('HubPushQueue: row ' + row.id + ' has unknown push_type "' + row.push_type + '", marking failed');
-            await this.indexerDb.recordHubPushAttempt(row.id, 'unknown push_type', 1);
-            return false;
-        }
-        return true;
+        return deliverHubPush(this, row, payload, client);
     }
 
     // Reorg retractions must NOT share the best-effort forward-push attempt cap. A
@@ -396,40 +351,22 @@ class HubPushQueue {
     // rather than throwing them: a payload the hub can never accept leaves the
     // queue on the delivered path, so nothing immortal accumulates here.
     isHubPushDurable(pushType){
-        return typeof pushType === 'string' &&
-            (pushType.endsWith('_retraction') || pushType === 'oracle_price' ||
-             pushType === 'price_batch' || pushType === 'attest_batch');
+        return this.retryPolicy.isDurable(pushType);
     }
 
-    // Classify and record one failed delivery attempt. A 429 holds the WHOLE queue, capped at maxBackoffMs so a memory-only
-    // hold taken from an oversized or epoch-style header cannot park every row type until restart (the hub never judged the
-    // payload, so nothing is charged an attempt); otherwise the row is persisted against either a finite cap (re-derivable
-    // pushes) or no cap at all (see isHubPushDurable's comment for why each push_type takes its cap).
     async recordHubPushFailure(row, err, attemptNo){
-        let msg = String((err && err.message) || err).slice(0, 480);
-        // A 429 is not a delivery attempt, it is the hub declining to look. Record
-        // NOTHING: charging an attempt would inflate this row's exponential backoff
-        // (and, for the capped `price_round` type, walk it toward 'failed') on the
-        // strength of a verdict the hub never rendered on the payload. Leaving
-        // attempts and last_attempted_at untouched keeps the row due the instant the
-        // hold clears, which is what turns a chain-only price replay against a REMOTE
-        // hub from a stall into a slow, converging drain. A hub on the
-        // node's own host or private network never gets here at all: it exempts those
-        // callers from the per-IP cap (HUB_RATE_LIMIT_EXEMPT_LOCAL).
-        if(err && err.rateLimited){
-            let askedMs = Number.isFinite(err.retryAfterMs) && err.retryAfterMs > 0 ? err.retryAfterMs : 60000;
-            let waitMs = Math.min(askedMs, this.maxBackoffMs);
-            this._throttledUntilMs = Date.now() + waitMs;
-            getLogger().warn('HubPushQueue: hub rate-limited ' + row.push_type + ' row ' + row.id + '; holding the queue ' +
-                Math.round(waitMs / 1000) + 's' + (waitMs < askedMs ? ', clamped from ' + Math.round(askedMs / 1000) + 's' : '') + ' (' + msg + ')');
-            return;
-        }
-        let isDurable = this.isHubPushDurable(row.push_type);
-        let cap = isDurable ? Number.MAX_SAFE_INTEGER : this.maxAttempts;
-        await this.indexerDb.recordHubPushAttempt(row.id, msg, cap);
-        getLogger().warn('HubPushQueue: push failed for row ' + row.id +
-            ' (attempt ' + attemptNo + (isDurable ? '' : '/' + this.maxAttempts) + '): ' + msg);
+        return this.retryPolicy.recordFailure(row, err, attemptNo);
     }
+
+    hubAddressHeldUntil(address){
+        return this.retryPolicy.addressHeldUntil(address);
+    }
+
+    holdHubAddress(address, row, err){
+        return this.retryPolicy.holdAddress(address, row, err);
+    }
+
+    async deferHubPush(row, heldUntilMs){ return this.retryPolicy.deferRow(row, heldUntilMs); }
 
     async attempt(row){
         let candidates = await this.hubPushDeliveries.candidateAddressesAfterMove(row);

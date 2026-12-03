@@ -32,7 +32,7 @@ const swq    = require('../../consensus/stake_weighted_quorum.js');
 const gateRegistry = require('../../consensus/gate_registry');
 const RETRACTION_SIGNING_KEY = 'retraction_signing_activation.RETRACTION_SIGNING_ACTIVATION';
 const { RETRACTION_COLUMNS, RETRACTION_CHAIN_COLUMNS,
-        QUORUM_CLASS_TABLES } = require('./mirror_tables.js');
+        QUORUM_CLASS_TABLES, canonicalMirrorTable } = require('./mirror_tables.js');
 const { applyMirrorWrite } = require('./mirror_write.js');
 
 // ── signed-retraction verification helpers ───────────────────────────
@@ -121,6 +121,12 @@ module.exports = {
     // Absent (older hub) => no fence, prior behavior. For cross_chain_matches the fence is
     // per-leg (a_push_generation / b_push_generation), matching the hub's per-leg retraction.
     async applyRetraction(event) {
+        const table = canonicalMirrorTable(event.table);
+        if (table === null) {
+            getLogger().error('HubDbSync: refusing retraction for a non-mirrored table');
+            return;
+        }
+        event = Object.assign({}, event, { table });
         let range = parseRetractionRange(event);
         if (range.error) {
             getLogger().error('HubDbSync: refusing malformed retraction of ' + event.table +

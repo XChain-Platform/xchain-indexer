@@ -26,6 +26,7 @@
  ********************************************************************/
 
 const { priceUpsertSql } = require('./mirror_write.js');
+const { canonicalMirrorTable } = require('./mirror_tables.js');
 
 // cross_chain_calls needs the same in-place upgrade path as price_snapshots,
 // not plain INSERT IGNORE. It carries UNIQUE (call_id, phase). A replica can
@@ -246,6 +247,8 @@ function bridgeTransferUpsertSql(cols, placeholders) {
 // the column their gate reads, so an older hub (or a mirror whose local table lacks
 // that column) falls through to the plain INSERT IGNORE rather than guessing.
 function mirrorUpsertSql(table, cols, placeholders) {
+    table = canonicalMirrorTable(table);
+    if (table === null) throw new Error('mirrorUpsertSql requires a mirrored table');
     cols = cols.filter(c => c !== 'id');
     placeholders = cols.map(() => '?').join(', ');
     // price_snapshots needs an in-place upgrade path, not plain INSERT IGNORE.

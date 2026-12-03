@@ -50,8 +50,21 @@ function retryAfterHeaderMs(header) {
 
 const transportMethods = {
 
+    mirrorApiKey() {
+        if (this.feedApiKey) return this.feedApiKey;
+        if (!this.apiKey) return '';
+        if (!this.selector) return this.apiKey;
+        if (typeof this.selector.isTrusted === 'function')
+            return this.selector.isTrusted(this.hubUrl) ? this.apiKey : '';
+        let status = typeof this.selector.status === 'function'
+            ? this.selector.status() : this.selector;
+        if (!status || status.pinned === true) return this.apiKey;
+        return Array.isArray(status.trusted) && status.trusted.includes(this.hubUrl)
+            ? this.apiKey : '';
+    },
+
     fetchHubList() {
-        let apiKey = this.feedApiKey || this.apiKey;
+        let apiKey = this.mirrorApiKey();
         return sendHubRequest(this.hubUrl, 'gethubs', {}, apiKey, this.httpDeadlineMs);
     },
 
@@ -72,7 +85,7 @@ const transportMethods = {
             let wsUrl = wsScheme + '//' + parsed.host + '/hub-db/subscribe';
 
             let headers = {};
-            let apiKey = this.feedApiKey || this.apiKey;
+            let apiKey = this.mirrorApiKey();
             if (apiKey) headers['Authorization'] = 'Bearer ' + apiKey;
             let handshakeTimeout = Number.isFinite(this.watermarkTimeoutMs) && this.watermarkTimeoutMs > 0
                 ? this.watermarkTimeoutMs : 30000;
@@ -311,7 +324,7 @@ const transportMethods = {
                 headers:  {},
                 timeout:  30000
             };
-            let apiKey = this.feedApiKey || this.apiKey;
+            let apiKey = this.mirrorApiKey();
             if (apiKey) opts.headers['x-api-key'] = apiKey;
 
             let req = lib.request(opts, (res) => {

@@ -20,6 +20,7 @@
  ********************************************************************/
 
 const gateRegistry = require('../../consensus/gate_registry');
+const ADDRESS_IDENTITY_POLICY_KEY = 'address_identity_policy_activation.ADDRESS_IDENTITY_POLICY_ACTIVATION';
 
 // Installed onto Send.prototype by index.js; each method runs with `this` bound to the
 // handler, exactly as the class method it was.
@@ -99,13 +100,19 @@ module.exports = {
         // Preserve the action-wide totals before literal TICK spellings are consolidated.
         // Below the activation boundary, avoid even introducing the new arithmetic.
         let totalTickIdRule = gateRegistry.activeAt('send_gated_total_tick_id_activation.SEND_GATED_TOTAL_TICK_ID_ACTIVATION', this.config['NETWORK'], null, null, data['BLOCK_TIME']);
-        this._gatedActionTotals = totalTickIdRule ? this.gatedTotalsByTickId(sends, ticks, data) : null;
+        this._addressIdentityPolicy = gateRegistry.activeAt(
+            ADDRESS_IDENTITY_POLICY_KEY, this.config['NETWORK'], this.config['COIN'],
+            data['BLOCK_INDEX'], null);
+        this._gatedActionTotals = totalTickIdRule
+            ? this.gatedTotalsByTickId(sends, ticks, data, this._addressIdentityPolicy)
+            : null;
 
         let keys = {};
         for(let idx in sends){
             let [tick, amount, destination, memo] = sends[idx];
             let key = destination + '|' + tick;
-            key = (ticks[tick] && !this.util.isValidAmountMergeFormat(ticks[tick]['DECIMALS'], amount, data['BLOCK_TIME']))
+            key = (!this.util.bcparses(amount) ||
+                   (ticks[tick] && !this.util.isValidAmountMergeFormat(ticks[tick]['DECIMALS'], amount, data['BLOCK_TIME'])))
                 ? 'i|' + idx
                 : 'k|' + key;
             // An unknown TICK maps to false in `ticks`; it merges at 0 decimals, as an unlooked-up
@@ -124,7 +131,7 @@ module.exports = {
     },
 
     // Total resolved ticks by recipient without changing the legs or prefetched token map.
-    gatedTotalsByTickId(sends, ticks, data){
+    gatedTotalsByTickId(sends, ticks, data, casefoldDestination=false){
         let totals = {};
         if(!Array.isArray(sends))
             return totals;
@@ -137,10 +144,11 @@ module.exports = {
                 continue;
 
             let tickId = tokenInfo['TICK_ID'];
-            if(!totals[destination])
-                totals[destination] = {};
-            let prior = totals[destination][tickId] || 0;
-            totals[destination][tickId] = this.util.bcadd(prior, amount, tokenInfo['DECIMALS']);
+            let destinationKey = casefoldDestination ? String(destination).toLowerCase() : destination;
+            if(!totals[destinationKey])
+                totals[destinationKey] = {};
+            let prior = totals[destinationKey][tickId] || 0;
+            totals[destinationKey][tickId] = this.util.bcadd(prior, amount, tokenInfo['DECIMALS']);
         }
         return totals;
     }

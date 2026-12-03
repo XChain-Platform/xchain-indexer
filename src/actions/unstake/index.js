@@ -1,4 +1,12 @@
 const { getLogger } = require('../../observability/index.js');
+const gateRegistry = require('../../consensus/gate_registry.js');
+const STAKE_OWNERSHIP_CONSISTENCY =
+    'stake_ownership_consistency_activation.STAKE_OWNERSHIP_CONSISTENCY_ACTIVATION';
+
+function stakeOwnershipConsistencyActive(config, blockIndex){
+    return gateRegistry.activeAt(STAKE_OWNERSHIP_CONSISTENCY,
+        config['NETWORK'], config['COIN'], blockIndex, null);
+}
 /*********************************************************************
  *
  * Copyright © 2025–2026 Dankest, LLC
@@ -217,8 +225,9 @@ class Unstake {
         error = await this.validateContractTarget(data, error);
 
         // Load the stakeable target contract and SOURCE's undeactivated stake on it, then check sleep
-        let contractInfo, contractStake, totalAmount;
-        ({ error, contractInfo, contractStake, totalAmount } = await this.findContractStake(data, error));
+        let contractInfo, contractStake, totalAmount, sourceId;
+        ({ error, contractInfo, contractStake, totalAmount, sourceId } =
+            await this.findContractStake(data, error));
 
         // Optional partial AMOUNT, gated by PARTIAL_UNSTAKE_COLLECT. Same
         // semantics as the v0 lane; precision is bounded by the staked token's own
@@ -249,7 +258,8 @@ class Unstake {
 
         // Deactivate the swept contract_stakes rows and re-stake any partial residual
         if(status === 'valid')
-            await this.sweepContractStake(data, totalAmount, requestedAmount, tickDecimals, activationDelay);
+            await this.sweepContractStake(data, totalAmount, requestedAmount,
+                tickDecimals, activationDelay, sourceId);
 
         await this.journalRotatedContractRows(data, status, contractStake, requestedAmount !== null);
 
@@ -276,6 +286,8 @@ class Unstake {
         // Verify the (target, pubkey, tick) has an active contract-stake owned by SOURCE
         let contractStake = null;
         let totalAmount = '0';
+        let sourceId = null;
+        let sourceScoped = stakeOwnershipConsistencyActive(this.config, data['BLOCK_INDEX']);
         if(!error){
             contractStake = await this.indexerDb.getActiveContractStakeByPubkey(
                 data['TARGET_CONTRACT_INDEX'], data['SIGNING_PUBKEY'], data['TICK'], data['BLOCK_INDEX'], {undeactivatedOnly: true}
@@ -283,8 +295,13 @@ class Unstake {
             if(!contractStake){
                 error = 'invalid: SIGNING_PUBKEY (no active stake on contract for this tick)';
             } else {
-                let sourceId = await this.indexerDb.getAddressId(data['SOURCE']);
-                if(sourceId === null || Number(sourceId) !== Number(contractStake.source_id))
+                sourceId = await this.indexerDb.getAddressId(data['SOURCE']);
+                if(sourceScoped && sourceId !== null)
+                    contractStake = await this.indexerDb.getActiveContractStakeByPubkey(
+                        data['TARGET_CONTRACT_INDEX'], data['SIGNING_PUBKEY'], data['TICK'],
+                        data['BLOCK_INDEX'], { undeactivatedOnly: true, sourceId: sourceId });
+                if(sourceId === null || !contractStake ||
+                   Number(sourceId) !== Number(contractStake.source_id))
                     error = 'invalid: SOURCE (does not own this stake)';
                 else
                     totalAmount = contractStake.amount;
@@ -295,7 +312,7 @@ class Unstake {
         if(!error && await this.indexerDb.isActionAllowed(data['SOURCE'], null, data['BLOCK_INDEX']) == false)
             error = 'invalid: SOURCE (sleeping)';
 
-        return { error, contractInfo, contractStake, totalAmount };
+        return { error, contractInfo, contractStake, totalAmount, sourceId };
     }
 
     // UNSTAKE v1 cooldown: sets COOLDOWN_END_BLOCK and returns the error, which the strict
@@ -331,15 +348,16 @@ class Unstake {
 
     // UNSTAKE v1 writes on the valid path: deactivate the (target, pubkey, tick) stake rows
     // and, for a partial AMOUNT, re-stake the residual
-    async sweepContractStake(data, totalAmount, requestedAmount, tickDecimals, activationDelay){
+    async sweepContractStake(data, totalAmount, requestedAmount, tickDecimals, activationDelay, sourceId){
 
-        // Mark all active contract_stakes rows for (target, pubkey, tick) with deactivation_block
+        // Mark the same owner rows used by the gated aggregate with deactivation_block.
         await this.indexerDb.setContractStakeDeactivationByPubkey(
             data['TARGET_CONTRACT_INDEX'],
             data['SIGNING_PUBKEY'],
             data['TICK'],
             parseInt(data['BLOCK_INDEX']) + activationDelay,
-            parseInt(data['BLOCK_INDEX'])
+            parseInt(data['BLOCK_INDEX']),
+            stakeOwnershipConsistencyActive(this.config, data['BLOCK_INDEX']) ? sourceId : null
         );
 
         // Partial unstake: re-stake the residual as a synthetic row keyed by this

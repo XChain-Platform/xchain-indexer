@@ -99,13 +99,16 @@ async function verifyMatchQuorum(m, verdict){
  */
 function collectValidSigners(validators, sigs, canonical){
     let snapPubkeys = new Set(validators.map(v => String(v.pubkey).toLowerCase()));
-    let validSigners = [], seen = new Set();
+    let validSigners = [], seen = new Set(), attempted = new Set();
     for(let s of sigs){
         let pk  = String(s.pubkey || '').toLowerCase();
         let sig = String(s.sig || '').toLowerCase();
         if(seen.has(pk)) continue;
         if(!/^[0-9a-f]{64}$/.test(pk) || !/^[0-9a-f]{128}$/.test(sig)) continue;
         if(!snapPubkeys.has(pk)) continue;
+        // A repeated identical pair repeats a deterministic failure, so verify it once.
+        if(attempted.has(pk + sig)) continue;
+        attempted.add(pk + sig);
         if(!ed25519.verify(canonical, sig, pk)) continue;
         // Mark seen only AFTER the signature verifies, matching the hub
         // finalizer and the SDK/explorer/sync verifiers (and src/actions/anchor/):

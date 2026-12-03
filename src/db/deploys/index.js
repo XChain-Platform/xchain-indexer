@@ -20,6 +20,7 @@
  ********************************************************************/
 
 const { fitColumnText } = require('../column_text.js');
+const { MAX_DEPLOY_CHUNKS } = require('../../protocol/constants.js');
 
 const DEPLOY_CHUNK_CODE_HASH_CHARS = 64;
 
@@ -57,22 +58,41 @@ module.exports = {
         await this.doQuery(query, [source_id, code_hash, chunk_index, total_chunks, code_part, block_index, status_id, action_index]);
     },
 
-    // Gather the VALID chunk parts a chunked DEPLOY (v2/v3) may assemble: same deployer
-    // (source), same code_hash group, recorded at a LOWER action_index than the assembling
-    // DEPLOY (so a DEPLOY only ever consumes chunks that precede it - any reorg removing a
-    // chunk also removes the dependent DEPLOY, keeping rollback trivial). Ordered by
-    // chunk_index then action_index so a duplicated position deterministically resolves to
-    // its first submission on every node. Returns raw rows; deploy.js does the contiguity +
-    // sha256 assembly check.
+    // Gather one VALID winner per chunk position, bounded by MAX_DEPLOY_CHUNKS. The first
+    // seek preserves the legacy lowest-position, lowest-action winner, including the verdict
+    // produced when position zero is absent or its total is invalid. Later seeks take the
+    // lowest action_index at each required position. Duplicate and invalid carriers therefore
+    // cannot make one assembly return an unbounded set of code_part values.
     async getDeployChunksForAssembly(source, codeHash, beforeActionIndex){
         let source_id = await this.getAddressId(source);
         if(source_id === null) return [];
-        let query = `SELECT dc.chunk_index, dc.total_chunks, dc.code_part, dc.action_index
-                     FROM deploy_chunks dc
-                     INNER JOIN index_statuses s ON (s.id=dc.status_id)
-                     WHERE dc.source_id=? AND dc.code_hash=? AND dc.action_index < ? AND s.status='valid'
-                     ORDER BY dc.chunk_index ASC, dc.action_index ASC`;
-        return await this.doQuery(query, [source_id, codeHash, beforeActionIndex]);
+        let status_id = await this.getStatusId('valid');
+        if(status_id === null) return [];
+        let firstQuery = `SELECT chunk_index, total_chunks, code_part, action_index
+                          FROM deploy_chunks
+                          WHERE source_id=? AND code_hash=? AND status_id=? AND action_index < ?
+                          ORDER BY chunk_index ASC, action_index ASC LIMIT 1`;
+        let rows = await this.doQuery(firstQuery, [source_id, codeHash, status_id, beforeActionIndex]);
+        if(rows.length === 0) return [];
+
+        let first = rows[0];
+        let total = Number(first.total_chunks);
+        if(Number(first.chunk_index) !== 0 || total < 1 || total > MAX_DEPLOY_CHUNKS)
+            return [first];
+
+        let winners = [first];
+        let positionQuery = `SELECT chunk_index, total_chunks, code_part, action_index
+                             FROM deploy_chunks
+                             WHERE source_id=? AND code_hash=? AND status_id=? AND chunk_index=?
+                               AND action_index < ?
+                             ORDER BY action_index ASC LIMIT 1`;
+        for(let position = 1; position < total; position++){
+            let winner = await this.doQuery(positionQuery,
+                [source_id, codeHash, status_id, position, beforeActionIndex]);
+            if(winner.length === 0) break;
+            winners.push(winner[0]);
+        }
+        return winners;
     },
 
 };

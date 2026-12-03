@@ -16,6 +16,15 @@
 
 const { toUtf8mb3 } = require('./utf8mb3.js');
 
+const TEXT_MAX_BYTES = 65535;
+
+// Measure TEXT capacity as the server measures a bind. Excess trailing spaces are cut with
+// a warning, so a value past the column only by them remains storable.
+function exceedsText(value){
+    return value !== null && value !== undefined &&
+           Buffer.byteLength(String(value).replace(/ +$/, ''), 'utf8') > TEXT_MAX_BYTES;
+}
+
 // Clip a string to at most maxChars code points without splitting a surrogate pair. A
 // UTF-16 length within the limit already fits (code units never undercount code points),
 // so only a longer string is walked.
@@ -52,4 +61,4 @@ function fitColumnText(value, maxChars, mb3){
     return clipCodePoints(mapped, maxChars);
 }
 
-module.exports = { clipCodePoints, exceedsCodePoints, fitColumnText };
+module.exports = { TEXT_MAX_BYTES, clipCodePoints, exceedsCodePoints, exceedsText, fitColumnText };

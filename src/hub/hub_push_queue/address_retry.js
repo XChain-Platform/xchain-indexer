@@ -77,8 +77,10 @@ class AddressRetry {
     // moves mid-call. Pinned or single-hub nodes keep the shared client and record nothing.
     liveDeliveryTarget(fallbackClient){
         let address = this.currentSelectorAddress();
-        if(!address || this.candidateAddresses().length === 0)
+        let candidates = this.candidateAddresses();
+        if(candidates.length === 0)
             return { client: fallbackClient, address: null };
+        if(!candidates.includes(address)) address = candidates[0];
         return { client: this.deliveries.clientForAddress(address), address: address };
     }
 
@@ -93,7 +95,7 @@ class AddressRetry {
         if(!selector) return false;
         let status = typeof selector.status === 'function' ? selector.status() : selector;
         if(!status || status.pinned === true || status.mode === 'pinned') return false;
-        let candidates = Array.isArray(status.candidates) ? status.candidates : selector.candidates;
+        let candidates = HubPushDeliveryStore.configuredCandidates(status) || selector.candidates;
         if(!Array.isArray(candidates)) return false;
         let addresses = candidates.map(candidate => typeof candidate === 'string' ? candidate : candidate && candidate.address)
             .filter(address => typeof address === 'string' && address.length > 0);

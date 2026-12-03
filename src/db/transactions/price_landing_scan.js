@@ -26,12 +26,20 @@ const PAGE = 200;
 
 // A coarse text prefilter in SQL; isPriceRow makes the final call on each candidate.
 // Rows with a NULL payload are candidates too, since isPriceRow cannot rule them out.
-const CANDIDATE_SQL = `SELECT block_index, data
+const FIRST_CANDIDATE_SQL = `SELECT block_index, tx_index, data
                          FROM transactions
                         WHERE block_index > ? AND block_index <= ?
                           AND (data IS NULL OR LOWER(data) LIKE '%price%')
                         ORDER BY block_index ASC, tx_index ASC
-                        LIMIT ${PAGE} OFFSET ?`;
+                        LIMIT ${PAGE}`;
+
+const NEXT_CANDIDATE_SQL = `SELECT block_index, tx_index, data
+                         FROM transactions
+                        WHERE block_index <= ?
+                          AND (block_index > ? OR (block_index = ? AND tx_index > ?))
+                          AND (data IS NULL OR LOWER(data) LIKE '%price%')
+                        ORDER BY block_index ASC, tx_index ASC
+                        LIMIT ${PAGE}`;
 
 module.exports = {
 
@@ -40,11 +48,16 @@ module.exports = {
     async getFirstPriceBlockAfter(afterBlock, upToBlock){
         let after  = Number(afterBlock);
         let limit  = Number(upToBlock);
-        for(let offset = 0; after < limit; offset += PAGE){
-            let rows = await this.doQueryStrict(CANDIDATE_SQL, [after, limit, offset]);
+        let cursor = null;
+        while(after < limit){
+            let rows = cursor
+                ? await this.doQueryStrict(NEXT_CANDIDATE_SQL,
+                    [limit, cursor.block_index, cursor.block_index, cursor.tx_index])
+                : await this.doQueryStrict(FIRST_CANDIDATE_SQL, [after, limit]);
             for(let row of rows)
                 if(isPriceRow(row)) return Number(row.block_index);
             if(rows.length < PAGE) return null;
+            cursor = rows[rows.length - 1];
         }
         return null;
     },

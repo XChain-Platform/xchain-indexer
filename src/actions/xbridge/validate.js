@@ -30,6 +30,8 @@
 const gateRegistry = require('../../consensus/gate_registry');
 const XCHAIN_BRIDGE_KEY = 'xchain_bridge_activation.XCHAIN_BRIDGE_ACTIVATION';
 const TOKEN_BRIDGE_KEY  = 'token_bridge_activation.TOKEN_BRIDGE_ACTIVATION';
+const BRIDGE_TICK_HARDENING_KEY =
+    'bridge_tick_hardening_activation.BRIDGE_TICK_HARDENING_ACTIVATION';
 
 const v = require('./verdicts.js');
 const VERDICTS = v.VERDICTS;
@@ -146,6 +148,11 @@ function validateTickShape(format, ctx){
 
     let tick   = ctx.tick;
     let parsed = this.util.parseBridgedTick(tick, ctx.coin);
+
+    if(format === 3 && String(tick).charAt(0) === '^' &&
+       gateRegistry.activeAt(BRIDGE_TICK_HARDENING_KEY,
+                             ctx.network, ctx.coin, ctx.blockIndex, null))
+        return { valid: false, verdict: VERDICTS.TICK_REFERENCE, origin: null };
 
     if(format === 4){
         // A burn names a BRIDGED copy. parseBridgedTick is null for anything that is

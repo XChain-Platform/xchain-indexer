@@ -25,7 +25,7 @@
  ********************************************************************/
 
 const { getLogger } = require('../../observability/index.js');
-const { CHAIN_ID_FENCED_TABLES } = require('./mirror_tables.js');
+const { CHAIN_ID_FENCED_TABLES, canonicalMirrorTable } = require('./mirror_tables.js');
 const { LOCAL_COLUMN_CACHE_TTL_MS } = require('./mirror_bounds.js');
 const { coerceMirrorValue, priceUpsertSql, applyMirrorWrite } = require('./mirror_write.js');
 const { mirrorUpsertSql } = require('./row_upserts.js');
@@ -117,6 +117,11 @@ module.exports = {
     // anchor_txid landed with the ANCHOR rollout and stopped all state_checkpoints
     // mirroring). Unknown columns are dropped, never errors.
     async applyRow(table, row) {
+        table = canonicalMirrorTable(table);
+        if (table === null) {
+            getLogger().error('HubDbSync: refusing row apply for a non-mirrored table');
+            return false;
+        }
         // Chain-identity fence, first and for every path that applies a row (bootstrap
         // per-row, batch fallback, live event, buffered replay). Returns false so the
         // bootstrap's accounting can tell a refused relic from an applied row; the caller
@@ -202,10 +207,9 @@ module.exports = {
         }
     },
 
-    // Local mirror table columns, cached per table with a short TTL. Table names
-    // come only from the fixed internal mirror lists (the price_snapshots/
-    // oracle_prices pair, CROSS_CHAIN_TABLES, HUB_STATE_TABLES), never from hub
-    // input. The TTL (vs the former process-lifetime cache) bounds how long a
+    // Local mirror table columns, cached per table with a short TTL. Check every name
+    // against MIRRORED_TABLES here as well as at the live boundary and applyRow.
+    // The TTL (vs the former process-lifetime cache) bounds how long a
     // hub-side column rename/addition can keep silently NULLing the mirror: a
     // lifetime cache never re-learned the new column, so a row carrying it was
     // dropped by the applyRow filter until a manual restart. After the TTL the
@@ -214,6 +218,8 @@ module.exports = {
     // column because the hub legitimately serves columns the mirror omits by
     // design (see applyRow), which would otherwise trigger a re-fetch storm.
     async localColumns(table) {
+        table = canonicalMirrorTable(table);
+        if (table === null) throw new Error('localColumns requires a mirrored table');
         if (!this._localColumnCache) this._localColumnCache = {};
         let entry = this._localColumnCache[table];
         if (!entry || (Date.now() - entry.fetchedAt) > LOCAL_COLUMN_CACHE_TTL_MS) {

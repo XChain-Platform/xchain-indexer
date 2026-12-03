@@ -168,6 +168,18 @@ module.exports = {
         );
     },
 
+    // Move a pending row's due time without charging an attempt. The offset may be
+    // negative, so a row whose own backoff outlasts an address hold is due when it ends.
+    async deferHubPush(id, delaySeconds){
+        let delay = Math.trunc(Number(delaySeconds) || 0);
+        await this.poolQuery(
+            `UPDATE pending_hub_pushes
+             SET last_attempted_at = DATE_ADD(NOW(), INTERVAL ? SECOND)
+             WHERE id = ? AND status = 'pending'`,
+            [delay, id]
+        );
+    },
+
     // Drop a row once the hub has accepted it (delivered rows aren't retained).
     async markHubPushDelivered(id){
         await this.poolQuery('DELETE FROM pending_hub_pushes WHERE id=?', [id]);

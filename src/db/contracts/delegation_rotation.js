@@ -21,6 +21,10 @@
  *
  ********************************************************************/
 
+const gateRegistry = require('../../consensus/gate_registry.js');
+const STAKE_OWNERSHIP_CONSISTENCY =
+    'stake_ownership_consistency_activation.STAKE_OWNERSHIP_CONSISTENCY_ACTIVATION';
+
 module.exports = {
 
     // Materialize matured DELEGATE v1 signing-key rotations onto contract_stakes,
@@ -71,7 +75,8 @@ module.exports = {
     // DETERMINISM. Every ordering key is replay-stable (block_index, activation_block,
     // action_index); the AUTO_INCREMENT journal id is never ordered on. Returns the applied
     // rotations (audit/tests); an empty array is the common case.
-    async materializeContractDelegations(currentBlock, rejectHeldKey, rotateInWindow = false){
+    async materializeContractDelegations(currentBlock, rejectHeldKey, rotateInWindow = false,
+        consistentClaims){
         let applied  = [];
         let valid_id = await this.getStatusId('valid');
         if(valid_id === null) return applied;
@@ -80,6 +85,11 @@ module.exports = {
             rejectHeldKey = await delegatedSigningKeyGateActive(this, block);
         else
             rejectHeldKey = rejectHeldKey === true;
+        if(consistentClaims === undefined)
+            consistentClaims = gateRegistry.activeAt(STAKE_OWNERSHIP_CONSISTENCY,
+                this.config['NETWORK'], this.config['COIN'], block, null);
+        else
+            consistentClaims = consistentClaims === true;
 
         // 1. Governing delegations: matured, not revoked as-of this block, and the LATEST such
         //    delegation for their (target, source, tick) slot.
@@ -112,11 +122,11 @@ module.exports = {
         // Slots under an active delegation; the revert pass below must leave these alone.
         let governedSlots = await rotationPasses.rotateGoverned(
             this, governing, valid_id, unstakeStatusIds, block,
-            rotateInWindow === true, applied, rejectHeldKey);
+            rotateInWindow === true, applied, rejectHeldKey, consistentClaims);
 
         await rotationPasses.revertUngoverned(
             this, governedSlots, valid_id, unstakeStatusIds, block,
-            rotateInWindow === true, applied, rejectHeldKey);
+            rotateInWindow === true, applied, rejectHeldKey, consistentClaims);
         return applied;
     },
 
@@ -146,8 +156,10 @@ module.exports = {
     // True when `pubkeyId` is held by a contract stake outside this (target, source, tick) slot,
     // or by any active contract delegation. Guards the revert pass: handing a slot back its
     // original key while someone else holds that key would merge two owners into one staker
-    // entry in the VM snapshot.
-    async contractPubkeyClaimedElsewhere(pubkeyId, slotRow, validStatusId, blockIndex, mergedSlotQuery){
+    // entry in the VM snapshot. Once consistency is active, any valid foreign stake row
+    // remains a claim, matching getContractStakeOwner even after deactivation starts.
+    async contractPubkeyClaimedElsewhere(pubkeyId, slotRow, validStatusId, blockIndex,
+        mergedSlotQuery, consistentClaims = false){
         if(!mergedSlotQuery){
             let stakeRows = await this.doQuery(
                 `SELECT 1 FROM contract_stakes
@@ -163,11 +175,12 @@ module.exports = {
                 [pubkeyId, validStatusId]);
             return delegationRows.length > 0;
         }
+        let stakeDeactivation = consistentClaims ? '' : ' AND deactivation_block IS NULL';
         let rows = await this.doQuery(
             `SELECT 1 FROM (
                  SELECT source_id, target_contract_index, tick_id
                  FROM contract_stakes
-                 WHERE signing_pubkey_id=? AND status_id=? AND deactivation_block IS NULL
+                 WHERE signing_pubkey_id=? AND status_id=?${stakeDeactivation}
                  UNION ALL
                  SELECT source_id, target_contract_index, tick_id
                  FROM contract_delegations
@@ -201,7 +214,8 @@ const rotationPasses = {
 
     // Step 1, per governing delegation: rotate its slot's stake and cooldown rows onto the
     // delegated key. Returns the governed slot keys the revert pass must leave alone.
-    async rotateGoverned(db, governing, valid_id, unstakeStatusIds, block, rotateInWindow, applied, rejectHeldKey){
+    async rotateGoverned(db, governing, valid_id, unstakeStatusIds, block,
+        rotateInWindow, applied, rejectHeldKey, consistentClaims){
         let unstakePlace     = unstakeStatusIds.map(() => '?').join(',');
         let stakeWindow      = rotateInWindow
             ? 'AND (deactivation_block IS NULL OR deactivation_block > ?)'
@@ -210,7 +224,7 @@ const rotationPasses = {
         for(let d of governing){
             governedSlots.add(String(d.target_contract_index) + '|' + String(d.source_id) + '|' + String(d.tick_id));
             if(rejectHeldKey && await db.contractPubkeyClaimedElsewhere(
-                d.signing_pubkey_id, d, valid_id, block, true))
+                d.signing_pubkey_id, d, valid_id, block, true, consistentClaims))
                 continue;
             // Rows that already carry the delegated key are skipped, so a materialized rotation
             // is a no-op on every later block (and writes no further journal rows).
@@ -237,7 +251,8 @@ const rotationPasses = {
         return governedSlots;
     },
 
-    async revertUngoverned(db, governedSlots, valid_id, unstakeStatusIds, block, rotateInWindow, applied, mergedSlotQuery){
+    async revertUngoverned(db, governedSlots, valid_id, unstakeStatusIds, block,
+        rotateInWindow, applied, mergedSlotQuery, consistentClaims){
         // 2. Revert pass: rows whose slot no longer has a governing delegation but that still
         //    carry a delegated key. The FIRST journal row per (table, row) carries the
         //    pre-rotation (original) key in prev_signing_pubkey_id; (block_index,
@@ -274,7 +289,8 @@ const rotationPasses = {
                 if(governedSlots.has(slot)) continue;
                 if(String(row.current_pubkey_id) === String(row.original_pubkey_id)) continue;
                 if(await db.contractPubkeyClaimedElsewhere(
-                    row.original_pubkey_id, row, valid_id, block, mergedSlotQuery)) continue;
+                    row.original_pubkey_id, row, valid_id, block,
+                    mergedSlotQuery, consistentClaims)) continue;
                 applied.push(await db.rotateContractStakeKey(spec.table,
                     { action_index: row.stake_action_index, signing_pubkey_id: row.current_pubkey_id },
                     row.delegation_action_index, row.original_pubkey_id, block));

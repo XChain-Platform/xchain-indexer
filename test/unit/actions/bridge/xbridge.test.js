@@ -58,6 +58,7 @@ describe('XBRIDGE action handler @regression @tier3', function(){
             assert.strictEqual(V.TICK_USE_V0,         'invalid: TICK (use XBRIDGE v0)');
             assert.strictEqual(V.TICK_SUBASSET,       'invalid: TICK (subassets are not bridgeable yet)');
             assert.strictEqual(V.TICK_TOO_LONG,       'invalid: TICK (too long to bridge)');
+            assert.strictEqual(V.TICK_REFERENCE,      'invalid: TICK (reference not allowed)');
             assert.strictEqual(V.TICK_NOT_BRIDGEABLE, 'invalid: TICK (not bridgeable to DEST_COIN)');
             assert.strictEqual(V.TICK_NOT_BRIDGED,    'invalid: TICK (not bridged)');
             assert.strictEqual(V.BTC_ADDRESS,         'invalid: BTC_ADDRESS');

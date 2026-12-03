@@ -33,6 +33,25 @@ const abw     = require('../attest_batch_wire.js');
 const { isAdmissionEra } = require('../../../consensus/gates/mirror_admission_gate.js');
 const { getLogger } = require('../../../observability/index.js');
 const { ATTEST_BATCH_COMPLETION_STAMP } = require('../constants.js');
+const gateRegistry = require('../../../consensus/gate_registry.js');
+
+const ATTEST_BATCH_SIG_BOUND_KEY = 'attest_batch_sig_bound_activation.ATTEST_BATCH_SIG_BOUND_ACTIVATION';
+const ATTEST_BATCH_MAX_SIGS = 1000;
+
+function batchSigWorkError(batch, blockIndex, config){
+    if(!gateRegistry.activeAt(ATTEST_BATCH_SIG_BOUND_KEY,
+        config['NETWORK'], config['COIN'], blockIndex, null))
+        return null;
+    if(batch.sigs.length > ATTEST_BATCH_MAX_SIGS)
+        return 'invalid: signature count exceeds limit';
+    const pubkeys = new Set();
+    for(const entry of batch.sigs){
+        const pubkey = String(entry.pubkey || '').toLowerCase();
+        if(pubkeys.has(pubkey)) return 'invalid: duplicate batch signer';
+        pubkeys.add(pubkey);
+    }
+    return null;
+}
 
 module.exports = {
     // Absorb the batch on the continuation that completes its coverage, or do nothing when
@@ -67,7 +86,7 @@ module.exports = {
         let failure   = assembled.ok ? null : assembled.status;
         let batch     = assembled.ok ? assembled.batch : null;
         if(batch){
-            let quorum = await this.verifyBatchQuorum(batch);
+            let quorum = await this.verifyBatchQuorum(batch, data['BLOCK_INDEX']);
             if(!quorum.ok) failure = quorum.error;
         }
 
@@ -150,7 +169,10 @@ module.exports = {
     // verifies, so a garbage signature carrying a qualified validator's pubkey cannot be
     // ordered ahead of the real one to consume its slot. This wire has no pre-flag-day
     // history to preserve, so that rule is unconditional here rather than gated.
-    async verifyBatchQuorum(batch){
+    async verifyBatchQuorum(batch, processingBlockIndex){
+        const workError = batchSigWorkError(batch, processingBlockIndex, this.config);
+        if(workError) return { ok: false, error: workError };
+
         let anchor    = Number(batch.btc_block_height);
         let network   = this.config['NETWORK'];
         let canonical = abw.buildAttestBatchCanonical(batch, isAdmissionEra);
@@ -164,11 +186,14 @@ module.exports = {
                         : new Set((capableRows || []).map(v => String(v.pubkey).toLowerCase()));
         let capabilityCache = new Map();
 
-        let signers = [], seen = new Set();
+        let signers = [], seen = new Set(), attemptedPairs = new Set();
         for(let s of batch.sigs){
             let pubkey = String(s.pubkey || '').toLowerCase();
             let sig    = String(s.sig || '').toLowerCase();
             if(seen.has(pubkey)) continue;
+            let pair = pubkey + '|' + sig;
+            if(attemptedPairs.has(pair)) continue;
+            attemptedPairs.add(pair);
 
             let capable;
             if(capableSet){

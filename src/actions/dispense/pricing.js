@@ -25,6 +25,7 @@
 
 const gateRegistry = require('../../consensus/gate_registry');
 const tallyScaleActivation = require('./dispense_payment_tally_scale_gate.js');
+const { readAddressList } = require('../../db/database/tick_list_policy/address_list.js');
 
 // Installed onto Dispense.prototype by index.js; each method runs with `this`
 // bound to the handler, exactly as the inline code it was.
@@ -215,17 +216,20 @@ module.exports = {
                 let getTokenInfo  = await this.indexerDb.getTokenInfo(dispenser['GET_TICK'],  data['BLOCK_INDEX'], data['ACTION_INDEX']);
                 let giveTokenInfo = await this.indexerDb.getTokenInfo(dispenser['GIVE_TICK'], data['BLOCK_INDEX'], data['ACTION_INDEX']);
 
+                // Share one address-id cache across this dispenser's six lists
+                const addressIds = new Map();
+                const readList = (list) => readAddressList(this.indexerDb, list, data['BLOCK_INDEX'], this.config, addressIds);
                 // List of addresses allowed or blocked from holding GET_TICK
-                let getTokenAllowList = (getTokenInfo && !this.util.isNull(getTokenInfo['ALLOW_LIST'])) ? await this.indexerDb.getList(getTokenInfo['ALLOW_LIST'], data['BLOCK_INDEX']) || [] : [];
-                let getTokenBlockList = (getTokenInfo && !this.util.isNull(getTokenInfo['BLOCK_LIST'])) ? await this.indexerDb.getList(getTokenInfo['BLOCK_LIST'], data['BLOCK_INDEX']) || [] : [];
+                let getTokenAllowList = (getTokenInfo && !this.util.isNull(getTokenInfo['ALLOW_LIST'])) ? await readList(getTokenInfo['ALLOW_LIST']) : [];
+                let getTokenBlockList = (getTokenInfo && !this.util.isNull(getTokenInfo['BLOCK_LIST'])) ? await readList(getTokenInfo['BLOCK_LIST']) : [];
 
                 // List of addresses allowed or blocked from holding GIVE_TICK
-                let giveTokenAllowList = (giveTokenInfo && !this.util.isNull(giveTokenInfo['ALLOW_LIST'])) ? await this.indexerDb.getList(giveTokenInfo['ALLOW_LIST'], data['BLOCK_INDEX']) || [] : [];
-                let giveTokenBlockList = (giveTokenInfo && !this.util.isNull(giveTokenInfo['BLOCK_LIST'])) ? await this.indexerDb.getList(giveTokenInfo['BLOCK_LIST'], data['BLOCK_INDEX']) || [] : [];
+                let giveTokenAllowList = (giveTokenInfo && !this.util.isNull(giveTokenInfo['ALLOW_LIST'])) ? await readList(giveTokenInfo['ALLOW_LIST']) : [];
+                let giveTokenBlockList = (giveTokenInfo && !this.util.isNull(giveTokenInfo['BLOCK_LIST'])) ? await readList(giveTokenInfo['BLOCK_LIST']) : [];
 
                 // List of addresses allowed or blocked from matching with this ORDER
-                let dispenserAllowList = (!this.util.isNull(dispenser['ALLOW_LIST'])) ? await this.indexerDb.getList(dispenser['ALLOW_LIST'], data['BLOCK_INDEX']) || [] : [];
-                let dispenserBlockList = (!this.util.isNull(dispenser['BLOCK_LIST'])) ? await this.indexerDb.getList(dispenser['BLOCK_LIST'], data['BLOCK_INDEX']) || [] : [];
+                let dispenserAllowList = (!this.util.isNull(dispenser['ALLOW_LIST'])) ? await readList(dispenser['ALLOW_LIST']) : [];
+                let dispenserBlockList = (!this.util.isNull(dispenser['BLOCK_LIST'])) ? await readList(dispenser['BLOCK_LIST']) : [];
 
             error = await this.checkDispenseLists(ctx, row, error, dispenser,
                 getTokenAllowList, getTokenBlockList, giveTokenAllowList, giveTokenBlockList,
@@ -246,50 +250,50 @@ module.exports = {
                 if(!error){
                     // Get Token Allow List
                     if(getTokenAllowList.length){
-                        if(!error && !getTokenAllowList.includes(data['SOURCE']))
+                        if(!error && !await getTokenAllowList.has(data['SOURCE']))
                             error = 'invalid: DESTINATION (GET_TOKEN allow list)';
                         // Verify GET_ADDRESS is also on the GET_TOKEN allow list
-                        if(!error && !getTokenAllowList.includes(dispenser['GET_ADDRESS']))
+                        if(!error && !await getTokenAllowList.has(dispenser['GET_ADDRESS']))
                             error = 'invalid: GET_ADDRESS (GET_TOKEN allow list)';
                     }
                     // Get Token Block List
                     if(getTokenBlockList.length){
-                        if(!error && getTokenBlockList.includes(data['SOURCE']))
+                        if(!error && await getTokenBlockList.has(data['SOURCE']))
                             error = 'invalid: DESTINATION (GET_TOKEN block list)';
                         // Verify GET_ADDRESS is not on the GET_TOKEN block list
-                        if(!error && getTokenBlockList.includes(dispenser['GET_ADDRESS']))
+                        if(!error && await getTokenBlockList.has(dispenser['GET_ADDRESS']))
                             error = 'invalid: GET_ADDRESS (GET_TOKEN block list)';
                     }
                     // Give Token Allow List
                     if(giveTokenAllowList.length){
-                        if(!error && !giveTokenAllowList.includes(data['SOURCE']))
+                        if(!error && !await giveTokenAllowList.has(data['SOURCE']))
                             error = 'invalid: DESTINATION (GIVE_TOKEN allow list)';
                         // Verify GET_ADDRESS is also on the GIVE_TOKEN allow list
-                        if(!error && !giveTokenAllowList.includes(dispenser['GET_ADDRESS']))
+                        if(!error && !await giveTokenAllowList.has(dispenser['GET_ADDRESS']))
                             error = 'invalid: GET_ADDRESS (GIVE_TOKEN allow list)';
                     }
                     // Give Token Block List
                     if(giveTokenBlockList.length){
-                        if(!error && giveTokenBlockList.includes(data['SOURCE']))
+                        if(!error && await giveTokenBlockList.has(data['SOURCE']))
                             error = 'invalid: DESTINATION (GIVE_TOKEN block list)';
                         // Verify GET_ADDRESS is not on the GIVE_TOKEN block list
-                        if(!error && giveTokenBlockList.includes(dispenser['GET_ADDRESS']))
+                        if(!error && await giveTokenBlockList.has(dispenser['GET_ADDRESS']))
                             error = 'invalid: GET_ADDRESS (GIVE_TOKEN block list)';
                     }
                     // Dispenser Allow List
                     if(dispenserAllowList.length){
-                        if(!error && !dispenserAllowList.includes(data['SOURCE']))
+                        if(!error && !await dispenserAllowList.has(data['SOURCE']))
                             error = 'invalid: DESTINATION (dispenser allow list)';
                         // Verify GET_ADDRESS is also on the dispenser's own allow list
-                        if(!error && !dispenserAllowList.includes(dispenser['GET_ADDRESS']))
+                        if(!error && !await dispenserAllowList.has(dispenser['GET_ADDRESS']))
                             error = 'invalid: GET_ADDRESS (dispenser allow list)';
                     }
                     // Dispenser Block List
                     if(dispenserBlockList.length){
-                        if(!error && dispenserBlockList.includes(data['SOURCE']))
+                        if(!error && await dispenserBlockList.has(data['SOURCE']))
                             error = 'invalid: DESTINATION (DISPENSER block list)';
                         // Verify GET_ADDRESS is not on the dispenser's own block list
-                        if(!error && dispenserBlockList.includes(dispenser['GET_ADDRESS']))
+                        if(!error && await dispenserBlockList.has(dispenser['GET_ADDRESS']))
                             error = 'invalid: GET_ADDRESS (DISPENSER block list)';
                     }
                 }

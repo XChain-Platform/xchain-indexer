@@ -147,6 +147,8 @@ describe('HubPushQueue backlog continuation', function () {
             indexer: {},
             parseHubPushPayload: async () => ({ payload: {} }),
             deliverHubPush: async () => true,
+            hubAddressHeldUntil: () => 0,
+            holdHubAddress: sinon.stub().returns(Date.now() + 60000),
             recordHubPushFailure: async () => {}
         };
         const store = new HubPushDeliveryStore(queue, { status: () => ({ candidates: ['a'] }) });
@@ -159,11 +161,13 @@ describe('HubPushQueue backlog continuation', function () {
         queue.deliverHubPush = sinon.stub();
         queue.deliverHubPush.onFirstCall().rejects(refusal);
         queue.deliverHubPush.onSecondCall().rejects(limited);
+        queue.deliverHubPush.onThirdCall().resolves(true);
         queue.recordHubPushFailure = sinon.stub().resolves();
         const held = new HubPushDeliveryStore(queue, { status: () => ({ candidates: ['a', 'b', 'c'] }) });
         assert.strictEqual(await held.attempt(makeRow(), ['a', 'b', 'c']), false);
-        assert.strictEqual(queue.deliverHubPush.callCount, 2, 'fan-out stops at the rate-limited hub');
-        assert.strictEqual(queue.recordHubPushFailure.firstCall.args[1], limited,
-            'the rate limit reaches the queue even after an earlier refusal');
+        assert.strictEqual(queue.deliverHubPush.callCount, 3, 'fan-out continues past the rate-limited hub');
+        assert.strictEqual(queue.holdHubAddress.calledWith('b', sinon.match.object, limited), true);
+        assert.strictEqual(queue.recordHubPushFailure.firstCall.args[1], refusal,
+            'the ordinary failure remains chargeable after isolating the rate limit');
     });
 });

@@ -72,6 +72,7 @@ function defineMergeTests() {
         assert.deepStrictEqual(selector.status(), {
             current: 'https://pinned.test:8443',
             candidates: ['https://pinned.test:8443'],
+            trusted: ['https://pinned.test:8443'],
             pinned: true
         });
         assert.deepStrictEqual(changes, []);
@@ -106,6 +107,9 @@ function defineMergeTests() {
         assert.strictEqual(new Set(merged.candidates).size, merged.candidates.length);
         for(let seed of original.candidates) assert.ok(merged.candidates.includes(seed), seed);
         assert.ok(merged.candidates.includes('http://learned.test:10002'));
+        assert.deepStrictEqual(merged.trusted, original.trusted);
+        assert.strictEqual(selector.isTrusted('http://learned.test:10002'), false);
+        assert.strictEqual(selector.isTrusted(original.trusted[0] + '/'), true);
     });
 }
 

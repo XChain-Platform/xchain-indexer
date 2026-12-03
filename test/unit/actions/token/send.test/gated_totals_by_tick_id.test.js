@@ -57,4 +57,21 @@ describe('Send handler: gated totals by resolved tick ID @regression @tier1', fu
         assert.deepStrictEqual(second, {});
         assert.notStrictEqual(first, second);
     });
+
+    it('combines case spellings only when stored address identity is armed', function () {
+        const handler = new Send(makeActionsCtx(createMockIndexer()));
+        const ticks = { TEST: { TICK_ID: 7, DECIMALS: 0 } };
+        const sends = [
+            ['TEST', '60', 'bcrt1qrecipient', null],
+            ['TEST', '60', 'BCRT1QRECIPIENT', null],
+        ];
+
+        const legacy = handler.gatedTotalsByTickId(sends, ticks, {}, false);
+        const armed = handler.gatedTotalsByTickId(sends, ticks, {}, true);
+
+        assert.strictEqual(legacy['bcrt1qrecipient'][7].toString(), '60');
+        assert.strictEqual(legacy['BCRT1QRECIPIENT'][7].toString(), '60');
+        assert.strictEqual(armed['bcrt1qrecipient'][7].toString(), '120');
+        assert.strictEqual(armed['BCRT1QRECIPIENT'], undefined);
+    });
 });

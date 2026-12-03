@@ -106,6 +106,14 @@ const MIRRORED_TABLES = ['price_snapshots', 'oracle_prices', 'cross_chain_matche
                          'remote_token_snapshots', 'state_checkpoints', 'anchor_reward_attestations',
                          'attestation_responses'];
 
+// Return the exact local table constant a wire value names. Never coerce or normalize:
+// every guard and every SQL builder must see the same canonical string.
+function canonicalMirrorTable(value) {
+    if (typeof value !== 'string') return null;
+    let index = MIRRORED_TABLES.indexOf(value);
+    return index === -1 ? null : MIRRORED_TABLES[index];
+}
+
 // These tables historically copied the serving hub's id. Their existing local tables must
 // have AUTO_INCREMENT before id-less writes are enabled, or a deployment with an older
 // hand-built schema would fail every insert after startup.
@@ -198,7 +206,7 @@ module.exports = {
     RETRACTION_COLUMNS, RETRACTION_CHAIN_COLUMNS,
     CROSS_CHAIN_TABLES, CHAIN_ID_FENCED_TABLES, HUB_STATE_TABLES, HEIGHT_MIRROR_TABLES,
     VALIDITY_READ_TABLES, QUORUM_CLASS_TABLES,
-    MIRRORED_TABLES, AUTO_INCREMENT_ID_TABLES,
+    MIRRORED_TABLES, canonicalMirrorTable, AUTO_INCREMENT_ID_TABLES,
     REPAGE_PER_CONNECTION_TABLES,
     REFUSED_ROW_NAMES, REFUSED_ROW_NAME_LIMIT, REFUSED_ROW_NAMED_CAP,
 };

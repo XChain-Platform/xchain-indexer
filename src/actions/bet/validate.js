@@ -18,6 +18,8 @@
  *
  ********************************************************************/
 
+const { addressListMatcher } = require('../../db/database/tick_list_policy/address_list.js');
+
 // Installed onto Bet.prototype by index.js; each method runs with `this` bound to the
 // handler, exactly as the class method it was.
 module.exports = {
@@ -117,14 +119,17 @@ module.exports = {
             // Feed gating, evaluated against the LISTs' state at THIS block (later
             // list changes never affect already-placed bets). Checks run allow-then-
             // block and BLOCK_LIST WINS: an address on both lists is rejected
+            const addressIds = new Map();
+            const listed = (list, members) => addressListMatcher(
+                this.indexerDb, list, data['BLOCK_INDEX'], members, this.config, addressIds);
             if(!error && !this.util.isNull(feedInfo['ALLOW_LIST'])){
                 let allowList = await this.indexerDb.getList(feedInfo['ALLOW_LIST'], data['BLOCK_INDEX']);
-                if(allowList && !allowList.includes(data['SOURCE']))
+                if(allowList && !await listed(feedInfo['ALLOW_LIST'], allowList).has(data['SOURCE']))
                     error = 'invalid: SOURCE (not authorized)';
             }
             if(!error && !this.util.isNull(feedInfo['BLOCK_LIST'])){
                 let blockList = await this.indexerDb.getList(feedInfo['BLOCK_LIST'], data['BLOCK_INDEX']);
-                if(blockList && blockList.includes(data['SOURCE']))
+                if(blockList && await listed(feedInfo['BLOCK_LIST'], blockList).has(data['SOURCE']))
                     error = 'invalid: SOURCE (not authorized)';
             }
 

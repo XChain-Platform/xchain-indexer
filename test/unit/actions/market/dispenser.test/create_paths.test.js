@@ -30,7 +30,93 @@ const bind = (h) => { ({ indexer, actionsCtx, dispenser } = h); };
 describe('Dispenser action handler @regression @tier2', function () {
     useDispenserHarness(bind);
 
+    describe('canonical wire spelling', function () {
+        it('rejects an empty wire VERSION after the decoder-parity gate', async function () {
+            const params = makeParams(`|BTC|JDOG|1||10|BTC||0.01|${OWNER_ADDR}||||${EXPIRATION}|99||`);
+            const data = createBaseData({
+                ACTION: 'DISPENSER', FORMAT: 0, SOURCE: OWNER_ADDR, BLOCK_TIME,
+                BLOCK_INDEX: 1, COIN: 'BTC',
+                TX_DATA: `DISPENSER||BTC|JDOG|1||10|BTC||0.01|${OWNER_ADDR}`,
+            });
+
+            await dispenser.parse(params, data, false);
+
+            assert.strictEqual(data['STATUS'], 'invalid: VERSION (non-canonical)');
+        });
+
+        it('rejects quoted and hexadecimal wire VERSION spellings', async function () {
+            for(const version of ['"0"', "'0'", '0x0']){
+                const params = makeParams(`${version}|BTC|JDOG|1||10|BTC||0.01|${OWNER_ADDR}||||${EXPIRATION}|99||`);
+                const data = createBaseData({
+                    ACTION: 'DISPENSER', FORMAT: 0, SOURCE: OWNER_ADDR, BLOCK_TIME,
+                    BLOCK_INDEX: 1, COIN: 'BTC', TX_DATA: `DISPENSER|${version}|rest`,
+                });
+
+                await dispenser.parse(params, data, false);
+                assert.strictEqual(data['STATUS'], 'invalid: VERSION (non-canonical)');
+            }
+        });
+
+        it('rejects a hexadecimal edit VERSION', async function () {
+            const edit = createBaseData({
+                ACTION: 'DISPENSER', FORMAT: 2, SOURCE: OWNER_ADDR, BLOCK_TIME,
+                BLOCK_INDEX: 1, COIN: 'BTC', TX_DATA: 'DISPENSER|0x2|1',
+            });
+            const editCtx = { params: ['0x2', '1'], data: edit, error: false };
+            await dispenser.resolveDispenserParams(editCtx);
+            assert.strictEqual(editCtx.error, 'invalid: VERSION (non-canonical)');
+        });
+    });
+});
+
+describe('Dispenser action handler @regression @tier2', function () {
+    useDispenserHarness(bind);
+
+    describe('canonical wire spelling', function () {
+
+        it('keeps the canonical decimal spelling valid', async function () {
+            const params = makeParams(`0|BTC|JDOG|1||10|BTC||0.01|${OWNER_ADDR}||||${EXPIRATION}|99||`);
+            const data = createBaseData({
+                ACTION: 'DISPENSER', FORMAT: 0, SOURCE: OWNER_ADDR, BLOCK_TIME,
+                BLOCK_INDEX: 1, COIN: 'BTC', TX_DATA: 'DISPENSER|0|rest',
+            });
+
+            await dispenser.parse(params, data, false);
+
+            assert.notStrictEqual(data['STATUS'], 'invalid: VERSION (non-canonical)');
+        });
+
+        it('does not change action-name normalization', async function () {
+            const data = createBaseData({
+                ACTION: 'DISPENSER', FORMAT: 0, SOURCE: OWNER_ADDR, BLOCK_TIME,
+                BLOCK_INDEX: 1, COIN: 'BTC', TX_DATA: 'dispenser|0|rest',
+            });
+
+            await dispenser.parse(['0'], data, false);
+
+            assert.notStrictEqual(data['STATUS'], 'invalid: VERSION (non-canonical)');
+        });
+
+        it('preserves non-canonical spellings while the network gate is unarmed', async function () {
+            indexer.config['NETWORK'] = 'mainnet';
+            const params = makeParams(`"0"|BTC|JDOG|1||10|BTC||0.01|${OWNER_ADDR}||||${EXPIRATION}|99||`);
+            const data = createBaseData({
+                ACTION: 'DISPENSER', FORMAT: 0, SOURCE: OWNER_ADDR, BLOCK_TIME,
+                BLOCK_INDEX: 1, COIN: 'BTC', TX_DATA: 'DISPENSER|"0"|rest',
+            });
+
+            await dispenser.parse(params, data, false);
+
+            assert.notStrictEqual(data['STATUS'], 'invalid: VERSION (non-canonical)');
+        });
+    });
+
     // ─── LIST field validation (lines 304-314) ───────────────────────────
+
+});
+
+describe('Dispenser action handler @regression @tier2', function () {
+    useDispenserHarness(bind);
 
     describe('LIST field validation', function () {
 

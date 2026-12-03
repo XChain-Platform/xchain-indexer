@@ -21,6 +21,11 @@
 
 'use strict';
 
+const gateRegistry = require('../../consensus/gate_registry');
+
+const CANONICAL_WIRE_GATE =
+    'dispenser_canonical_wire_activation.DISPENSER_CANONICAL_WIRE_ACTIVATION';
+
 // Installed onto Dispenser.prototype by index.js; each method runs with `this`
 // bound to the handler, exactly as the inline code it was.
 module.exports = {
@@ -42,6 +47,15 @@ module.exports = {
         let format = data['FORMAT'];
         if(!error && (format===null || this.formats[format] === undefined ))
             error = 'invalid: VERSION (unknown)';
+
+        if(!error && gateRegistry.activeAt(CANONICAL_WIRE_GATE, this.config['NETWORK'],
+            this.config['COIN'], data['BLOCK_INDEX'], null)){
+            const wireTokens = String(data['TX_DATA'] || '').split('|');
+            const wireAction = wireTokens[0] || '';
+            if(wireAction.trim().toUpperCase() === 'DISPENSER'
+                && wireTokens[1] !== String(format))
+                error = 'invalid: VERSION (non-canonical)';
+        }
 
         // Parse PARAMS using given VERSION format and update transaction data object
         if(!error)

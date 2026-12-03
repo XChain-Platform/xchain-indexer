@@ -87,7 +87,7 @@ describe('SLASH action handler: equivocation verifier @regression', function () 
         await handler.parse(params('config', offender.pubHex, configA, offender.privateKey,
             configB, offender.privateKey), configData, null);
         assert.strictEqual(configData['STATUS'],
-            'invalid: OFFENDER_PUBKEY not in federation snapshot at block Infinity');
+            'invalid: snapshot_block (must be a past or current safe integer)');
         assert.ok(indexer.indexerDb.getActiveValidators.notCalled);
 
         const dexA = eq.buildEquivCanonical(eq.ENGINE_TAGS.DEX, 'm_42', 0, dexContent(huge, '10'));
@@ -96,7 +96,7 @@ describe('SLASH action handler: equivocation verifier @regression', function () 
         await handler.parse(params('cross_chain', offender.pubHex, dexA, offender.privateKey,
             dexB, offender.privateKey), dexData, null);
         assert.strictEqual(dexData['STATUS'],
-            'invalid: OFFENDER_PUBKEY not in capability snapshot at block Infinity');
+            'invalid: snapshot_block (must be a past or current safe integer)');
         assert.strictEqual(indexer.indexerDb.getValidatorsByCapability.callCount, 1,
             'the non-finite field-engine proof must not issue another membership read');
 
@@ -105,8 +105,8 @@ describe('SLASH action handler: equivocation verifier @regression', function () 
         const finiteB = eq.buildEquivCanonical(eq.ENGINE_TAGS.DEX, 'm_42', 0, dexContent(finite, '20'));
         await handler.parse(params('cross_chain', offender.pubHex, finiteA, offender.privateKey,
             finiteB, offender.privateKey), data(), null);
-        assert.strictEqual(indexer.indexerDb.getValidatorsByCapability.callCount, 2);
-        assert.strictEqual(indexer.indexerDb.getValidatorsByCapability.secondCall.args[1], Number(finite));
+        assert.strictEqual(indexer.indexerDb.getValidatorsByCapability.callCount, 1,
+            'an unsafe or future snapshot must never reach a membership query');
     });
 
     it('REJECTS a replay once already slashed (idempotent)', async function () {

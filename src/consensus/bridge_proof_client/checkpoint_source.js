@@ -104,6 +104,22 @@ function checkpointCanonical(cp){
     return base;
 }
 
+// Refuse only the supersede-field shapes that checkpointCanonical cannot build.
+// Other canonical faults remain visible rather than being hidden as an unverified row.
+function supersedeFieldsRefused(cp){
+    const hasFields = cp.supersedes_from != null || cp.rules_digest != null;
+    if(!hasFields) return false;
+    const active = gateRegistry.activeAt(CHECKPOINT_SUPERSEDE_KEY,
+        cp.network, 'BTC', cp.snapshot_block, null);
+    if(!active) return true;
+    try {
+        supersedeSuffix(cp);
+        return false;
+    } catch(_){
+        return true;
+    }
+}
+
 /**
  * Re-verify a mirrored checkpoint's own quorum against the capability snapshot at ITS OWN
  * snapshot_block. The CROSS_SETTLE rule verbatim, on the `oracle_publish` capability (the set
@@ -112,9 +128,10 @@ function checkpointCanonical(cp){
  * signature verifies, stake-weighted source-deduped two-thirds at or above
  * STAKE_WEIGHTED_QUORUM_ACTIVATION and 2f+1 below it.
  *
- * An ABSENT capability snapshot returns false, which drops the row from the candidate set and
- * therefore STALLS rather than refuses. That direction matters: treating an unreadable roster
- * as a pass would hand bridge_checkpoint_check an unverified root.
+ * An ABSENT capability snapshot or refused supersede-field shape returns false, which drops
+ * the row from the candidate set and therefore STALLS rather than refuses. That direction
+ * matters: treating an unreadable roster or canonical as a pass would hand
+ * bridge_checkpoint_check an unverified root.
  *
  * @param {Object} cp - a state_checkpoints row
  * @param {Object} indexerDb
@@ -123,6 +140,7 @@ function checkpointCanonical(cp){
 async function verifyCheckpointQuorum(cp, indexerDb){
     const snapshotBlock = height(cp.snapshot_block);
     if(snapshotBlock === null) return false;
+    if(supersedeFieldsRefused(cp)) return false;
     const weighted = swq.isStakeWeightedQuorumActive(snapshotBlock, cp.network);
     const validators = weighted
         ? await indexerDb.getStakeWeightsByCapability('oracle_publish', snapshotBlock)

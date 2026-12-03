@@ -18,8 +18,9 @@ const sinon = require('sinon');
 const HubPushQueue = require('../../../../src/hub/hub_push_queue.js');
 const { makeRow } = require('./helpers/fixtures.js');
 
-function makeFanoutIndexer(initialCandidates, downAddresses){
+function makeFanoutIndexer(initialCandidates, downAddresses, initialTrusted){
     let candidates = initialCandidates.slice();
+    let trusted = (initialTrusted || initialCandidates).slice();
     let calls = [];
     let deliveredTo = new Map();
     let down = new Set(downAddresses || []);
@@ -48,6 +49,7 @@ function makeFanoutIndexer(initialCandidates, downAddresses){
     let indexerDb = {
         markHubPushDelivered: sinon.stub().callsFake(async id => deliveredTo.delete(id)),
         recordHubPushAttempt: sinon.stub().resolves(),
+        deferHubPush: sinon.stub().resolves(),
         poolQuery: sinon.stub().callsFake(async function(sql, params){
             if(/SELECT delivered_to FROM pending_hub_pushes/.test(sql)){
                 return [{ delivered_to: JSON.stringify(deliveredTo.get(params[0]) || []) }];
@@ -68,17 +70,62 @@ function makeFanoutIndexer(initialCandidates, downAddresses){
         indexer: {
             hubClient,
             indexerDb,
-            hubSelector: { status: () => ({ candidates: candidates.slice() }) }
+            hubSelector: { status: () => ({ candidates: candidates.slice(), trusted: trusted.slice() }) }
         },
         calls,
         deliveredTo,
-        setCandidates(next){ candidates = next.slice(); }
+        setCandidates(next){ candidates = next.slice(); trusted = next.slice(); }
     };
 }
 
-describe('HubPushQueue per-hub fan-out', function(){
-    afterEach(function(){ sinon.restore(); });
+function makeDrainWorld(rowCount){
+    let clock = 1700000000000;
+    let rows = new Map();
+    for(let id = 1; id <= rowCount; id++) rows.set(id, {
+        id, push_type: 'oracle_price', payload: JSON.stringify({ n: id }),
+        attempts: 0, last_attempted_at: null, status: 'pending', delivered: []
+    });
+    let reached = new Set();
+    let selector = { status: () => ({ current: 'http://hub-a', pinned: false,
+        candidates: ['http://hub-a', 'http://hub-b'], trusted: ['http://hub-a', 'http://hub-b'] }),
+    current: () => 'http://hub-a' };
+    let hubClient = {
+        enabled: true, hubUrl: 'http://hub-a', apiKey: 'key', reorgApiKey: 'key',
+        async call(method, params, key, address){
+            if(address === 'http://hub-a')
+                throw Object.assign(new Error('slow down'), { rateLimited: true, retryAfterMs: 600000 });
+            reached.add(params.n);
+            return { accepted: true };
+        },
+        pushOraclePrice(payload){ return this.call('pushoracleprice', payload, this.apiKey, this.hubUrl); }
+    };
+    let indexerDb = {
+        async getPendingHubPushes(limit, opts){
+            let due = [...rows.values()].filter(row => row.last_attempted_at === null ||
+                row.last_attempted_at <= clock - Math.min(opts.baseBackoffMs *
+                    Math.pow(2, Math.min(Math.max(row.attempts, 1), 31) - 1), opts.maxBackoffMs));
+            return due.slice(0, limit).map(row => ({ ...row,
+                last_attempted_at: row.last_attempted_at === null ? null : new Date(row.last_attempted_at) }));
+        },
+        async deferHubPush(id, delaySeconds){ rows.get(id).last_attempted_at = clock + delaySeconds * 1000; },
+        async recordHubPushAttempt(id){ rows.get(id).attempts++; },
+        async markHubPushDelivered(id){ rows.delete(id); },
+        async poolQuery(sql, params){
+            if(/SELECT delivered_to/.test(sql))
+                return [{ delivered_to: JSON.stringify(rows.get(params[0]).delivered) }];
+            if(/JSON_ARRAY_APPEND/.test(sql)){
+                let row = rows.get(params[1]);
+                if(!row.delivered.includes(params[0])) row.delivered.push(params[0]);
+                return { affectedRows: 1 };
+            }
+            throw new Error('unexpected SQL: ' + sql);
+        }
+    };
+    return { indexer: { hubClient, indexerDb, hubSelector: selector }, rows, reached,
+        now: () => clock, advance: ms => { clock += ms; } };
+}
 
+function registerCoreFanoutTests(){
     it('delivers one queued row to both selector candidates', async function(){
         let fixture = makeFanoutIndexer(['http://hub-a', 'http://hub-b']);
         let queue = new HubPushQueue(fixture.indexer);
@@ -114,7 +161,9 @@ describe('HubPushQueue per-hub fan-out', function(){
         assert.strictEqual(fixture.indexer.indexerDb.markHubPushDelivered.calledWith(103), true);
         assert.strictEqual(fixture.deliveredTo.has(103), false);
     });
+}
 
+function registerFanoutKeyTests(){
     it('uses the reorg key for every reorg fan-out delivery', async function(){
         let fixture = makeFanoutIndexer(['http://hub-a', 'http://hub-b']);
         let queue = new HubPushQueue(fixture.indexer);
@@ -144,4 +193,75 @@ describe('HubPushQueue per-hub fan-out', function(){
         assert.strictEqual(fixture.indexer.indexerDb.poolQuery.callCount, 0);
         assert.strictEqual(fixture.indexer.indexerDb.markHubPushDelivered.calledWith(105), true);
     });
+
+    it('settles against configured hubs without sending keys to learned hubs', async function(){
+        let fixture = makeFanoutIndexer(
+            ['http://seed', 'http://learned'], [], ['http://seed']);
+        let queue = new HubPushQueue(fixture.indexer);
+
+        await queue.attempt(makeRow({ id: 106 }));
+
+        assert.deepStrictEqual(fixture.calls.map(call => call.address), ['http://seed']);
+        assert.strictEqual(fixture.indexer.indexerDb.markHubPushDelivered.calledWith(106), true);
+    });
+}
+
+function registerFanoutHoldTests(){
+    it('holds a rate-limited address without parking delivery to another hub', async function(){
+        let fixture = makeFanoutIndexer(['http://hub-a', 'http://hub-b']);
+        let queue = new HubPushQueue(fixture.indexer);
+        fixture.indexer.hubClient.call.callsFake(async(method, params, key, address) => {
+            fixture.calls.push({ method, params, key, address });
+            if(address === 'http://hub-a')
+                throw Object.assign(new Error('slow down'), { rateLimited: true, retryAfterMs: 600000 });
+            return { accepted: true };
+        });
+
+        await queue.attempt(makeRow({ id: 107 }));
+
+        assert.deepStrictEqual(fixture.calls.map(call => call.address),
+            ['http://hub-a', 'http://hub-b']);
+        assert.deepStrictEqual(fixture.deliveredTo.get(107), ['http://hub-b']);
+        assert.strictEqual(fixture.indexer.indexerDb.deferHubPush.calledWith(107), true);
+        assert.strictEqual(fixture.indexer.indexerDb.recordHubPushAttempt.called, false);
+        assert.strictEqual(queue._throttledUntilMs, 0);
+    });
+
+    it('drains beyond a full batch while one address remains held', async function(){
+        let world = makeDrainWorld(60);
+        sinon.stub(Date, 'now').callsFake(world.now);
+        let queue = new HubPushQueue(world.indexer, { intervalMs: 30000, baseBackoffMs: 30000,
+            maxBackoffMs: 600000, batchSize: 50 });
+
+        await queue.drain();
+        world.advance(31000);
+        await queue.drain();
+
+        assert.strictEqual(world.reached.size, 60);
+        assert.deepStrictEqual([...world.reached].slice(-10), [51, 52, 53, 54, 55, 56, 57, 58, 59, 60]);
+        assert.strictEqual(world.rows.size, 60, 'held hub still keeps every row pending');
+    });
+
+    it('stops between candidate calls when rollback pauses the queue', async function(){
+        let fixture = makeFanoutIndexer(['http://hub-a', 'http://hub-b']);
+        let queue = new HubPushQueue(fixture.indexer);
+        fixture.indexer.hubClient.call.callsFake(async(method, params, key, address) => {
+            fixture.calls.push({ method, params, key, address });
+            queue.paused = true;
+            return { accepted: true };
+        });
+
+        await queue.attempt(makeRow({ id: 108 }));
+
+        assert.deepStrictEqual(fixture.calls.map(call => call.address), ['http://hub-a']);
+        assert.strictEqual(fixture.indexer.indexerDb.recordHubPushAttempt.called, false);
+        assert.strictEqual(fixture.indexer.indexerDb.deferHubPush.called, false);
+    });
+}
+
+describe('HubPushQueue per-hub fan-out', function(){
+    afterEach(function(){ sinon.restore(); });
+    registerCoreFanoutTests();
+    registerFanoutKeyTests();
+    registerFanoutHoldTests();
 });

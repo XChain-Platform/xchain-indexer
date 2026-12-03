@@ -27,7 +27,7 @@ const sinon = require('sinon');
 const { getTestConfig }     = require('../../../../fixtures/config');
 const Utility               = require('../../../../../src/utility');
 const Database              = require('../../../../../src/db');
-const { exceedsCodePoints } = require('../../../../../src/db/column_text.js');
+const { exceedsCodePoints, exceedsText } = require('../../../../../src/db/column_text.js');
 
 const EMOJI = '\u{1F600}';
 const FFFD  = '�';
@@ -37,7 +37,8 @@ const COLUMNS = {
     index_coins:   { coin: [250, true] },
     index_fiats:   { code: [250, true] },
     index_pubkeys: { pubkey: [64, true] },
-    xcalls:   { call_id: [80, true], target_chain: [10, true], method: [64, false], callback_method: [64, false] },
+    xcalls:   { call_id: [80, true], target_chain: [10, true], method: [64, false], callback_method: [64, false],
+                params_json: ['TEXT', false], callback_params_json: ['TEXT', false] },
     messages: { coin: [4, false], encryption_method: [1, false] },
     issues:   { decimals: [2, false], callback_block: [15, false], mint_start_block: [15, false],
                 mint_stop_block: [15, false], bridge_chains: [250, false], min_depth: [15, false],
@@ -81,7 +82,7 @@ function insertRow(state, table, columnList, args){
         if(row[name] === null || row[name] === undefined) continue;
         if(mb3 && hasSupplementary(String(row[name])))
             throw serverError(1366, 'Incorrect string value for column ' + name);
-        if(exceedsCodePoints(row[name], width))
+        if(width === 'TEXT' ? exceedsText(row[name]) : exceedsCodePoints(row[name], width))
             throw serverError(1406, 'Data too long for column ' + name);
     }
     state.inserts[table] = row;

@@ -147,6 +147,25 @@ describe('Database hub push queue methods @regression @tier1', function () {
         assert.deepStrictEqual(conn.query.firstCall.args[1], [7]);
     });
 
+    it('deferHubPush stamps time without charging an attempt', async function () {
+        const db   = makeDb();
+        const conn = { query: sinon.stub().resolves([]), release: sinon.stub().resolves() };
+        db.pool.getConnection.resolves(conn);
+        await db.deferHubPush(8, 570);
+        const sql = conn.query.firstCall.args[0];
+        assert.match(sql, /last_attempted_at = DATE_ADD\(NOW\(\), INTERVAL \? SECOND\)/);
+        assert.doesNotMatch(sql, /attempts\s*=/);
+        assert.deepStrictEqual(conn.query.firstCall.args[1], [570, 8]);
+    });
+
+    it('deferHubPush passes a negative offset through so the row is due when the hold ends', async function () {
+        const db   = makeDb();
+        const conn = { query: sinon.stub().resolves([]), release: sinon.stub().resolves() };
+        db.pool.getConnection.resolves(conn);
+        await db.deferHubPush(9, -420);
+        assert.deepStrictEqual(conn.query.firstCall.args[1], [-420, 9]);
+    });
+
     it('recordHubPushAttempt runs an UPDATE', async function () {
         const db   = makeDb();
         const conn = { query: sinon.stub().resolves([]), release: sinon.stub().resolves() };

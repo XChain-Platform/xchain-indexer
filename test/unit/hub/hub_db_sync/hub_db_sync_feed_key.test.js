@@ -14,6 +14,7 @@ const http = require('http');
 const ws = require('ws');
 
 const HubDbSync = require('../../../../src/hub/hub_db_sync.js');
+const createHubSelector = require('../../../../src/hub/hub_db_sync/hub_selector.js');
 
 const WebSocketServer = ws.WebSocketServer || ws.Server;
 
@@ -29,10 +30,15 @@ function restoreEnv(name, value) {
 
 function startHub() {
     return new Promise((resolve) => {
-        const seen = { snapshotKey: null, subscribeKey: null };
+        const seen = { snapshotKey: null, subscribeKey: null, hubListKey: null };
         const server = http.createServer((req, res) => {
-            seen.snapshotKey = req.headers['x-api-key'];
             res.writeHead(200, { 'Content-Type': 'application/json' });
+            if (req.method === 'POST') {
+                seen.hubListKey = req.headers['x-api-key'] || '';
+                res.end(JSON.stringify({ jsonrpc: '2.0', id: 1, result: { hubs: [] } }));
+                return;
+            }
+            seen.snapshotKey = req.headers['x-api-key'];
             res.end(JSON.stringify({ rows: [] }));
         });
         const socketServer = new WebSocketServer({ server });
@@ -134,4 +140,71 @@ describe('HubDbSync feed authentication', function () {
         assert.strictEqual(seen.subscribeKey, 'Bearer bulk-key');
         assert.strictEqual(seen.snapshotKey, 'bulk-key');
     });
+    registerLearnedHubKeyTests();
 });
+
+function registerLearnedHubKeyTests() {
+    it('does not fall back to the bulk key for a learned hub', function () {
+        const seed = 'http://seed.example.com';
+        const learned = 'http://learned.example.com';
+        const selector = createHubSelector('testnet', {
+            hubSeedUrls: seed, hubApiUrl: '', randomInt: (max) => max - 1
+        });
+        selector.merge([learned]);
+        const learnedIndex = selector.status().candidates.indexOf(learned);
+        for(let i = 0; i < learnedIndex; i++) selector.advance('test');
+        const learnedSync = new HubDbSync({ doQuery: async () => [] }, {
+            selector, apiKey: 'bulk-key', feedApiKey: ''
+        });
+        learnedSync.captureConnectionAddress();
+
+        assert.strictEqual(learnedSync.hubUrl, learned);
+        assert.strictEqual(learnedSync.mirrorApiKey(), '');
+        learnedSync.feedApiKey = 'feed-key';
+        assert.strictEqual(learnedSync.mirrorApiKey(), 'feed-key');
+    });
+
+    it('sends no bulk key to a learned hub on gethubs, subscribe or snapshot', async function () {
+        const seen = await collectSelectorHeaders((hubUrl) => {
+            const selector = createHubSelector('testnet', {
+                hubSeedUrls: 'http://seed.example.com', hubApiUrl: '', randomInt: (max) => max - 1
+            });
+            selector.merge([hubUrl]);
+            for (let i = 0; i < 4 && selector.current() !== hubUrl; i++) selector.advance('test');
+            return selector;
+        });
+
+        assert.strictEqual(seen.hubUrl, hub.url);
+        assert.strictEqual(seen.hubListKey, '');
+        assert.strictEqual(seen.subscribeKey, undefined);
+        assert.strictEqual(seen.snapshotKey, undefined);
+    });
+
+    it('sends the bulk key to a configured hub on gethubs, subscribe and snapshot', async function () {
+        const seen = await collectSelectorHeaders((hubUrl) => createHubSelector('testnet', {
+            hubSeedUrls: hubUrl, hubApiUrl: ''
+        }));
+
+        assert.strictEqual(seen.hubUrl, hub.url);
+        assert.strictEqual(seen.hubListKey, 'bulk-key');
+        assert.strictEqual(seen.subscribeKey, 'Bearer bulk-key');
+        assert.strictEqual(seen.snapshotKey, 'bulk-key');
+    });
+}
+
+async function collectSelectorHeaders(buildSelector) {
+    hub = await startHub();
+    sync = new HubDbSync({ doQuery: async () => [] }, {
+        selector: buildSelector(hub.url), apiKey: 'bulk-key', feedApiKey: ''
+    });
+    sync.running = true;
+    await sync.connectWebSocket();
+    await sync.fetchHubList();
+    await sync.httpGet('/hub-db/snapshot/oracle_prices');
+    return {
+        hubUrl: sync.hubUrl,
+        hubListKey: hub.seen.hubListKey,
+        subscribeKey: hub.seen.subscribeKey,
+        snapshotKey: hub.seen.snapshotKey
+    };
+}

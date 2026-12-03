@@ -32,7 +32,7 @@ const eq = require('../../consensus/equivocation_header.js');
 // MIN_STAKE-qualified set signed the slot. XCONFIG is the exception: config-change PBFT is
 // authorized by the WHOLE federation (every active staker, no capability subset; see
 // xchain-hub Consensus._lockSnapshot), so it carries the sentinel label 'config' and its
-// membership resolves against getActiveValidators (handled in parse()), not a capability set.
+// membership resolves against the whole-federation reader, not a capability set.
 const CONFIG_CAPABILITY = 'config';
 const ENGINE_CAPABILITY = {
     [eq.ENGINE_TAGS.DEX]:        'cross_chain',
@@ -146,9 +146,8 @@ function deriveEquivKey(msgA, msgB, error){
 // The capability whose locked snapshot governs this engine, derived from the tag.
 function capabilityForEngine(engineTag, error){
     // CAPABILITY must be the one the engine maps to (derived, not trusted). XCONFIG
-    // maps to the sentinel 'config' capability (membership resolves
-    // against getActiveValidators, see below). Only an unknown/unmapped engine has no
-    // slashable membership here → reject.
+    // maps to the sentinel 'config' capability and the whole-federation reader.
+    // Only an unknown or unmapped engine has no slashable membership here → reject.
     let capability = null;
     if(!error){
         capability = ENGINE_CAPABILITY[engineTag];

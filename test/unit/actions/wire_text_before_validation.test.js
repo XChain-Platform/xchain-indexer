@@ -98,6 +98,18 @@ describe('wire text before validation: SEND and DESTROY legs of an unknown TICK 
         assert.strictEqual(out.length, 1);
         assert.strictEqual(util.bcstr(out[0][1]), '2');
     });
+    it('unparsable SEND legs of an unknown tick stay separate instead of throwing', function(){
+        const out = sendLegs.consolidateSendLegs.call(self,
+            [['ZZZQ', 'abc', 'dest', ''], ['ZZZQ', 'abc', 'dest', '']],
+            { ZZZQ: false }, { BLOCK_TIME: 1 });
+        assert.strictEqual(out.length, 2);
+    });
+    it('unparsable DESTROY legs of an unknown tick stay separate instead of throwing', function(){
+        const out = destroyLegs.consolidateLegs.call(self,
+            [['ZZZQ', 'abc', ''], ['ZZZQ', 'abc', '']],
+            { ZZZQ: false }, { BLOCK_TIME: 1 });
+        assert.strictEqual(out.length, 2);
+    });
     it('a known tick still merges at its own decimals', function(){
         const out = sendLegs.consolidateSendLegs.call(self, [['T', '0.5', 'dest', ''], ['T', '0.25', 'dest', '']], { T: { DECIMALS: 8 } }, { BLOCK_TIME: 1 });
         assert.strictEqual(util.bcstr(out[0][1]), '0.75');

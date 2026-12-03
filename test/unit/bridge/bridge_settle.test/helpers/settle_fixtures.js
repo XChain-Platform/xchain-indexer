@@ -249,6 +249,7 @@ function makeCtx(opts){
         COIN:    o.coin || 'DOGE',
         NETWORK: NETWORK,
         GAS:     'XCHAIN',
+        MAX_TICK_LENGTH: 250,
         ADDRESS: { GAS: 'nGasOwnerXXXXXXXXXXXXXXXXXXXXXXXXX',
                    BRIDGE_BTC:  ESCROW_BTC_ON_DOGE,
                    BRIDGE_DOGE: ESCROW_DOGE_ON_BTC }
