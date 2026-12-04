@@ -320,13 +320,6 @@
       "native-fee classification tracks the coin registry every ALLOWED_COINS entry declares a FEE_PAYMENT_MODE of native or xchain",
       "native-fee classification tracks the coin registry the startup FEE_DESTINATION guard fires on exactly the registry-declared native chains"
     ],
-    "05278970285f7b0f": [
-      "HubPushQueue per-address hold deadlines caps a fan-out Retry-After above maxBackoffMs and retries the address at the cap",
-      "HubPushQueue per-address hold deadlines retries a short-held address at its own hold end while a longer hold continues",
-      "HubPushQueue per-address rate-limit hold delivers to a held address again once its hold ends and settles every row",
-      "HubPushQueue per-address rate-limit hold makes a row whose own backoff outlasts the hold due when the hold ends",
-      "HubPushQueue per-address rate-limit hold skips a held address for every later row while its hold lasts"
-    ],
     "054fa4005354dc45": [
       "list-share block-loop barrier wiring @regression @tier1 chains the list-share barrier immediately after the policy barrier",
       "list-share block-loop barrier wiring @regression @tier1 classifies list-share halts and ignores other errors",
@@ -389,6 +382,16 @@
       "ATTEST hub-mirror response applier @regression @tier3 bounded applicability read (utility.processAttestationResponses paging) short-circuits an empty pending set without touching the mirror",
       "ATTEST hub-mirror response applier @regression @tier3 bounded applicability read (utility.processAttestationResponses paging) stops reading once the cap is filled instead of dragging the whole pending set in",
       "ATTEST hub-mirror response applier @regression @tier3 bounded applicability read (utility.processAttestationResponses paging) walks past pages that yield nothing, and carries the keyset rather than an offset"
+    ],
+    "069bda22e540c578": [
+      "HubPushQueue starvation fix (MariaDB integration) @regression @tier1 evaluates negative deferred stamps against the real due predicate",
+      "HubPushQueue starvation fix (MariaDB integration) @regression @tier1 excludes a row whose backoff window has not yet elapsed",
+      "HubPushQueue starvation fix (MariaDB integration) @regression @tier1 fetches a durable row with 1100 attempts once the capped backoff has elapsed",
+      "HubPushQueue starvation fix (MariaDB integration) @regression @tier1 fetches a newer due row even with 50+ older rows parked in backoff (head-of-line blocking)",
+      "HubPushQueue starvation fix (MariaDB integration) @regression @tier1 fetches a row whose attempts sit at the INT UNSIGNED maximum",
+      "HubPushQueue starvation fix (MariaDB integration) @regression @tier1 holds a durable row with 1100 attempts inside the capped backoff without failing the fetch",
+      "HubPushQueue starvation fix (MariaDB integration) @regression @tier1 still fetches a never-tried row behind a durable row with 1100 attempts",
+      "HubPushQueue starvation fix (MariaDB integration) @regression @tier1 still returns parked rows once their backoff window has actually elapsed"
     ],
     "06e8633b056522cf": [
       "Unstake handler @regression @tier2 v1 row journal before delegated rotation full unstake keeps the unstake on the request pubkey and writes no residual",
@@ -1095,6 +1098,19 @@
       "BATCH sub-command pre-flight (spec row 46) @regression @tier1 probe-forbidden sub-action policy refuses every FEE_QUOTE_DENYLIST action, nested BATCH included",
       "BATCH sub-command pre-flight (spec row 46) @regression @tier1 probe-forbidden sub-action policy refuses the VM-reaching actions the top-level gate does NOT deny"
     ],
+    "0fe9c748c0e1e1a5": [
+      "HubPushQueue per-hub fan-out delivers one queued row to both selector candidates",
+      "HubPushQueue per-hub fan-out drains a short-Retry-After backlog above the continuation ceiling with bounded churn",
+      "HubPushQueue per-hub fan-out drains beyond a full batch while one address remains held",
+      "HubPushQueue per-hub fan-out drains healthy hubs past the ordinary-error backoff ceiling",
+      "HubPushQueue per-hub fan-out holds a rate-limited address without parking delivery to another hub",
+      "HubPushQueue per-hub fan-out keeps only the down hub delivery pending after the other hub acknowledges",
+      "HubPushQueue per-hub fan-out keeps pinned selector mode on the existing single-hub path",
+      "HubPushQueue per-hub fan-out settles against configured hubs without sending keys to learned hubs",
+      "HubPushQueue per-hub fan-out stops a removed candidate from blocking row completion",
+      "HubPushQueue per-hub fan-out stops between candidate calls when rollback pauses the queue",
+      "HubPushQueue per-hub fan-out uses the reorg key for every reorg fan-out delivery"
+    ],
     "0ff526efc3f322da": [
       "API time memo isolation @regression @tier1 a deferred fee tip read cannot refill block-loop memos after a reorg clear"
     ],
@@ -1107,13 +1123,6 @@
       "Rollback @regression @tier3 restores reconcile-deleted anchor rewards when the orphaned range holds NO actions row (RB-ANCHOR-NULL)",
       "Rollback @regression @tier3 restores reconcile-deleted anchor validator_rewards from anchor_reward_reconcile_log before the deletes (RB-ANCHOR)",
       "Rollback @regression @tier3 selects the anchor invalid_archive reset parents via the shared archive-head set"
-    ],
-    "10096d71198770e0": [
-      "Hub mirror wire-table class guard @security applies a mirrored table frame, so the sink is reachable",
-      "Hub mirror wire-table class guard @security derives the frame types from the dispatcher itself",
-      "Hub mirror wire-table class guard @security keeps every mirrored table on the canonical allowlist",
-      "Hub mirror wire-table class guard @security never writes or names a hostile table for any dispatched frame type",
-      "Hub mirror wire-table class guard @security refuses a hostile table at every table-taking HubDbSync method"
     ],
     "104f4cec83f40a5f": [
       "getbridgeescrowproof: a divergence is released once the checkpoint stream stops @regression @tier1 keeps answering the error while the stopped stream is one block short of the bound",
@@ -4838,6 +4847,14 @@
       "MIGRATION_CHECKSUM_REBASELINES[validator-rewards round_qualifier] @regression @tier1 pins the current file content as `to`",
       "MIGRATION_CHECKSUM_REBASELINES[validator-rewards round_qualifier] @regression @tier1 rebaselines a COMMENT-only retag: the executable SQL is byte-identical"
     ],
+    "38ab1f9493fbd867": [
+      "HubPushQueue per-address hold deadlines caps a fan-out Retry-After above maxBackoffMs and retries the address at the cap",
+      "HubPushQueue per-address hold deadlines retries a short-held address at its own hold end while a longer hold continues",
+      "HubPushQueue per-address rate-limit hold delivers to a held address again once its hold ends and settles every row",
+      "HubPushQueue per-address rate-limit hold makes a row whose own backoff outlasts the hold due when the hold ends",
+      "HubPushQueue per-address rate-limit hold skips a held address for every later row while its hold lasts",
+      "HubPushQueue short-hold deferral floor defers a Retry-After shorter than one normal interval for the full interval"
+    ],
     "38c029afe0f6d1a8": [
       "checkpoint trust-root supersession refusal @regression @tier1 accepts a live row and a superseding row",
       "checkpoint trust-root supersession refusal @regression @tier1 does not mutate the row or rows inputs",
@@ -4888,17 +4905,6 @@
       "ISSUE_POLICY_LIST_DETACH registry and replay @regression @tier1 follows mainnet, registers v0.21.3 heights on testnet and genesis on regtest",
       "ISSUE_POLICY_LIST_DETACH registry and replay @regression @tier1 reads a detach-only update as policy-free for bridged-token validation",
       "ISSUE_POLICY_LIST_DETACH registry and replay @regression @tier1 replays a stored 0 as null and leaves it detached across blank updates"
-    ],
-    "3987934e09138886": [
-      "HubPushQueue per-hub fan-out delivers one queued row to both selector candidates",
-      "HubPushQueue per-hub fan-out drains beyond a full batch while one address remains held",
-      "HubPushQueue per-hub fan-out holds a rate-limited address without parking delivery to another hub",
-      "HubPushQueue per-hub fan-out keeps only the down hub delivery pending after the other hub acknowledges",
-      "HubPushQueue per-hub fan-out keeps pinned selector mode on the existing single-hub path",
-      "HubPushQueue per-hub fan-out settles against configured hubs without sending keys to learned hubs",
-      "HubPushQueue per-hub fan-out stops a removed candidate from blocking row completion",
-      "HubPushQueue per-hub fan-out stops between candidate calls when rollback pauses the queue",
-      "HubPushQueue per-hub fan-out uses the reorg key for every reorg fan-out delivery"
     ],
     "39a4570af1805f2f": [
       "Airdrop multi-leg native fee batch ledger and probe @regression @tier1 draws one leg fee from a BATCH_VALUE_LEDGER and rejects the unpaid second leg",
@@ -11594,6 +11600,17 @@
       "getMaxArchiveBatchSeqByAuthor archive-head predicate admits folded heads at the configured activation floor",
       "getMaxArchiveBatchSeqByAuthor archive-head predicate keeps folded heads out while the fold gate is unarmed"
     ],
+    "7fa483201af70fc6": [
+      "HubPushQueue backlog continuation does not continue when a due-row recheck skips a row",
+      "HubPushQueue backlog continuation does not re-arm after stop while a drain is still in flight",
+      "HubPushQueue backlog continuation keeps one timer chain when restarted while an older drain is settling",
+      "HubPushQueue backlog continuation keeps the chain alive when a tick rejects",
+      "HubPushQueue backlog continuation keeps the normal cadence when a drain does not report more work",
+      "HubPushQueue backlog continuation recognizes only the explicit deferred result as handled",
+      "HubPushQueue backlog continuation reports more only when every row in a full batch was delivered",
+      "HubPushQueue backlog continuation returns delivery state from both single-hub and fan-out attempts",
+      "HubPushQueue backlog continuation uses the short delay only after a fully delivered full batch"
+    ],
     "7fa560403cb6fc95": [
       "two-EXECUTE BATCH ATTEST request_id collision @regression @tier1 the REAL ATTEST v0 handler accepts each subcommand request accepts a composite-root request, so the host re-derivation matches the VM",
       "two-EXECUTE BATCH ATTEST request_id collision @regression @tier1 the REAL ATTEST v0 handler accepts each subcommand request both subcommands are inserted as SEPARATE requests",
@@ -12042,9 +12059,6 @@
       "public VOTE binding dry-run refusal reads a quoted or decimal zero version as the same v0 create",
       "public VOTE binding dry-run refusal treats a lowercase action and an empty version as the same create"
     ],
-    "8730fdea37267296": [
-      "ATTEST mirror bound-cap work ceiling @regression @tier1 reads and dispatches only the largest legal pending set above the gate"
-    ],
     "8731dae92a6e667d": [
       "list share canonical metadata appends the metadata hash to every canonical at the metadata gate",
       "list share canonical metadata canonicalizes absent and null metadata hashes as an empty field",
@@ -12486,10 +12500,6 @@
       "Send handler: caret-compacted handoff destination @regression @tier1 a full-address handoff still passes, and pays for no resolution",
       "Send handler: caret-compacted handoff destination @regression @tier1 a full-address handoff to the WRONG address is still rejected",
       "Send handler: caret-compacted handoff destination @regression @tier1 a v1 MESSAGE carrying the destination does not satisfy the gate"
-    ],
-    "8e5f71bcdccff973": [
-      "security pattern: every per-block pass is capped @regression @tier1 does the same work at two due-row counts for every pass",
-      "security pattern: every per-block pass is capped @regression @tier1 reads the per-block passes from the block loop itself"
     ],
     "8e783ed7c411c4e7": [
       "LIST change rematch activation @regression @tier2 checks a valid address-list create and excludes token lists and invalid changes",
@@ -18100,30 +18110,6 @@
       "runMigrations() reorder discrimination @regression @tier1 records the checked reorder in the run result, not only in the log",
       "runMigrations() reorder discrimination @regression @tier1 the chosen file is disjoint from every migration it jumps"
     ],
-    "d6f1e58d77f5d58e": [
-      "Database capability snapshot methods @regression @tier1 getCapabilitySnapshotValidators returns mapped results",
-      "Database capability snapshot methods @regression @tier1 isPubkeyInCapabilitySnapshot returns false when no row",
-      "Database capability snapshot methods @regression @tier1 isPubkeyInCapabilitySnapshot returns true when row found",
-      "Database hub push queue methods @regression @tier1 deferHubPush passes a negative offset through so the row is due when the hold ends",
-      "Database hub push queue methods @regression @tier1 deferHubPush stamps time without charging an attempt",
-      "Database hub push queue methods @regression @tier1 enqueueHubPush inserts a row with serialized payload",
-      "Database hub push queue methods @regression @tier1 enqueueHubPush keys the row on an explicit rollback index when one is given",
-      "Database hub push queue methods @regression @tier1 enqueueHubPushTx refuses the API view while the parent holds a transaction",
-      "Database hub push queue methods @regression @tier1 enqueueHubPushTx refuses the API view with no transaction open",
-      "Database hub push queue methods @regression @tier1 enqueueHubPushTx refuses to write with no transaction open",
-      "Database hub push queue methods @regression @tier1 enqueueHubPushTx returns the new row id when a transaction is open",
-      "Database hub push queue methods @regression @tier1 markHubPushDelivered deletes the row",
-      "Database hub push queue methods @regression @tier1 recordHubPushAttempt defaults maxAttempts to 10 on invalid input",
-      "Database hub push queue methods @regression @tier1 recordHubPushAttempt runs an UPDATE",
-      "Database.getActiveCapabilityCount() @regression @tier1 passes blockIndex args when provided",
-      "Database.getActiveCapabilityCount() @regression @tier1 returns 0 when capability is not configured",
-      "Database.getActiveCapabilityCount() @regression @tier1 returns 0 when doQuery returns empty",
-      "Database.getActiveCapabilityCount() @regression @tier1 returns count when capability is configured",
-      "Database.getPendingHubPushes() @regression @tier1 bakes the exponential-backoff due-time predicate into the WHERE clause",
-      "Database.getPendingHubPushes() @regression @tier1 defaults limit to 50 on invalid input",
-      "Database.getPendingHubPushes() @regression @tier1 defaults the backoff window when no backoffOpts are passed",
-      "Database.getPendingHubPushes() @regression @tier1 uses provided limit"
-    ],
     "d6f6a4b7d2e1a81e": [
       "Security: negative amount rejection in isValidAmountFormat() @regression @tier4 SEC-01: isValidAmountFormat(0, '-100') \u2192 false",
       "Security: negative amount rejection in isValidAmountFormat() @regression @tier4 SEC-02: isValidAmountFormat(8, '-1.5') \u2192 false",
@@ -18863,16 +18849,6 @@
     "dfd67fafe17b2754": [
       "protocol_changes/STAKE_DELEGATED_SIGNING_KEY row @regression @tier1 is present in the class table and registry in the same shape",
       "protocol_changes/STAKE_DELEGATED_SIGNING_KEY row @regression @tier1 uses the registry mainnet time, the testnet instant, and regtest genesis"
-    ],
-    "dfed0cf7bac4a6d8": [
-      "HubPushQueue backlog continuation does not continue when a due-row recheck skips a row",
-      "HubPushQueue backlog continuation does not re-arm after stop while a drain is still in flight",
-      "HubPushQueue backlog continuation keeps one timer chain when restarted while an older drain is settling",
-      "HubPushQueue backlog continuation keeps the chain alive when a tick rejects",
-      "HubPushQueue backlog continuation keeps the normal cadence when a drain does not report more work",
-      "HubPushQueue backlog continuation reports more only when every row in a full batch was delivered",
-      "HubPushQueue backlog continuation returns delivery state from both single-hub and fan-out attempts",
-      "HubPushQueue backlog continuation uses the short delay only after a fully delivered full batch"
     ],
     "e018c085ce01aca6": [
       "getArchiveReplayWatermarks() against a real MariaDB @tier3 a NULL batch seq on an archive row does not defeat the batch watermark",
@@ -19647,14 +19623,6 @@
       "mirror-barrier hold is wired into the block loop @regression @tier1 a successful commit clears the hold alongside the stall reason",
       "mirror-barrier hold is wired into the block loop @regression @tier1 the poll loop folds the hold once the catch-up loop stops"
     ],
-    "e8ff655e14bc615a": [
-      "security pattern: one crafted transaction halts every indexer @regression @tier1 enumerates a handler and its formats for every dispatched action that declares any",
-      "security pattern: one crafted transaction halts every indexer @regression @tier1 every open instance still reproduces in some profile",
-      "security pattern: one crafted transaction halts every indexer @regression @tier1 no hostile wire field halts the block or reaches the server unstorable (mainnet)",
-      "security pattern: one crafted transaction halts every indexer @regression @tier1 no hostile wire field halts the block or reaches the server unstorable (regtest)",
-      "security pattern: one crafted transaction halts every indexer @regression @tier1 no hostile wire field halts the block or reaches the server unstorable (regtest_doge)",
-      "security pattern: one crafted transaction halts every indexer @regression @tier1 no hostile wire field halts the block or reaches the server unstorable (testnet_history)"
-    ],
     "e8ff6ebe97614d09": [
       "addressRefFields.js conformance (indexer <-> sdk) @regression is byte-identical to the SDK copy (cross-repo drift guard)",
       "addressRefFields.js conformance (indexer <-> sdk) @regression the indexer copy parses and exports the expected shape"
@@ -19828,6 +19796,31 @@
       "bridged policy list leg planning skips a field absent from the snapshot even when it has a list",
       "bridged policy list leg planning skips a null list with an existing pointer below detach activation",
       "bridged policy list leg planning skips a null list with no pointer above detach activation"
+    ],
+    "ebe5d14859110710": [
+      "Database capability snapshot methods @regression @tier1 getCapabilitySnapshotValidators returns mapped results",
+      "Database capability snapshot methods @regression @tier1 isPubkeyInCapabilitySnapshot returns false when no row",
+      "Database capability snapshot methods @regression @tier1 isPubkeyInCapabilitySnapshot returns true when row found",
+      "Database hub push queue methods @regression @tier1 deferHubPush passes a negative offset through so the row is due when the hold ends",
+      "Database hub push queue methods @regression @tier1 deferHubPush stamps time without charging an attempt",
+      "Database hub push queue methods @regression @tier1 enqueueHubPush inserts a row with serialized payload",
+      "Database hub push queue methods @regression @tier1 enqueueHubPush keys the row on an explicit rollback index when one is given",
+      "Database hub push queue methods @regression @tier1 enqueueHubPushTx refuses the API view while the parent holds a transaction",
+      "Database hub push queue methods @regression @tier1 enqueueHubPushTx refuses the API view with no transaction open",
+      "Database hub push queue methods @regression @tier1 enqueueHubPushTx refuses to write with no transaction open",
+      "Database hub push queue methods @regression @tier1 enqueueHubPushTx returns the new row id when a transaction is open",
+      "Database hub push queue methods @regression @tier1 markHubPushDelivered deletes the row",
+      "Database hub push queue methods @regression @tier1 recordHubPushAttempt defaults maxAttempts to 10 on invalid input",
+      "Database hub push queue methods @regression @tier1 recordHubPushAttempt runs an UPDATE",
+      "Database.getActiveCapabilityCount() @regression @tier1 passes blockIndex args when provided",
+      "Database.getActiveCapabilityCount() @regression @tier1 returns 0 when capability is not configured",
+      "Database.getActiveCapabilityCount() @regression @tier1 returns 0 when doQuery returns empty",
+      "Database.getActiveCapabilityCount() @regression @tier1 returns count when capability is configured",
+      "Database.getPendingHubPushes() @regression @tier1 bakes the exponential-backoff due-time predicate into the WHERE clause",
+      "Database.getPendingHubPushes() @regression @tier1 defaults limit to 50 on invalid input",
+      "Database.getPendingHubPushes() @regression @tier1 defaults the backoff window when no backoffOpts are passed",
+      "Database.getPendingHubPushes() @regression @tier1 uses provided limit",
+      "Database.getPendingHubPushes() continuation cursor @regression @tier1 fetches only ids after the continuation cursor"
     ],
     "ebe79f2f562a4c4d": [
       "vendored VM missing-source verification @regression @tier1 does not let the opt-out weaken strict mode",
@@ -21809,8 +21802,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1759,
-      "titleCount": 16857,
+      "fileCount": 1755,
+      "titleCount": 16848,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -22823,7 +22816,7 @@
         "test/unit/db/db_queries.test/attestations.test.js": "6dd6cd465e88bf36",
         "test/unit/db/db_queries.test/delegations_and_rewards.test.js": "54022d406d76bdb8",
         "test/unit/db/db_queries.test/deploy_chunks/get_deploy_chunks_for_assembly.test.js": "8d401a29faa81e6c",
-        "test/unit/db/db_queries.test/hub_push_and_capabilities.test.js": "d6f1e58d77f5d58e",
+        "test/unit/db/db_queries.test/hub_push_and_capabilities.test.js": "ebe5d14859110710",
         "test/unit/db/db_queries.test/index_lookups.test.js": "1afc4c996e50df8f",
         "test/unit/db/db_queries.test/list_status_reads.test.js": "1314619ed7a1aea5",
         "test/unit/db/db_queries.test/market_and_balances.test.js": "3cfa10324fa5563a",
@@ -23137,13 +23130,13 @@
         "test/unit/hub/hub_db_sync/watermark_interval_hub_parity.test.js": "4e69a425c6f8c78b",
         "test/unit/hub/hub_mirror_read_max_ids.test.js": "f59780a5cacf7da9",
         "test/unit/hub/hub_push_queue.test.js": "883ed5c19fe43878",
-        "test/unit/hub/hub_push_queue.test/address_hold.test.js": "05278970285f7b0f",
+        "test/unit/hub/hub_push_queue.test/address_hold.test.js": "38ab1f9493fbd867",
         "test/unit/hub/hub_push_queue.test/address_retry.test.js": "d95ae38162282a9d",
         "test/unit/hub/hub_push_queue.test/bridge_retraction.test.js": "ce5272c68d71c930",
         "test/unit/hub/hub_push_queue.test/configured_delivery.test.js": "3df275a0585da6df",
         "test/unit/hub/hub_push_queue.test/delivery_and_failures.test.js": "747d4bd8a7b5b6ec",
         "test/unit/hub/hub_push_queue.test/drain_logging.test.js": "14ed70853ba6a773",
-        "test/unit/hub/hub_push_queue.test/fanout_delivery.test.js": "3987934e09138886",
+        "test/unit/hub/hub_push_queue.test/fanout_delivery.test.js": "0fe9c748c0e1e1a5",
         "test/unit/hub/hub_push_queue.test/live_delivery_fanout.test.js": "1976f46663d49963",
         "test/unit/hub/hub_push_queue.test/selector_retry.test.js": "194efb88500e20fc",
         "test/unit/hub/hub_schema_version.test.js": "3d9aa0a19d57dd5b",
@@ -23155,7 +23148,7 @@
         "test/unit/hub/sql_scan/sql_literal_scan.test.js": "7d72f5dfb71d569a",
         "test/unit/hub/state_checkpoints_fence_parity.test.js": "16d0936e86678331",
         "test/unit/hub/x_chain_indexer_deliver_staged_hub_pushes.test.js": "64d6bb99b4ed1031",
-        "test/unit/job_liveness/hub_push_queue_continuation.test.js": "dfed0cf7bac4a6d8",
+        "test/unit/job_liveness/hub_push_queue_continuation.test.js": "7fa483201af70fc6",
         "test/unit/list_share/apply/list_meta_apply.test.js": "910e33d9591666d2",
         "test/unit/list_share/apply/list_share_apply.test.js": "59f572f730d68db5",
         "test/unit/list_share/apply/list_share_apply_ticker.test.js": "0a6476923a9fd355",
@@ -23955,8 +23948,8 @@
       }
     },
     "test:regression": {
-      "fileCount": 1345,
-      "titleCount": 13315,
+      "fileCount": 1342,
+      "titleCount": 13308,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -23968,7 +23961,7 @@
         "test/e2e/scenarios/06_explorer_queries.test.js": "3055467fb24885a0",
         "test/e2e/scenarios/07_schema_isolation.test.js": "0c725e55cd72645c",
         "test/integration/api_read_reindex_determinism.test.js": "4fdb2482a42bd589",
-        "test/integration/hub_push_starvation.test.js": "7846b765289f26c4",
+        "test/integration/hub_push_starvation.test.js": "069bda22e540c578",
         "test/integration/scenarios/29_contract_meta_flag_day_replay.test.js": "71cab2563defad19",
         "test/integration/scenarios/contract_unstake_rotation_reorg.test.js": "225195122cf06515",
         "test/integration/scenarios/controller_stake/17_slash_equivocation.test.js": "777803f5fbe4f02a",
@@ -24741,7 +24734,7 @@
         "test/unit/db/db_queries.test/attestations.test.js": "6dd6cd465e88bf36",
         "test/unit/db/db_queries.test/delegations_and_rewards.test.js": "54022d406d76bdb8",
         "test/unit/db/db_queries.test/deploy_chunks/get_deploy_chunks_for_assembly.test.js": "8d401a29faa81e6c",
-        "test/unit/db/db_queries.test/hub_push_and_capabilities.test.js": "d6f1e58d77f5d58e",
+        "test/unit/db/db_queries.test/hub_push_and_capabilities.test.js": "ebe5d14859110710",
         "test/unit/db/db_queries.test/index_lookups.test.js": "1afc4c996e50df8f",
         "test/unit/db/db_queries.test/list_status_reads.test.js": "1314619ed7a1aea5",
         "test/unit/db/db_queries.test/market_and_balances.test.js": "3cfa10324fa5563a",
@@ -25303,8 +25296,8 @@
       }
     },
     "test:regression:fast": {
-      "fileCount": 738,
-      "titleCount": 7505,
+      "fileCount": 735,
+      "titleCount": 7497,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -25654,7 +25647,7 @@
         "test/unit/db/db_queries.test/attestations.test.js": "6dd6cd465e88bf36",
         "test/unit/db/db_queries.test/delegations_and_rewards.test.js": "54022d406d76bdb8",
         "test/unit/db/db_queries.test/deploy_chunks/get_deploy_chunks_for_assembly.test.js": "8d401a29faa81e6c",
-        "test/unit/db/db_queries.test/hub_push_and_capabilities.test.js": "d6f1e58d77f5d58e",
+        "test/unit/db/db_queries.test/hub_push_and_capabilities.test.js": "ebe5d14859110710",
         "test/unit/db/db_queries.test/index_lookups.test.js": "1afc4c996e50df8f",
         "test/unit/db/db_queries.test/list_status_reads.test.js": "1314619ed7a1aea5",
         "test/unit/db/db_queries.test/market_and_balances.test.js": "3cfa10324fa5563a",
@@ -26044,8 +26037,8 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 1345,
-      "titleCount": 13315,
+      "fileCount": 1342,
+      "titleCount": 13308,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -26057,7 +26050,7 @@
         "test/e2e/scenarios/06_explorer_queries.test.js": "3055467fb24885a0",
         "test/e2e/scenarios/07_schema_isolation.test.js": "0c725e55cd72645c",
         "test/integration/api_read_reindex_determinism.test.js": "4fdb2482a42bd589",
-        "test/integration/hub_push_starvation.test.js": "7846b765289f26c4",
+        "test/integration/hub_push_starvation.test.js": "069bda22e540c578",
         "test/integration/scenarios/29_contract_meta_flag_day_replay.test.js": "71cab2563defad19",
         "test/integration/scenarios/contract_unstake_rotation_reorg.test.js": "225195122cf06515",
         "test/integration/scenarios/controller_stake/17_slash_equivocation.test.js": "777803f5fbe4f02a",
@@ -26830,7 +26823,7 @@
         "test/unit/db/db_queries.test/attestations.test.js": "6dd6cd465e88bf36",
         "test/unit/db/db_queries.test/delegations_and_rewards.test.js": "54022d406d76bdb8",
         "test/unit/db/db_queries.test/deploy_chunks/get_deploy_chunks_for_assembly.test.js": "8d401a29faa81e6c",
-        "test/unit/db/db_queries.test/hub_push_and_capabilities.test.js": "d6f1e58d77f5d58e",
+        "test/unit/db/db_queries.test/hub_push_and_capabilities.test.js": "ebe5d14859110710",
         "test/unit/db/db_queries.test/index_lookups.test.js": "1afc4c996e50df8f",
         "test/unit/db/db_queries.test/list_status_reads.test.js": "1314619ed7a1aea5",
         "test/unit/db/db_queries.test/market_and_balances.test.js": "3cfa10324fa5563a",
