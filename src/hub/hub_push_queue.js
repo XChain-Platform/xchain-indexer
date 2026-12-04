@@ -3,6 +3,7 @@ const { CONFIG_ENV } = require('../config.js');
 const AddressRetry = require('./hub_push_queue/address_retry.js');
 const deliverHubPush = require('./hub_push_queue/delivery.js');
 const RetryPolicy = require('./hub_push_queue/retry_policy.js');
+const HubPushDeliveryStore = require('../db/hub_pushes/hub_push_delivery_store.js');
 /*********************************************************************
  *
  * Copyright © 2025–2026 Dankest, LLC
@@ -34,8 +35,8 @@ const RetryPolicy = require('./hub_push_queue/retry_policy.js');
  * transaction that writes the `prices` row, and the row is dropped only once the
  * hub has accepted it. Delivery is attempted live post-commit; a row that was not
  * delivered live (push failure, hub outage, or a crash in that window) survives
- * for this poller. It drains one batch per pass and continues quickly while
- * full batches are delivered,
+ * for this poller. It carries an id cursor through full handled batches, then
+ * rests at the normal interval after the first short batch,
  * re-sending each row with exponential backoff until the hub accepts it (the
  * hub's pushpriceround / pushoracleprice / pushpricebatch / pushattestbatch
  * handlers dedupe, so a replay the hub already has returns cleanly). A
@@ -126,6 +127,7 @@ class HubPushQueue {
     // do `await queue.pause()`. Safe to call when idle (resolves immediately).
     async pause(){
         this.paused = true;
+        this.hubPushDeliveries.resetDrainPass();
         // A drain that already passed its paused-check and set draining=true has a live _drainDone;
         // await it. A drain starting after this line sees paused=true and returns before draining.
         if(this._drainDone) await this._drainDone;
@@ -161,6 +163,7 @@ class HubPushQueue {
 
     stop(){
         this._running = false;
+        this.hubPushDeliveries.resetDrainPass();
         if(this.timer){ clearTimeout(this.timer); this.timer = null; }
     }
 
@@ -190,48 +193,46 @@ class HubPushQueue {
     // hub can't pile up concurrent drains on top of each other.
     async drain(){
         if(this.draining) return;
-        if(this.paused) return;
-        // Hub-imposed hold from a previous 429. Checked before the prune/fetch so a
-        // throttled queue costs one clock read per tick, not a DB round trip.
-        if(this._throttledUntilMs && Date.now() < this._throttledUntilMs) return;
+        if(this.paused){ this.hubPushDeliveries.resetDrainPass(); return; }
+        if(this._throttledUntilMs && Date.now() < this._throttledUntilMs){
+            this.hubPushDeliveries.resetDrainPass();
+            return;
+        }
         this.draining = true;
-        // Publish a completion promise so pause() can await this in-flight drain.
         let resolveDone;
+        let continuePass = false;
         this._drainDone = new Promise(resolve => { resolveDone = resolve; });
         try {
-            // Sweep aged terminal rows before fetching. It rides the existing drain
-            // timer rather than owning one, so it inherits start/stop/pause and adds
-            // no lifecycle: the throttle below is what keeps it off every 30s tick.
             await this.pruneFailed();
-            // The due-time predicate is pushed into SQL (db.js getPendingHubPushes) so
-            // parked-in-backoff rows no longer occupy the LIMIT batch slots, which is what
-            // caused head-of-line blocking. Pass the SAME backoff params used below by
-            // isDue, which stays as a cheap belt-and-braces re-check.
             let rows = await this.hubPushDeliveries.getPendingHubPushes(this.batchSize, {
                 baseBackoffMs: this.baseBackoffMs,
                 maxBackoffMs:  this.maxBackoffMs
             });
             if(!rows || rows.length === 0) return;
             let now = Date.now();
-            let allDelivered = rows.length === this.batchSize;
+            let allHandled = rows.length === this.batchSize;
             for(let row of rows){
                 if(this.paused){
-                    allDelivered = false;
+                    allHandled = false;
                     break;
                 }
                 if(!await this.hubPushDeliveries.isDueAfterMove(row, rows, now)){
-                    allDelivered = false;
+                    allHandled = false;
                     continue;
                 }
-                if(!await this.attempt(row)) allDelivered = false;
-                // A 429 stops the batch where it stands. The remaining rows are still
-                // pending and still due, so the next tick past the hold picks them up
-                // unchanged; pushing them now would only deepen the throttle.
+                let result = await this.attempt(row);
+                let handled = result === true || result === HubPushDeliveryStore.DEFERRED ||
+                    result === HubPushDeliveryStore.BACKED_OFF;
+                if(handled) this.hubPushDeliveries.advanceDrainPass(row);
+                else allHandled = false;
                 if(this._throttledUntilMs && Date.now() < this._throttledUntilMs) break;
             }
-            if(allDelivered && !(this._throttledUntilMs && Date.now() < this._throttledUntilMs))
+            if(allHandled){
+                continuePass = true;
                 return { more: true };
+            }
         } finally {
+            if(!continuePass) this.hubPushDeliveries.resetDrainPass();
             this.draining = false;
             this._drainDone = null;
             resolveDone();

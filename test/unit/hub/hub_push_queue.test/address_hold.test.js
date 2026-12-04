@@ -188,3 +188,21 @@ describe('HubPushQueue per-address hold deadlines', function(){
         assert.strictEqual(world.rows.size, 0);
     });
 });
+
+describe('HubPushQueue short-hold deferral floor', function(){
+    afterEach(function(){ sinon.restore(); });
+
+    it('defers a Retry-After shorter than one normal interval for the full interval', async function(){
+        const now = 1700000000000;
+        const deferHubPush = sinon.stub().resolves();
+        sinon.stub(Date, 'now').returns(now);
+        let queue = new HubPushQueue({
+            hubClient: { enabled: true },
+            indexerDb: { deferHubPush }
+        }, QUEUE_OPTS);
+
+        await queue.deferHubPush({ id: 9, attempts: 0 }, now + 1000);
+
+        assert.deepStrictEqual(deferHubPush.firstCall.args, [9, 0]);
+    });
+});

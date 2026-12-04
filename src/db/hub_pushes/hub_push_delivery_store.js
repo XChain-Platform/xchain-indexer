@@ -12,6 +12,9 @@
 
 const { getLogger } = require('../../observability/index.js');
 
+const DEFERRED = 'deferred';
+const BACKED_OFF = 'backed_off';
+
 function candidateAddress(candidate){
     return typeof candidate === 'string' ? candidate : candidate && candidate.address;
 }
@@ -24,6 +27,9 @@ function earliestDeadline(currentMs, untilMs){
 }
 
 class HubPushDeliveryStore {
+
+    static get DEFERRED(){ return DEFERRED; }
+    static get BACKED_OFF(){ return BACKED_OFF; }
 
     // Narrow a selector status to the candidates that may receive write keys: a gethubs-learned
     // address is never one, and a configured address joins only when it is itself a candidate,
@@ -114,7 +120,7 @@ class HubPushDeliveryStore {
 
     async attempt(row, candidates){
         let parsed = await this.queue.parseHubPushPayload(row);
-        if(parsed === null) return false;
+        if(parsed === null) return BACKED_OFF;
 
         let deliveredTo = await this.getDeliveredTo(row.id);
         let firstError = null;
@@ -131,7 +137,7 @@ class HubPushDeliveryStore {
             try {
                 let delivered = await this.queue.deliverHubPush(
                     row, parsed.payload, this.clientForAddress(address));
-                if(!delivered) return false;
+                if(!delivered) return BACKED_OFF;
                 await this.markDelivered(row.id, address);
                 deliveredTo.add(address);
                 getLogger().info('HubPushQueue: delivered ' + row.push_type + ' row ' + row.id +
@@ -151,7 +157,11 @@ class HubPushDeliveryStore {
         if(firstError){
             let attemptNo = (Number(row.attempts) || 0) + 1;
             await this.queue.recordHubPushFailure(row, firstError, attemptNo);
-        } else if(deferredUntilMs) await this.queue.deferHubPush(row, deferredUntilMs);
+            return BACKED_OFF;
+        } else if(deferredUntilMs){
+            await this.queue.deferHubPush(row, deferredUntilMs);
+            return DEFERRED;
+        }
         return false;
     }
 }

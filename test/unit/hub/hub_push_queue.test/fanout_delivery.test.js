@@ -16,6 +16,8 @@ process.env.INDEXER_NETWORK = 'regtest';
 const assert = require('assert');
 const sinon = require('sinon');
 const HubPushQueue = require('../../../../src/hub/hub_push_queue.js');
+const HubPushDeliveryStore = require('../../../../src/db/hub_pushes/hub_push_delivery_store.js');
+const { getLogger } = require('../../../../src/observability/index.js');
 const { makeRow } = require('./helpers/fixtures.js');
 
 function makeFanoutIndexer(initialCandidates, downAddresses, initialTrusted){
@@ -78,7 +80,7 @@ function makeFanoutIndexer(initialCandidates, downAddresses, initialTrusted){
     };
 }
 
-function makeDrainWorld(rowCount){
+function makeDrainWorld(rowCount, retryAfterMs = 600000, failureMode = 'rateLimit'){
     let clock = 1700000000000;
     let rows = new Map();
     for(let id = 1; id <= rowCount; id++) rows.set(id, {
@@ -86,14 +88,16 @@ function makeDrainWorld(rowCount){
         attempts: 0, last_attempted_at: null, status: 'pending', delivered: []
     });
     let reached = new Set();
+    let stats = { fetches: 0, deferred: [], backedOff: [] };
     let selector = { status: () => ({ current: 'http://hub-a', pinned: false,
         candidates: ['http://hub-a', 'http://hub-b'], trusted: ['http://hub-a', 'http://hub-b'] }),
     current: () => 'http://hub-a' };
     let hubClient = {
         enabled: true, hubUrl: 'http://hub-a', apiKey: 'key', reorgApiKey: 'key',
         async call(method, params, key, address){
+            if(address === 'http://hub-a' && failureMode === 'error') throw new Error('hub down');
             if(address === 'http://hub-a')
-                throw Object.assign(new Error('slow down'), { rateLimited: true, retryAfterMs: 600000 });
+                throw Object.assign(new Error('slow down'), { rateLimited: true, retryAfterMs });
             reached.add(params.n);
             return { accepted: true };
         },
@@ -101,14 +105,24 @@ function makeDrainWorld(rowCount){
     };
     let indexerDb = {
         async getPendingHubPushes(limit, opts){
-            let due = [...rows.values()].filter(row => row.last_attempted_at === null ||
-                row.last_attempted_at <= clock - Math.min(opts.baseBackoffMs *
-                    Math.pow(2, Math.min(Math.max(row.attempts, 1), 31) - 1), opts.maxBackoffMs));
+            stats.fetches++;
+            let afterId = Number(opts.afterId) || 0;
+            let due = [...rows.values()].filter(row => row.id > afterId &&
+                (row.last_attempted_at === null || row.last_attempted_at <= clock -
+                    Math.min(opts.baseBackoffMs * Math.pow(2,
+                        Math.min(Math.max(row.attempts, 1), 31) - 1), opts.maxBackoffMs)));
             return due.slice(0, limit).map(row => ({ ...row,
                 last_attempted_at: row.last_attempted_at === null ? null : new Date(row.last_attempted_at) }));
         },
-        async deferHubPush(id, delaySeconds){ rows.get(id).last_attempted_at = clock + delaySeconds * 1000; },
-        async recordHubPushAttempt(id){ rows.get(id).attempts++; },
+        async deferHubPush(id, delaySeconds){
+            stats.deferred.push(id);
+            rows.get(id).last_attempted_at = clock + delaySeconds * 1000;
+        },
+        async recordHubPushAttempt(id){
+            stats.backedOff.push(id);
+            rows.get(id).attempts++;
+            rows.get(id).last_attempted_at = clock;
+        },
         async markHubPushDelivered(id){ rows.delete(id); },
         async poolQuery(sql, params){
             if(/SELECT delivered_to/.test(sql))
@@ -121,8 +135,19 @@ function makeDrainWorld(rowCount){
             throw new Error('unexpected SQL: ' + sql);
         }
     };
-    return { indexer: { hubClient, indexerDb, hubSelector: selector }, rows, reached,
+    return { indexer: { hubClient, indexerDb, hubSelector: selector }, rows, reached, stats,
         now: () => clock, advance: ms => { clock += ms; } };
+}
+
+async function drainPass(queue, world, maxDrains){
+    let result;
+    let drains = 0;
+    do {
+        result = await queue.drain();
+        drains++;
+        if(result && result.more) world.advance(queue.continueDelayMs);
+    } while(result && result.more && drains < maxDrains);
+    return { result, drains };
 }
 
 function registerCoreFanoutTests(){
@@ -217,8 +242,9 @@ function registerFanoutHoldTests(){
             return { accepted: true };
         });
 
-        await queue.attempt(makeRow({ id: 107 }));
+        let result = await queue.attempt(makeRow({ id: 107 }));
 
+        assert.strictEqual(result, HubPushDeliveryStore.DEFERRED);
         assert.deepStrictEqual(fixture.calls.map(call => call.address),
             ['http://hub-a', 'http://hub-b']);
         assert.deepStrictEqual(fixture.deliveredTo.get(107), ['http://hub-b']);
@@ -226,7 +252,9 @@ function registerFanoutHoldTests(){
         assert.strictEqual(fixture.indexer.indexerDb.recordHubPushAttempt.called, false);
         assert.strictEqual(queue._throttledUntilMs, 0);
     });
+}
 
+function registerFanoutRateLimitBacklogTests(){
     it('drains beyond a full batch while one address remains held', async function(){
         let world = makeDrainWorld(60);
         sinon.stub(Date, 'now').callsFake(world.now);
@@ -240,6 +268,51 @@ function registerFanoutHoldTests(){
         assert.strictEqual(world.reached.size, 60);
         assert.deepStrictEqual([...world.reached].slice(-10), [51, 52, 53, 54, 55, 56, 57, 58, 59, 60]);
         assert.strictEqual(world.rows.size, 60, 'held hub still keeps every row pending');
+    });
+
+    it('drains a short-Retry-After backlog above the continuation ceiling with bounded churn', async function(){
+        const opts = { intervalMs: 1000, continueDelayMs: 10,
+            baseBackoffMs: 1000, maxBackoffMs: 5000, batchSize: 5 };
+        const continuationCeiling = opts.batchSize * Math.ceil(opts.intervalMs / opts.continueDelayMs);
+        const rowCount = continuationCeiling + 25;
+        let world = makeDrainWorld(rowCount, 100);
+        sinon.stub(Date, 'now').callsFake(world.now);
+        sinon.stub(getLogger(), 'info');
+        let queue = new HubPushQueue(world.indexer, opts);
+
+        let pass = await drainPass(queue, world, Math.ceil(rowCount / opts.batchSize) + 2);
+
+        assert.strictEqual(rowCount > continuationCeiling, true);
+        assert.strictEqual(pass.result, undefined, 'a short batch ends the continuation pass');
+        assert.strictEqual(queue.hubPushDeliveries.pendingAfterId, 0, 'the next pass restarts at id zero');
+        assert.strictEqual(world.reached.size, rowCount, 'the healthy hub receives every queued row');
+        assert.strictEqual(world.stats.fetches, Math.ceil(rowCount / opts.batchSize) + 1);
+        assert.strictEqual(world.stats.deferred.length, rowCount, 'each row is deferred once per pass');
+        assert.strictEqual(new Set(world.stats.deferred).size, rowCount, 'no due prefix is re-deferred');
+        assert.strictEqual(world.rows.size, rowCount, 'the held hub still keeps every row pending');
+    });
+
+}
+
+function registerFanoutErrorBacklogTests(){
+    it('drains healthy hubs past the ordinary-error backoff ceiling', async function(){
+        const opts = { intervalMs: 1000, continueDelayMs: 10,
+            baseBackoffMs: 1000, maxBackoffMs: 5000, batchSize: 5 };
+        const backoffCeiling = opts.batchSize * Math.ceil(opts.maxBackoffMs / opts.intervalMs);
+        const rowCount = backoffCeiling + 15;
+        let world = makeDrainWorld(rowCount, 0, 'error');
+        sinon.stub(Date, 'now').callsFake(world.now);
+        sinon.stub(getLogger(), 'info');
+        let queue = new HubPushQueue(world.indexer, opts);
+
+        let pass = await drainPass(queue, world, Math.ceil(rowCount / opts.batchSize) + 2);
+
+        assert.strictEqual(rowCount > backoffCeiling, true);
+        assert.strictEqual(pass.result, undefined, 'a short batch ends the continuation pass');
+        assert.strictEqual(world.reached.size, rowCount, 'the healthy hub receives every queued row');
+        assert.strictEqual(world.stats.backedOff.length, rowCount, 'each erroring row is charged once per pass');
+        assert.strictEqual(new Set(world.stats.backedOff).size, rowCount, 'no backed-off prefix is retried');
+        assert.strictEqual(world.stats.deferred.length, 0);
     });
 
     it('stops between candidate calls when rollback pauses the queue', async function(){
@@ -264,4 +337,6 @@ describe('HubPushQueue per-hub fan-out', function(){
     registerCoreFanoutTests();
     registerFanoutKeyTests();
     registerFanoutHoldTests();
+    registerFanoutRateLimitBacklogTests();
+    registerFanoutErrorBacklogTests();
 });

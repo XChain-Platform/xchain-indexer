@@ -22,6 +22,7 @@ class AddressRetry {
         this.deliveries = new HubPushDeliveryStore(queue, selector);
         this.hubSelector = this.deliveries.hubSelector;
         this.retryHubAddress = this.currentSelectorAddress();
+        this.pendingAfterId = 0;
     }
 
     currentSelectorAddress(){
@@ -51,7 +52,19 @@ class AddressRetry {
 
     async getPendingHubPushes(batchSize, backoff){
         await this.resetPendingAttemptsAfterMove();
-        return this.indexerDb.getPendingHubPushes(batchSize, backoff);
+        let options = Object.assign({}, backoff, { afterId: this.pendingAfterId });
+        return this.indexerDb.getPendingHubPushes(batchSize, options);
+    }
+
+    // Carry the last handled id through one continuation pass so a due prefix cannot
+    // consume the pass again. A short batch, pause, stop or error resets the cursor.
+    advanceDrainPass(row){
+        let id = Number(row && row.id);
+        if(Number.isFinite(id) && id > this.pendingAfterId) this.pendingAfterId = id;
+    }
+
+    resetDrainPass(){
+        this.pendingAfterId = 0;
     }
 
     async isDueAfterMove(row, rows, now){

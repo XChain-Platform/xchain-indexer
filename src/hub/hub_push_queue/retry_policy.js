@@ -54,11 +54,13 @@ class RetryPolicy {
             Math.pow(2, Math.min(Math.max(attempts, 1), 31) - 1), this.queue.maxBackoffMs);
     }
 
-    // Stamp a row that waits only on held addresses so the due predicate in
-    // getPendingHubPushes makes it due exactly when the hold ends; a NOW stamp would let
-    // held rows refill the batch every tick and starve rows behind them. Attempts are untouched.
+    // Stamp a row that waits only on held addresses so the due predicate keeps it out of
+    // the immediate continuation chain. The row comes due at the hold end or one normal
+    // interval later, whichever is later. Attempts are untouched.
     async deferRow(row, heldUntilMs){
-        let offsetMs = heldUntilMs - Date.now() - this.rowBackoffMs(row);
+        let now = Date.now();
+        let dueAtMs = Math.max(heldUntilMs, now + this.queue.intervalMs);
+        let offsetMs = dueAtMs - now - this.rowBackoffMs(row);
         let delaySeconds = Math.ceil(offsetMs / 1000);
         let db = this.queue.indexerDb;
         if(typeof db.deferHubPush === 'function') return db.deferHubPush(row.id, delaySeconds);
