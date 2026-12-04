@@ -6188,6 +6188,13 @@
       "metered fee sum sums a numeric metered fee",
       "metered fee sum sums metered fees from multiple rows"
     ],
+    "475b1fdd19c3ea74": [
+      "security pattern: decoder and indexer read one crafted transaction alike @regression every DISPENSER VERSION spelling the indexer settles is mirrored by the decoder (mainnet)",
+      "security pattern: decoder and indexer read one crafted transaction alike @regression every DISPENSER VERSION spelling the indexer settles is mirrored by the decoder (regtest)",
+      "security pattern: decoder and indexer read one crafted transaction alike @regression every DISPENSER VERSION spelling the indexer settles is mirrored by the decoder (testnet_history)",
+      "security pattern: decoder and indexer read one crafted transaction alike @regression every open disagreement still reproduces",
+      "security pattern: decoder and indexer read one crafted transaction alike @regression no hostile field of any registered format throws out of the decoder walk"
+    ],
     "4775750ce5a991ad": [
       "migration live-schema MODIFY guard @regression @tier1 does not read a keyword inside a string literal as an attribute",
       "migration live-schema MODIFY guard @regression @tier1 finds each MODIFY clause, ignoring FIRST/AFTER and other clauses",
@@ -21876,8 +21883,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1765,
-      "titleCount": 16902,
+      "fileCount": 1766,
+      "titleCount": 16907,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -23545,6 +23552,7 @@
         "test/unit/security/sql-safety/table_whitelist.test.js": "f24b13eaba177c97",
         "test/unit/security_patterns/block_halt_every_action.test.js": "5ee90e24910a21cd",
         "test/unit/security_patterns/block_pass_caps.test.js": "8e5f71bcdccff973",
+        "test/unit/security_patterns/dispenser_version_agreement.test.js": "475b1fdd19c3ea74",
         "test/unit/security_patterns/strict_binder_targets.test.js": "d2a07f57a941cb89",
         "test/unit/setup/equivalence_schema_migrations.test.js": "ed1bf127f12c7630",
         "test/unit/setup/equivalence_state_tree.test.js": "e1beee0e6aee2508",
@@ -24032,8 +24040,8 @@
       }
     },
     "test:regression": {
-      "fileCount": 1345,
-      "titleCount": 13327,
+      "fileCount": 1346,
+      "titleCount": 13332,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -25310,6 +25318,7 @@
         "test/unit/security/sql-safety/table_whitelist.test.js": "f24b13eaba177c97",
         "test/unit/security_patterns/block_halt_every_action.test.js": "5ee90e24910a21cd",
         "test/unit/security_patterns/block_pass_caps.test.js": "8e5f71bcdccff973",
+        "test/unit/security_patterns/dispenser_version_agreement.test.js": "475b1fdd19c3ea74",
         "test/unit/security_patterns/strict_binder_targets.test.js": "d2a07f57a941cb89",
         "test/unit/setup/equivalence_schema_migrations.test.js": "ed1bf127f12c7630",
         "test/unit/state_commitment/batched_net_balance.test.js": "83bbad471905a8ed",
@@ -26126,8 +26135,8 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 1345,
-      "titleCount": 13327,
+      "fileCount": 1346,
+      "titleCount": 13332,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -27404,6 +27413,7 @@
         "test/unit/security/sql-safety/table_whitelist.test.js": "f24b13eaba177c97",
         "test/unit/security_patterns/block_halt_every_action.test.js": "5ee90e24910a21cd",
         "test/unit/security_patterns/block_pass_caps.test.js": "8e5f71bcdccff973",
+        "test/unit/security_patterns/dispenser_version_agreement.test.js": "475b1fdd19c3ea74",
         "test/unit/security_patterns/strict_binder_targets.test.js": "d2a07f57a941cb89",
         "test/unit/setup/equivalence_schema_migrations.test.js": "ed1bf127f12c7630",
         "test/unit/state_commitment/batched_net_balance.test.js": "83bbad471905a8ed",
