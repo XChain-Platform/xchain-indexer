@@ -2242,6 +2242,10 @@
       "Airdrop @regression @tier2 balance and authorization checks updateBalances and updateTokens called after parse",
       "Airdrop @regression @tier2 multi-leg staged-balance rollback a fee-failed leg does not consume TICK balance from the next leg"
     ],
+    "1d60bb9745f2bbf1": [
+      "CALLBACK rejected holder scan activation @regression @tier1 preserves the holder read while the gate is unarmed on mainnet",
+      "CALLBACK rejected holder scan activation @regression @tier1 rejects a non-owner without reading holders on regtest"
+    ],
     "1d6b1876cd7dbc13": [
       "Dispenser divergence metrics (observability) @regression @tier2 dispense zero-match call site does NOT record when no closed dispenser existed at the address",
       "Dispenser divergence metrics (observability) @regression @tier2 dispense zero-match call site records a rejected dispense when the address held a closed dispenser",
@@ -9690,6 +9694,12 @@
       "DEPOSIT custody guard verdicts @regression @tier2 burns the summed metered fee when both guards allow",
       "DEPOSIT custody guard verdicts @regression @tier2 rejects a depositor guard denial without settlement legs",
       "DEPOSIT custody guard verdicts @regression @tier2 rejects a token guard denial without settlement legs"
+    ],
+    "69eafe9f923b5431": [
+      "DIVIDEND rejected holder scan activation @regression @tier1 leaves public networks unarmed and enables regtest from genesis",
+      "DIVIDEND rejected holder scan activation @regression @tier1 preserves the holder read while the gate is unarmed on mainnet",
+      "DIVIDEND rejected holder scan activation @regression @tier1 rejects an unfunded source without reading holders on regtest",
+      "DIVIDEND rejected holder scan activation @regression @tier1 skips holders when token validation already rejected the action"
     ],
     "69f2a0c873378615": [
       "state_key binary-collation gate (contract_hash preimage + VM reload) @regression @tier1 getBlockHashes contract-state gather mainnet below the armed height keeps the legacy folding collation",
@@ -21884,8 +21894,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1766,
-      "titleCount": 16908,
+      "fileCount": 1768,
+      "titleCount": 16914,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -22056,6 +22066,7 @@
         "test/unit/actions/contract/callback.test.js": "975fb162b72501a2",
         "test/unit/actions/contract/callback.test/holder_list_filtering.test.js": "129faa36d0e69de4",
         "test/unit/actions/contract/callback.test/native_fee_payment.test.js": "6ba9ff528d557453",
+        "test/unit/actions/contract/callback.test/rejected_holder_scan_gate.test.js": "1d60bb9745f2bbf1",
         "test/unit/actions/contract/callback.test/validation_guards.test.js": "786e6c7441dcf294",
         "test/unit/actions/contract/callback_infra_fault.test.js": "cbf1e58d550f59a9",
         "test/unit/actions/contract/consensus_runtime_gate.test.js": "689c2ce4b93e72e9",
@@ -22328,6 +22339,7 @@
         "test/unit/actions/token/dividend.test/empty_allow_list_gate.test.js": "35ee0ac373dd31e3",
         "test/unit/actions/token/dividend.test/fee_handling.test.js": "c2bcef01bd400303",
         "test/unit/actions/token/dividend.test/holder_lists.test.js": "4df0f225c7a91ad2",
+        "test/unit/actions/token/dividend.test/rejected_holder_scan_gate.test.js": "69eafe9f923b5431",
         "test/unit/actions/token/issue.test.js": "347aa055e2f6d5f2",
         "test/unit/actions/token/issue.test/bridged_copy_detach.test.js": "03ce4f3a725593dd",
         "test/unit/actions/token/issue.test/distribution_probe_collected.test.js": "8cffad06854c547e",
@@ -24041,8 +24053,8 @@
       }
     },
     "test:regression": {
-      "fileCount": 1346,
-      "titleCount": 13333,
+      "fileCount": 1348,
+      "titleCount": 13339,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -24227,6 +24239,7 @@
         "test/unit/actions/contract/callback.test.js": "975fb162b72501a2",
         "test/unit/actions/contract/callback.test/holder_list_filtering.test.js": "129faa36d0e69de4",
         "test/unit/actions/contract/callback.test/native_fee_payment.test.js": "6ba9ff528d557453",
+        "test/unit/actions/contract/callback.test/rejected_holder_scan_gate.test.js": "1d60bb9745f2bbf1",
         "test/unit/actions/contract/callback.test/validation_guards.test.js": "786e6c7441dcf294",
         "test/unit/actions/contract/callback_infra_fault.test.js": "cbf1e58d550f59a9",
         "test/unit/actions/contract/consensus_runtime_gate.test.js": "689c2ce4b93e72e9",
@@ -24468,6 +24481,7 @@
         "test/unit/actions/token/dividend.test/empty_allow_list_gate.test.js": "35ee0ac373dd31e3",
         "test/unit/actions/token/dividend.test/fee_handling.test.js": "c2bcef01bd400303",
         "test/unit/actions/token/dividend.test/holder_lists.test.js": "4df0f225c7a91ad2",
+        "test/unit/actions/token/dividend.test/rejected_holder_scan_gate.test.js": "69eafe9f923b5431",
         "test/unit/actions/token/issue.test.js": "347aa055e2f6d5f2",
         "test/unit/actions/token/issue.test/bridged_copy_detach.test.js": "03ce4f3a725593dd",
         "test/unit/actions/token/issue.test/edit_formats_and_lists.test.js": "c4b143a4fd63fe51",
@@ -25393,8 +25407,8 @@
       }
     },
     "test:regression:fast": {
-      "fileCount": 737,
-      "titleCount": 7513,
+      "fileCount": 739,
+      "titleCount": 7519,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -25454,6 +25468,7 @@
         "test/unit/actions/bridge/cross_settle.test/settlement_bounds.test.js": "f829a3df7e652b98",
         "test/unit/actions/bridge/escrow_negation_parity.test.js": "dac737186345882a",
         "test/unit/actions/callback_args_exact.test.js": "5bbee267d0d4ea16",
+        "test/unit/actions/contract/callback.test/rejected_holder_scan_gate.test.js": "1d60bb9745f2bbf1",
         "test/unit/actions/contract/consensus_runtime_gate.test.js": "689c2ce4b93e72e9",
         "test/unit/actions/contract/deploy_chunked_storage_cap.test.js": "853289d35478fb73",
         "test/unit/actions/contract/deploy_contract_meta.test.js": "9f616d3eb51b1ca9",
@@ -25529,6 +25544,7 @@
         "test/unit/actions/token/destroy.test/destroy_behaviors.test.js": "93d204b9c442eeda",
         "test/unit/actions/token/distribution_conservation.test.js": "0148f36de0403362",
         "test/unit/actions/token/dividend.test/empty_allow_list_gate.test.js": "35ee0ac373dd31e3",
+        "test/unit/actions/token/dividend.test/rejected_holder_scan_gate.test.js": "69eafe9f923b5431",
         "test/unit/actions/token/issue.test.js": "347aa055e2f6d5f2",
         "test/unit/actions/token/issue.test/bridged_copy_detach.test.js": "03ce4f3a725593dd",
         "test/unit/actions/token/issue.test/edit_formats_and_lists.test.js": "c4b143a4fd63fe51",
@@ -26136,8 +26152,8 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 1346,
-      "titleCount": 13333,
+      "fileCount": 1348,
+      "titleCount": 13339,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -26322,6 +26338,7 @@
         "test/unit/actions/contract/callback.test.js": "975fb162b72501a2",
         "test/unit/actions/contract/callback.test/holder_list_filtering.test.js": "129faa36d0e69de4",
         "test/unit/actions/contract/callback.test/native_fee_payment.test.js": "6ba9ff528d557453",
+        "test/unit/actions/contract/callback.test/rejected_holder_scan_gate.test.js": "1d60bb9745f2bbf1",
         "test/unit/actions/contract/callback.test/validation_guards.test.js": "786e6c7441dcf294",
         "test/unit/actions/contract/callback_infra_fault.test.js": "cbf1e58d550f59a9",
         "test/unit/actions/contract/consensus_runtime_gate.test.js": "689c2ce4b93e72e9",
@@ -26563,6 +26580,7 @@
         "test/unit/actions/token/dividend.test/empty_allow_list_gate.test.js": "35ee0ac373dd31e3",
         "test/unit/actions/token/dividend.test/fee_handling.test.js": "c2bcef01bd400303",
         "test/unit/actions/token/dividend.test/holder_lists.test.js": "4df0f225c7a91ad2",
+        "test/unit/actions/token/dividend.test/rejected_holder_scan_gate.test.js": "69eafe9f923b5431",
         "test/unit/actions/token/issue.test.js": "347aa055e2f6d5f2",
         "test/unit/actions/token/issue.test/bridged_copy_detach.test.js": "03ce4f3a725593dd",
         "test/unit/actions/token/issue.test/edit_formats_and_lists.test.js": "c4b143a4fd63fe51",
