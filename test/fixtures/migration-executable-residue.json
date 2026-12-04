@@ -478,5 +478,9 @@
   "2026-12-01-state-tree-nodes-drop-child-indexes.sql": {
     "residue": "808e0ecf7ee26210f12cc9736b9e40c08c1e9168006be879f80fa1f38f8dce57",
     "sha256": "b3d96fa223c1e30ecb8c853b1c328ac3387d891c7f0e8eaba63620721a37b6c1"
+  },
+  "2026-12-03-deploy-chunk-bounded-read-index.sql": {
+    "residue": "802a52c6d5ff2503da5592d2cce815ed07ccb46793f9ae7a631deec9d879e444",
+    "sha256": "ec44d97c9a191650443f6c1939cee9678aa8fd25f29b625172068170f09da9aa"
   }
 }
