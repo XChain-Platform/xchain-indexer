@@ -8687,6 +8687,17 @@
       "hub selector stops paging a table when the selector changes during a request",
       "hub selector uses crypto.randomInt to avoid always following the first configured seed"
     ],
+    "5ee90e24910a21cd": [
+      "security pattern: one crafted transaction halts every indexer @regression @tier1 drives every dispatched action that declares no format and classifies each one",
+      "security pattern: one crafted transaction halts every indexer @regression @tier1 enumerates a handler and its formats for every dispatched action that declares any",
+      "security pattern: one crafted transaction halts every indexer @regression @tier1 every format reaches a valid or pending ordinary wire in some profile, or is classified",
+      "security pattern: one crafted transaction halts every indexer @regression @tier1 every open instance still reproduces in some profile",
+      "security pattern: one crafted transaction halts every indexer @regression @tier1 no hostile wire field halts the block or reaches the server unstorable (mainnet)",
+      "security pattern: one crafted transaction halts every indexer @regression @tier1 no hostile wire field halts the block or reaches the server unstorable (regtest)",
+      "security pattern: one crafted transaction halts every indexer @regression @tier1 no hostile wire field halts the block or reaches the server unstorable (regtest_block)",
+      "security pattern: one crafted transaction halts every indexer @regression @tier1 no hostile wire field halts the block or reaches the server unstorable (regtest_doge)",
+      "security pattern: one crafted transaction halts every indexer @regression @tier1 no hostile wire field halts the block or reaches the server unstorable (testnet_history)"
+    ],
     "5ef99a2c3042bdaf": [
       "AnchorProofClient (DOGE anchor visibility) @regression @tier2 _judge: binding an on-chain anchor to the reward tuple binds no chain on either live family",
       "AnchorProofClient (DOGE anchor visibility) @regression @tier2 _judge: binding an on-chain anchor to the reward tuple does not reject on a signature-verdict status, which is node-class-dependent",
@@ -12517,6 +12528,10 @@
       "Send handler: caret-compacted handoff destination @regression @tier1 a full-address handoff to the WRONG address is still rejected",
       "Send handler: caret-compacted handoff destination @regression @tier1 a v1 MESSAGE carrying the destination does not satisfy the gate"
     ],
+    "8e5f71bcdccff973": [
+      "security pattern: every per-block pass is capped @regression @tier1 does the same work at two due-row counts for every pass",
+      "security pattern: every per-block pass is capped @regression @tier1 reads the per-block passes from the block loop itself"
+    ],
     "8e783ed7c411c4e7": [
       "LIST change rematch activation @regression @tier2 checks a valid address-list create and excludes token lists and invalid changes",
       "LIST change rematch activation @regression @tier2 follows an arm of the configured coin slot alone",
@@ -14046,6 +14061,9 @@
     "9ea42ee3d549b330": [
       "assignActionAddressIds: pre-handler-error skip (#4888) @regression @tier1 does NOT intern any id when the action was rejected before the handler",
       "assignActionAddressIds: pre-handler-error skip (#4888) @regression @tier1 interns the fresh destination id when the action has NO pre-handler error"
+    ],
+    "9eaded38beda525f": [
+      "Pattern 9 address-list production registries drives every exported member with equivalent stored-address spellings"
     ],
     "9eeca216e94a042e": [
       "AnchorRecovery (full-parse recovery) @regression @tier2 _quorumVerified verify-then-mark ordering (Pkg 13 twin parity) a signer with only garbage entries never counts, whatever the ordering",
@@ -17662,6 +17680,12 @@
     "d27e69ca0f3eb0d0": [
       "activation-gate constant parity to canonical constants.js @regression keeps each admission map inert for a sentinel coin while a sibling coin is armed"
     ],
+    "d2a07f57a941cb89": [
+      "security pattern: the strict binder maps every stored placeholder @regression maps INSERT INTO xcalls (id, params_json) VALUES (?, ?) ON DUPLIC",
+      "security pattern: the strict binder maps every stored placeholder @regression maps INSERT INTO xcalls (id, params_json) VALUES (?, ?), (?, ?)",
+      "security pattern: the strict binder maps every stored placeholder @regression maps INSERT INTO xcalls SET id = ?, params_json = ?",
+      "security pattern: the strict binder maps every stored placeholder @regression refuses an oversize value in a later row of a multi-row insert"
+    ],
     "d2b9349d772cf8e9": [
       "ISSUE v0/v1 parse is byte-identical to the pre-format-7 build @regression @consensus ISSUE brief v1: adds exactly the three format-7 names, each null",
       "ISSUE v0/v1 parse is byte-identical to the pre-format-7 build @regression @consensus ISSUE brief v1: drops no field the pre-format-7 build produced",
@@ -19719,6 +19743,9 @@
       "archive invalid_archive reset: publisher scoping @regression the flag day is armed on mainnet and testnet (2026-09-09 ruling) carries the ruled heights, and splices the author term exactly at each one",
       "archive invalid_archive reset: publisher scoping @regression the flag day is armed on mainnet and testnet (2026-09-09 ruling) reads inactive for an unknown or omitted network and an unparseable height"
     ],
+    "e9e6f2005a929a80": [
+      "Pattern P7 staking and slashing class guard @security @tier1 drives every registered slash engine through real slot and weight resolution"
+    ],
     "e9ee1883647156f8": [
       "getAddressCreditDebit SQL sum with JS fold fallback @regression @tier1 keeps the JS fold when any row is non-canonical",
       "getAddressCreditDebit SQL sum with JS fold fallback @regression @tier1 returns an empty array from the sum path when no row matches",
@@ -21006,6 +21033,15 @@
       "hub mirror ready-frame ceilings for bridge_transfers and policy_snapshots @regression @tier1 policy_snapshots refuses the untrustworthy ceiling true (boolean)",
       "hub mirror ready-frame ceilings for bridge_transfers and policy_snapshots @regression @tier1 policy_snapshots refuses the untrustworthy ceiling {} (object)"
     ],
+    "f5d34dc046d3e8e8": [
+      "Hub mirror prototype wire-table class guard @security never carries a dispatched table through this storage into a prototype member",
+      "Hub mirror prototype wire-table class guard @security refuses a hostile table at every table-taking HubDbSync method",
+      "Hub mirror wire-table class guard @security applies a mirrored table frame, so the sink is reachable",
+      "Hub mirror wire-table class guard @security derives the frame types from the dispatcher itself",
+      "Hub mirror wire-table class guard @security keeps every mirrored table on the canonical allowlist",
+      "Hub mirror wire-table class guard @security never carries a hostile table from one dispatched frame into the next",
+      "Hub mirror wire-table class guard @security never writes or names a hostile table for any dispatched frame type"
+    ],
     "f5f64f28d68dc118": [
       "protocol_time #isProtocolTimeMtpActive is on for testnet only, with mainnet and regtest left on the raw stamp",
       "protocol_time #isProtocolTimeMtpActive reads false for an unknown network rather than switching consensus by accident",
@@ -21840,8 +21876,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1759,
-      "titleCount": 16878,
+      "fileCount": 1765,
+      "titleCount": 16902,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -21863,6 +21899,7 @@
         "test/security/http-surface/auth_gate.test.js": "55856394f174fcb5",
         "test/security/http-surface/auth_gate.test/rate_limit_headers.test.js": "c62e802a0e07ff21",
         "test/security/http_surface_security.test.js": "72ce3f8a125828f4",
+        "test/security/p7_staking_slashing_class_guard.test.js": "e9e6f2005a929a80",
         "test/unit/XChainIndexer/block_admission.test.js": "700df125e4858874",
         "test/unit/XChainIndexer/hub_config_poll.test.js": "3a74a7a67892c521",
         "test/unit/XChainIndexer/mainnet_launch_pinned_source.test.js": "b3796de173d81487",
@@ -22953,6 +22990,7 @@
         "test/unit/db/orders/cross_chain_offer_lists.test.js": "87976ddf94e91add",
         "test/unit/db/orders/cross_chain_offer_lists_fold.test.js": "e411489fced259a6",
         "test/unit/db/orders/order_u64_exact_read.test.js": "a0d748730ca77c3b",
+        "test/unit/db/p9_address_registry_boundary.test.js": "9eaded38beda525f",
         "test/unit/db/prices/landed_bound_clause.test.js": "d5f3085637164b79",
         "test/unit/db/prices/landed_strict_same_chain.test.js": "6b78a0251336786e",
         "test/unit/db/remote_token_snapshots.test.js": "7d2fbf0d10540698",
@@ -23165,6 +23203,7 @@
         "test/unit/hub/hub_db_sync/reconnect_repage/mid_pass_ready_frame.test.js": "0948e1b1e33bcc60",
         "test/unit/hub/hub_db_sync/reconnect_repage/reconnect_repage.test.js": "298aa4ba8cf7060c",
         "test/unit/hub/hub_db_sync/retraction_fence_columns.test.js": "521ffb32e51656bb",
+        "test/unit/hub/hub_db_sync/security_pattern/wire_table_sinks.test.js": "f5d34dc046d3e8e8",
         "test/unit/hub/hub_db_sync/snapshot_barrier_admission_height.test.js": "e385cbbc8cd1189a",
         "test/unit/hub/hub_db_sync/state_checkpoints_reset_resume.test.js": "09b36d1e26137022",
         "test/unit/hub/hub_db_sync/validity_read_tables.test.js": "816d9a465e12ae5b",
@@ -23504,6 +23543,9 @@
         "test/unit/security/input-validation/parameter_injection.test.js": "fe3fce070c5e1bad",
         "test/unit/security/sql-safety/decimal_precision.test.js": "347825e427284ec5",
         "test/unit/security/sql-safety/table_whitelist.test.js": "f24b13eaba177c97",
+        "test/unit/security_patterns/block_halt_every_action.test.js": "5ee90e24910a21cd",
+        "test/unit/security_patterns/block_pass_caps.test.js": "8e5f71bcdccff973",
+        "test/unit/security_patterns/strict_binder_targets.test.js": "d2a07f57a941cb89",
         "test/unit/setup/equivalence_schema_migrations.test.js": "ed1bf127f12c7630",
         "test/unit/setup/equivalence_state_tree.test.js": "e1beee0e6aee2508",
         "test/unit/setup/indexer_launcher_production_passes.test.js": "90617fbb668986fc",
@@ -23990,8 +24032,8 @@
       }
     },
     "test:regression": {
-      "fileCount": 1342,
-      "titleCount": 13312,
+      "fileCount": 1345,
+      "titleCount": 13327,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -25266,6 +25308,9 @@
         "test/unit/security/input-validation/parameter_injection.test.js": "fe3fce070c5e1bad",
         "test/unit/security/sql-safety/decimal_precision.test.js": "347825e427284ec5",
         "test/unit/security/sql-safety/table_whitelist.test.js": "f24b13eaba177c97",
+        "test/unit/security_patterns/block_halt_every_action.test.js": "5ee90e24910a21cd",
+        "test/unit/security_patterns/block_pass_caps.test.js": "8e5f71bcdccff973",
+        "test/unit/security_patterns/strict_binder_targets.test.js": "d2a07f57a941cb89",
         "test/unit/setup/equivalence_schema_migrations.test.js": "ed1bf127f12c7630",
         "test/unit/state_commitment/batched_net_balance.test.js": "83bbad471905a8ed",
         "test/unit/state_commitment/db_smt_resolver_cache_abort.test.js": "9e1105f82b6bc9c9",
@@ -25338,8 +25383,8 @@
       }
     },
     "test:regression:fast": {
-      "fileCount": 735,
-      "titleCount": 7501,
+      "fileCount": 737,
+      "titleCount": 7512,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -26044,6 +26089,8 @@
         "test/unit/security/input-validation/parameter_injection.test.js": "fe3fce070c5e1bad",
         "test/unit/security/sql-safety/decimal_precision.test.js": "347825e427284ec5",
         "test/unit/security/sql-safety/table_whitelist.test.js": "f24b13eaba177c97",
+        "test/unit/security_patterns/block_halt_every_action.test.js": "5ee90e24910a21cd",
+        "test/unit/security_patterns/block_pass_caps.test.js": "8e5f71bcdccff973",
         "test/unit/setup/equivalence_schema_migrations.test.js": "ed1bf127f12c7630",
         "test/unit/state_commitment/batched_net_balance.test.js": "83bbad471905a8ed",
         "test/unit/state_commitment/db_state_key_collation.test.js": "69f2a0c873378615",
@@ -26079,8 +26126,8 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 1342,
-      "titleCount": 13312,
+      "fileCount": 1345,
+      "titleCount": 13327,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -27355,6 +27402,9 @@
         "test/unit/security/input-validation/parameter_injection.test.js": "fe3fce070c5e1bad",
         "test/unit/security/sql-safety/decimal_precision.test.js": "347825e427284ec5",
         "test/unit/security/sql-safety/table_whitelist.test.js": "f24b13eaba177c97",
+        "test/unit/security_patterns/block_halt_every_action.test.js": "5ee90e24910a21cd",
+        "test/unit/security_patterns/block_pass_caps.test.js": "8e5f71bcdccff973",
+        "test/unit/security_patterns/strict_binder_targets.test.js": "d2a07f57a941cb89",
         "test/unit/setup/equivalence_schema_migrations.test.js": "ed1bf127f12c7630",
         "test/unit/state_commitment/batched_net_balance.test.js": "83bbad471905a8ed",
         "test/unit/state_commitment/db_smt_resolver_cache_abort.test.js": "9e1105f82b6bc9c9",
