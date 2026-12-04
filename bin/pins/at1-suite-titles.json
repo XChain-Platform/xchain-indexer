@@ -312,6 +312,16 @@
       "native-fee classification tracks the coin registry every ALLOWED_COINS entry declares a FEE_PAYMENT_MODE of native or xchain",
       "native-fee classification tracks the coin registry the startup FEE_DESTINATION guard fires on exactly the registry-declared native chains"
     ],
+    "052b5820aeec09d8": [
+      "observability log shipper credential scrub rework closes credential shapes the baseline grammar ships",
+      "observability log shipper credential scrub rework keeps the baseline output for key values that end at a comma or brace",
+      "observability log shipper credential scrub rework leaves posture warnings, auth gate notes and prose readable",
+      "observability log shipper credential scrub rework matches the baseline inline pass exactly on seeded random text",
+      "observability log shipper credential scrub rework pins the baseline key grammar the scrubber builds on",
+      "observability log shipper credential scrub rework redacts every key name and value form the baseline grammar redacts",
+      "observability log shipper credential scrub rework scrubs adversarial 64 KiB strings in linear time on the message and field paths",
+      "observability log shipper credential scrub rework scrubs credential text carried in string fields"
+    ],
     "054fa4005354dc45": [
       "list-share block-loop barrier wiring @regression @tier1 chains the list-share barrier immediately after the policy barrier",
       "list-share block-loop barrier wiring @regression @tier1 classifies list-share halts and ignores other errors",
@@ -21804,8 +21814,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1755,
-      "titleCount": 16850,
+      "fileCount": 1756,
+      "titleCount": 16858,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -23248,6 +23258,7 @@
         "test/unit/migration/sql_schema_parse_coverage.test.js": "f17d696401843c06",
         "test/unit/observability/log_shipper_redaction.test.js": "dd5abc9af04e5cbd",
         "test/unit/observability/patch_console_and_env.test.js": "5b35d1c52a77c442",
+        "test/unit/observability_log_shipper_rework.test.js": "052b5820aeec09d8",
         "test/unit/oracle_price_age.test.js": "72a0b56687489fbe",
         "test/unit/perf/noise_floor.test.js": "cf3bcc3e4ee7e191",
         "test/unit/price/db_max_batch_block_time.test.js": "3d123bd6ea062c1b",
