@@ -27,6 +27,9 @@ const assert = require('assert');
 const sinon  = require('sinon');
 
 const { NETWORK, ADMIT_AT, LEGACY_AT, load, ARMS } = require('./helpers/arms.js');
+const gateRegistry = require('../../../../src/consensus/gate_registry');
+
+const LAP_SCAN_KEY = 'attest_mirror_lap_scan_activation.ATTEST_MIRROR_LAP_SCAN_ACTIVATION';
 
 const REQ_ID = 'd'.repeat(64);
 const T      = 1700000000;
@@ -135,9 +138,30 @@ describe('admission binding: the attest-response bind predicate', function () {
                 getAttestationRequestsAwaitingMirrorResponse: sinon.stub().resolves([request()]),
                 getMirroredAttestationResponses: sinon.stub().resolves([mirror()])
             };
+            // The prefix pass: regtest runs the lap scan from genesis, so report its gate inactive.
+            const real = gateRegistry.activeAt;
+            const gate = sinon.stub(gateRegistry, 'activeAt').callsFake((key, ...rest) =>
+                key === LAP_SCAN_KEY ? false : real.call(gateRegistry, key, ...rest));
             const select = sinon.spy(util, 'selectApplicableAttestationResponses');
             const actions = { processAction: sinon.stub().resolves() };
-            await util.processAttestationResponses(actions, db, 100, T);
+            try { await util.processAttestationResponses(actions, db, 100, T); } finally { gate.restore(); }
+            assert.deepStrictEqual(db.getMirroredAttestationResponses.firstCall.args, [NETWORK, [REQ_ID], T, 100]);
+            assert.strictEqual(select.firstCall.args[2], 100);
+            assert.strictEqual(select.firstCall.args[5], 'BTC');
+        });
+
+        it('the lap scan passes block_index to the mirror read and the coin to its ordered selector', async function () {
+            const util = new h.Utility({ COIN: 'BTC', NETWORK: NETWORK });
+            const db = {
+                config: { COIN: 'BTC', NETWORK: NETWORK },
+                getAttestationMirrorLapCursor: sinon.stub().resolves(null),
+                countAttestationRequestsAwaitingMirrorResponse: sinon.stub().resolves(1),
+                stageAttestationMirrorLapCursor: sinon.stub(),
+                getAttestationRequestsAwaitingMirrorResponse: sinon.stub().resolves([request()]),
+                getMirroredAttestationResponses: sinon.stub().resolves([mirror()])
+            };
+            const select = sinon.spy(util, 'orderedApplicableAttestationItems');
+            await util.processAttestationResponses({ processAction: sinon.stub().resolves() }, db, 100, T);
             assert.deepStrictEqual(db.getMirroredAttestationResponses.firstCall.args, [NETWORK, [REQ_ID], T, 100]);
             assert.strictEqual(select.firstCall.args[2], 100);
             assert.strictEqual(select.firstCall.args[5], 'BTC');

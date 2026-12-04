@@ -213,6 +213,7 @@ const REGISTRY_ONLY_STEMS = Object.freeze([
     'stake_ownership_consistency_activation',
     'address_identity_policy_activation',
     'attest_batch_sig_bound_activation',
+    'attest_mirror_lap_scan_activation',
     'dividend_empty_allow_list_denies_activation',
     'airdrop_zero_legs_omitted_activation',
     'tick_normalize_activation',

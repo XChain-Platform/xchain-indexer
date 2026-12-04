@@ -88,8 +88,10 @@ describe('protocol_changes/predicate_parity: every gate predicate against active
 
     it('every replaced row is still a registry row and has no module left in src/ to read it through', function () {
         assert.strictEqual(REPLACED.size, 30, 'the W4 census of 20 predicate-only shims plus the 11 predicate-only twins of W5');
-        assert.strictEqual(REGISTRY_ONLY.size, 110,
-            'the registry-only gate census moved after vm_balance_snapshot_fixed_notation');
+        assert.strictEqual(REGISTRY_ONLY.size, 111,
+            'the registry-only gate census moved after attest_mirror_lap_scan_activation');
+        assert.ok(REGISTRY_ONLY.has('attest_mirror_lap_scan_activation.ATTEST_MIRROR_LAP_SCAN_ACTIVATION'),
+            'the ATTEST mirror lap-scan gate is registry-only');
         assert.ok(REGISTRY_ONLY.has('tick_normalize_activation.TICK_NORMALIZE_ACTIVATION'),
             'the TICK normalization gate is registry-only');
         assert.ok(REGISTRY_ONLY.has(BATCH_AIRDROP_LEG_WEIGHT), 'the batch-airdrop leg-weight gate is registry-only');

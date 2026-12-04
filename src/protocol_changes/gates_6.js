@@ -316,3 +316,12 @@ addGate('dispenser_canonical_wire_activation.DISPENSER_CANONICAL_WIRE_ACTIVATION
     testnet: UNARMED,
     regtest: 0,
 });
+
+// Scan ATTEST mirror requests in pinned laps over local rows and charge the per-block cap
+// only to binds, keyed on the applying block. Public networks remain unarmed; regtest
+// exercises the lap scan from genesis.
+addGate('attest_mirror_lap_scan_activation.ATTEST_MIRROR_LAP_SCAN_ACTIVATION', 'height', {
+    mainnet: UNARMED,
+    testnet: UNARMED,
+    regtest: 0,
+});

@@ -198,6 +198,10 @@ module.exports = {
         this.priceBarrierSkipped = false;
         this.remoteTokenBarrierSkipped = false;
         this.capabilityProofBarrierSkipped = false;
+        // Drop the ATTEST mirror lap position the abandoned block staged, so no later
+        // createBlock can write it; a database without the lap mixin has nothing staged.
+        if(typeof this.indexerDb.clearAttestationMirrorLapCursor === 'function')
+            this.indexerDb.clearAttestationMirrorLapCursor();
 
         this.noteBlockFault(error, lastIndexerBlock);
         if(rollbackErr) throw rollbackErr;

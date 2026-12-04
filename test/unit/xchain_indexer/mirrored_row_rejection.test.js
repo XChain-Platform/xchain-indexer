@@ -46,7 +46,10 @@ function request(requestId) {
     return {
         request_id: requestId,
         request_status: 'pending',
-        provider_id: 'http_get'
+        provider_id: 'http_get',
+        // The local row's position in the total order, which the lap scan walks.
+        block_index: 690,
+        action_index: requestId === BAD_ID ? 1 : 2
     };
 }
 
@@ -64,6 +67,11 @@ function followerUtility(config) {
         { request: request(BAD_ID), response: ROWS[0] },
         { request: request(GOOD_ID), response: ROWS[1] }
     ]);
+    // The lap scan, which regtest runs from genesis, reaches its selector through this seam.
+    sinon.stub(util, 'orderedApplicableAttestationItems').returns([
+        { request: request(BAD_ID), response: ROWS[0] },
+        { request: request(GOOD_ID), response: ROWS[1] }
+    ]);
     return util;
 }
 
@@ -75,6 +83,9 @@ function followerDatabase(config) {
         rollbackTransaction: sinon.stub().resolves(),
         currentTxEpoch: () => 1,
         runInTxEpoch: (epoch, fn) => fn(),
+        getAttestationMirrorLapCursor: sinon.stub().resolves(null),
+        countAttestationRequestsAwaitingMirrorResponse: sinon.stub().resolves(2),
+        stageAttestationMirrorLapCursor: sinon.stub(),
         getAttestationRequestsAwaitingMirrorResponse: sinon.stub().resolves([
             request(BAD_ID), request(GOOD_ID)
         ]),
