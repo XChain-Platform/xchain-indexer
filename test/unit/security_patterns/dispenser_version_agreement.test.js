@@ -30,6 +30,7 @@ const { DISPATCHED_ACTIONS } = require('../../../src/actions/actions_class/dispa
 const { buildWorld, runWire } = require('./helpers/hostile_world.js');
 const { declaredFormats, HOSTILE } = require('./helpers/wire_vectors.js');
 const { deepestBaseline, wireOf } = require('./helpers/baseline_search.js');
+const { withLineCap } = require('./helpers/line_cap.js');
 
 const DECODER_ROOT = process.env.XCHAIN_DECODER_DIR || path.join(__dirname, '..', '..', '..', '..', 'xchain-decoder');
 const REQUIRE_SIBLINGS = process.env.XCHAIN_REQUIRE_SIBLINGS === '1';
@@ -173,7 +174,7 @@ describe('security pattern: decoder and indexer read one crafted transaction ali
     for(const profile of PROFILES){
         it('every DISPENSER VERSION spelling the indexer settles is mirrored by the decoder (' + profile + ')', async function(){
             if(!siblingOrSkip(this)) return;
-            const result = await agreementFor(indexerSide(), profile);
+            const result = await withLineCap(() => agreementFor(indexerSide(), profile));
             ran.add(profile);
             assert.ok(result.compared > 0, 'no DISPENSER spelling settled valid, so nothing was compared');
             OPEN.forEach((o, i) => { if(result.disagree.some((t) => o.re.test(t) && o.profiles.includes(profile))) matched.add(i); });
@@ -192,7 +193,8 @@ describe('security pattern: decoder and indexer read one crafted transaction ali
         const side = indexerSide();
         const world = side.buildWorld('regtest');
         try {
-            const { halts, driven } = hostileDecoderDrive(side, world);
+            // The decoder logs a refused field verbatim; the cap keeps each line short (helpers/line_cap.js).
+            const { halts, driven } = await withLineCap(() => hostileDecoderDrive(side, world));
             assert.ok(driven > 1000, 'decoder walks driven: ' + driven);
             assert.deepStrictEqual(halts, [], 'a crafted transaction halts the decoder');
         } finally {

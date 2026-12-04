@@ -39,6 +39,7 @@ const { buildWorld, runWire } = require('./helpers/hostile_world.js');
 const { HOSTILE, declaredFormats, handlerNames, wire } = require('./helpers/wire_vectors.js');
 const { deepestBaseline, wireOf } = require('./helpers/baseline_search.js');
 const { FORMATLESS, NEVER_VALID } = require('./helpers/valid_reach.js');
+const { MAX_LINE, withLineCap } = require('./helpers/line_cap.js');
 
 const GROUP_MAX = 6;
 
@@ -152,7 +153,13 @@ async function driveFormat(world, f, next){
     return out;
 }
 
-async function driveProfile(profile){
+// Handlers echo hostile wire text into their status lines; the cap keeps each line short
+// enough for a CI runner's per-line secret masking (helpers/line_cap.js).
+function driveProfile(profile){
+    return withLineCap(() => driveProfileUncapped(profile));
+}
+
+async function driveProfileUncapped(profile){
     const world = buildWorld(profile);
     let seq = 1;
     const report = { formats: 0, findings: [], unreached: [], baselineThrows: [], reach: {} };
@@ -174,12 +181,29 @@ async function driveProfile(profile){
     return report;
 }
 
-async function withWorld(profile, body){
-    const world = buildWorld(profile);
-    try { return await body(world); } finally {
-        await world.actions.shutdown();
-        sinon.restore();
-    }
+function withWorld(profile, body){
+    return withLineCap(async () => {
+        const world = buildWorld(profile);
+        try { return await body(world); } finally {
+            await world.actions.shutdown();
+            sinon.restore();
+        }
+    });
+}
+
+// AIRDROP v0 echoes its TICK into the status line, so a 70000-character TICK is the longest
+// line the sweep writes; every line written while it runs must stay capped.
+async function checkLineCap(world){
+    const written = [];
+    const write = process.stdout.write;
+    process.stdout.write = function(chunk, ...rest){ written.push(String(chunk)); return write.call(this, chunk, ...rest); };
+    try {
+        await withLineCap(() => runWire(world, 'AIRDROP|0|' + HOSTILE.text_70000 + '|1|1|m', null, 999998));
+    } finally { process.stdout.write = write; }
+    const lines = written.join('').split('\n');
+    assert.ok(written.join('').includes('AIRDROP : BBBB'), 'the handler echoes the hostile TICK');
+    const longest = Math.max(...lines.map((l) => l.length));
+    assert.ok(longest <= MAX_LINE + 40, 'longest written line: ' + longest);
 }
 
 async function checkEnumeration(world){
@@ -224,6 +248,10 @@ describe('security pattern: one crafted transaction halts every indexer @regress
 
     it('drives every dispatched action that declares no format and classifies each one', async function(){
         await withWorld('regtest', checkFormatless);
+    });
+
+    it('caps every line a hostile wire echoes, so a CI runner keeps draining the output', async function(){
+        await withWorld('regtest', checkLineCap);
     });
 
     const ran = new Set(); const matched = new Set(); const reach = {};

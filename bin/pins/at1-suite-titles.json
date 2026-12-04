@@ -8451,6 +8451,18 @@
       "final retroactive witness comparison @regression @tier1 reports a changed window through the recorded digest path",
       "final retroactive witness comparison @regression @tier1 reports unchanged windows at and beyond the final replay height"
     ],
+    "5d8341aa0eac712f": [
+      "security pattern: one crafted transaction halts every indexer @regression @tier1 caps every line a hostile wire echoes, so a CI runner keeps draining the output",
+      "security pattern: one crafted transaction halts every indexer @regression @tier1 drives every dispatched action that declares no format and classifies each one",
+      "security pattern: one crafted transaction halts every indexer @regression @tier1 enumerates a handler and its formats for every dispatched action that declares any",
+      "security pattern: one crafted transaction halts every indexer @regression @tier1 every format reaches a valid or pending ordinary wire in some profile, or is classified",
+      "security pattern: one crafted transaction halts every indexer @regression @tier1 every open instance still reproduces in some profile",
+      "security pattern: one crafted transaction halts every indexer @regression @tier1 no hostile wire field halts the block or reaches the server unstorable (mainnet)",
+      "security pattern: one crafted transaction halts every indexer @regression @tier1 no hostile wire field halts the block or reaches the server unstorable (regtest)",
+      "security pattern: one crafted transaction halts every indexer @regression @tier1 no hostile wire field halts the block or reaches the server unstorable (regtest_block)",
+      "security pattern: one crafted transaction halts every indexer @regression @tier1 no hostile wire field halts the block or reaches the server unstorable (regtest_doge)",
+      "security pattern: one crafted transaction halts every indexer @regression @tier1 no hostile wire field halts the block or reaches the server unstorable (testnet_history)"
+    ],
     "5dc7b5f75c674285": [
       "genesis.injectBridgedToken when the ISSUE handler refuses the child @regression keeps reporting success for a refused child ISSUE below the hardening gate",
       "genesis.injectBridgedToken when the ISSUE handler refuses the child @regression reports failure when the injected child ISSUE produced no row at the hardening gate",
@@ -8693,17 +8705,6 @@
       "hub selector refuses malformed and unsafe hub URLs",
       "hub selector stops paging a table when the selector changes during a request",
       "hub selector uses crypto.randomInt to avoid always following the first configured seed"
-    ],
-    "5ee90e24910a21cd": [
-      "security pattern: one crafted transaction halts every indexer @regression @tier1 drives every dispatched action that declares no format and classifies each one",
-      "security pattern: one crafted transaction halts every indexer @regression @tier1 enumerates a handler and its formats for every dispatched action that declares any",
-      "security pattern: one crafted transaction halts every indexer @regression @tier1 every format reaches a valid or pending ordinary wire in some profile, or is classified",
-      "security pattern: one crafted transaction halts every indexer @regression @tier1 every open instance still reproduces in some profile",
-      "security pattern: one crafted transaction halts every indexer @regression @tier1 no hostile wire field halts the block or reaches the server unstorable (mainnet)",
-      "security pattern: one crafted transaction halts every indexer @regression @tier1 no hostile wire field halts the block or reaches the server unstorable (regtest)",
-      "security pattern: one crafted transaction halts every indexer @regression @tier1 no hostile wire field halts the block or reaches the server unstorable (regtest_block)",
-      "security pattern: one crafted transaction halts every indexer @regression @tier1 no hostile wire field halts the block or reaches the server unstorable (regtest_doge)",
-      "security pattern: one crafted transaction halts every indexer @regression @tier1 no hostile wire field halts the block or reaches the server unstorable (testnet_history)"
     ],
     "5ef99a2c3042bdaf": [
       "AnchorProofClient (DOGE anchor visibility) @regression @tier2 _judge: binding an on-chain anchor to the reward tuple binds no chain on either live family",
@@ -21884,7 +21885,7 @@
   "scripts": {
     "test": {
       "fileCount": 1766,
-      "titleCount": 16907,
+      "titleCount": 16908,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -23550,7 +23551,7 @@
         "test/unit/security/input-validation/parameter_injection.test.js": "fe3fce070c5e1bad",
         "test/unit/security/sql-safety/decimal_precision.test.js": "347825e427284ec5",
         "test/unit/security/sql-safety/table_whitelist.test.js": "f24b13eaba177c97",
-        "test/unit/security_patterns/block_halt_every_action.test.js": "5ee90e24910a21cd",
+        "test/unit/security_patterns/block_halt_every_action.test.js": "5d8341aa0eac712f",
         "test/unit/security_patterns/block_pass_caps.test.js": "8e5f71bcdccff973",
         "test/unit/security_patterns/dispenser_version_agreement.test.js": "475b1fdd19c3ea74",
         "test/unit/security_patterns/strict_binder_targets.test.js": "d2a07f57a941cb89",
@@ -24041,7 +24042,7 @@
     },
     "test:regression": {
       "fileCount": 1346,
-      "titleCount": 13332,
+      "titleCount": 13333,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -25316,7 +25317,7 @@
         "test/unit/security/input-validation/parameter_injection.test.js": "fe3fce070c5e1bad",
         "test/unit/security/sql-safety/decimal_precision.test.js": "347825e427284ec5",
         "test/unit/security/sql-safety/table_whitelist.test.js": "f24b13eaba177c97",
-        "test/unit/security_patterns/block_halt_every_action.test.js": "5ee90e24910a21cd",
+        "test/unit/security_patterns/block_halt_every_action.test.js": "5d8341aa0eac712f",
         "test/unit/security_patterns/block_pass_caps.test.js": "8e5f71bcdccff973",
         "test/unit/security_patterns/dispenser_version_agreement.test.js": "475b1fdd19c3ea74",
         "test/unit/security_patterns/strict_binder_targets.test.js": "d2a07f57a941cb89",
@@ -25393,7 +25394,7 @@
     },
     "test:regression:fast": {
       "fileCount": 737,
-      "titleCount": 7512,
+      "titleCount": 7513,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -26098,7 +26099,7 @@
         "test/unit/security/input-validation/parameter_injection.test.js": "fe3fce070c5e1bad",
         "test/unit/security/sql-safety/decimal_precision.test.js": "347825e427284ec5",
         "test/unit/security/sql-safety/table_whitelist.test.js": "f24b13eaba177c97",
-        "test/unit/security_patterns/block_halt_every_action.test.js": "5ee90e24910a21cd",
+        "test/unit/security_patterns/block_halt_every_action.test.js": "5d8341aa0eac712f",
         "test/unit/security_patterns/block_pass_caps.test.js": "8e5f71bcdccff973",
         "test/unit/setup/equivalence_schema_migrations.test.js": "ed1bf127f12c7630",
         "test/unit/state_commitment/batched_net_balance.test.js": "83bbad471905a8ed",
@@ -26136,7 +26137,7 @@
     },
     "test:regression:full": {
       "fileCount": 1346,
-      "titleCount": 13332,
+      "titleCount": 13333,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -27411,7 +27412,7 @@
         "test/unit/security/input-validation/parameter_injection.test.js": "fe3fce070c5e1bad",
         "test/unit/security/sql-safety/decimal_precision.test.js": "347825e427284ec5",
         "test/unit/security/sql-safety/table_whitelist.test.js": "f24b13eaba177c97",
-        "test/unit/security_patterns/block_halt_every_action.test.js": "5ee90e24910a21cd",
+        "test/unit/security_patterns/block_halt_every_action.test.js": "5d8341aa0eac712f",
         "test/unit/security_patterns/block_pass_caps.test.js": "8e5f71bcdccff973",
         "test/unit/security_patterns/dispenser_version_agreement.test.js": "475b1fdd19c3ea74",
         "test/unit/security_patterns/strict_binder_targets.test.js": "d2a07f57a941cb89",
