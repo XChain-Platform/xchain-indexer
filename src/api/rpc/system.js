@@ -29,6 +29,9 @@ const { heightIsFinal } = require('../../consensus/retroactive/replay_status');
 const { getLogger } = require('../../observability/index.js');
 const rpcParams = require('./params.js');
 
+const PRICE_LANDING_SCAN_MAX_BLOCKS = 1000;
+const PRICE_LANDING_CACHE_MS = 2000;
+
 function buildSystemRpc(ctx){
     return Object.assign({}, systemReads(ctx), latestBlockRpc(ctx), blockHashesRpc(ctx));
 }
@@ -93,6 +96,26 @@ function systemReads({ indexer, liveness }){
 // Also exposes the decoder's current tip and a sync-status flag so
 // operators can see the indexer→decoder lag in a single call.
 function latestBlockRpc({ indexer }){
+    let priceLandingCache = null;
+
+    function cachedPriceLandingClear(delivered){
+        if(!delivered || indexer.lastDecoderBlock == null || !indexer.decoderDb)
+            return Promise.resolve(null);
+        const tip = Number(indexer.lastDecoderBlock);
+        const scanTo = Math.min(tip, Number(delivered.block) + PRICE_LANDING_SCAN_MAX_BLOCKS);
+        const key = delivered.block + ':' + scanTo;
+        const now = Date.now();
+        if(priceLandingCache && priceLandingCache.key === key &&
+            (priceLandingCache.settledAt === null || now - priceLandingCache.settledAt < PRICE_LANDING_CACHE_MS))
+            return priceLandingCache.promise;
+
+        const entry = { key, promise: null, settledAt: null };
+        entry.promise = priceLandingClear(indexer, delivered, scanTo)
+            .finally(() => { entry.settledAt = Date.now(); });
+        priceLandingCache = entry;
+        return entry.promise;
+    }
+
     return {
         async getlatestblock(){
             if(!indexer.indexerDb)
@@ -114,7 +137,7 @@ function latestBlockRpc({ indexer }){
                         ? indexer.lastDecoderBlock - block_index
                         : null,
                     hub_push_delivered: delivered,
-                    price_landing_clear: await priceLandingClear(indexer, delivered),
+                    price_landing_clear: await cachedPriceLandingClear(delivered),
                 };
             } catch (err) {
                 getLogger().error('getlatestblock error:', err);
@@ -147,14 +170,16 @@ async function hubPushDelivered(indexer, tip){
     }
 }
 
-// The highest decoder block past the delivered frontier with no PRICE action between, with its
-// protocol time. Null when the delivered frontier or the decoder tip is unknown, or any read
-// fails, so unknown is never published as clear.
-async function priceLandingClear(indexer, delivered){
+// The highest decoder block past the delivered frontier with no PRICE action between, capped at
+// PRICE_LANDING_SCAN_MAX_BLOCKS per scan, with its protocol time. Null when the delivered
+// frontier or decoder tip is unknown, or any read fails, so unknown is never published as clear.
+async function priceLandingClear(indexer, delivered, scanTo){
     try {
         if(!delivered || indexer.lastDecoderBlock == null || !indexer.decoderDb) return null;
         let decoderDb = committedView(indexer.decoderDb);
-        let tip       = Number(indexer.lastDecoderBlock);
+        let tip       = scanTo === undefined
+            ? Math.min(Number(indexer.lastDecoderBlock), Number(delivered.block) + PRICE_LANDING_SCAN_MAX_BLOCKS)
+            : scanTo;
         let first     = await decoderDb.getFirstPriceBlockAfter(delivered.block, tip);
         let block     = clearBlock({ delivered: delivered.block, decoderTip: tip, firstPriceBlock: first });
         if(block == null) return null;

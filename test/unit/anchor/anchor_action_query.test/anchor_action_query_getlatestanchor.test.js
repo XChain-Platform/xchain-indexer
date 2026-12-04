@@ -16,6 +16,7 @@
 
 const assert = require('assert');
 
+const stringifyQueryPlan = require('../../../helpers/query_plan/stringify.js');
 const {
     LATEST_ANCHOR_SQL,
     validateLatestAnchorParams,
@@ -53,6 +54,22 @@ describe('anchor-action-query: getlatestanchor', function () {
         });
     });
 
+    it('keeps database BigInts out of the JSON-RPC response', function () {
+        let response = buildLatestAnchorResponse('testnet', [{
+            tx_hash: 'AB'.repeat(32), block_index_doge: 900n, block_time: 1700000000n,
+            status: 'valid'
+        }]);
+        assert.doesNotThrow(() => JSON.stringify(response));
+        assert.strictEqual(response.block_index_doge, 900);
+        assert.strictEqual(response.block_time, 1700000000);
+    });
+
+    it('serializes BigInt EXPLAIN estimates in assertion diagnostics', function () {
+        const plan = [{ id: 1n, table: 'a', key: 'idx_anchor_block_doge', rows: 1n }];
+        assert.strictEqual(stringifyQueryPlan(plan),
+            '[{"id":"1","table":"a","key":"idx_anchor_block_doge","rows":"1"}]');
+    });
+
     it('returns the exact absent response when no anchor exists', function () {
         assert.deepStrictEqual(buildLatestAnchorResponse('testnet', []),
             { exists: false, network: 'testnet' });
@@ -78,6 +95,7 @@ describe('anchor-action-query: getlatestanchor', function () {
     it('uses the landing-height index and joins every response field in one statement', function () {
         assert.match(LATEST_ANCHOR_SQL,
             /FROM anchor_actions a FORCE INDEX \(idx_anchor_block_doge\)/);
+        assert.match(LATEST_ANCHOR_SQL, /JOIN index_statuses s FORCE INDEX \(PRIMARY\) ON s\.id = a\.status_id/);
         for (const join of ['index_statuses', 'actions', 'transactions', 'index_transactions', 'blocks'])
             assert.match(LATEST_ANCHOR_SQL, new RegExp('JOIN ' + join + '\\b'), join);
         assert.match(LATEST_ANCHOR_SQL, /a\.version = 0 AND a\.network = \?/);

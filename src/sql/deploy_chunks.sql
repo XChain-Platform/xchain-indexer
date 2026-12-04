@@ -31,6 +31,8 @@ CREATE UNIQUE INDEX action_index      ON deploy_chunks (action_index);
 -- deterministically takes the LOWEST action_index — so a duplicate (or an invalid
 -- chunk) can never block a position from being filled by a valid earlier one.
 CREATE        INDEX source_hash_chunk ON deploy_chunks (source_id, code_hash, chunk_index);
+-- Bound assembly reads to one valid winner per position without scanning invalid carriers.
+CREATE        INDEX source_hash_status_chunk ON deploy_chunks (source_id, code_hash, status_id, chunk_index, action_index);
 CREATE        INDEX code_hash         ON deploy_chunks (code_hash);
 CREATE        INDEX source_id         ON deploy_chunks (source_id);
 CREATE        INDEX status_id         ON deploy_chunks (status_id);

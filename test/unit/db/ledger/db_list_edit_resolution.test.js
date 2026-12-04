@@ -307,6 +307,7 @@ describe('db.isActionAllowed() token LIST block pin @regression @tier1', functio
     it('keeps create-time membership below TOKEN_GATE_LIST_AT_BLOCK', async function () {
         const activeAt = sinon.stub(gateRegistry, 'activeAt').callThrough();
         activeAt.withArgs(TOKEN_GATE_LIST_AT_BLOCK_KEY).returns(false);
+        activeAt.withArgs('address_identity_policy_activation.ADDRESS_IDENTITY_POLICY_ACTIVATION').returns(false);
         const db = tokenGateDb();
 
         assert.strictEqual(await db.isActionAllowed(ADDR_A, 'TEST', 100), true);

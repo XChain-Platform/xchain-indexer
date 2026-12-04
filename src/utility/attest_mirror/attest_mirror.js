@@ -28,7 +28,8 @@
 'use strict';
 
 const { getLogger } = require('../../observability/index.js');
-const { selectApplicableAttestationResponses } = require('./attest_mirror_select.js');
+const { selectApplicableAttestationResponses, orderedApplicableAttestationItems } = require('./attest_mirror_select.js');
+const { isLapScanActive, processLapScan } = require('./attest_mirror_lap.js');
 // The per-block cap on mirror applies, from the same leaf constants module the binding rule
 // reads it from (see attest_mirror_select.js for why never from the ATTEST handler).
 const { ATTEST_MAX_MIRROR_APPLIES_PER_BLOCK } = require('../../actions/attest/constants.js');
@@ -53,6 +54,11 @@ const ATTEST_MIRROR_APPLICABILITY_PAGE_ROWS = 500;
 // effects; a row that fails is inert, so a synthesized-and-skipped row writes nothing.
 async function processAttestationResponses(util, deps, actions, db, block_index, block_time){
     let network = db.config['NETWORK'];
+    // Above the lap-scan height (keyed on THIS block) the pass walks pinned laps over the
+    // local pending set and charges the cap to binds; below it, the prefix pass that follows.
+    if(isLapScanActive(network, block_index))
+        return processLapScan(util, deps, actions, db, block_index, block_time,
+                              { applyMirrorCandidates, logEmptyAttestationPass });
     let cap     = ATTEST_MAX_MIRROR_APPLIES_PER_BLOCK;
     let walk    = await collectApplicableAttestations(util, db, network, block_index, block_time, cap);
     logEmptyAttestationPass(deps, db, network, block_index, block_time, walk);
@@ -151,7 +157,8 @@ function logEmptyAttestationPass(deps, db, network, block_index, block_time, wal
 }
 
 // Dispatch ONE applicable request: try its candidates in order and stop at the first that
-// binds. Below the height the item has exactly one candidate, its `response`.
+// binds. Below the height the item has exactly one candidate, its `response`. Returns
+// whether a candidate bound; the prefix pass ignores it and the lap scan counts it.
 async function applyMirrorCandidates(actions, item, block_index, block_time){
     let candidates = (item.candidates && item.candidates.length)
         ? item.candidates : [item.response];
@@ -187,12 +194,13 @@ async function applyMirrorCandidates(actions, item, block_index, block_time){
         // key unset. Stopping here is what makes the request bind exactly once:
         // a bound request must never see a second candidate, and each skip has
         // already logged its own reason inside the handler.
-        if(data['STATUS'] === 'valid') break;
+        if(data['STATUS'] === 'valid') return true;
     }
+    return false;
 }
 
 // Binds the entry's mirror-admission capture ({ isMirrorAdmissionConsumerActive,
-// isRowReadableAt }) into the two methods ../utility.js installs, non-enumerable, onto
+// isRowReadableAt }) into the methods ../utility.js installs, non-enumerable, onto
 // Utility.prototype. Each runs with `this` bound to the Utility instance, exactly as the class
 // method it was, and keeps that method's parameter list.
 module.exports = function createAttestMirror(deps){
@@ -200,6 +208,12 @@ module.exports = function createAttestMirror(deps){
         selectApplicableAttestationResponses(mirrorRows, requestRows, blockIndex, blockTime, network, coin){
             return selectApplicableAttestationResponses(this, deps, mirrorRows, requestRows,
                                                         blockIndex, blockTime, network, coin);
+        },
+        // The uncapped binding order the lap scan dispatches, reached through the instance
+        // for the same reason the capped selector is.
+        orderedApplicableAttestationItems(mirrorRows, requestRows, blockIndex, blockTime, network, coin){
+            return orderedApplicableAttestationItems(this, deps, mirrorRows, requestRows,
+                                                     blockIndex, blockTime, network, coin);
         },
         async processAttestationResponses(actions, db, block_index, block_time){
             return processAttestationResponses(this, deps, actions, db, block_index, block_time);

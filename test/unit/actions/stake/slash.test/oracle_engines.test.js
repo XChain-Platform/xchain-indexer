@@ -64,7 +64,7 @@ describe('SLASH action handler: equivocation verifier @regression', function () 
         const height = '961123';
         const msgA = eq.buildEquivCanonical(eq.ENGINE_TAGS.ORACLE, height, 0, priceContent(100, 961123, 60000));
         const msgB = eq.buildEquivCanonical(eq.ENGINE_TAGS.ORACLE, height, 0, priceContent(101, 961123, 61000));
-        const d = data();
+        const d = data({ BLOCK_INDEX: 961200 });
         await handler.parse(params('price', offender.pubHex, msgA, offender.privateKey, msgB, offender.privateKey), d, null);
 
         assert.notStrictEqual(d['STATUS'], 'valid');
@@ -77,7 +77,7 @@ describe('SLASH action handler: equivocation verifier @regression', function () 
         const height = '961123';
         const msgA = eq.buildEquivCanonical(eq.ENGINE_TAGS.ORACLE, height, 0, priceContent(100, 961123, 60000));
         const msgB = eq.buildEquivCanonical(eq.ENGINE_TAGS.ORACLE, height, 0, priceContent(100, 961123, 61000));
-        const d = data();
+        const d = data({ BLOCK_INDEX: 961200 });
         await handler.parse(params('price', offender.pubHex, msgA, offender.privateKey, msgB, offender.privateKey), d, null);
 
         assert.strictEqual(d['STATUS'], 'valid');
@@ -89,7 +89,7 @@ describe('SLASH action handler: equivocation verifier @regression', function () 
         const height = '961123';
         const msgA = eq.buildEquivCanonical(eq.ENGINE_TAGS.ORACLE, height, 0, priceContent(100, 961123, 60000));
         const msgB = eq.buildEquivCanonical(eq.ENGINE_TAGS.ORACLE, height, 0, priceContent(100, 961999, 61000));
-        const d = data();
+        const d = data({ BLOCK_INDEX: 961200 });
         await handler.parse(params('price', offender.pubHex, msgA, offender.privateKey, msgB, offender.privateKey), d, null);
 
         assert.notStrictEqual(d['STATUS'], 'valid');
@@ -102,7 +102,7 @@ describe('SLASH action handler: equivocation verifier @regression', function () 
         const height = '961123';
         const msgA = eq.buildEquivCanonical(eq.ENGINE_TAGS.ORACLE, height, 0, priceContent(100, 961123, 60000));
         const msgB = eq.buildEquivCanonical(eq.ENGINE_TAGS.ORACLE, height, 0, priceContent(101, 961123, 61000));
-        const d = data();
+        const d = data({ BLOCK_INDEX: 961200 });
         await handler.parse(params('price', offender.pubHex, msgA, offender.privateKey, msgB, offender.privateKey), d, null);
 
         assert.strictEqual(d['STATUS'], 'valid', 'the gate must leave sub-flag-day acceptance untouched');
@@ -137,7 +137,7 @@ describe('SLASH action handler: equivocation verifier @regression', function () 
         const rid = batchRoundId(anchor, 100, 105);
         const msgA = eq.buildEquivCanonical(eq.ENGINE_TAGS.ORACLE_BATCH, rid, 0, batchContent(100, 105, anchor, 60000));
         const msgB = eq.buildEquivCanonical(eq.ENGINE_TAGS.ORACLE_BATCH, rid, 0, batchContent(100, 105, anchor, 61000));
-        const d = data();
+        const d = data({ BLOCK_INDEX: 961200 });
         await handler.parse(params('price', offender.pubHex, msgA, offender.privateKey, msgB, offender.privateKey), d, null);
 
         assert.strictEqual(d['STATUS'], 'valid', 'got ' + d['STATUS']);
@@ -241,7 +241,7 @@ describe('SLASH action handler: equivocation verifier @regression', function () 
         const rid = batchRoundId(961123, 100, 105);
         const msgA = eq.buildEquivCanonical(eq.ENGINE_TAGS.ORACLE_BATCH, rid, 0, batchContent(100, 105, 961123, 60000));
         const msgB = eq.buildEquivCanonical(eq.ENGINE_TAGS.ORACLE_BATCH, rid, 0, batchContent(100, 105, 961123, 61000));
-        const d = data();
+        const d = data({ BLOCK_INDEX: 961200 });
         await handler.parse(params('oracle_publish', offender.pubHex, msgA, offender.privateKey, msgB, offender.privateKey), d, null);
 
         assert.ok(/CAPABILITY \(does not match engine\)/.test(d['STATUS']), 'got ' + d['STATUS']);

@@ -34,7 +34,10 @@ module.exports = {
             let packs = ctx.gatedPacks[send['TICK']] || [];
             let gatedAmount = send['AMOUNT'];
             if(this._gatedActionTotals){
-                let destinationTotals = this._gatedActionTotals[send['DESTINATION']] || {};
+                let destinationKey = this._addressIdentityPolicy
+                    ? String(send['DESTINATION']).toLowerCase()
+                    : send['DESTINATION'];
+                let destinationTotals = this._gatedActionTotals[destinationKey] || {};
                 let resolvedTotal = destinationTotals[tokenInfo['TICK_ID']];
                 if(resolvedTotal !== undefined)
                     gatedAmount = resolvedTotal;
@@ -110,7 +113,10 @@ module.exports = {
                 if(dest.substring(0,1) === '^') continue;
             }
 
-            if(dest === send['DESTINATION']){
+            let matches = this._addressIdentityPolicy
+                ? dest.toLowerCase() === String(send['DESTINATION']).toLowerCase()
+                : dest === send['DESTINATION'];
+            if(matches){
                 foundHandoff = true;
                 break;
             }

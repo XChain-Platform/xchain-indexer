@@ -74,4 +74,30 @@ async function readUnionMembers(db, headIndex, blockIndex, atBlock) {
   return mergeUnionMembers(lists);
 }
 
-module.exports = { mergeUnionMembers, getUnionResolution, readUnionMembers };
+async function readUnionMemberIds(db, headIndex, blockIndex) {
+  const memberRoots = await getUnionMemberRoots(db, headIndex);
+  const distinct = new Set();
+  for (const memberRoot of memberRoots) {
+    const ids = await db.getListItemIds(memberRoot, blockIndex);
+    if (!Array.isArray(ids)) throw new TypeError('union member ids must be an array');
+    for (const id of ids) distinct.add(Number(id));
+  }
+  return [...distinct].sort((a, b) => a - b);
+}
+
+async function readListItemIds(db, actionIndex, blockIndex, isRejected, resolveReadIndex) {
+  const resolution = {};
+  const type = await db.getListType(actionIndex, blockIndex, resolution);
+  if (!type && await isRejected(db, actionIndex, blockIndex)) return null;
+  if (!type) return [];
+  const resolved = await resolveReadIndex(db, actionIndex, blockIndex);
+  if (resolution.union) return readUnionMemberIds(db, resolved, blockIndex);
+  // Membership feeds a Set lookup, so engine row order cannot change a verdict.
+  const rows = await db.doQuery(
+    'SELECT item_id FROM list_items WHERE action_index=?', [resolved]);
+  return rows.map((row) => Number(row.item_id)).sort((a, b) => a - b);
+}
+
+module.exports = {
+  mergeUnionMembers, getUnionResolution, readUnionMembers, readUnionMemberIds, readListItemIds
+};

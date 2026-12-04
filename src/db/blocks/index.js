@@ -236,6 +236,8 @@ module.exports = {
                         block_index=?`;
         }
         let results = await this.doQuery(query, [block_time, ledger_hash_id, actions_hash_id, contract_hash_id, state_hash_id, block_index]);
+        // The armed ATTEST mirror lap position, written beside the row only when this block staged one.
+        await this.writeStagedAttestationMirrorLapCursor(block_index);
         // Display status message
         let ledger    = String(hashes.ledger.hash).substring(0,5);
         let actions   = String(hashes.actions.hash).substring(0,5);
@@ -366,3 +368,4 @@ module.exports = {
 };
 
 Object.assign(module.exports, require('./time_windows.js'));
+Object.assign(module.exports, require('./attest_mirror_lap.js'));

@@ -323,6 +323,10 @@ module.exports = {
     // whose author cannot be resolved compares unequal and is skipped, which is
     // fail-closed (the chunk lands 'orphan' rather than authenticated against nothing).
     async getAnchorV1ByBatchSeq(batchSeq, author){
+        const seq = Number(batchSeq);
+        // A non-finite number is serialized as a bare SQL identifier and throws inside the
+        // block transaction. It cannot name a stored BIGINT row, so answer absent instead.
+        if(!Number.isFinite(seq)) return null;
         let scoped = (author !== undefined && author !== null);
         let rows = await this.doQuery(
             `SELECT a.*, adr.address AS source
@@ -333,8 +337,8 @@ module.exports = {
             (scoped ? ` AND adr.address = ?` : ``) +
             ` ORDER BY a.action_index ASC LIMIT 1`,
             scoped
-                ? [foldArchiveHeadFloor(this.config['NETWORK'], 'DOGE'), batchSeq, String(author)]
-                : [foldArchiveHeadFloor(this.config['NETWORK'], 'DOGE'), batchSeq]);
+                ? [foldArchiveHeadFloor(this.config['NETWORK'], 'DOGE'), seq, String(author)]
+                : [foldArchiveHeadFloor(this.config['NETWORK'], 'DOGE'), seq]);
         return rows.length > 0 ? rows[0] : null;
     },
 

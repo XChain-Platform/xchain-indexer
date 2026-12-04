@@ -57,10 +57,12 @@ fast_defer() {
   echo; echo "ci:full ===== $1 DEFERRED (CI_TIER=fast, runs in the full sweep) ====="
 }
 
+# The VM drift check runs siblings STRICT like every other tier, so an absent canonical
+# tree fails here instead of passing with no bytes compared.
 fast_consensus_checks() {
   npm run check:consensus-time &&
     npm run check:merkle-vectors &&
-    npm run check:vm
+    env XCHAIN_REQUIRE_SIBLINGS=1 npm run check:vm
 }
 # >>> ci-tier (generated block; re-run the tier wirer to update) >>>
 # Tier classes. A push grades the FAST tier only: the unit job, the pin and

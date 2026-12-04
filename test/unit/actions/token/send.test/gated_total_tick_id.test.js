@@ -27,6 +27,7 @@ const NEEDS_HANDOFF = 'invalid: gated token transfer requires key handoff messag
 const PUB  = 'mpub1111111111111111111111111111111';
 const HASH = 'a'.repeat(64);
 const pack = { publisher: PUB, keyHash: HASH, threshold: '100' };
+const CASE_DESTINATION = 'bcrt1qe6l04hhwjg98fmggptdm0cemj6lm7hhwzahaul';
 
 let indexer, handler;
 
@@ -108,5 +109,23 @@ describe('Send handler: gated total by resolved tick ID @regression @tier1', fun
         );
 
         assert.deepStrictEqual(totals, {});
+    });
+
+    it('requires handoffs when recipient case variants together cross the threshold', async function () {
+        const legs = await parseFullSend([
+            '2', 'TEST', '60', CASE_DESTINATION,
+            'TEST', '60', CASE_DESTINATION.toUpperCase(), ''
+        ]);
+
+        assert.deepStrictEqual(legs.map((leg) => leg.STATUS), [NEEDS_HANDOFF, NEEDS_HANDOFF]);
+    });
+
+    it('matches one handoff across recipient case variants', async function () {
+        const legs = await parseFullSend([
+            '2', 'TEST', '60', CASE_DESTINATION,
+            'TEST', '60', CASE_DESTINATION.toUpperCase(), ''
+        ], [handoffTo(CASE_DESTINATION)]);
+
+        assert.deepStrictEqual(legs.map((leg) => leg.STATUS), ['valid', 'valid']);
     });
 });

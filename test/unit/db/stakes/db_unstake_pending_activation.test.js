@@ -87,4 +87,18 @@ describe('UNSTAKE deactivation setters exclude pending-activation rows @regressi
         assert.strictEqual(captured.args[0], 310, 'deactivation_block value');
         assert.ok(captured.args.includes(300), 'currentBlock bound for the activation filter');
     });
+
+    it('setContractStakeDeactivationByPubkey can scope the update to one source', async function () {
+        const db = makeDb();
+        sinon.stub(db, 'getPubkeyId').resolves(10);
+        sinon.stub(db, 'getTickerId').resolves(1);
+        sinon.stub(db, 'getStatusId').resolves(1);
+        let captured = null;
+        sinon.stub(db, 'doQuery').callsFake(async (sql, args) => { captured = { sql, args }; return []; });
+
+        await db.setContractStakeDeactivationByPubkey(1, 'pk', 'TICK', 310, 300, 42);
+
+        assert.match(captured.sql, /AND source_id=\?/);
+        assert.deepStrictEqual(captured.args, [310, 1, 10, 1, 1, 42, 300]);
+    });
 });

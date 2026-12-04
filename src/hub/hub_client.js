@@ -161,7 +161,10 @@ class HubClient {
             let candidateStatus = this.selectorCandidateSource && this.selectorCandidateSource();
             if(candidateStatus && candidateStatus.pinned === false &&
                Array.isArray(candidateStatus.candidates)){
-                let results = await Promise.allSettled(candidateStatus.candidates.map((url) =>
+                let trusted = Array.isArray(candidateStatus.trusted)
+                    ? candidateStatus.candidates.filter((url) => candidateStatus.trusted.includes(url))
+                    : candidateStatus.candidates;
+                let results = await Promise.allSettled(trusted.map((url) =>
                     this.call('pushchaintip', params, undefined, url)));
                 for(let result of results){
                     if(result.status === 'rejected')
@@ -320,7 +323,20 @@ class HubClient {
             if(typeof sourcedAddress === 'string' && sourcedAddress.length > 0)
                 address = sourcedAddress;
         }
-        return sendHubRequest(urlOverride || address, method, params, key, this.callDeadlineMs);
+        let target = urlOverride || address;
+        let status = this.selectorCandidateSource && this.selectorCandidateSource();
+        let protectedKey = method !== 'getallconfigs' && key &&
+            (key === this.apiKey || key === this.reorgApiKey);
+        if(protectedKey && status && status.pinned === false && Array.isArray(status.trusted) &&
+           !status.trusted.includes(target)){
+            if(!urlOverride && status.trusted.length > 0) target = status.trusted[0];
+            else {
+                let err = new Error('refusing to send a hub write key to an untrusted address');
+                err.code = 'HUB_ADDRESS_NOT_TRUSTED';
+                return Promise.reject(err);
+            }
+        }
+        return sendHubRequest(target, method, params, key, this.callDeadlineMs);
     }
 }
 

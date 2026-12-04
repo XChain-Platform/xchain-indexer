@@ -32,6 +32,7 @@
 'use strict';
 
 const { getLogger } = require('../../observability/index.js');
+const { exceedsText } = require('../../db/column_text.js');
 // The same vendored protocol constants the entry reads (byte-identical to
 // xchain-documentation/protocol/constants.js). Read here rather than passed in
 // from the entry, so the bounds this phase enforces and the bounds the entry
@@ -96,6 +97,10 @@ function validateCallTarget(data, error){
            parsed.some(p => typeof p !== 'string' || Buffer.byteLength(p, 'utf8') > 1024))
             error = 'invalid: PARAMS_JSON (must be array of <=32 strings, each <=1024 bytes)';
     }
+    // Any serialized value past TEXT capacity makes the strict insert throw whatever its
+    // prior verdict, so no committed block can contain one and this refusal needs no gate.
+    if(!error && exceedsText(data['PARAMS_JSON']))
+        error = 'invalid: PARAMS_JSON (serialized form exceeds 65535 bytes)';
     return error;
 }
 
@@ -114,6 +119,8 @@ function validateCallLimits(data, error){
     // Verify CALLBACK_METHOD fits the 64-byte name limit
     if(!error && Buffer.byteLength(String(data['CALLBACK_METHOD']), 'utf8') > 64)
         error = 'invalid: CALLBACK_METHOD (too long)';
+    if(!error && exceedsText(data['CALLBACK_PARAMS']))
+        error = 'invalid: CALLBACK_PARAMS (serialized form exceeds 65535 bytes)';
 
     let deadlineBlocks = parseInt(data['DEADLINE_BLOCKS']);
     // Verify DEADLINE_BLOCKS sits in the allowed range (it has to cover both chains' confirmation depths plus relay rounds)

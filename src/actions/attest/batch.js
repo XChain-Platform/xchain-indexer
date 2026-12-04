@@ -104,7 +104,7 @@ module.exports = {
         let wire = await this.batchHeadWire(params, data, error);
         error    = wire.error;
 
-        let assembled = await this.assembleBatchHead(wire.head, wire.mine, error);
+        let assembled = await this.assembleBatchHead(wire.head, wire.mine, error, data['BLOCK_INDEX']);
         error         = assembled.error;
         error         = batchHeadColumnError(this.util, wire.head, error);
         let batch     = assembled.batch;
@@ -178,7 +178,7 @@ module.exports = {
 
     // Reassembly and the batch quorum, the two judgements a head can only reach once
     // every chunk it names is on chain.
-    async assembleBatchHead(head, mine, error){
+    async assembleBatchHead(head, mine, error, processingBlockIndex){
         // Reassemble before quorum verification. An incomplete head delivers nothing;
         // whether the head or final continuation lands last, complete coverage absorbs
         // exactly once and yields the same verdict.
@@ -194,7 +194,7 @@ module.exports = {
         }
 
         if(!error && batch){
-            let quorum = await this.verifyBatchQuorum(batch);
+            let quorum = await this.verifyBatchQuorum(batch, processingBlockIndex);
             if(!quorum.ok) error = quorum.error;
         }
 

@@ -61,15 +61,17 @@ describe('SLASH action handler: equivocation verifier @regression', function () 
     });
 
     it('resolves XCONFIG federation membership at the BURIED height too', async function () {
-        indexer.indexerDb.getActiveValidators = sinon.stub()
-            .callsFake(async (blk) => (blk === buried(150)) ? [{ pubkey: offender.pubHex, amount: '1000' }] : []);
+        indexer.indexerDb.getActiveStakeWeights = sinon.stub()
+            .callsFake(async (blk) => (blk === buried(150))
+                ? [{ pubkey: offender.pubHex, source: 'staker1', weight: '1000' }]
+                : []);
 
         const { msgA, msgB } = configProof(150);
         const d = data();
         await handler.parse(params('config', offender.pubHex, msgA, offender.privateKey, msgB, offender.privateKey), d, null);
 
         assert.strictEqual(d['STATUS'], 'valid', 'got ' + d['STATUS']);
-        assert.deepStrictEqual(indexer.indexerDb.getActiveValidators.firstCall.args, [buried(150)]);
+        assert.deepStrictEqual(indexer.indexerDb.getActiveStakeWeights.firstCall.args, [buried(150)]);
     });
 
     it('membership and the delegated-owner lookup read the SAME height', async function () {

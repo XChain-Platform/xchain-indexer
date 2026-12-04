@@ -25,8 +25,10 @@
 // own lane and its own tests.
 
 const assert = require('assert');
+const sinon = require('sinon');
 
 const Genesis = require('../../../src/chain/genesis.js');
+const { stubGate } = require('../../helpers/gate_modules.js');
 
 const ROOT_HASH   = 'GENESIS-DOGE-BRIDGE-35cbfdc6c3f97424fc32843d0f69caa9f0a5d7b873efa215';
 const CHILD_HASH  = 'GENESIS-DOGE-BRIDGE-029afbb3bb78818645894494fa46d47f073219b132184e1a';
@@ -40,13 +42,20 @@ const CTX          = { blockIndex: 5, blockTime: 6, txHashPrefix: 'GENESIS-' };
 
 // rows: { tick -> getTokenInfo record }. A tick absent from the map has no ticker id either,
 // which is what the non-interning probe in genesis.js keys on.
-function harness(rows){
+// Create the row a new ISSUE names, as the ISSUE handler does, unless the tick is listed
+// in `refused`.
+function harness(rows, refused){
     const sent = [];
+    rows = rows || {};
     const util = {
         isNull: (v) => (v === null || v === undefined || v === ''),
         bcgt:   (a, b) => Number(a) > Number(b)
     };
-    const actions   = { processTransaction: async (tx, isGenesis) => { sent.push({ tx, isGenesis }); } };
+    const actions   = { processTransaction: async (tx, isGenesis) => {
+        sent.push({ tx, isGenesis });
+        const tick = tx.data.split('|')[2];
+        if(!rows[tick] && !(refused || []).includes(tick)) rows[tick] = lock({ TICK: tick });
+    } };
     const indexerDb = {
         getTickerId:  async (tick) => (rows && rows[tick]) ? 42 : null,
         getTokenInfo: async (tick) => (rows && rows[tick]) ? rows[tick] : false
@@ -294,4 +303,28 @@ describe('genesis.injectProtocolToken and the bridged row creation @regression',
 
     });
 
+});
+
+describe('genesis.injectBridgedToken when the ISSUE handler refuses the child @regression', function () {
+    const KEY = 'bridge_tick_hardening_activation.BRIDGE_TICK_HARDENING_ACTIVATION';
+    afterEach(function () { sinon.restore(); });
+
+    it('reports failure when the injected child ISSUE produced no row at the hardening gate', async function () {
+        const h = harness(null, ['BTC.FUFU']);
+        const out = await h.genesis.injectBridgedToken(
+            { origin: 'BTC', name: 'FUFU', decimals: 2, owner: BRIDGE_OWNER }, CTX);
+        assert.strictEqual(out.ok, false);
+        assert.strictEqual(out.reason, 'child row BTC.FUFU could not be created');
+        assert.strictEqual(out.childCreated, false);
+        assert.strictEqual(h.sent.length, 2, 'the root and the refused child were both injected');
+    });
+
+    it('keeps reporting success for a refused child ISSUE below the hardening gate', async function () {
+        stubGate(sinon, KEY, false);
+        const h = harness(null, ['BTC.FUFU']);
+        const out = await h.genesis.injectBridgedToken(
+            { origin: 'BTC', name: 'FUFU', decimals: 2, owner: BRIDGE_OWNER }, CTX);
+        assert.strictEqual(out.ok, true);
+        assert.strictEqual(out.childCreated, true);
+    });
 });

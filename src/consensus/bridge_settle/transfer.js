@@ -37,6 +37,7 @@ const gateRegistry = require('../gate_registry.js');
 const { SETTLE_REASON, isNull, int } = require('./reasons.js');
 const { buildInLegEffects, buildOutLegEffects } = require('./leg_effects.js');
 const { isSettled, isSourceLegSettled, recordSettlement } = require('./settlements.js');
+const { bridgeTickHardeningActive, bridgeCopyTickStorable } = require('./copy_tick.js');
 
 const XCHAIN_BRIDGE_KEY = 'xchain_bridge_activation.XCHAIN_BRIDGE_ACTIVATION';
 const TOKEN_BRIDGE_KEY = 'token_bridge_activation.TOKEN_BRIDGE_ACTIVATION';
@@ -324,6 +325,12 @@ async function applyBridgeTransfer(deps, row, ctx){
     const origin = resolveTransferOrigin(row);
     if(!origin) return out(false, SETTLE_REASON.ROW_FIELDS);
 
+    const gasTick = ctx.config ? String(ctx.config['GAS']) : 'XCHAIN';
+    if(origin.kind === 'lock' && !isGasTick(f.tick, gasTick) &&
+       bridgeTickHardeningActive(ctx) &&
+       !bridgeCopyTickStorable(origin.originChain, f.tick, ctx.config['MAX_TICK_LENGTH']))
+        return out(false, SETTLE_REASON.TOKEN_ROW);
+
     const refusal = await guardApply(deps, row, ctx, f);
     if(refusal) return out(false, refusal);
 
@@ -331,7 +338,6 @@ async function applyBridgeTransfer(deps, row, ctx){
     // from src_chain, while a dest-rooted tick is a burn back to that native origin. XCHAIN
     // retains its BTC origin. The checkpoint check uses this same resolver.
     const isInLeg = (origin.kind === 'lock');
-    const gasTick = ctx.config ? String(ctx.config['GAS']) : 'XCHAIN';
     if(isInLeg && !isGasTick(f.tick, gasTick) &&
        typeof ctx.indexerDb.getAppliedPolicySnapshot === 'function' &&
        gateRegistry.activeAt('token_policy_activation.TOKEN_POLICY_INHERITANCE_ACTIVATION',

@@ -67,8 +67,8 @@
  *     proof alone yields the membership block. Because config-change PBFT is authorized by
  *     the WHOLE federation (not a capability subset; see xchain-hub Consensus._lockSnapshot),
  *     it carries the sentinel CAPABILITY label 'config' and membership resolves against
- *     getActiveValidators(snapshot_block), not a capability set. The whole bond still burns
- *     (slashCapabilityStake is capability-agnostic). Inert until the EQUIV flag-day.
+ *     the whole-federation count or weighted set, not a capability set. The whole bond still
+ *     burns (slashCapabilityStake is capability-agnostic). Inert until the EQUIV flag-day.
  *   - Bounty/treasury amounts are governance config. Absent config this
  *     defaults to a PURE BURN (bounty 0, no treasury credit). Sound, just no payout.
  *   - PERMANENT disqualification: a slashed pubkey is barred from the effective signer set
@@ -82,7 +82,9 @@
 const ed25519 = require('../../consensus/ed25519.js');
 const eq      = require('../../consensus/equivocation_header.js');
 const srb     = require('../../consensus/snapshot_reorg_buffer.js');
-
+const swq = require('../../consensus/stake_weighted_quorum.js'),
+      gateRegistry = require('../../consensus/gate_registry.js');
+const { minStakeAt } = require('../../consensus/capability_min_stake_history.js');
 const { getLogger } = require('../../observability/index.js');
 const { exceedsCodePoints } = require('../../db/column_text.js');
 const { fitsUtf8mb3 }       = require('../../db/utf8mb3.js');
@@ -93,7 +95,19 @@ const { CONFIG_CAPABILITY, readProofWire, deriveEquivKey,
         capabilityForEngine } = require('./proof_wire.js');
 const { resolveSlot: resolveProofSlot, listShareSlashable } = require('./resolve_slot.js');
 const { bountyTreasurySplit: splitBountyTreasury } = require('./bounty.js');
+const STAKE_OWNERSHIP_CONSISTENCY = 'stake_ownership_consistency_activation.' +
+    'STAKE_OWNERSHIP_CONSISTENCY_ACTIVATION';
 
+function stakeOwnershipConsistencyActive(config, blockIndex){
+    return gateRegistry.activeAt(STAKE_OWNERSHIP_CONSISTENCY,
+        config['NETWORK'], config['COIN'], blockIndex, null);
+}
+function capabilityFloor(config, capability){
+    let staking = config['STAKING'];
+    let capabilities = staking && staking['CAPABILITIES'];
+    let cap = capabilities && capabilities[capability];
+    return cap ? cap['MIN_STAKE'] : null;
+}
 // capability_slash_events.equiv_key is VARCHAR(250) utf8mb3, and a valid SLASH writes the
 // key it derived from MSG_A, whose ROUND_ID no rule bounds: a key longer than the column or
 // holding a supplementary-plane character failed the INSERT on every retry. Checked last,
@@ -108,9 +122,7 @@ function equivKeyStorableError(equivKey, error){
         return 'invalid: EQUIV_KEY (format)';
     return error;
 }
-
 class Slash {
-
     constructor(action){
         this.actions   = action;
         this.config    = action.config;
@@ -173,7 +185,7 @@ class Slash {
             ' : key=' + equivKey.substring(0, 24) + '...' +
             ' : ' + status);
 
-        await this.settleSlash(data, status, capability, pubkeyId, slot.resolveBlock, equivKey);
+        await this.settleSlash(data, status, capability, pubkeyId, slot, equivKey);
     }
 
     // (4) Recover the slot the proof is about, and with it the capability that
@@ -195,6 +207,7 @@ class Slash {
         // the existing consumers (actions/attest/, recovery.js, sdk light.js); below the gate this
         // is the declared height unchanged, so pre-flag-day acceptance is byte-identical.
         let snapshotBlock = null, resolveBlock = null;
+        let consistentStakeSet = stakeOwnershipConsistencyActive(this.config, data['BLOCK_INDEX']);
         if(!error){
             // At/after SLASH_ORACLE_ROUND_DISCRIMINATED, an XORACLE pair
             // must agree on the oracle round carried in-content. Gated, not unconditional,
@@ -208,39 +221,60 @@ class Slash {
             if(slot.error) error = slot.error;
             else {
                 snapshotBlock = slot.snapshotBlock;
-                resolveBlock  = srb.buriedSnapshotBlock(snapshotBlock, this.config['NETWORK']);
-                // One engine tag can host content families locked under DIFFERENT
-                // capabilities: XATTEST's relay legs are verified against `cross_chain`
-                // (attest/relay/relay.js verifyRelayQuorum), not `attestation`. The slot
-                // resolver names the governing one, so the derived-CAPABILITY check runs
-                // HERE, after the family is known, rather than off the tag alone.
+                if(consistentStakeSet && (!Number.isSafeInteger(snapshotBlock) || snapshotBlock < 0 ||
+                   snapshotBlock > Number(data['BLOCK_INDEX'])))
+                    error = 'invalid: snapshot_block (must be a past or current safe integer)';
+                if(!error)
+                    resolveBlock = srb.buriedSnapshotBlock(snapshotBlock, this.config['NETWORK']);
+                // Use the slot resolver's capability because one engine tag can host
+                // content families governed by different signer sets.
                 if(slot.capability) capability = slot.capability;
             }
         }
         // CAPABILITY is derived, never trusted: the submitter declares it and must match.
         if(!error && String(data['CAPABILITY']) !== capability)
             error = 'invalid: CAPABILITY (does not match engine)';
-        return { error: error, capability: capability, snapshotBlock: snapshotBlock, resolveBlock: resolveBlock };
+        return { error: error, capability: capability, snapshotBlock: snapshotBlock,
+            resolveBlock: resolveBlock, consistentStakeSet: consistentStakeSet, ownerSourceId: null };
     }
 
     // Returns the error chain, unchanged when it already carries a failure.
     async verifyMembership(data, capability, offender, slot, error){
         // Verify the offender was actually in the signing set for this slot (a non-member cannot equivocate in it)
         if(!error){
-            // XCONFIG is authorized by the WHOLE federation (getActiveValidators), every other
-            // engine by its capability-scoped snapshot. Both return [{pubkey,...}] at the block.
-            // Read at the BURIED height (see above); the message still names the declared one,
-            // matching actions/attest/, so the reject bytes do not move with the buffer.
+            // Read XCONFIG from the federation and other engines from the capability set.
             // Treat a non-finite height as an empty set so wire data never reaches SQL.
-            // Preserve every earlier reject, including the derived-capability check above.
             let validators = [];
+            let weighted = false;
             if(Number.isFinite(slot.resolveBlock)){
-                validators = (capability === CONFIG_CAPABILITY)
-                    ? await this.indexerDb.getActiveValidators(slot.resolveBlock)
-                    : await this.indexerDb.getValidatorsByCapability(capability, slot.resolveBlock);
+                weighted = slot.consistentStakeSet &&
+                    swq.isStakeWeightedQuorumActive(slot.snapshotBlock,
+                        this.config['NETWORK']);
+                if(capability === CONFIG_CAPABILITY){
+                    validators = weighted
+                        ? await this.indexerDb.getActiveStakeWeights(slot.resolveBlock)
+                        : await this.indexerDb.getActiveValidators(slot.resolveBlock);
+                } else if(slot.consistentStakeSet){
+                    let minStake = minStakeAt(capability, slot.resolveBlock,
+                        this.config['NETWORK'], capabilityFloor(this.config, capability));
+                    validators = weighted
+                        ? await this.indexerDb.getStakeWeightsByCapability(
+                            capability, slot.resolveBlock, minStake)
+                        : await this.indexerDb.getValidatorsByCapability(
+                            capability, slot.resolveBlock, minStake);
+                } else {
+                    validators = await this.indexerDb.getValidatorsByCapability(
+                        capability, slot.resolveBlock);
+                }
             }
-            let inSet = Array.isArray(validators) &&
-                validators.some(v => String(v.pubkey || '').toLowerCase() === offender);
+            let member = Array.isArray(validators)
+                ? validators.find(v => String(v.pubkey || '').toLowerCase() === offender)
+                : null;
+            let inSet = !!member;
+            if(inSet && weighted){
+                slot.ownerSourceId = await this.indexerDb.getAddressId(member.source);
+                inSet = slot.ownerSourceId !== null;
+            }
             if(!inSet)
                 error = 'invalid: OFFENDER_PUBKEY not in ' +
                     (capability === CONFIG_CAPABILITY ? 'federation' : 'capability') +
@@ -251,7 +285,7 @@ class Slash {
 
     // Split out of the settlement so the two questions it answers (burn pending
     // stakes? whose bond is it?) read together.
-    async burnWholeBond(data, pubkeyId, resolveBlock){
+    async burnWholeBond(data, pubkeyId, slot){
         // Burn the whole bond (active stakes + cooldown unstakes); returns total XCHAIN burned.
         // At/after SLASH_BURNS_PENDING_STAKE (EQUIV-height-gated) burn pending-activation
         // stakes too, so an equivocator's just-submitted top-up can't survive the burn.
@@ -274,11 +308,10 @@ class Slash {
         // "was this key authorized to sign" and "whose bond does that make it" at two
         // different heights is what produces a valid slash event that burns zero.
         //
-        // A key that stakes in its own name resolves to null and keeps the original
-        // targeting. A bond that has since fully unstaked and withdrawn burns zero:
-        // that is deliberate, not a rejection, so the outcome never depends on stake
-        // motion after the offence.
-        let ownerSourceId = await this.indexerDb.getStakeSourceForDelegatedPubkey(pubkeyId, resolveBlock);
+        // Burn the source aggregate that supplied a weighted vote.
+        let delegatedOwner = await this.indexerDb.getStakeSourceForDelegatedPubkey(
+            pubkeyId, slot.resolveBlock, slot.consistentStakeSet);
+        let ownerSourceId = slot.ownerSourceId === null ? delegatedOwner : slot.ownerSourceId;
         let burn   = await this.indexerDb.slashCapabilityStake(pubkeyId, data['BLOCK_INDEX'], data['ACTION_INDEX'], burnPending, ownerSourceId);
         return burn;
     }
@@ -303,11 +336,11 @@ class Slash {
 
     // Apply the verdict to the ledger. A rejected proof still lands here with empty
     // arrays, so balances and mappings are reconciled on every path.
-    async settleSlash(data, status, capability, pubkeyId, resolveBlock, equivKey){
+    async settleSlash(data, status, capability, pubkeyId, slot, equivKey){
         let credits = [], debits = [], escrows = [];
 
         if(status === 'valid'){
-            let burn   = await this.burnWholeBond(data, pubkeyId, resolveBlock);
+            let burn   = await this.burnWholeBond(data, pubkeyId, slot);
             let burned = burn.total;
 
             // Bounty / treasury split. Governance config; absent → pure burn.
@@ -347,7 +380,6 @@ class Slash {
 
         await this.mapper.createMappings(data);
     }
-
     // Recover the slot's snapshot_block from the proof. The per-engine layouts live
     // in slash/resolve_slot.js; this handler only needs the answer, and hands those
     // readers the state they need (util for isNull, indexerDb for the XATTEST read).

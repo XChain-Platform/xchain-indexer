@@ -24,6 +24,7 @@ const path = require('path');
 const mariadb = require('mariadb');
 
 const Database = require('../../src/db');
+const stringifyQueryPlan = require('../helpers/query_plan/stringify.js');
 const {
     LATEST_ANCHOR_SQL,
     buildLatestAnchorResponse
@@ -174,14 +175,19 @@ describe('getlatestanchor against MariaDB @tier3', function () {
     });
 
     it('plans the ordered scan on idx_anchor_block_doge', async function () {
-        await insertCandidate({
-            actionIndex: 1, dogeBlock: 100, blockTime: 1700000100,
-            hash: '11'.repeat(32)
-        });
+        // A one-row anchor_actions is a system table, so the planner reports no
+        // key; several candidates make it a real table with an ordering choice.
+        for (let i = 1; i <= 6; i++) {
+            await insertCandidate({
+                actionIndex: i, dogeBlock: 100 + i * 10, blockTime: 1700000000 + i * 10,
+                hash: String(i).repeat(64)
+            });
+        }
         const plan = await conn(connection =>
             connection.query('EXPLAIN ' + LATEST_ANCHOR_SQL, ['regtest']));
         const anchorStep = plan.find(step => step.table === 'a');
-        assert.ok(anchorStep, JSON.stringify(plan));
-        assert.strictEqual(anchorStep.key, 'idx_anchor_block_doge');
+        assert.ok(anchorStep, stringifyQueryPlan(plan));
+        assert.strictEqual(anchorStep.key, 'idx_anchor_block_doge', stringifyQueryPlan(plan));
+        assert.ok(!/filesort|temporary/i.test(anchorStep.Extra || ''), stringifyQueryPlan(plan));
     });
 });

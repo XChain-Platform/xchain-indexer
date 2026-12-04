@@ -103,6 +103,9 @@ function fakeDb(network, requests, mirrored) {
     return {
         calls,
         config: { NETWORK: network },
+        async getAttestationMirrorLapCursor() { return null; },
+        async countAttestationRequestsAwaitingMirrorResponse() { return requests.length; },
+        stageAttestationMirrorLapCursor(blockIndex, lap) { calls.lap = lap; },
         async getAttestationRequestsAwaitingMirrorResponse() {
             calls.requestPages++;
             return calls.requestPages === 1 ? requests : [];

@@ -141,6 +141,23 @@ describe('Xcall (XCALL) @regression @tier3', function () {
             assert.match(data['STATUS'], /PARAMS_JSON/);
         });
 
+        it('rejects PARAMS_JSON whose escaped form exceeds the TEXT column', async function () {
+            const paramsJson = JSON.stringify(Array(11).fill('\u0001'.repeat(1024)));
+            assert.ok(Buffer.byteLength(paramsJson, 'utf8') > 65535);
+            const data = v0Data();
+            await handler.parse(v0Params('a'.repeat(64), { paramsJson }), data, null);
+            assert.strictEqual(data['STATUS'],
+                'invalid: PARAMS_JSON (serialized form exceeds 65535 bytes)');
+        });
+
+        it('keeps a large escaped PARAMS_JSON valid when it fits the TEXT column', async function () {
+            const paramsJson = JSON.stringify(Array(10).fill('\u0001'.repeat(1024)));
+            assert.ok(Buffer.byteLength(paramsJson, 'utf8') <= 65535);
+            const data = v0Data();
+            await handler.parse(v0Params(goodCallId(data), { paramsJson }), data, null);
+            assert.strictEqual(data['STATUS'], 'valid');
+        });
+
         it('hard-fails when the emitter (CONTRACT_INDEX) is absent', async function () {
             const data = v0Data({ EMITTER: undefined });
             await handler.parse(v0Params('a'.repeat(64)), data, null);

@@ -225,7 +225,7 @@ module.exports = {
         }
         // Validate address against any tick allow/block lists
         if(allow && addressAndTick)
-            allow = isAddressAllowedByTickPolicy(address, await readTickListPolicy(this, tick, block_index));
+            allow = await isAddressAllowedByTickPolicy(address, await readTickListPolicy(this, tick, block_index));
         return allow;
     },
 

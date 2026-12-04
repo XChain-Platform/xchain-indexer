@@ -26,7 +26,7 @@
 const { getLogger } = require('../../observability/index.js');
 const { HUB_SCHEMA_VERSION } = require('../hub_schema_version');
 const { hasExpectedSchemaVersion, schemaVersionLabel } = require('./schema_version_check.js');
-const { CROSS_CHAIN_TABLES, MIRRORED_TABLES } = require('./mirror_tables.js');
+const { CROSS_CHAIN_TABLES, MIRRORED_TABLES, canonicalMirrorTable } = require('./mirror_tables.js');
 const { PENDING_PRICE_EVENT_CAP } = require('./mirror_bounds.js');
 const { applyMirrorWrite } = require('./mirror_write.js');
 
@@ -66,6 +66,13 @@ module.exports = {
             this._priceRepageFloor = null;
             return;
         }
+        const table = canonicalMirrorTable(event.table);
+        if (table === null) {
+            getLogger().error('HubDbSync: refusing row event with non-mirrored table value of type ' +
+                typeof event.table);
+            return;
+        }
+        event = Object.assign({}, event, { table });
         if (event.type === 'row:anchor-stamped' && event.table === 'cross_chain_matches') {
             await this.applyMatchAnchorStamp(event);
             return;

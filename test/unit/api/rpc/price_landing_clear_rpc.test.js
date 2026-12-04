@@ -34,7 +34,7 @@ function rpcFor({ delivered, firstPrice, decoderTip, getBlockTime, scanFn }) {
         getBlockTime: getBlockTime || ((b) => 2000 + b),
     });
     const indexer = fakeIndexer({ view, decoderView, lastDecoderBlock: decoderTip });
-    return { rpc: buildSystemRpc({ indexer, liveness: {} }), decoderView };
+    return { rpc: buildSystemRpc({ indexer, liveness: {} }), decoderView, indexer };
 }
 
 describe('getlatestblock price_landing_clear @regression @tier1', function () {
@@ -50,6 +50,34 @@ describe('getlatestblock price_landing_clear @regression @tier1', function () {
     it('reports the decoder tip when no PRICE block lies above the frontier', async function () {
         const { rpc } = rpcFor({ delivered: 100, firstPrice: null, decoderTip: 110 });
         assert.deepStrictEqual((await rpc.getlatestblock()).price_landing_clear, { block: 110, protocol_time: 2110 });
+    });
+
+    it('caps one scan and reports only the proven clear-through height', async function () {
+        const { rpc, decoderView } = rpcFor({ delivered: 100, firstPrice: null, decoderTip: 1200 });
+        assert.deepStrictEqual((await rpc.getlatestblock()).price_landing_clear, { block: 1100, protocol_time: 3100 });
+        assert.deepStrictEqual(decoderView.calls[0], ['getFirstPriceBlockAfter', 100, 1100]);
+    });
+
+    it('shares concurrent scans for the same frontier and bound', async function () {
+        let release;
+        const pending = new Promise(resolve => { release = resolve; });
+        const scanFn = sinon.stub().returns(pending);
+        const { rpc } = rpcFor({ delivered: 100, decoderTip: 110, scanFn });
+        const first = rpc.getlatestblock();
+        const second = rpc.getlatestblock();
+        await new Promise(resolve => setImmediate(resolve));
+        assert.strictEqual(scanFn.callCount, 1);
+        release(null);
+        await Promise.all([first, second]);
+    });
+
+    it('starts a new scan when the decoder bound changes', async function () {
+        const scanFn = sinon.stub().resolves(null);
+        const { rpc, indexer } = rpcFor({ delivered: 100, decoderTip: 110, scanFn });
+        await rpc.getlatestblock();
+        indexer.lastDecoderBlock = 111;
+        await rpc.getlatestblock();
+        assert.strictEqual(scanFn.callCount, 2);
     });
 
     it('is null while the decoder tip is unknown', async function () {

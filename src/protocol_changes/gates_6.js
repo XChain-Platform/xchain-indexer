@@ -242,3 +242,86 @@ addGate('vm_balance_snapshot_fixed_notation.VM_BALANCE_SNAPSHOT_FIXED_NOTATION',
     testnet: UNARMED,
     regtest: UNARMED,
 });
+
+// Stop a rejected chunked assembler from storing a second copy of source bytes that its
+// carriers already stored. Leave live networks unarmed and exercise the rule from genesis
+// on regtest.
+addGate('deploy_rejected_chunk_storage_cap_activation.DEPLOY_REJECTED_CHUNK_STORAGE_CAP_ACTIVATION', 'height', {
+    mainnet: UNARMED,
+    testnet: UNARMED,
+    regtest: 0,
+});
+
+// Bound top-level and nested AIRDROP parsing before the handler expands any leg's holder
+// list: refuse a wire with more legs than AIRDROP_MAX_LEGS, and charge every listed tick of a
+// TICK LIST against the same per-action allowance, so one action runs at most that many holder
+// lookups. The ten units equal the BATCH weight budget (250) over the AIRDROP weight (25).
+// Leave live networks unarmed and exercise the rule from genesis on regtest.
+addGate('airdrop_leg_cap_activation.AIRDROP_LEG_CAP_ACTIVATION', 'height', {
+    mainnet: UNARMED,
+    testnet: UNARMED,
+    regtest: 0,
+});
+addGate('airdrop_leg_cap_activation.AIRDROP_MAX_LEGS', 'constant', 10);
+
+// Make each controller-guard level consume the pre-existing two depth steps while keeping
+// ordinary non-EXECUTE emissions on the execute-only rule. Leave live networks unarmed and
+// exercise the correction from genesis on regtest.
+addGate('guard_emission_depth_increment_activation.GUARD_EMISSION_DEPTH_INCREMENT_ACTIVATION', 'height', {
+    mainnet: UNARMED,
+    testnet: UNARMED,
+    regtest: 0,
+});
+
+// Refuse bridge locks and policy rows whose destination copy cannot fit the token namespace.
+// Public networks remain unarmed; regtest exercises both producer and consumer guards.
+addGate('bridge_tick_hardening_activation.BRIDGE_TICK_HARDENING_ACTIVATION', 'height', {
+    mainnet: UNARMED,
+    'BTC:testnet': UNARMED,
+    'LTC:testnet': UNARMED,
+    'DOGE:testnet': UNARMED,
+    testnet: UNARMED,
+    regtest: 0,
+});
+
+// Use one stake owner and signer set for membership, weight, burns, unstakes and reverts.
+// Public networks remain unarmed; regtest exercises the complete rule from genesis.
+addGate('stake_ownership_consistency_activation.STAKE_OWNERSHIP_CONSISTENCY_ACTIVATION', 'height', {
+    mainnet: UNARMED,
+    testnet: UNARMED,
+    regtest: 0,
+});
+
+// Compare token-policy addresses by their stored row identity and combine case variants of one
+// SEND recipient for gated handoffs. Public networks remain unarmed; regtest exercises both
+// sides of the shared address-identity boundary.
+addGate('address_identity_policy_activation.ADDRESS_IDENTITY_POLICY_ACTIVATION', 'height', {
+    mainnet: UNARMED,
+    testnet: UNARMED,
+    regtest: 0,
+});
+
+// Bound ATTEST batch signature work by count and by unique pubkey at the processing chain's
+// own landing height. Public networks remain unarmed; regtest exercises the bounded rule.
+addGate('attest_batch_sig_bound_activation.ATTEST_BATCH_SIG_BOUND_ACTIVATION', 'height', {
+    mainnet: UNARMED,
+    testnet: UNARMED,
+    regtest: 0,
+});
+
+// Reject non-canonical DISPENSER version spellings at the processing chain's own
+// block_index. Keep public networks unarmed and exercise the rule from regtest genesis.
+addGate('dispenser_canonical_wire_activation.DISPENSER_CANONICAL_WIRE_ACTIVATION', 'height', {
+    mainnet: UNARMED,
+    testnet: UNARMED,
+    regtest: 0,
+});
+
+// Scan ATTEST mirror requests in pinned laps over local rows and charge the per-block cap
+// only to binds, keyed on the applying block. Public networks remain unarmed; regtest
+// exercises the lap scan from genesis.
+addGate('attest_mirror_lap_scan_activation.ATTEST_MIRROR_LAP_SCAN_ACTIVATION', 'height', {
+    mainnet: UNARMED,
+    testnet: UNARMED,
+    regtest: 0,
+});

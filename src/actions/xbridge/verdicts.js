@@ -78,6 +78,7 @@ const VERDICTS = Object.freeze({
     TICK_USE_V0:         'invalid: TICK (use XBRIDGE v0)',                      // v3 of the GAS tick; XCHAIN keeps v0
     TICK_SUBASSET:       'invalid: TICK (subassets are not bridgeable yet)',    // a dotted name; the prefix walk is a later milestone
     TICK_TOO_LONG:       'invalid: TICK (too long to bridge)',                  // <ORIGIN>.<NAME> would exceed the destination's tick length
+    TICK_REFERENCE:      'invalid: TICK (reference not allowed)',               // Reject v3 caret form before resolved-name guards
     TICK_NOT_BRIDGEABLE: 'invalid: TICK (not bridgeable to DEST_COIN)',         // DEST_COIN is not in the origin row's BRIDGE_CHAINS opt-in list
     TICK_NOT_BRIDGED:    'invalid: TICK (not bridged)',                         // v4 on a native row
 

@@ -147,6 +147,25 @@ describe('Database hub push queue methods @regression @tier1', function () {
         assert.deepStrictEqual(conn.query.firstCall.args[1], [7]);
     });
 
+    it('deferHubPush stamps time without charging an attempt', async function () {
+        const db   = makeDb();
+        const conn = { query: sinon.stub().resolves([]), release: sinon.stub().resolves() };
+        db.pool.getConnection.resolves(conn);
+        await db.deferHubPush(8, 570);
+        const sql = conn.query.firstCall.args[0];
+        assert.match(sql, /last_attempted_at = DATE_ADD\(NOW\(\), INTERVAL \? SECOND\)/);
+        assert.doesNotMatch(sql, /attempts\s*=/);
+        assert.deepStrictEqual(conn.query.firstCall.args[1], [570, 8]);
+    });
+
+    it('deferHubPush passes a negative offset through so the row is due when the hold ends', async function () {
+        const db   = makeDb();
+        const conn = { query: sinon.stub().resolves([]), release: sinon.stub().resolves() };
+        db.pool.getConnection.resolves(conn);
+        await db.deferHubPush(9, -420);
+        assert.deepStrictEqual(conn.query.firstCall.args[1], [-420, 9]);
+    });
+
     it('recordHubPushAttempt runs an UPDATE', async function () {
         const db   = makeDb();
         const conn = { query: sinon.stub().resolves([]), release: sinon.stub().resolves() };
@@ -205,7 +224,8 @@ describe('Database.getPendingHubPushes() @regression @tier1', function () {
         const args = conn.query.firstCall.args[1];
         assert.match(sql, /last_attempted_at IS NULL/);
         assert.match(sql, /LEAST\(\? \* POW\(2, LEAST\(GREATEST\(attempts, 1\), 31\) - 1\), \?\)/);
-        assert.deepStrictEqual(args, [30, 600, 50], 'base/max backoff converted to whole seconds, then the limit');
+        assert.deepStrictEqual(args, [0, 30, 600, 50],
+            'cursor, base/max backoff in whole seconds, then the limit');
     });
 
     it('defaults the backoff window when no backoffOpts are passed', async function () {
@@ -214,7 +234,24 @@ describe('Database.getPendingHubPushes() @regression @tier1', function () {
         db.pool.getConnection.resolves(conn);
         await db.getPendingHubPushes(50);
         const args = conn.query.firstCall.args[1];
-        assert.deepStrictEqual(args, [30, 600, 50], 'falls back to the same 30s/600s defaults HubPushQueue uses');
+        assert.deepStrictEqual(args, [0, 30, 600, 50],
+            'starts at id zero with the same 30s/600s defaults HubPushQueue uses');
+    });
+});
+
+describe('Database.getPendingHubPushes() continuation cursor @regression @tier1', function () {
+    it('fetches only ids after the continuation cursor', async function () {
+        const db   = makeDb();
+        const conn = { query: sinon.stub().resolves([]), release: sinon.stub().resolves() };
+        db.pool.getConnection.resolves(conn);
+        await db.getPendingHubPushes(50, {
+            afterId: 123, baseBackoffMs: 30000, maxBackoffMs: 600000
+        });
+        const sql  = conn.query.firstCall.args[0];
+        const args = conn.query.firstCall.args[1];
+        assert.match(sql, /id > \?/);
+        assert.match(sql, /ORDER BY id ASC/);
+        assert.deepStrictEqual(args, [123, 30, 600, 50]);
     });
 });
 

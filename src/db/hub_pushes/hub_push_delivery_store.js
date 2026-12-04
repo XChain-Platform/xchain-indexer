@@ -12,7 +12,33 @@
 
 const { getLogger } = require('../../observability/index.js');
 
+const DEFERRED = 'deferred';
+const BACKED_OFF = 'backed_off';
+
+function candidateAddress(candidate){
+    return typeof candidate === 'string' ? candidate : candidate && candidate.address;
+}
+
+// Keep the earliest hold deadline so a row waiting on several held hubs comes due when the
+// first hold ends; a long hold on one hub never delays the retry of another.
+function earliestDeadline(currentMs, untilMs){
+    if(!untilMs) return currentMs;
+    return currentMs ? Math.min(currentMs, untilMs) : untilMs;
+}
+
 class HubPushDeliveryStore {
+
+    static get DEFERRED(){ return DEFERRED; }
+    static get BACKED_OFF(){ return BACKED_OFF; }
+
+    // Narrow a selector status to the candidates that may receive write keys: a gethubs-learned
+    // address is never one, and a configured address joins only when it is itself a candidate,
+    // so the delivery set never grows past the selector's own candidates.
+    static configuredCandidates(status){
+        if(!status || !Array.isArray(status.candidates)) return null;
+        if(!Array.isArray(status.trusted)) return status.candidates;
+        return status.candidates.filter(candidate => status.trusted.includes(candidateAddress(candidate)));
+    }
 
     constructor(queue, selector){
         this.queue = queue;
@@ -30,12 +56,11 @@ class HubPushDeliveryStore {
            this.hubSelector.pinned === true ||
            (typeof this.hubSelector.isPinned === 'function' && this.hubSelector.isPinned()))
             return [];
-        let candidates = status && status.candidates;
+        let candidates = HubPushDeliveryStore.configuredCandidates(status);
         if(!Array.isArray(candidates) && Array.isArray(this.hubSelector.candidates))
             candidates = this.hubSelector.candidates;
         if(!Array.isArray(candidates)) return [];
-        return [...new Set(candidates
-            .map(candidate => typeof candidate === 'string' ? candidate : candidate && candidate.address)
+        return [...new Set(candidates.map(candidateAddress)
             .filter(address => typeof address === 'string' && address.length > 0))];
     }
 
@@ -95,27 +120,33 @@ class HubPushDeliveryStore {
 
     async attempt(row, candidates){
         let parsed = await this.queue.parseHubPushPayload(row);
-        if(parsed === null) return false;
+        if(parsed === null) return BACKED_OFF;
 
         let deliveredTo = await this.getDeliveredTo(row.id);
         let firstError = null;
-        let rateLimitedError = null;
+        let deferredUntilMs = 0;
         for(let address of candidates){
+            if(this.queue.paused) return false;
             if(deliveredTo.has(address)) continue;
+            let heldUntilMs = typeof this.queue.hubAddressHeldUntil === 'function'
+                ? this.queue.hubAddressHeldUntil(address) : 0;
+            if(heldUntilMs){
+                deferredUntilMs = earliestDeadline(deferredUntilMs, heldUntilMs);
+                continue;
+            }
             try {
                 let delivered = await this.queue.deliverHubPush(
                     row, parsed.payload, this.clientForAddress(address));
-                if(!delivered) return false;
+                if(!delivered) return BACKED_OFF;
                 await this.markDelivered(row.id, address);
                 deliveredTo.add(address);
                 getLogger().info('HubPushQueue: delivered ' + row.push_type + ' row ' + row.id +
                     ' to ' + address);
             } catch (err){
-                if(!firstError) firstError = err;
                 if(err && err.rateLimited){
-                    rateLimitedError = err;
-                    break;
-                }
+                    deferredUntilMs = earliestDeadline(deferredUntilMs,
+                        this.queue.holdHubAddress(address, row, err));
+                } else if(!firstError) firstError = err;
             }
         }
 
@@ -123,10 +154,13 @@ class HubPushDeliveryStore {
             await this.indexerDb.markHubPushDelivered(row.id);
             return true;
         }
-        let failure = rateLimitedError || firstError;
-        if(failure){
+        if(firstError){
             let attemptNo = (Number(row.attempts) || 0) + 1;
-            await this.queue.recordHubPushFailure(row, failure, attemptNo);
+            await this.queue.recordHubPushFailure(row, firstError, attemptNo);
+            return BACKED_OFF;
+        } else if(deferredUntilMs){
+            await this.queue.deferHubPush(row, deferredUntilMs);
+            return DEFERRED;
         }
         return false;
     }

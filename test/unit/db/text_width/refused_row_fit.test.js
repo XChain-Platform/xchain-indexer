@@ -29,7 +29,7 @@ const assert = require('assert');
 const sinon  = require('sinon');
 
 const { anchorActionRow } = require('../../../../src/db/anchors/anchor_action_row.js');
-const { fitColumnText }   = require('../../../../src/db/column_text.js');
+const { exceedsText, fitColumnText } = require('../../../../src/db/column_text.js');
 const { EMOJI, FFFD, strictDb } = require('./helpers/strict_db.js');
 
 const INTERNERS = [['createCoin', 'index_coins'], ['createFiat', 'index_fiats']];
@@ -38,12 +38,15 @@ const INTERNERS = [['createCoin', 'index_coins'], ['createFiat', 'index_fiats']]
 const WRITER_CASES = [
     { name: 'a refused XCALL v0 (broadcast, not a VM emission)', write: 'createCrossChainCallRequest', table: 'xcalls',
       data: { ACTION_INDEX: 9, BLOCK_INDEX: 5, STATUS: 'invalid: XCALL v0 must originate from VM emission',
-              CALL_ID: 'A'.repeat(81), TARGET_CHAIN: 'DOGE' + EMOJI, METHOD: 'm'.repeat(65), CALLBACK_METHOD: EMOJI.repeat(65) },
-      expect: { call_id: 'a'.repeat(80), target_chain: 'DOGE' + FFFD, method: 'm'.repeat(64), callback_method: EMOJI.repeat(64) } },
+              CALL_ID: 'A'.repeat(81), TARGET_CHAIN: 'DOGE' + EMOJI, METHOD: 'm'.repeat(65), CALLBACK_METHOD: EMOJI.repeat(65),
+              PARAMS_JSON: JSON.stringify(Array(11).fill('\u0001'.repeat(1024))), CALLBACK_PARAMS: 'x'.repeat(70000) },
+      expect: { call_id: 'a'.repeat(80), target_chain: 'DOGE' + FFFD, method: 'm'.repeat(64), callback_method: EMOJI.repeat(64),
+                params_json: null, callback_params_json: null } },
     { name: 'a valid XCALL v0', write: 'createCrossChainCallRequest', table: 'xcalls',
       data: { ACTION_INDEX: 9, BLOCK_INDEX: 5, STATUS: 'valid', CALL_ID: 'AB'.repeat(32), TARGET_CHAIN: 'LTC',
-              METHOD: 'transfer', CALLBACK_METHOD: 'onResult' },
-      expect: { call_id: 'ab'.repeat(32), target_chain: 'LTC', method: 'transfer', callback_method: 'onResult' } },
+              METHOD: 'transfer', CALLBACK_METHOD: 'onResult', PARAMS_JSON: '["a","b"]', CALLBACK_PARAMS: '[]' },
+      expect: { call_id: 'ab'.repeat(32), target_chain: 'LTC', method: 'transfer', callback_method: 'onResult',
+                params_json: '["a","b"]', callback_params_json: '[]' } },
     { name: 'a MESSAGE refused for its COIN', write: 'createMessage', table: 'messages',
       data: { ACTION: 'MESSAGE', ACTION_INDEX: 9, STATUS: 'invalid: COIN (value)', COIN: 'XXXXXXXX' },
       expect: { coin: 'XXXX' } },
@@ -102,6 +105,12 @@ describe('Column text fit on refused rows (db writers) @regression', function ()
         assert.strictEqual(fitColumnText('XXXXX', 4, false), 'XXXX');
         assert.strictEqual(fitColumnText(EMOJI + 'A', 4, true), FFFD + 'A');
         assert.strictEqual(fitColumnText(EMOJI.repeat(5), 4, false), EMOJI.repeat(4));
+    });
+
+    it('exceedsText measures UTF-8 bytes and ignores excess trailing spaces', function () {
+        assert.strictEqual(exceedsText('\u0001'.repeat(65536)), true);
+        assert.strictEqual(exceedsText('x'.repeat(65535)), false);
+        assert.strictEqual(exceedsText('x'.repeat(65535) + ' '.repeat(20)), false);
     });
 
     for(const [method, table] of INTERNERS){

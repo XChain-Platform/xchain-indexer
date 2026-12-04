@@ -25,7 +25,7 @@ module.exports = {
 
     // TICK, FORMAT and general validations for one leg, then the LIST it names
     // (lookupAirdropList). Returns { error, type, list }.
-    async validateAirdropLeg(airdrop, tokenInfo, data, error){
+    async validateAirdropLeg(airdrop, tokenInfo, data, error, lookupBudget = null){
         /*****************************************************************
          * TICK Validations
          ****************************************************************/
@@ -70,12 +70,13 @@ module.exports = {
         if(!error && String(airdrop['MEMO']).length > this.config['MAX_MEMO_LENGTH'])
             error = 'invalid: MEMO (length)';
 
-        return this.lookupAirdropList(airdrop, data, error);
+        return this.lookupAirdropList(airdrop, data, error, lookupBudget);
     },
 
     // Look up the LIST the leg names and require a supported type. Returns { error, type, list },
-    // with type false and list null when an earlier check already failed the leg.
-    async lookupAirdropList(airdrop, data, error){
+    // with type false and list null when an earlier check already failed the leg. A non-null
+    // lookupBudget ({ left }) is the action's remaining holder-lookup allowance.
+    async lookupAirdropList(airdrop, data, error, lookupBudget = null){
         // Placeholder for list and list type
         let type = false,
             list = null;
@@ -93,6 +94,16 @@ module.exports = {
         // Verify LIST type is supported
         if(!error && !this.listTypes.includes(type))
             error = 'invalid: LIST TYPE (unsupported)';
+
+        // Charge each listed tick of a TICK LIST before any holder lookup runs, and refuse the
+        // leg whole when the action's remaining allowance cannot cover the list
+        if(!error && type==1 && lookupBudget){
+            let width = Array.isArray(list) ? list.length : 0;
+            if(width > lookupBudget.left)
+                error = 'invalid: LIST (too many ticks)';
+            else
+                lookupBudget.left -= width;
+        }
 
         return { error, type, list };
     },

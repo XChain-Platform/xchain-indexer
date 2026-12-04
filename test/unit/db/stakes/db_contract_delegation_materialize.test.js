@@ -91,6 +91,36 @@ const journals  = (writes) => writes.filter(w => /INSERT INTO contract_delegatio
 afterEach(function () { sinon.restore(); });
 
 describe('Database.materializeContractDelegations() @regression @tier1', function () {
+    it('counts deactivated foreign stake rows when stake ownership consistency is active', async function () {
+        const db = makeDb();
+        const calls = [];
+        sinon.stub(db, 'doQuery').callsFake(async (sql, args) => {
+            calls.push({ sql, args });
+            return [];
+        });
+        await db.contractPubkeyClaimedElsewhere(11,
+            { target_contract_index: 42, source_id: 5, tick_id: 20 }, VALID, 400, true, true);
+
+        assert.strictEqual(calls.length, 1);
+        assert.doesNotMatch(calls[0].sql,
+            /contract_stakes[\s\S]*deactivation_block IS NULL[\s\S]*UNION ALL/);
+    });
+
+    it('keeps the live-row claim filter while stake ownership consistency is inactive', async function () {
+        const db = makeDb();
+        const calls = [];
+        sinon.stub(db, 'doQuery').callsFake(async (sql, args) => {
+            calls.push({ sql, args });
+            return [];
+        });
+        await db.contractPubkeyClaimedElsewhere(11,
+            { target_contract_index: 42, source_id: 5, tick_id: 20 }, VALID, 400, true, false);
+
+        assert.strictEqual(calls.length, 1);
+        assert.match(calls[0].sql,
+            /contract_stakes[\s\S]*deactivation_block IS NULL[\s\S]*UNION ALL/);
+    });
+
     it('rewrites the delegating source stake rows onto the delegated key and journals the old one', async function () {
         const db = makeDb();
         const writes = wire(db, {
@@ -318,6 +348,24 @@ describe('DELEGATE v1 rotation reaches all three lookup surfaces @regression @ti
         assert.strictEqual(agg.signing_pubkey_id, 77);
         assert.strictEqual(agg.amount, '10.00000000');
         assert.strictEqual(agg.source_id, 5, 'UNSTAKE still checks SOURCE ownership against this');
+    });
+
+    it('getActiveContractStakeByPubkey can aggregate one source only', async function () {
+        const db = makeDb();
+        sinon.stub(db, 'getPubkeyId').resolves(77);
+        sinon.stub(db, 'getTickerId').resolves(20);
+        let captured = null;
+        sinon.stub(db, 'doQuery').callsFake(async (sql, args) => {
+            captured = { sql, args };
+            return [];
+        });
+
+        const out = await db.getActiveContractStakeByPubkey(42, 'bb'.repeat(32),
+            'XCHAIN', 306, { undeactivatedOnly: true, sourceId: 5 });
+
+        assert.strictEqual(out, null);
+        assert.match(captured.sql, /AND cs\.source_id=\?/);
+        assert.deepStrictEqual(captured.args, [42, 77, 20, VALID, 5, 306]);
     });
 });
 

@@ -23,6 +23,10 @@
 
 const crypto = require('crypto');
 const { getLogger } = require('../../observability/index.js');
+const gateRegistry = require('../../consensus/gate_registry');
+
+const REJECTED_CHUNK_STORAGE_CAP_GATE =
+    'deploy_rejected_chunk_storage_cap_activation.DEPLOY_REJECTED_CHUNK_STORAGE_CAP_ACTIVATION';
 
 /**
  * The code hash and the contract's derived address, created once every check has passed.
@@ -101,12 +105,18 @@ async function writeContractRows(deploy, run){
     // out of a VARCHAR(64): under a strict sql_mode (SESSION_SQL_MODE in db/shared.js) an
     // oversized value is errno 1406 and a retried block rather than a silent truncation. Same gate as createContractPermission below.
     let storedMeta = (status === 'valid' && run.declaredMeta) ? run.declaredMeta : null;
+    let capRejectedChunk = run.isChunked && status !== 'valid' &&
+        gateRegistry.activeAt(REJECTED_CHUNK_STORAGE_CAP_GATE, deploy.config['NETWORK'],
+            deploy.config['COIN'], Number(data['BLOCK_INDEX']), null);
+    // Keep the paid carrier copy as the source of rejected chunked bytes instead of
+    // repeating the assembled source in every unpaid contracts row.
+    let storedCode = capRejectedChunk ? '' : run.code;
 
     // Create record in contracts table
     await deploy.indexerDb.createContract({
         ACTION_INDEX      : data['ACTION_INDEX'],
         SOURCE            : data['SOURCE'],
-        CODE              : run.code,
+        CODE              : storedCode,
         CODE_HASH         : run.codeHash,
         API_VERSION       : 1,
         STATUS            : status,

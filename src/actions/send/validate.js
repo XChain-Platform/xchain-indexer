@@ -27,7 +27,7 @@ async function destinationIsAllowed(handler, send, ctx){
     if(!ctx.destTickPolicy.has(send['TICK']))
         ctx.destTickPolicy.set(send['TICK'], await readTickListPolicy(
             handler.indexerDb, send['TICK'], send['BLOCK_INDEX'], handler.config, handler.util));
-    return isAddressAllowedByTickPolicy(
+    return await isAddressAllowedByTickPolicy(
         send['DESTINATION'], ctx.destTickPolicy.get(send['TICK']));
 }
 

@@ -288,8 +288,8 @@ jobs:
         with:
           repository: XChain-Platform/xchain-sdk
           # Release/hotfix follow the sibling branch; master follows master.
-          # Develop and ordinary PRs follow the exact MR-89 armed sdk pin.
-          ref: ${{ (startsWith(github.head_ref, 'release/') || startsWith(github.head_ref, 'hotfix/')) && github.head_ref || ((github.ref == 'refs/heads/master' || github.base_ref == 'master') && 'master' || '485d3e3c1d3f46deb82bd9c721f354a46517a0aa') }}
+          # Develop and ordinary PRs follow the exact sdk pin carrying the newest gate mirrors.
+          ref: ${{ (startsWith(github.head_ref, 'release/') || startsWith(github.head_ref, 'hotfix/')) && github.head_ref || ((github.ref == 'refs/heads/master' || github.base_ref == 'master') && 'master' || '2fee6d1c577ca695067816b9cedc6419d3e1d2d7') }}
           path: xchain-sdk
 
       - name: Install xchain-sdk dependencies

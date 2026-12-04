@@ -11,6 +11,30 @@
 const assert = require('assert');
 const { parseHubList } = require('../../../../src/hub/hub_client/hub_list.js');
 
+function registerUnsafeHostTests(){
+    it('refuses learned loopback, private, link-local and metadata addresses', function(){
+        let unsafe = [
+            'http://localhost:1', 'http://127.0.0.1', 'http://0.0.0.0',
+            'http://10.0.0.1', 'http://100.64.0.1', 'http://169.254.169.254',
+            'http://172.16.0.1', 'http://192.0.0.1', 'http://192.168.0.1',
+            'http://198.18.0.1', 'http://[::]', 'http://[::1]', 'http://[fe80::1]',
+            'http://[fd00::1]', 'http://[64:ff9b::1]', 'http://[::ffff:127.0.0.1]',
+            'http://metadata', 'http://metadata.google.internal'
+        ];
+        assert.deepStrictEqual(parseHubList({
+            hubs: unsafe.map(api_url => ({ api_url })).concat([{ api_url: 'https://public.example.com' }])
+        }), ['https://public.example.com']);
+    });
+
+    it('refuses only the IETF protocol block inside 192.0.0.0/16', function(){
+        assert.deepStrictEqual(parseHubList({ hubs: [
+            { api_url: 'http://192.0.0.9' },
+            { api_url: 'http://192.0.1.9' },
+            { api_url: 'http://192.0.2.1' }
+        ] }), ['http://192.0.1.9', 'http://192.0.2.1']);
+    });
+}
+
 describe('parseHubList()', function(){
     it('keeps valid HTTP and HTTPS hubs in first-seen order as origins', function(){
         assert.deepStrictEqual(parseHubList({ hubs: [
@@ -48,6 +72,8 @@ describe('parseHubList()', function(){
             'https://hub.example.com'
         ] }), []);
     });
+
+    registerUnsafeHostTests();
 
     for(let [label, result] of [
         ['null', null],

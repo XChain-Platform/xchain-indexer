@@ -102,6 +102,13 @@ const { ATTEST_MAX_MIRROR_APPLIES_PER_BLOCK } = require('../../actions/attest/co
 // is untouched by the flag day. `coin` defaults to this indexer's own, so the existing
 // five-argument callers keep their meaning.
 function selectApplicableAttestationResponses(util, deps, mirrorRows, requestRows, blockIndex, blockTime, network, coin){
+    return orderedApplicableAttestationItems(util, deps, mirrorRows, requestRows, blockIndex, blockTime, network, coin)
+        .slice(0, ATTEST_MAX_MIRROR_APPLIES_PER_BLOCK);
+}
+
+// The same binding rule and total order without the prefix cut. The lap scan
+// (attest_mirror_lap.js) dispatches this whole list and charges its cap to binds instead.
+function orderedApplicableAttestationItems(util, deps, mirrorRows, requestRows, blockIndex, blockTime, network, coin){
     const { isMirrorAdmissionConsumerActive } = deps;
     let block = Number(blockIndex);
     let time  = Number(blockTime);
@@ -117,7 +124,7 @@ function selectApplicableAttestationResponses(util, deps, mirrorRows, requestRow
     orderFallThroughCandidates(chosen, candidatesById);
     if(chosen.size === 0) return [];
 
-    return cappedApplicableItems(chosen, byId, candidatesById);
+    return orderedApplicableItems(chosen, byId, candidatesById);
 }
 
 // Local request rows, keyed for lookup. Filtered to the ones a mirror row may
@@ -209,8 +216,8 @@ function orderFallThroughCandidates(chosen, candidatesById){
 }
 
 // The chosen rows as applicable items in the binding order, the local request row's
-// (block_index, action_index), cut to the per-block cap as a PREFIX of that order.
-function cappedApplicableItems(chosen, byId, candidatesById){
+// (block_index, action_index). The legacy caller cuts this to the per-block cap as a PREFIX.
+function orderedApplicableItems(chosen, byId, candidatesById){
     let out = [];
     for(let [id, row] of chosen){
         let item = { response: row, request: byId.get(id) };
@@ -225,7 +232,7 @@ function cappedApplicableItems(chosen, byId, candidatesById){
         let ax = Number(x.request.action_index), ay = Number(y.request.action_index);
         return ax - ay;
     });
-    return out.slice(0, ATTEST_MAX_MIRROR_APPLIES_PER_BLOCK);
+    return out;
 }
 
-module.exports = { selectApplicableAttestationResponses };
+module.exports = { selectApplicableAttestationResponses, orderedApplicableAttestationItems };

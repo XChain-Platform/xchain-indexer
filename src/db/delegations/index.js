@@ -97,13 +97,14 @@ module.exports = {
     // offender cannot revoke the delegation afterwards to orphan the proof, and the
     // answer is a pure function of the proof rather than of when it was submitted.
     // Returns the owning source_id, or null when the key was not a delegated key at
-    // that height (in which case it stakes in its own name and the caller's existing
-    // signing_pubkey_id burn is already correct).
-    async getStakeSourceForDelegatedPubkey(pubkeyId, equivocationBlock){
+    // that height. Strict mode accepts only a safe integer so membership and owner
+    // resolution cannot read two different heights from one declared value.
+    async getStakeSourceForDelegatedPubkey(pubkeyId, equivocationBlock, exactHeight = false){
         if(pubkeyId === null || pubkeyId === undefined) return null;
         let valid_id = await this.getStatusId('valid');
         if(valid_id === null) return null;
-        let blk = parseInt(equivocationBlock);
+        let blk = exactHeight ? equivocationBlock : parseInt(equivocationBlock);
+        if(exactHeight && !Number.isSafeInteger(blk)) return null;
         if(!Number.isFinite(blk)) return null;
         // Active AT the equivocation height: activated at or before it, and not yet
         // deactivated as of it. Deliberately the same window predicate the capability
@@ -183,6 +184,9 @@ module.exports = {
     // block and outlives the stake once the cooldown sweeps the tokens out, leaving a
     // contract-signer authority with nothing staked behind it.
     async hasActiveContractStakeForDelegation(targetContractIndex, sourceId, tickId, validId, blockIndex){
+        // A non-finite number reaches the driver as a bare identifier the server refuses
+        // inside the block transaction; no row can carry that key, so answer no match.
+        if(typeof targetContractIndex === 'number' && !Number.isFinite(targetContractIndex)) return false;
         let rows = await this.doQuery(
             `SELECT 1 FROM contract_stakes
                      WHERE target_contract_index=? AND source_id=? AND tick_id=? AND status_id=?
@@ -220,6 +224,8 @@ module.exports = {
     // when there is not. Active spans the activation delay in both directions: already
     // activated, and not yet deactivated as of this block.
     async hasActiveContractDelegation(targetContractIndex, sourceId, pubkeyId, tickId, validId, blockIndex){
+        // Same non-finite key rule as hasActiveContractStakeForDelegation.
+        if(typeof targetContractIndex === 'number' && !Number.isFinite(targetContractIndex)) return false;
         let rows = await this.doQuery(
             `SELECT 1 FROM contract_delegations
                      WHERE target_contract_index=? AND source_id=? AND signing_pubkey_id=? AND tick_id=?

@@ -143,6 +143,8 @@ module.exports = {
     // (review finding 01178748: head-of-line blocking). `baseBackoffMs` and
     // `maxBackoffMs` MUST be the same values HubPushQueue uses for isDue, or the
     // two due-ness checks drift; the caller passes its own configured values.
+    // Apply afterId before LIMIT so one continuation pass never refetches rows it
+    // already deferred or backed off. The queue resets it after the first short batch.
     // The queue keeps isDue as a cheap belt-and-braces re-check after fetch.
     // Bound the exponent to 0..30 (durable rows retry forever, and MariaDB raises an
     // error on DOUBLE overflow and on unsigned `attempts - 1` that would fail every fetch).
@@ -150,21 +152,35 @@ module.exports = {
         let max = Number(limit);
         if(!Number.isFinite(max) || max <= 0) max = 50;
         backoffOpts = backoffOpts || {};
+        let afterId = Math.max(0, Math.trunc(Number(backoffOpts.afterId) || 0));
         let baseSec = Math.max(1, Math.floor((Number(backoffOpts.baseBackoffMs) || 30000) / 1000));
         let maxSec  = Math.max(1, Math.floor((Number(backoffOpts.maxBackoffMs)  || 600000) / 1000));
         let query = `SELECT id, push_type, payload, attempts, last_attempted_at, status
                      FROM pending_hub_pushes
-                     WHERE status='pending'
+                     WHERE id > ?
+                       AND status='pending'
                        AND (last_attempted_at IS NULL
                             OR last_attempted_at <= DATE_SUB(NOW(), INTERVAL LEAST(? * POW(2, LEAST(GREATEST(attempts, 1), 31) - 1), ?) SECOND))
                      ORDER BY id ASC
                      LIMIT ?`;
-        return await this.poolQuery(query, [baseSec, maxSec, max]);
+        return await this.poolQuery(query, [afterId, baseSec, maxSec, max]);
     },
 
     async resetPendingHubPushAttempts(){
         await this.poolQuery(
             `UPDATE pending_hub_pushes SET attempts = 0, last_attempted_at = NULL, last_error = NULL WHERE status = 'pending'`
+        );
+    },
+
+    // Move a pending row's due time without charging an attempt. The offset may be
+    // negative, so a row whose own backoff outlasts an address hold is due when it ends.
+    async deferHubPush(id, delaySeconds){
+        let delay = Math.trunc(Number(delaySeconds) || 0);
+        await this.poolQuery(
+            `UPDATE pending_hub_pushes
+             SET last_attempted_at = DATE_ADD(NOW(), INTERVAL ? SECOND)
+             WHERE id = ? AND status = 'pending'`,
+            [delay, id]
         );
     },
 
