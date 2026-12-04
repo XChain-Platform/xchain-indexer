@@ -255,14 +255,6 @@
       "EXECUTE host-fault propagation: halt, not fabricate @regression @tier1 propagates a HostFaultError from the VM (does not commit/fabricate)",
       "EXECUTE host-fault propagation: halt, not fabricate @regression @tier1 still COMMITS for a normal VM failure result (fabricate path unchanged)"
     ],
-    "04582855357aacef": [
-      "anchor-action-query: getlatestanchor maps a database row to the exact dashboard response",
-      "anchor-action-query: getlatestanchor marks a supplementary network as absent without an unsafe utf8mb3 bind",
-      "anchor-action-query: getlatestanchor never lets an invalid row become the latest usable anchor",
-      "anchor-action-query: getlatestanchor requires a bounded string network",
-      "anchor-action-query: getlatestanchor returns the exact absent response when no anchor exists",
-      "anchor-action-query: getlatestanchor uses the landing-height index and joins every response field in one statement"
-    ],
     "047d84192e26ff62": [
       "recovery: unsigned price columns are not proven by the archive does not let a forged row overwrite an existing row with its unsigned columns",
       "recovery: unsigned price columns are not proven by the archive ignores malformed unsigned columns instead of treating them as proof or rejecting the batch",
@@ -16049,6 +16041,16 @@
       "shared list storage reads returns the destination of the newest transfer after two transfers",
       "shared list storage reads returns valid shares in action order and ignores an invalid share"
     ],
+    "bbf74bafff0400e0": [
+      "anchor-action-query: getlatestanchor keeps database BigInts out of the JSON-RPC response",
+      "anchor-action-query: getlatestanchor maps a database row to the exact dashboard response",
+      "anchor-action-query: getlatestanchor marks a supplementary network as absent without an unsafe utf8mb3 bind",
+      "anchor-action-query: getlatestanchor never lets an invalid row become the latest usable anchor",
+      "anchor-action-query: getlatestanchor requires a bounded string network",
+      "anchor-action-query: getlatestanchor returns the exact absent response when no anchor exists",
+      "anchor-action-query: getlatestanchor serializes BigInt EXPLAIN estimates in assertion diagnostics",
+      "anchor-action-query: getlatestanchor uses the landing-height index and joins every response field in one statement"
+    ],
     "bc089c9f6525a81c": [
       "capability snapshot proof database wiring @regression @tier1 holds at the gate when no proof fetcher is available",
       "capability snapshot proof database wiring @regression @tier1 keeps a mirror-resolved row below the gate on the legacy path",
@@ -21803,7 +21805,7 @@
   "scripts": {
     "test": {
       "fileCount": 1755,
-      "titleCount": 16848,
+      "titleCount": 16850,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -22338,7 +22340,7 @@
         "test/unit/activations/x_chain_indexer_train_activation.test.js": "d2d34246f342ca3f",
         "test/unit/anchor/anchor_action_query.test.js": "cc5e858515a7ac85",
         "test/unit/anchor/anchor_action_query.test/anchor_action_query_getanchorconfirmations.test.js": "c1848c2b14b92f61",
-        "test/unit/anchor/anchor_action_query.test/anchor_action_query_getlatestanchor.test.js": "04582855357aacef",
+        "test/unit/anchor/anchor_action_query.test/anchor_action_query_getlatestanchor.test.js": "bbf74bafff0400e0",
         "test/unit/anchor/anchor_action_query.test/anchor_action_query_section_vs.test.js": "f110a0bd4d3b7f5b",
         "test/unit/anchor/anchor_archive_section_verdict.test.js": "63cd3cc2b8b75cb9",
         "test/unit/anchor/anchor_archive_sql_columns.test.js": "bab9c054a0998db8",
