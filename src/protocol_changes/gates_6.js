@@ -325,3 +325,11 @@ addGate('attest_mirror_lap_scan_activation.ATTEST_MIRROR_LAP_SCAN_ACTIVATION', '
     testnet: UNARMED,
     regtest: 0,
 });
+
+// Reject holder-independent DIVIDEND and CALLBACK failures before loading the full holder
+// history. Public networks remain unarmed; regtest exercises the bounded rejection path.
+addGate('rejected_holder_scan_activation.REJECTED_HOLDER_SCAN_ACTIVATION', 'height', {
+    mainnet: UNARMED,
+    testnet: UNARMED,
+    regtest: 0,
+});
