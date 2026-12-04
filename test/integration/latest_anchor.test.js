@@ -24,6 +24,7 @@ const path = require('path');
 const mariadb = require('mariadb');
 
 const Database = require('../../src/db');
+const stringifyQueryPlan = require('../helpers/query_plan/stringify.js');
 const {
     LATEST_ANCHOR_SQL,
     buildLatestAnchorResponse
@@ -181,7 +182,7 @@ describe('getlatestanchor against MariaDB @tier3', function () {
         const plan = await conn(connection =>
             connection.query('EXPLAIN ' + LATEST_ANCHOR_SQL, ['regtest']));
         const anchorStep = plan.find(step => step.table === 'a');
-        assert.ok(anchorStep, JSON.stringify(plan));
+        assert.ok(anchorStep, stringifyQueryPlan(plan));
         assert.strictEqual(anchorStep.key, 'idx_anchor_block_doge');
     });
 });

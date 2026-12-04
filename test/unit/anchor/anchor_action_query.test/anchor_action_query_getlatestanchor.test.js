@@ -16,6 +16,7 @@
 
 const assert = require('assert');
 
+const stringifyQueryPlan = require('../../../helpers/query_plan/stringify.js');
 const {
     LATEST_ANCHOR_SQL,
     validateLatestAnchorParams,
@@ -51,6 +52,23 @@ describe('anchor-action-query: getlatestanchor', function () {
             block_time: 1700000000,
             status: 'unverified'
         });
+    });
+
+    it('keeps database BigInts out of the JSON-RPC response', function () {
+        let response = buildLatestAnchorResponse('testnet', [{
+            tx_hash: 'AB'.repeat(32), block_index_doge: 900n, block_time: 1700000000n,
+            status: 'valid'
+        }]);
+        assert.doesNotThrow(() => JSON.stringify(response));
+        assert.strictEqual(response.block_index_doge, 900);
+        assert.strictEqual(response.block_time, 1700000000);
+    });
+
+    it('serializes BigInt EXPLAIN estimates in assertion diagnostics', function () {
+        const plan = [{ id: 1n, table: 'a', key: 'idx_anchor_block_doge', rows: 1n }];
+        assert.throws(() => JSON.stringify(plan), /serialize a BigInt/);
+        assert.strictEqual(stringifyQueryPlan(plan),
+            '[{"id":"1","table":"a","key":"idx_anchor_block_doge","rows":"1"}]');
     });
 
     it('returns the exact absent response when no anchor exists', function () {
