@@ -84,31 +84,64 @@ function placeholdersBefore(sql, index){
     return (sql.slice(0, index).match(/\?/g) || []).length;
 }
 
-// [column, argIndex] pairs for the values an INSERT or UPDATE stores.
-function storedTargets(sql){
-    const ins = /^\s*(?:INSERT|REPLACE)\s+(?:IGNORE\s+)?INTO\s+`?(\w+)`?\s*\(([^)]*)\)\s*VALUES\s*\(/i.exec(sql);
-    if(ins){
-        const cols = splitTop(ins[2]).map((c) => c.replace(/`/g, '').toLowerCase());
-        const ignore = /INSERT\s+IGNORE/i.test(sql);
-        const out = []; let argIndex = placeholdersBefore(sql, ins.index + ins[0].length);
-        const rest = sql.slice(ins.index + ins[0].length);
-        let depth = 1; let end = 0;
-        for(; end < rest.length && depth > 0; end++){ if(rest[end] === '(') depth++; if(rest[end] === ')') depth--; }
-        splitTop(rest.slice(0, end - 1)).forEach((expr, i) => {
-            if(expr === '?' && cols[i]) out.push([cols[i], argIndex]);
-            argIndex += (expr.match(/\?/g) || []).length;
-        });
-        return { table: ins[1].toLowerCase(), targets: ignore ? [] : out };
-    }
-    const upd = /^\s*UPDATE\s+`?(\w+)`?\s+SET\s+([\s\S]*?)(?:\s+WHERE\s|$)/i.exec(sql);
-    if(!upd) return null;
-    const out = []; let argIndex = placeholdersBefore(sql, upd.index + upd[0].indexOf(upd[2]));
-    for(const part of splitTop(upd[2])){
+function assignmentTargets(text, offset){
+    const out = []; let argIndex = offset;
+    for(const part of splitTop(text)){
         const m = /^`?(\w+)`?\s*=\s*\?$/.exec(part);
         if(m) out.push([m[1].toLowerCase(), argIndex]);
         argIndex += (part.match(/\?/g) || []).length;
     }
-    return { table: upd[1].toLowerCase(), targets: out };
+    return out;
+}
+
+function valuesTargets(sql, columns, valuesIndex){
+    const out = []; let cursor = valuesIndex;
+    while(cursor < sql.length){
+        while(/[\s,]/.test(sql[cursor] || '')) cursor++;
+        if(sql[cursor] !== '(') break;
+        let depth = 1; let quote = null; let end = cursor + 1;
+        for(; end < sql.length && depth > 0; end++){
+            const ch = sql[end];
+            if(quote){ if(ch === quote) quote = null; continue; }
+            if(ch === '\'' || ch === '"' || ch === '`'){ quote = ch; continue; }
+            if(ch === '(') depth++;
+            if(ch === ')') depth--;
+        }
+        const body = sql.slice(cursor + 1, end - 1);
+        let argIndex = placeholdersBefore(sql, cursor + 1);
+        splitTop(body).forEach((expr, i) => {
+            if(expr === '?' && columns[i]) out.push([columns[i], argIndex]);
+            argIndex += (expr.match(/\?/g) || []).length;
+        });
+        cursor = end;
+    }
+    return out;
+}
+
+// [column, argIndex] pairs for the values an INSERT or UPDATE stores.
+function storedTargets(sql){
+    const ins = /^\s*(?:INSERT|REPLACE)\s+(?:IGNORE\s+)?INTO\s+`?(\w+)`?\s*\(([^)]*)\)\s*VALUES\s*/i.exec(sql);
+    if(ins){
+        const cols = splitTop(ins[2]).map((c) => c.replace(/`/g, '').toLowerCase());
+        const ignore = /INSERT\s+IGNORE/i.test(sql);
+        const out = valuesTargets(sql, cols, ins.index + ins[0].length);
+        const duplicate = /\bON\s+DUPLICATE\s+KEY\s+UPDATE\s+([\s\S]*)$/i.exec(sql);
+        if(duplicate) out.push(...assignmentTargets(duplicate[1], placeholdersBefore(sql, duplicate.index + duplicate[0].indexOf(duplicate[1]))));
+        return { table: ins[1].toLowerCase(), targets: ignore ? [] : out };
+    }
+    const insertSet = /^\s*(?:INSERT|REPLACE)\s+(?:IGNORE\s+)?INTO\s+`?(\w+)`?\s+SET\s+([\s\S]*?)(?:\s+ON\s+DUPLICATE\s+KEY\s+UPDATE\s+|$)/i.exec(sql);
+    if(insertSet){
+        const ignore = /INSERT\s+IGNORE/i.test(sql);
+        const offset = placeholdersBefore(sql, insertSet.index + insertSet[0].indexOf(insertSet[2]));
+        const out = assignmentTargets(insertSet[2], offset);
+        const duplicate = /\bON\s+DUPLICATE\s+KEY\s+UPDATE\s+([\s\S]*)$/i.exec(sql);
+        if(duplicate) out.push(...assignmentTargets(duplicate[1], placeholdersBefore(sql, duplicate.index + duplicate[0].indexOf(duplicate[1]))));
+        return { table: insertSet[1].toLowerCase(), targets: ignore ? [] : out };
+    }
+    const upd = /^\s*UPDATE\s+`?(\w+)`?\s+SET\s+([\s\S]*?)(?:\s+WHERE\s|$)/i.exec(sql);
+    if(!upd) return null;
+    const offset = placeholdersBefore(sql, upd.index + upd[0].indexOf(upd[2]));
+    return { table: upd[1].toLowerCase(), targets: assignmentTargets(upd[2], offset) };
 }
 
 // Throws StrictBindError where the server would refuse this statement; returns the args.

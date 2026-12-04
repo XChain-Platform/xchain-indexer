@@ -30,14 +30,18 @@ const I32_MAX = '2147483647';
 // inside a BATCH, which is not a VM emission) carrying '-1', 1e30 or a hexadecimal, binary or
 // octal literal failed the insert and wedged the block. A valid row holds values
 // range-checked as JavaScript reads them, which the fitted value keeps, and every reader
-// selects valid rows only. A value that is not a number stores NULL. None of the four
-// enters the state hash, which covers the request_status flip alone.
+// selects valid rows only. A value that is not a number, the empty field included, stores
+// NULL. None of the four enters the state hash, which covers the request_status flip alone.
 function storableRequestLimits(util, data){
+    const fit = (value, min, max) => {
+        const fitted = util.fitIntegerColumn(value, min, max);
+        return fitted === '' ? null : fitted;
+    };
     return {
-        gas_limit:      util.fitIntegerColumn(data['GAS_LIMIT'], '0', U64_MAX),
-        cross_hops:     util.fitIntegerColumn(data['CROSS_HOPS'], I32_MIN, I32_MAX),
-        deadline_block: util.fitIntegerColumn(data['DEADLINE_BLOCK'], '0', U64_MAX),
-        target_index:   util.fitIntegerColumn(data['TARGET_CONTRACT_INDEX'], '0', U64_MAX)
+        gas_limit:      fit(data['GAS_LIMIT'], '0', U64_MAX),
+        cross_hops:     fit(data['CROSS_HOPS'], I32_MIN, I32_MAX),
+        deadline_block: fit(data['DEADLINE_BLOCK'], '0', U64_MAX),
+        target_index:   fit(data['TARGET_CONTRACT_INDEX'], '0', U64_MAX)
     };
 }
 
