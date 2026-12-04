@@ -66,7 +66,6 @@ describe('anchor-action-query: getlatestanchor', function () {
 
     it('serializes BigInt EXPLAIN estimates in assertion diagnostics', function () {
         const plan = [{ id: 1n, table: 'a', key: 'idx_anchor_block_doge', rows: 1n }];
-        assert.throws(() => JSON.stringify(plan), /serialize a BigInt/);
         assert.strictEqual(stringifyQueryPlan(plan),
             '[{"id":"1","table":"a","key":"idx_anchor_block_doge","rows":"1"}]');
     });

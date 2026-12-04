@@ -14,8 +14,10 @@
 
 'use strict';
 
+// Read the raw value, since a global BigInt.prototype.toJSON (xchain-sdk sets one) runs before the replacer.
 function bigintAsString(key, value) {
-    return typeof value === 'bigint' ? value.toString() : value;
+    const raw = this[key];
+    return typeof raw === 'bigint' ? raw.toString() : value;
 }
 
 function stringifyQueryPlan(plan) {
