@@ -321,10 +321,11 @@ const ANCHOR_BY_TXID_AFTER_SQL =
 // Read the newest usable v0 bundle section for one checkpoint network. Expected
 // MariaDB plan: scan `a` backward on idx_anchor_block_doge until LIMIT 1, then
 // resolve `s`, `ac`, `t` and `it` by unique keys and `b` by its block_index index.
+// Force `s` onto PRIMARY (a join buffer on its status range breaks a's index order into a filesort).
 const LATEST_ANCHOR_SQL =
     `SELECT STRAIGHT_JOIN it.hash AS tx_hash, a.block_index_doge, b.block_time, s.status
      FROM anchor_actions a FORCE INDEX (idx_anchor_block_doge)
-     JOIN index_statuses s     ON s.id            = a.status_id
+     JOIN index_statuses s FORCE INDEX (PRIMARY) ON s.id = a.status_id
      JOIN actions ac           ON ac.action_index = a.action_index
      JOIN transactions t       ON t.tx_index      = ac.tx_index
      JOIN index_transactions it ON it.id           = t.tx_hash_id

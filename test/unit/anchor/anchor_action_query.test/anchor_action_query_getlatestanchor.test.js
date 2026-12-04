@@ -95,6 +95,7 @@ describe('anchor-action-query: getlatestanchor', function () {
     it('uses the landing-height index and joins every response field in one statement', function () {
         assert.match(LATEST_ANCHOR_SQL,
             /FROM anchor_actions a FORCE INDEX \(idx_anchor_block_doge\)/);
+        assert.match(LATEST_ANCHOR_SQL, /JOIN index_statuses s FORCE INDEX \(PRIMARY\) ON s\.id = a\.status_id/);
         for (const join of ['index_statuses', 'actions', 'transactions', 'index_transactions', 'blocks'])
             assert.match(LATEST_ANCHOR_SQL, new RegExp('JOIN ' + join + '\\b'), join);
         assert.match(LATEST_ANCHOR_SQL, /a\.version = 0 AND a\.network = \?/);
