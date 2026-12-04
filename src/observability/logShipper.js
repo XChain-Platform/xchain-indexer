@@ -31,9 +31,9 @@
  *      counted) and every transport error is swallowed into a counter with a
  *      rate-limited stderr note.
  *   3. Secret-safe. Field keys that look credential-bearing are redacted
- *      before serialization, and the message text is scrubbed of `key=value`
- *      credential pairs. Shipping logs off-box is exactly where a leaked
- *      password becomes a third party's problem.
+ *      before serialization, and the message and every string value are
+ *      scrubbed of credential shapes. Shipping logs off-box is exactly where a
+ *      leaked password becomes a third party's problem.
  *
  * This module is canonical in xchain-hub. Edit it HERE, then re-run
  * xchain-hub/bin/sync-observability.sh to vendor it into the sibling services.
@@ -59,12 +59,31 @@ const SECRET_KEY_RE = /(pass(word|phrase)?|secret|token|api[_-]?key|apikey|auth|
 // off-box in the clear.
 const SECRET_INLINE_RE = /(?<![A-Za-z0-9_-])((?:["'])?[A-Za-z0-9_-]*(?:pass(?:word|phrase|wd)?|secret|token|api[_-]?key|apikey|authorization|credential|wif|priv(?:ate)?[_-]?key|mnemonic|seed)[A-Za-z0-9_-]*(?:["'])?\s*[:=]\s*)(?:bearer\s+)?("[^"]*"|'[^']*'|\S+)/gi;
 
+// Every start the literal above can match has a key run, a separator and a value
+// character ahead of it. This copy checks that first, so it rejects other starts in
+// linear time where the literal is quadratic on a long key run; matches are identical.
+const INLINE_SCAN_RE = new RegExp(SECRET_INLINE_RE.source.replace('(?<![A-Za-z0-9_-])', '$&(?=["\']?[A-Za-z0-9_-]+["\']?\\s*[:=]\\s*\\S)'), 'gi');
+
 // A bearer token with no key in front of it, as a header line is usually quoted.
 // The `authorization: Bearer x` shape is handled above, where the value group
 // would otherwise capture the word "Bearer" and leave the token in the clear.
 const BEARER_RE = /\bbearer\s+[A-Za-z0-9._~+/-]{8,}={0,2}/gi;
 
+// Shapes the key grammar misses, each anchored on a literal so its scan stays linear: a Basic token
+// (bare, or left after a redacted authorization key), URL userinfo, header pairs, auth or cookie keys.
+const BASIC_RE = /(authorization["']?\s*[:=]\s*\[redacted\]|\bbasic)[ \t]+([A-Za-z0-9+/]{4,}={0,2})(?![A-Za-z0-9+/=])/gi;
+const URL_USERINFO_RE = /(\b[a-z][a-z0-9+.-]{0,31}:\/\/)[^\s/?#"<>{}[\]]*@/gi;
+const HEADER_PAIR_RE = /(?<![A-Za-z0-9_-])(['"]?)((?:proxy-)?authorization|(?:set-)?cookie|api-?key|x-(?=[a-z0-9-]*?(?:key|token|secret|auth|pass|session|signature|cookie))(?=([a-z0-9-]+))\3)\1(?:\s*,\s*('[^']*'|"[^"]*")|,([^,\s][^,\r\n]*))/gi;
+const KEYED_RE = /(?<![A-Za-z0-9_-])(["']?)(?=([A-Za-z0-9_-]+))\2(?<=(?:^|[^A-Za-z0-9])(?:auth|Auth|AUTH|cookie|Cookie|COOKIE)|[a-z0-9](?:Auth|Cookie))\1(\s*=\s*|\s*:\s*(?=["'[]))("[^"]*"|'[^']*'|\[[^\][]*\]|[^\s{[,;)\]}][^\s,;)\]}]*)/g;
+const FLAG_VALUE_RE = /^(?:[01]|true|false|yes|no|on|off|none|null|undefined|disabled|enabled)$/i;
+
 const REDACTED = '[redacted]';
+
+// A Basic token is base64 of printable `user:password` text; a prose word rarely decodes so.
+function isBasicCredential(token) {
+    const raw = Buffer.from(token, 'base64'), text = raw.toString('utf8');
+    return text.includes(':') && Buffer.from(text, 'utf8').equals(raw) && ![...text].some((c) => c < ' ' || c === '\x7f');
+}
 
 // Deliberately NOT swept here: bare hex. Hub and indexer lines are full of
 // legitimate 64-char hex (txids, block hashes, state roots, digests) and
@@ -73,8 +92,12 @@ const REDACTED = '[redacted]';
 // output is a committed report rather than an operator's live tail.
 function scrubMessage(msg) {
     return String(msg)
-        .replace(SECRET_INLINE_RE, (_m, keyAndSep) => `${keyAndSep}${REDACTED}`)
-        .replace(BEARER_RE, REDACTED);
+        .replace(INLINE_SCAN_RE, (_m, keyAndSep) => `${keyAndSep}${REDACTED}`)
+        .replace(BEARER_RE, REDACTED)
+        .replace(BASIC_RE, (m, head, token) => (!isBasicCredential(token) ? m : /^basic$/i.test(head) ? REDACTED : head))
+        .replace(URL_USERINFO_RE, `$1${REDACTED}@`)
+        .replace(KEYED_RE, (m, _q, _k, _s, value) => (FLAG_VALUE_RE.test(value) ? m : m.slice(0, m.length - value.length) + REDACTED))
+        .replace(HEADER_PAIR_RE, (m, _q, _n, _r, quoted, joined) => m.slice(0, m.length - (quoted || joined).length) + REDACTED);
 }
 
 // Envelope keys are rendered as the line's own prefix, so they never repeat in
@@ -135,6 +158,7 @@ function formatTextLine(record) {
 function redactFields(value, depth = 0, seen = new Set()) {
     // A decimal string keeps a BigInt amount exact; JSON.stringify throws on the raw value.
     if (typeof value === 'bigint') return value.toString();
+    if (typeof value === 'string') return scrubMessage(value);
     if (value === null || typeof value !== 'object') return value;
     if (depth >= 4) return '[truncated]';
     if (seen.has(value)) return '[circular]';
@@ -372,5 +396,5 @@ function createLogShipper(opts = {}) { return new LogShipper(opts); }
 module.exports = {
     LogShipper, createLogShipper, readLogEnv, toBool, redactFields, scrubMessage,
     formatTextLine, formatFieldValue, safeStringify, LEVELS, REDACTED,
-    SECRET_KEY_RE, SECRET_INLINE_RE
+    SECRET_KEY_RE, SECRET_INLINE_RE, INLINE_SCAN_RE
 };
