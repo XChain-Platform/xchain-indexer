@@ -47,6 +47,7 @@ const DecoderSeeder = require('../../setup/decoder-seeder');
 const { initIndexer, processBlocks, destroyIndexer, destroyFileIndexers } = require('../../setup/indexer-launcher');
 const eq = require('../../../../src/consensus/equivocation_header.js');
 const srb = require('../../../../src/consensus/snapshot_reorg_buffer.js');
+const { stakeV1Wire } = require('../../../helpers/key_proof_signer.js');
 
 const FUNDER = 'mgash6jYSKAR3Q5HPpDgNX2BYr18q9N6GQ'; // configs/BTC.js ADDRESS.GAS (fee-exempt gas funder)
 const A1     = 'mq7tVfobimRUPxPNnyd5mKn11SVmTiLxtu'; // valid regtest P2PKH (the staker)
@@ -102,7 +103,7 @@ async function runCorpus() {
     const seeder = new DecoderSeeder(decoderQuery);
     await seedGasRich(seeder);
     // STAKE -> UNSTAKE (schedules cooldown, sets a FUTURE deactivation_block) -> SLASH in-window.
-    await seeder.seedBlock(STAKE_BLOCK,   T,       [{ source: A1, data: 'STAKE|1|' + STAKE_AMT + '|' + offender.pubHex }]);
+    await seeder.seedBlock(STAKE_BLOCK,   T,       [{ source: A1, data: stakeV1Wire(offender, A1, STAKE_AMT) }]);
     await seeder.seedBlock(UNSTAKE_BLOCK, T + 700, [{ source: A1, data: 'UNSTAKE|0|' + offender.pubHex }]);
     await seeder.seedBlock(SLASH_BLOCK,   T + 1000, [{ source: A1, data: slashAction() }]);
 

@@ -35,7 +35,7 @@
 'use strict';
 
 const assert = require('assert');
-const crypto = require('crypto');
+const { keyProofKey, stakeV1Wire } = require('../../../helpers/key_proof_signer.js');
 const { createDatabases, createDecoderSchema, decoderQuery, indexerQuery,
         closeAll } = require('../../setup/db-connection');
 const DecoderSeeder = require('../../setup/decoder-seeder');
@@ -48,14 +48,9 @@ const STAKE_BLOCK   = 100;
 const UNSTAKE_BLOCK = 107;   // after the 6-block BTC activation delay
 const STAKE_AMT     = '6000'; // > cross_chain MIN_STAKE (5000)
 
-function genPubHex() {
-    const { publicKey } = crypto.generateKeyPairSync('ed25519');
-    const der = publicKey.export({ format: 'der', type: 'spki' });
-    return Buffer.from(der.slice(-32)).toString('hex');
-}
-
 const GAS = 'XCHAIN';
-const pubHex = genPubHex();
+const stakeKey = keyProofKey();
+const pubHex = stakeKey.pubHex;
 
 let seeder, indexer;
 
@@ -83,7 +78,7 @@ async function seedStakeAndUnstake() {
         { source: A1,     data: 'MINT|0|XCHAIN|10000',                              txHash: 'b'.repeat(56) + '00000002' },
     ]);
     // STAKE: debits 6000 XCHAIN from A1 (net removal from circulating supply).
-    await seeder.seedBlock(STAKE_BLOCK, T, [{ source: A1, data: `STAKE|1|${STAKE_AMT}|${pubHex}` }]);
+    await seeder.seedBlock(STAKE_BLOCK, T, [{ source: A1, data: stakeV1Wire(stakeKey, A1, STAKE_AMT) }]);
     // UNSTAKE (after activation): schedules the cooldown; no immediate ledger change.
     await seeder.seedBlock(UNSTAKE_BLOCK, T + 700, [{ source: A1, data: `UNSTAKE|0|${pubHex}` }]);
 

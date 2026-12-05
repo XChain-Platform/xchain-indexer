@@ -77,6 +77,7 @@ const { decoderQuery, indexerQuery, createDatabases, createDecoderSchema,
 const DecoderSeeder = require('../../setup/decoder-seeder');
 const { initIndexer, processBlocks, destroyIndexer, destroyFileIndexers } = require('../../setup/indexer-launcher');
 const { genKey, buildNodeproofWire, buildPriceBatchWire } = require('./18_fullnode_reward_determinism.test/helpers/signed_wires');
+const { stakeV1Wire } = require('../../../helpers/key_proof_signer.js');
 
 process.env.INDEXER_COIN    = process.env.INDEXER_COIN    || 'BTC';
 process.env.INDEXER_NETWORK = process.env.INDEXER_NETWORK || 'regtest';
@@ -105,6 +106,10 @@ const A4     = 'msK1rsgNVFPM4cR3X5rngczTKa6EtT4WKD'; // funds V5 (unstakes insid
 const T = 1700000000;
 
 const STAKE_AMT = '2500.00000000';   // > full_node MIN_STAKE (2000) and > price MIN_STAKE (1000)
+
+// Stake a validator identity from `source` with a KEY_PROOF signed by that identity.
+const stakeWire = (v, source) => stakeV1Wire({ privateKey: v.privateKey, pubHex: v.pub }, source, STAKE_AMT);
+
 // Multiples of CHALLENGE_INTERVAL (5). Both epochs sit far enough above the stake
 // activation blocks (106 and 107 = stake block + ACTIVATION_DELAY_BLOCKS) that the
 // BURIED heights the attribution resolves at, epoch - CANONICAL_REORG_BUFFER = 114 and
@@ -157,13 +162,13 @@ async function seedCorpusChain(seeder, { V1, V2, V3, V4, V5 }) {
     ]);
     // Blocks 100/101 - stake the five validators (V1+V2 share source A1).
     await seeder.seedBlock(100, T, [
-        { source: A1, data: 'STAKE|1|' + STAKE_AMT + '|' + V1.pub },
-        { source: A1, data: 'STAKE|1|' + STAKE_AMT + '|' + V2.pub },
+        { source: A1, data: stakeWire(V1, A1) },
+        { source: A1, data: stakeWire(V2, A1) },
     ]);
     await seeder.seedBlock(STAKE_BLK, T + 600, [
-        { source: A2, data: 'STAKE|1|' + STAKE_AMT + '|' + V3.pub },
-        { source: A3, data: 'STAKE|1|' + STAKE_AMT + '|' + V4.pub },
-        { source: A4, data: 'STAKE|1|' + STAKE_AMT + '|' + V5.pub },
+        { source: A2, data: stakeWire(V3, A2) },
+        { source: A3, data: stakeWire(V4, A3) },
+        { source: A4, data: stakeWire(V5, A4) },
     ]);
     // Block 115 - V5 unstakes. The stake rows deactivate at 115 + 6 = 121, which is
     // inside the second epoch's buried window (119, 125]: V5 is a full_node at the

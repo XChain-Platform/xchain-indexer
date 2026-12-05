@@ -43,9 +43,10 @@ const DecoderSeeder = require('../../setup/decoder-seeder');
 const { initIndexer, processBlocks, destroyIndexer, destroyFileIndexers } = require('../../setup/indexer-launcher');
 const { seedGas } = require('../../setup/gas-seeder');
 const helpers = require('../../setup/assertion-helpers');
+const { keyProofKey, stakeV3Wire } = require('../../../helpers/key_proof_signer.js');
 
 const DEPLOYER = 'n391LfrxqfPYEdeLqB1QgHUubTjkPbmZ19';
-const PUBKEY   = 'ab'.repeat(32); // 64-hex signing pubkey for STAKE v3
+const STAKE_KEY = keyProofKey(0xab); // Ed25519 signing key for the STAKE v3 key proof
 const T0  = 1700000000;
 const BLK = 600;
 
@@ -90,7 +91,7 @@ async function seedContractBalances(seeder, contractIndex) {
         { source: DEPLOYER, destination: null, amount: '0',
           data: 'DEPOSIT|0|' + contractIndex + '|CTRT|100' },
         { source: DEPLOYER, destination: null, amount: '0',
-          data: 'STAKE|3|200|' + PUBKEY + '|' + contractIndex + '|CTRT' },
+          data: stakeV3Wire(STAKE_KEY, DEPLOYER, 200, contractIndex, 'CTRT') },
     ]);
 }
 async function replaceContractChain(seeder) {
