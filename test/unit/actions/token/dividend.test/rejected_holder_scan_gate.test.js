@@ -56,21 +56,25 @@ describe('DIVIDEND rejected holder scan activation @regression @tier1', function
         assert.strictEqual(indexer.indexerDb.getHolders.callCount, 0);
     });
 
-    it('preserves the holder read while the gate is unarmed on mainnet', async function () {
-        setupDividend('mainnet', {});
+    it('preserves the holder read below the BTC testnet activation', async function () {
+        setupDividend('testnet', {});
         const data = await runDividend();
         assert.strictEqual(data.STATUS, 'invalid: insufficient funds (TICK)');
         assert.strictEqual(indexer.indexerDb.getHolders.callCount, 1);
     });
 
-    it('leaves public networks unarmed and enables regtest from genesis', function () {
+    it('enables mainnet and regtest from genesis and testnet per chain', function () {
         assert.deepStrictEqual(gateRegistry.get(KEY), {
-            mainnet: UNARMED,
+            mainnet: 0,
+            'BTC:testnet': 165100,
+            'LTC:testnet': 5127700,
+            'DOGE:testnet': 68143300,
             testnet: UNARMED,
             regtest: 0,
         });
-        assert.strictEqual(gateRegistry.activeAt(KEY, 'mainnet', 'BTC', 100, null), false);
+        assert.strictEqual(gateRegistry.activeAt(KEY, 'mainnet', 'BTC', 100, null), true);
         assert.strictEqual(gateRegistry.activeAt(KEY, 'testnet', 'BTC', 100, null), false);
+        assert.strictEqual(gateRegistry.activeAt(KEY, 'testnet', 'BTC', 165100, null), true);
         assert.strictEqual(gateRegistry.activeAt(KEY, 'regtest', 'BTC', 0, null), true);
     });
 });

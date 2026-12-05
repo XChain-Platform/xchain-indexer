@@ -28,6 +28,7 @@
 'use strict';
 
 const crypto = require('crypto');
+const { executionVm } = require('../actions_class/dry_run_vm.js');
 const gateRegistry = require('../../consensus/gate_registry');
 
 // Per-root discriminator for the ATTEST request_id / XCALL call_id preimages. One
@@ -149,7 +150,7 @@ function buildGuardParams(opts){
 async function runGuardVm(ctx, snapshot){
     let hostData = ctx.hostData;
     try {
-        return await this.actions.vm.execute({
+        return await executionVm(this.actions).execute({
             code:            ctx.contractInfo.code,
             state:           snapshot.contractState,
             method:          GUARD_METHOD,

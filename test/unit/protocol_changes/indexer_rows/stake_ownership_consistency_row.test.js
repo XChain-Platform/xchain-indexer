@@ -16,15 +16,19 @@ const ProtocolChanges = require('../../../../src/protocol_changes.js');
 const KEY = 'stake_ownership_consistency_activation.STAKE_OWNERSHIP_CONSISTENCY_ACTIVATION';
 
 describe('stake ownership consistency gate row @regression @tier1', function () {
-    it('is unarmed on public networks and active from regtest genesis', function () {
+    it('starts on mainnet and regtest and carries per-chain testnet heights', function () {
         const row = ProtocolChanges.get(KEY);
         assert.deepStrictEqual(row, {
-            mainnet: ProtocolChanges.UNARMED,
+            mainnet: 0,
+            'BTC:testnet': 165100,
+            'LTC:testnet': 5127700,
+            'DOGE:testnet': 68143300,
             testnet: ProtocolChanges.UNARMED,
             regtest: 0,
         });
-        assert.strictEqual(ProtocolChanges.registry.activeAt(KEY, 'mainnet', 'BTC', 1, null), false);
+        assert.strictEqual(ProtocolChanges.registry.activeAt(KEY, 'mainnet', 'BTC', 1, null), true);
         assert.strictEqual(ProtocolChanges.registry.activeAt(KEY, 'testnet', 'BTC', 1, null), false);
+        assert.strictEqual(ProtocolChanges.registry.activeAt(KEY, 'testnet', 'BTC', 165100, null), true);
         assert.strictEqual(ProtocolChanges.registry.activeAt(KEY, 'regtest', 'BTC', 0, null), true);
     });
 });

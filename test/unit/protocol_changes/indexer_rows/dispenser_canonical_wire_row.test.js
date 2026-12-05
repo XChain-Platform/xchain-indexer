@@ -16,14 +16,18 @@ const ProtocolChanges = require('../../../../src/protocol_changes.js');
 const KEY = 'dispenser_canonical_wire_activation.DISPENSER_CANONICAL_WIRE_ACTIVATION';
 
 describe('dispenser canonical wire gate row @regression @tier1', function () {
-    it('stays unarmed on public networks and starts at regtest genesis', function () {
+    it('starts on mainnet and regtest and carries per-chain testnet heights', function () {
         assert.deepStrictEqual(ProtocolChanges.get(KEY), {
-            mainnet: ProtocolChanges.UNARMED,
+            mainnet: 0,
+            'BTC:testnet': 165100,
+            'LTC:testnet': 5127700,
+            'DOGE:testnet': 68143300,
             testnet: ProtocolChanges.UNARMED,
             regtest: 0,
         });
-        assert.strictEqual(ProtocolChanges.activeAt(KEY, 'mainnet', 'BTC', 1, null), false);
+        assert.strictEqual(ProtocolChanges.activeAt(KEY, 'mainnet', 'BTC', 1, null), true);
         assert.strictEqual(ProtocolChanges.activeAt(KEY, 'testnet', 'BTC', 1, null), false);
+        assert.strictEqual(ProtocolChanges.activeAt(KEY, 'testnet', 'BTC', 165100, null), true);
         assert.strictEqual(ProtocolChanges.activeAt(KEY, 'regtest', 'BTC', 0, null), true);
     });
 });

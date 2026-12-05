@@ -38,14 +38,14 @@ describe('SLASH bounded snapshot height @regression @tier1', function () {
     });
 
     it('keeps the unsafe-height legacy verdict while the gate is unarmed', async function () {
-        const mainnetHandler = new Slash(Object.assign({}, ctx, {
-            config: Object.assign({}, indexer.config, { NETWORK: 'mainnet' }),
+        const testnetHandler = new Slash(Object.assign({}, ctx, {
+            config: Object.assign({}, indexer.config, { NETWORK: 'testnet' }),
         }));
         const { msgA, msgB } = dexProof('1000000000000000000000',
             '1000000000000000000000');
         const d = data();
 
-        await mainnetHandler.parse(params('cross_chain', offender.pubHex, msgA,
+        await testnetHandler.parse(params('cross_chain', offender.pubHex, msgA,
             offender.privateKey, msgB, offender.privateKey), d, null);
 
         assert.strictEqual(d.STATUS, 'valid');

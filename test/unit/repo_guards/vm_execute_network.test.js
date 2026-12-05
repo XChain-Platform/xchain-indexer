@@ -57,12 +57,15 @@ function propertyName(node) {
 function isVmExecuteCall(node) {
     const receiver = node.type === 'CallExpression' && node.callee.type === 'MemberExpression'
         ? node.callee.object : null;
+    const selectedVm = receiver && receiver.type === 'CallExpression'
+        && receiver.callee.type === 'Identifier' && receiver.callee.name === 'executionVm';
     return node.type === 'CallExpression'
         && node.callee.type === 'MemberExpression'
         && propertyName(node.callee) === 'execute'
         && receiver
         && ((receiver.type === 'Identifier' && receiver.name === 'vm')
-            || (receiver.type === 'MemberExpression' && propertyName(receiver) === 'vm'));
+            || (receiver.type === 'MemberExpression' && propertyName(receiver) === 'vm')
+            || selectedVm);
 }
 
 function parseFile(file) {

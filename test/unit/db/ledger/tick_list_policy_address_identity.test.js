@@ -93,7 +93,7 @@ describe('tick list policy stored address identity @regression @tier1', function
     });
 
     it('preserves exact-string membership while the gate is unarmed', async function () {
-        const db = policyDb({ network: 'mainnet', block: 9 });
+        const db = policyDb({ network: 'testnet', block: 9 });
         const policy = await readTickListPolicy(db, 'TEST', 1);
         assert.strictEqual(await isAddressAllowedByTickPolicy(UPPER, policy), true);
         assert.strictEqual(await isAddressAllowedByTickPolicy(LOWER, policy), false);

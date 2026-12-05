@@ -26,6 +26,7 @@
 // Pure parts of the dry-run engine and both public read-only surfaces, given the instance explicitly.
 const dryRunSupport = require('./dry_run_support.js');
 const quoteAnswers  = require('./quote_answers.js');
+const dryRunVm      = require('./dry_run_vm.js');
 const { isUsableFeeDestination, usableFeeDestination } = require('../../config/fee_destination.js');
 const { executeNativeMeteredGasActive } = require('../execute/native_metered_gas.js');
 const { syntheticDryRunTx, sourceFeeBalanceOrNull, quietAbandonedRun, readDryRunVerdict, dryRunOutcome } = dryRunSupport;
@@ -184,6 +185,7 @@ async function dryRunAction({ action, params, source, feeOutputs, probeFeeDestin
     // is not. This IS a public unauthenticated path, and a barrier that keys on the
     // mere presence of a context reads this one as proof of a running block loop.
     let dryRunEpoch = this.indexerDb.currentTxEpoch();
+    let dryRunProcessingSettled = true;
     try {
         // The payer's fee-token balance, read under this transaction's epoch fence;
         // advisory, so a failed read is null (see sourceFeeBalanceOrNull).
@@ -197,6 +199,10 @@ async function dryRunAction({ action, params, source, feeOutputs, probeFeeDestin
         // caller's bounded window instead.
         let dryRunProcessing = this.indexerDb.runInDryRunEpoch(dryRunEpoch,
             () => this.processTransaction(syntheticTx));
+        dryRunProcessingSettled = false;
+        dryRunProcessing.then(
+            () => { dryRunProcessingSettled = true; },
+            () => { dryRunProcessingSettled = true; });
         quietAbandonedRun(dryRunProcessing);
         let resultData = await this.util.withTimeout(
             dryRunProcessing,
@@ -210,6 +216,7 @@ async function dryRunAction({ action, params, source, feeOutputs, probeFeeDestin
         // a block waiting on it stamps its own height the moment it gets it.
         try {
             this.indexerDb.blockIndex = previousBlockIndex;
+            if(!dryRunProcessingSettled) await dryRunVm.discardDryRunVm(this);
         } finally {
             await this.indexerDb.rollbackTransaction();
         }

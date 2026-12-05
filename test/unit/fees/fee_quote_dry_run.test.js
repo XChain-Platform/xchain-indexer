@@ -227,11 +227,15 @@ describe('_dryRunAction (shared dry-run engine)', () => {
 
     it('bounds a hung handler with the caller timeout and releases the lock', async () => {
         let { ctx, calls } = makeCtx({ processHangs: true });
+        ctx.dryRunVm = { shutdown: async () => { calls.order.push('shutdown:dryRunVm'); } };
         let r = await ctx.dryRunAction.call(ctx, { action: 'ISSUE', params: ['0', 'NEWTOK'], source: 'src1', timeoutMs: 50, label: 'feequote ISSUE' });
         assert.ok(/timeout|exceeded/i.test(r.error), 'error reports the watchdog timeout: ' + r.error);
         assert.strictEqual(r.status, null);
         assert.strictEqual(calls.begin, 1);
         assert.strictEqual(calls.rollback, 1, 'lock released via rollback once the watchdog fires (no indefinite wedge)');
+        assert.ok(calls.order.indexOf('shutdown:dryRunVm') < calls.order.indexOf('rollback'),
+            'the abandoned VM worker is killed before rollback releases the transaction lock');
+        assert.strictEqual(ctx.dryRunVm, null, 'the next dry-run cannot reuse the killed worker');
     });
 
     it('handler throws: rollback still runs in finally (no lock leak)', async () => {

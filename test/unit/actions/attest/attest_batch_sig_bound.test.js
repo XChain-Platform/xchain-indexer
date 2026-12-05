@@ -110,10 +110,10 @@ describe('ATTEST batch signature work bound @regression @tier1', function () {
         assert.strictEqual(verify.callCount, 0);
     });
 
-    it('collapses identical attempts without changing the unarmed verdict', async function () {
+    it('collapses identical attempts without changing the pre-activation verdict', async function () {
         const verify = sinon.stub(ed25519, 'verify').returns(false);
         const entry = { pubkey: PUBKEY, sig: SIG };
-        const result = await handler('mainnet').verifyBatchQuorum(batch([entry, entry, entry]), 1);
+        const result = await handler('testnet').verifyBatchQuorum(batch([entry, entry, entry]), 1);
 
         assert.strictEqual(result.ok, false);
         assert.strictEqual(verify.callCount, 1);

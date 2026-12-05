@@ -1150,6 +1150,11 @@
       "Order action handler @regression @tier2 Format 2 \u2013 Edit Order valid edit updates action index to ORDER_EDIT",
       "Order action handler @regression @tier2 Unknown format unknown VERSION returns invalid"
     ],
+    "10d1583542d6fde3": [
+      "AIRDROP handler leg cap @regression @tier1 preserves the full loop below activation",
+      "AIRDROP handler leg cap @regression @tier1 publishes the armed network gate and a ten-leg limit",
+      "AIRDROP handler leg cap @regression @tier1 rejects over-limit wires once before any holder expansion"
+    ],
     "10e882e03f4a184e": [
       "state-commitment flag-day activation @regression flags only the single activation boundary block",
       "state-commitment flag-day activation @regression gates on the local block_index per chain",
@@ -1177,6 +1182,12 @@
       "HubDbSync selector ready frame harness records a test-side selector advance as one move",
       "HubDbSync selector ready frame harness reports the followed selector address and both seed candidates",
       "HubDbSync selector ready frame harness restores sync methods and stops recording selector advances"
+    ],
+    "1159b0dc4c44eda1": [
+      "bridge tick hardening @regression @tier1 preserves the historical overlong opt-in below activation",
+      "bridge tick hardening @regression @tier1 recognizes copy names that cannot fit the one-level token namespace",
+      "bridge tick hardening @regression @tier1 refuses an overlong resolved opt-in name only when setting bridge chains",
+      "bridge tick hardening @regression @tier1 starts on mainnet and regtest and carries per-chain testnet heights"
     ],
     "1171c42ffe0e2dca": [
       "SQL schema index parity (definition path vs ledger path) @regression a pre-ledger baselined index has not changed shape (columns, prefix, uniqueness) @regression",
@@ -2079,6 +2090,11 @@
       "Database.runMigrationsInner() session sql_mode guard @regression @tier1 proceeds to the lock when the session reports the pinned mode in any flag order",
       "Database.runMigrationsInner() session sql_mode guard @regression @tier1 refuses a lax, empty, unreadable or NO_BACKSLASH_ESCAPES session before the lock"
     ],
+    "1b134f502d1e80e3": [
+      "isolated rollback dry-run VM detaches a discarded worker and creates a fresh one for the next dry-run",
+      "isolated rollback dry-run VM routes every contract executor entry point through the selector",
+      "isolated rollback dry-run VM selects it only for the owning non-consensus epoch and reuses it while healthy"
+    ],
     "1b71f6771e1b4730": [
       "HubDbSync attestation_responses mirror registration @regression @tier1 IGNORES the override off regtest, with a warning, and keeps the frozen value",
       "HubDbSync attestation_responses mirror registration @regression @tier1 THROWS on a malformed regtest override rather than stamping NaN",
@@ -2241,10 +2257,6 @@
       "Airdrop @regression @tier2 balance and authorization checks mapper.createMappings called after parse",
       "Airdrop @regression @tier2 balance and authorization checks updateBalances and updateTokens called after parse",
       "Airdrop @regression @tier2 multi-leg staged-balance rollback a fee-failed leg does not consume TICK balance from the next leg"
-    ],
-    "1d60bb9745f2bbf1": [
-      "CALLBACK rejected holder scan activation @regression @tier1 preserves the holder read while the gate is unarmed on mainnet",
-      "CALLBACK rejected holder scan activation @regression @tier1 rejects a non-owner without reading holders on regtest"
     ],
     "1d6b1876cd7dbc13": [
       "Dispenser divergence metrics (observability) @regression @tier2 dispense zero-match call site does NOT record when no closed dispenser existed at the address",
@@ -2571,6 +2583,14 @@
       "classifyArchiveReissue() returns duplicate for an exact match, crc compared case-insensitively",
       "classifyArchiveReissue() returns duplicate when one stored row conflicts and another is identical",
       "classifyArchiveReissue() returns fresh for an empty, null or undefined stored set"
+    ],
+    "20429a32cdde6dde": [
+      "EMISSION_DEPTH_EXECUTE_ONLY: emission CALL_DEPTH ruling @regression @tier1 gate off: a non-EXECUTE emission is still stamped depth + 1",
+      "EMISSION_DEPTH_EXECUTE_ONLY: emission CALL_DEPTH ruling @regression @tier1 gate on: a non-EXECUTE emission keeps the emitter depth",
+      "EMISSION_DEPTH_EXECUTE_ONLY: emission CALL_DEPTH ruling @regression @tier1 publishes the per-network corrective activation heights",
+      "EMISSION_DEPTH_EXECUTE_ONLY: emission CALL_DEPTH ruling @regression @tier1 reads the mainnet value, is unarmed on regtest and armed at a real testnet instant",
+      "EMISSION_DEPTH_EXECUTE_ONLY: emission CALL_DEPTH ruling @regression @tier1 stamps depth + 1 on EXECUTE with the gate on or off",
+      "EMISSION_DEPTH_EXECUTE_ONLY: emission CALL_DEPTH ruling @regression @tier1 uses depth + 1 for guard emissions after the corrective activation"
     ],
     "20703ba8a82c0437": [
       "anchor read SQL folded row families @regression @tier1 ARCHIVE_CHUNK_SET_SQL gates folded archive heads at their activation floor",
@@ -2936,15 +2956,6 @@
       "BATCH value-ledger seam @regression @tier1 flag ON: the ledger survives the per-command field clear one command's worth of fee validates exactly ONE of three sub-commands",
       "BATCH value-ledger seam @regression @tier1 flag ON: the ledger survives the per-command field clear three commands' worth funds exactly three of four, never a fourth"
     ],
-    "24bc868d10f5e350": [
-      "ATTEST mirror lap scan: position and activation counts the pending set with the page read predicate",
-      "ATTEST mirror lap scan: position and activation createBlock issues only its own statement unless this block staged a lap position",
-      "ATTEST mirror lap scan: position and activation drops the staged position when the block is abandoned",
-      "ATTEST mirror lap scan: position and activation never touches the lap reads below the activation and leaves public networks unarmed",
-      "ATTEST mirror lap scan: position and activation reads the previous block row and opens a fresh lap when any position column is NULL",
-      "ATTEST mirror lap scan: position and activation replays the same laps and binds after a rollback to an earlier height",
-      "ATTEST mirror lap scan: position and activation runs the prefix pass below the activation and opens a lap at it"
-    ],
     "24c073e802c42e9f": [
       "Attest (ATTEST) @regression @tier3 v1: response STAKE_WEIGHTED_QUORUM: v1 signer eligibility follows the responsible-set derivation a TRUNCATED weighted read is used as it stands, never re-probed per signer",
       "Attest (ATTEST) @regression @tier3 v1: response STAKE_WEIGHTED_QUORUM: v1 signer eligibility follows the responsible-set derivation below the flag-day the pubkey-aggregate gate is byte-preserved",
@@ -3150,13 +3161,6 @@
       "barrier stallClearsAt grace-field mapping @regression every grace field named by a barrier exists on the HubDbSync instance",
       "barrier stallClearsAt grace-field mapping @regression every re-keyed barrier reports NO clear instant above the admission activation",
       "barrier stallClearsAt grace-field mapping @regression the direct call barrier resolves its grace from the frozen call constant"
-    ],
-    "2687bebb33af7127": [
-      "ATTEST batch signature work bound @regression @tier1 applies the bound on the continuation that completes a batch",
-      "ATTEST batch signature work bound @regression @tier1 applies the bound on the head path at the processing block height",
-      "ATTEST batch signature work bound @regression @tier1 collapses identical attempts without changing the unarmed verdict",
-      "ATTEST batch signature work bound @regression @tier1 refuses an oversized unique signature set before verification when armed",
-      "ATTEST batch signature work bound @regression @tier1 refuses duplicate pubkeys before verification when armed"
     ],
     "26a0bb123f714a44": [
       "policy apply: attach half of bridged list convergence a null allow list creates the list and points the copy at it, nothing for block",
@@ -6302,12 +6306,6 @@
       "Cross_Settle action handler @regression @tier1 cross-chain royalty at settlement (CROSS_CHAIN_ROYALTY) below the flag-day the split is not applied (legacy full credit)",
       "Cross_Settle action handler @regression @tier1 cross-chain royalty at settlement (CROSS_CHAIN_ROYALTY) fail-closed: a leg that does not re-encode yields NO split (full proceeds credit)"
     ],
-    "47f65ec69722e6b5": [
-      "bridge tick hardening @regression @tier1 preserves the historical overlong opt-in below activation",
-      "bridge tick hardening @regression @tier1 recognizes copy names that cannot fit the one-level token namespace",
-      "bridge tick hardening @regression @tier1 refuses an overlong resolved opt-in name only when setting bridge chains",
-      "bridge tick hardening @regression @tier1 stays unarmed on public networks and starts at regtest genesis"
-    ],
     "47fe733ee948f0cb": [
       "ANCHOR archive head same-author re-issue below the fold gate @regression @tier3 indexes a v1 head valid over a stored row with a different CRC and match count, without reading it",
       "ANCHOR archive head same-author re-issue below the fold gate @regression @tier3 refuses a v3 fold in the same stored-row case with one read once the fold gate is active"
@@ -6780,6 +6778,12 @@
       "XCHAIN price derivation: fill selection @regression the SQL predicates puts no numeric predicate in SQL",
       "XCHAIN price derivation: fill selection @regression the SQL predicates restricts the ticker lookup to the deterministic set",
       "XCHAIN price derivation: fill selection @regression the SQL predicates takes the DEX window bound from the settlement block"
+    ],
+    "4c4aed0496a905eb": [
+      "DIVIDEND rejected holder scan activation @regression @tier1 enables mainnet and regtest from genesis and testnet per chain",
+      "DIVIDEND rejected holder scan activation @regression @tier1 preserves the holder read below the BTC testnet activation",
+      "DIVIDEND rejected holder scan activation @regression @tier1 rejects an unfunded source without reading holders on regtest",
+      "DIVIDEND rejected holder scan activation @regression @tier1 skips holders when token validation already rejected the action"
     ],
     "4c4d7e09e542a02d": [
       "05 \u2013 Chain Reorganization @regression @tier3 1. simple reorg removes blocks above reorg point",
@@ -7680,9 +7684,6 @@
       "readinessVerdict() takes the larger of decoder and chain lag, null when neither is known",
       "readinessVerdict() tracks one behind episode and re-arms after a later commit",
       "readinessVerdict() treats a stale chain tip as unknown for the behind episode, not as caught up"
-    ],
-    "5692630aa02fbd4c": [
-      "dispenser canonical wire gate row @regression @tier1 stays unarmed on public networks and starts at regtest genesis"
     ],
     "56c9a94353f123c8": [
       "SLASH stake set consistency @regression @tier1 keeps legacy XCONFIG membership and key burn while the gate is unarmed",
@@ -9702,12 +9703,6 @@
       "DEPOSIT custody guard verdicts @regression @tier2 rejects a depositor guard denial without settlement legs",
       "DEPOSIT custody guard verdicts @regression @tier2 rejects a token guard denial without settlement legs"
     ],
-    "69eafe9f923b5431": [
-      "DIVIDEND rejected holder scan activation @regression @tier1 leaves public networks unarmed and enables regtest from genesis",
-      "DIVIDEND rejected holder scan activation @regression @tier1 preserves the holder read while the gate is unarmed on mainnet",
-      "DIVIDEND rejected holder scan activation @regression @tier1 rejects an unfunded source without reading holders on regtest",
-      "DIVIDEND rejected holder scan activation @regression @tier1 skips holders when token validation already rejected the action"
-    ],
     "69f2a0c873378615": [
       "state_key binary-collation gate (contract_hash preimage + VM reload) @regression @tier1 getBlockHashes contract-state gather mainnet below the armed height keeps the legacy folding collation",
       "state_key binary-collation gate (contract_hash preimage + VM reload) @regression @tier1 getBlockHashes contract-state gather regtest (armed from genesis) pins COLLATE utf8_bin in GROUP BY and ORDER BY",
@@ -10465,6 +10460,9 @@
       "29 - CONTRACT_META_REQUIRED flag day: pre-activation replay + activation @regression @tier1 after the flag-day block time arrives the pre-activation rows keep their historic statuses and columns",
       "29 - CONTRACT_META_REQUIRED flag day: pre-activation replay + activation @regression @tier1 below the flag day a CONFORMING meta is extracted and stored anyway (verdict gated, extraction not)",
       "29 - CONTRACT_META_REQUIRED flag day: pre-activation replay + activation @regression @tier1 below the flag day a NAMELESS deploy is still valid, with four NULL meta columns"
+    ],
+    "71e5788a7d749817": [
+      "stake ownership consistency gate row @regression @tier1 starts on mainnet and regtest and carries per-chain testnet heights"
     ],
     "71eb415f21f81475": [
       "Order_Match LIST trigger @regression @tier2 books the same counterparty for an edit-shaped trigger",
@@ -11724,6 +11722,10 @@
       "ROLLCALL parser signer check against the frozen vectors @regression accepts every v1 vector signature with the carried GATES",
       "ROLLCALL parser signer check against the frozen vectors @regression rejects the invalid cases: other ledger hash, network and epoch",
       "ROLLCALL parser signer check against the frozen vectors @regression rejects the invalid_v1 cases: gates stripped, v0 signature at v1, different GATES list"
+    ],
+    "808384003b615a7a": [
+      "CALLBACK rejected holder scan activation @regression @tier1 preserves the holder read below the BTC testnet activation",
+      "CALLBACK rejected holder scan activation @regression @tier1 rejects a non-owner without reading holders on regtest"
     ],
     "8085cf5c188208d1": [
       "recovery checkpointCanonical: parity with the gated checkpoint family @regression @tier1 below the flag day, roots present: the rootless hub form, which the mirrored-row rebuild extends",
@@ -13370,6 +13372,13 @@
       "stake_weighted_quorum (indexer) meetsStakeThreshold returns false for an empty signer set",
       "stake_weighted_quorum (indexer) meetsStakeThreshold strictly more than 2/3 finalizes"
     ],
+    "974180f223935800": [
+      "ATTEST batch signature work bound @regression @tier1 applies the bound on the continuation that completes a batch",
+      "ATTEST batch signature work bound @regression @tier1 applies the bound on the head path at the processing block height",
+      "ATTEST batch signature work bound @regression @tier1 collapses identical attempts without changing the pre-activation verdict",
+      "ATTEST batch signature work bound @regression @tier1 refuses an oversized unique signature set before verification when armed",
+      "ATTEST batch signature work bound @regression @tier1 refuses duplicate pubkeys before verification when armed"
+    ],
     "975fb162b72501a2": [
       "Callback @regression @tier3 CALLBACK_BLOCK validations CALLBACK_BLOCK === current block \u2192 valid",
       "Callback @regression @tier3 CALLBACK_BLOCK validations CALLBACK_BLOCK > current block \u2192 invalid (not yet reached)",
@@ -13632,6 +13641,9 @@
       "db.getPendingBridgeTransfers, separate mirror handle (indexer.hubDb) @regression @tier1 returns [] on an empty chain and on a fully finalized one",
       "db.getPendingBridgeTransfers, separate mirror handle (indexer.hubDb) @regression @tier1 returns every PendingBridgeTransfer column the RPC handler maps",
       "db.getPendingBridgeTransfers, separate mirror handle (indexer.hubDb) @regression @tier1 the LIMIT applies AFTER the exclusion: 100 finalized legs then one new leg returns the new leg with limit 100"
+    ],
+    "992c0b00c4e8caca": [
+      "dispenser canonical wire gate row @regression @tier1 starts on mainnet and regtest and carries per-chain testnet heights"
     ],
     "9931e18386ea70e0": [
       "Batch @regression @tier3 D10 spam collapse widened to duration-metered creates (BATCH_COST_WEIGHTING) gate OFF: an all-ORDER no-gas batch keeps the pre-flag verdict, N records and all",
@@ -14184,9 +14196,6 @@
       "createHubListRefresher() merges two valid hubs in order",
       "createHubListRefresher() resolves with an error outcome when merge throws",
       "createHubListRefresher() warns on every socket error"
-    ],
-    "9fc3a112bec4d1c3": [
-      "stake ownership consistency gate row @regression @tier1 is unarmed on public networks and active from regtest genesis"
     ],
     "9fccb58e5d806628": [
       "snapshot checkpoint canonical twin indexer copy is byte-identical to the hub copy"
@@ -15086,6 +15095,15 @@
       "Dispenser action handler @regression @tier2 Format 0 \u2013 Create Dispenser zero GIVE_AMOUNT on a balance dispenser returns invalid",
       "Dispenser action handler @regression @tier2 Unknown format unknown VERSION returns invalid"
     ],
+    "ace6fca40f303aa0": [
+      "ATTEST mirror lap scan: position and activation counts the pending set with the page read predicate",
+      "ATTEST mirror lap scan: position and activation createBlock issues only its own statement unless this block staged a lap position",
+      "ATTEST mirror lap scan: position and activation drops the staged position when the block is abandoned",
+      "ATTEST mirror lap scan: position and activation never touches lap reads below activation and publishes the network thresholds",
+      "ATTEST mirror lap scan: position and activation reads the previous block row and opens a fresh lap when any position column is NULL",
+      "ATTEST mirror lap scan: position and activation replays the same laps and binds after a rollback to an earlier height",
+      "ATTEST mirror lap scan: position and activation runs the prefix pass below the activation and opens a lap at it"
+    ],
     "ad23c39c3336973d": [
       "ATTEST fee settle: pay the verified signers above the zero-conf height @regression @tier3 above the height with an empty signature array: same deterministic fallback",
       "ATTEST fee settle: pay the verified signers above the zero-conf height @regression @tier3 above the height with an unparseable signature column: same deterministic fallback",
@@ -15450,11 +15468,6 @@
       "AIRDROP and DESTROY pre-flight answers for every leg @regression @tier1 a refused last DESTROY leg after a valid first leg names both legs",
       "AIRDROP and DESTROY pre-flight answers for every leg @regression @tier1 a refused middle AIRDROP leg before a valid last leg is not quoted valid",
       "AIRDROP and DESTROY pre-flight answers for every leg @regression @tier1 records no leg verdicts and changes no row outside the read-only pre-flight"
-    ],
-    "b205e68299322720": [
-      "AIRDROP handler leg cap @regression @tier1 preserves the full loop below activation",
-      "AIRDROP handler leg cap @regression @tier1 publishes an unarmed live-network gate and a ten-leg limit",
-      "AIRDROP handler leg cap @regression @tier1 rejects over-limit wires once before any holder expansion"
     ],
     "b221bd2999724a00": [
       "Database.createAirdrop() @regression @tier1 INSERTs when not found",
@@ -18250,14 +18263,6 @@
       "Rollback @regression @tier3 re-arm: missing recovery_pending_rewards table (errno 1146) is tolerated and the reorg commits",
       "Rollback @regression @tier3 rolls back the transaction and issues no retraction when bumpPushGeneration fails",
       "Rollback @regression @tier3 write-aheads all four range retractions inside the tx and marks each delivered on live success"
-    ],
-    "d7334bdb2d181485": [
-      "EMISSION_DEPTH_EXECUTE_ONLY: emission CALL_DEPTH ruling @regression @tier1 gate off: a non-EXECUTE emission is still stamped depth + 1",
-      "EMISSION_DEPTH_EXECUTE_ONLY: emission CALL_DEPTH ruling @regression @tier1 gate on: a non-EXECUTE emission keeps the emitter depth",
-      "EMISSION_DEPTH_EXECUTE_ONLY: emission CALL_DEPTH ruling @regression @tier1 leaves live networks unarmed and exercises the corrective rule on regtest",
-      "EMISSION_DEPTH_EXECUTE_ONLY: emission CALL_DEPTH ruling @regression @tier1 reads the mainnet value, is unarmed on regtest and armed at a real testnet instant",
-      "EMISSION_DEPTH_EXECUTE_ONLY: emission CALL_DEPTH ruling @regression @tier1 stamps depth + 1 on EXECUTE with the gate on or off",
-      "EMISSION_DEPTH_EXECUTE_ONLY: emission CALL_DEPTH ruling @regression @tier1 uses depth + 1 for guard emissions after the corrective activation"
     ],
     "d73f1514348d69e0": [
       "Batch @regression @tier3 issuance limits v2 (BATCH_ISSUANCE_LIMITS) R1 dotted-TICK exemption gate OFF: a lone dotted ISSUE stays valid (unchanged either side of the flag)",
@@ -21910,8 +21915,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1769,
-      "titleCount": 16928,
+      "fileCount": 1770,
+      "titleCount": 16931,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -22023,7 +22028,7 @@
         "test/unit/actions/attest.test/v1_response_signatures.test.js": "9cafffef633a651c",
         "test/unit/actions/attest/attest_batch_chunk_read.test.js": "e9f1f22d99694ca4",
         "test/unit/actions/attest/attest_batch_completion_stamp.test.js": "b4324dc71e518116",
-        "test/unit/actions/attest/attest_batch_sig_bound.test.js": "2687bebb33af7127",
+        "test/unit/actions/attest/attest_batch_sig_bound.test.js": "974180f223935800",
         "test/unit/actions/attest/attest_batch_wire.test.js": "22448e50f1c92d71",
         "test/unit/actions/attest/attest_batch_wire.test/batch_wire_integrity.test.js": "97bf913f9dd24731",
         "test/unit/actions/attest/attest_batch_wire_era.test.js": "704634ca8a1df29f",
@@ -22082,7 +22087,7 @@
         "test/unit/actions/contract/callback.test.js": "975fb162b72501a2",
         "test/unit/actions/contract/callback.test/holder_list_filtering.test.js": "129faa36d0e69de4",
         "test/unit/actions/contract/callback.test/native_fee_payment.test.js": "6ba9ff528d557453",
-        "test/unit/actions/contract/callback.test/rejected_holder_scan_gate.test.js": "1d60bb9745f2bbf1",
+        "test/unit/actions/contract/callback.test/rejected_holder_scan_gate.test.js": "808384003b615a7a",
         "test/unit/actions/contract/callback.test/validation_guards.test.js": "786e6c7441dcf294",
         "test/unit/actions/contract/callback_infra_fault.test.js": "cbf1e58d550f59a9",
         "test/unit/actions/contract/consensus_runtime_gate.test.js": "689c2ce4b93e72e9",
@@ -22316,7 +22321,7 @@
         "test/unit/actions/token/airdrop.test.js": "32cfefdbcc379cfd",
         "test/unit/actions/token/airdrop.test/balance_and_rollback.test.js": "1d393910442d8d2a",
         "test/unit/actions/token/airdrop.test/fee_payment_mode.test.js": "b13b7b6bf4b68fae",
-        "test/unit/actions/token/airdrop.test/leg_cap.test.js": "b205e68299322720",
+        "test/unit/actions/token/airdrop.test/leg_cap.test.js": "10d1583542d6fde3",
         "test/unit/actions/token/airdrop.test/lookup_budget.test.js": "0015de5536505dd7",
         "test/unit/actions/token/airdrop.test/multi_leg_native_fee_batch_probe.test.js": "39a4570af1805f2f",
         "test/unit/actions/token/airdrop.test/multi_leg_native_fee_below_gate.test.js": "7cb20332949b9a22",
@@ -22355,7 +22360,7 @@
         "test/unit/actions/token/dividend.test/empty_allow_list_gate.test.js": "35ee0ac373dd31e3",
         "test/unit/actions/token/dividend.test/fee_handling.test.js": "c2bcef01bd400303",
         "test/unit/actions/token/dividend.test/holder_lists.test.js": "4df0f225c7a91ad2",
-        "test/unit/actions/token/dividend.test/rejected_holder_scan_gate.test.js": "69eafe9f923b5431",
+        "test/unit/actions/token/dividend.test/rejected_holder_scan_gate.test.js": "4c4aed0496a905eb",
         "test/unit/actions/token/issue.test.js": "347aa055e2f6d5f2",
         "test/unit/actions/token/issue.test/bridged_copy_detach.test.js": "03ce4f3a725593dd",
         "test/unit/actions/token/issue.test/distribution_probe_collected.test.js": "8cffad06854c547e",
@@ -22570,7 +22575,7 @@
         "test/unit/attestation/attestation_response_mirror_charset.test.js": "ba5d245d7d8b432e",
         "test/unit/attestation/db_get_attestation_data_for_vm.test.js": "ed0ea09f32a095eb",
         "test/unit/attestation/db_get_full_node_participation.test.js": "a0bc803cef02fb85",
-        "test/unit/attestation/mirror_lap/lap_position.test.js": "24bc868d10f5e350",
+        "test/unit/attestation/mirror_lap/lap_position.test.js": "ace6fca40f303aa0",
         "test/unit/attestation/mirror_lap/lap_scan_rules.test.js": "fd16bb255a1b8a9f",
         "test/unit/attestation/mirror_lap/lap_starvation.test.js": "d82970c52df1f37d",
         "test/unit/attestation/provider_min_stake_history.test.js": "88979a43d8107259",
@@ -22627,7 +22632,7 @@
         "test/unit/bridge/bridge_settle.test/row_fields_terminal_cap_slot.test.js": "b85c12080a6c6211",
         "test/unit/bridge/bridge_settle.test/slash_and_pass_order.test.js": "44760e88af686de8",
         "test/unit/bridge/bridge_settle.test/source_leg.test.js": "d4c7f1b0a6ee82ef",
-        "test/unit/bridge/bridge_tick_hardening.test.js": "47f65ec69722e6b5",
+        "test/unit/bridge/bridge_tick_hardening.test.js": "1159b0dc4c44eda1",
         "test/unit/bridge/db_pending_bridge_transfers.test.js": "9923a571b138cf79",
         "test/unit/bridge/db_xbridge_writers.test.js": "7dd6564012e8c33e",
         "test/unit/bridge/db_xbridge_writers.test/handler_end_to_end.test.js": "8e4b2b0723bd8264",
@@ -22853,7 +22858,7 @@
         "test/unit/contracts/controller_royalty.test.js": "73fc5728c637c06b",
         "test/unit/contracts/delegate_rotation_unstake_window.test.js": "8213956ddde2793c",
         "test/unit/contracts/emission_bounds_vm_parity.test.js": "275cd1720c6c0c1f",
-        "test/unit/contracts/emission_guard_call_depth_composed.test.js": "d7334bdb2d181485",
+        "test/unit/contracts/emission_guard_call_depth_composed.test.js": "20429a32cdde6dde",
         "test/unit/contracts/emission_params.test.js": "f90ea488f5c00411",
         "test/unit/contracts/execute_emission_truncation.test.js": "bc4d187734183319",
         "test/unit/contracts/slash_contract_stake_order_gate.test.js": "fe2ced5f7b88f340",
@@ -23105,6 +23110,7 @@
         "test/unit/fees/fee_quote.test/piped_action_name.test.js": "7b28ef47eda24e27",
         "test/unit/fees/fee_quote.test/static_quotes.test.js": "31bfa149f6aa9063",
         "test/unit/fees/fee_quote_dry_run.test.js": "12d85fd04f18a7a4",
+        "test/unit/fees/fee_quote_dry_run.test/dry_run_vm.test.js": "1b134f502d1e80e3",
         "test/unit/fees/fee_quote_dry_run.test/vm_settled_gas_fee.test.js": "b3bb19f3c24eef10",
         "test/unit/fees/fee_quote_oracle_fees_owed.test.js": "55a3cc516852ecc3",
         "test/unit/fees/fee_quote_primary_verdict.test.js": "5fdfe18d5e8ecd00",
@@ -23430,10 +23436,10 @@
         "test/unit/protocol_changes/file_multipart_row.test.js": "17c15f7e4d1ae097",
         "test/unit/protocol_changes/indexer_rows/bridge_policy_detach_row.test.js": "ba06f8c6cd5c48d2",
         "test/unit/protocol_changes/indexer_rows/consensus_bound_indexer_rows.test.js": "6d4320fffe6e67ab",
-        "test/unit/protocol_changes/indexer_rows/dispenser_canonical_wire_row.test.js": "5692630aa02fbd4c",
+        "test/unit/protocol_changes/indexer_rows/dispenser_canonical_wire_row.test.js": "992c0b00c4e8caca",
         "test/unit/protocol_changes/indexer_rows/same_token_offer_refusal_row.test.js": "37243a3bb6019c93",
         "test/unit/protocol_changes/indexer_rows/slash_oracle_admission_tail_row.test.js": "e5aa4adb82774f47",
-        "test/unit/protocol_changes/indexer_rows/stake_ownership_consistency_row.test.js": "9fc3a112bec4d1c3",
+        "test/unit/protocol_changes/indexer_rows/stake_ownership_consistency_row.test.js": "71e5788a7d749817",
         "test/unit/protocol_changes/indexer_rows/stake_snapshot_decimal_strings_row.test.js": "f4277377aee6d353",
         "test/unit/protocol_changes/order_get_address_coin_row.test.js": "048c86dc7fb809f1",
         "test/unit/protocol_changes/owner_withdraw_opt_in_row.test.js": "360e7a6cbfdb6372",
@@ -24200,7 +24206,7 @@
         "test/unit/actions/attest.test/v1_response_signatures.test.js": "9cafffef633a651c",
         "test/unit/actions/attest/attest_batch_chunk_read.test.js": "e9f1f22d99694ca4",
         "test/unit/actions/attest/attest_batch_completion_stamp.test.js": "b4324dc71e518116",
-        "test/unit/actions/attest/attest_batch_sig_bound.test.js": "2687bebb33af7127",
+        "test/unit/actions/attest/attest_batch_sig_bound.test.js": "974180f223935800",
         "test/unit/actions/attest/attest_batch_wire.test.js": "22448e50f1c92d71",
         "test/unit/actions/attest/attest_batch_wire.test/batch_wire_integrity.test.js": "97bf913f9dd24731",
         "test/unit/actions/attest/attest_batch_wire_era.test.js": "704634ca8a1df29f",
@@ -24256,7 +24262,7 @@
         "test/unit/actions/contract/callback.test.js": "975fb162b72501a2",
         "test/unit/actions/contract/callback.test/holder_list_filtering.test.js": "129faa36d0e69de4",
         "test/unit/actions/contract/callback.test/native_fee_payment.test.js": "6ba9ff528d557453",
-        "test/unit/actions/contract/callback.test/rejected_holder_scan_gate.test.js": "1d60bb9745f2bbf1",
+        "test/unit/actions/contract/callback.test/rejected_holder_scan_gate.test.js": "808384003b615a7a",
         "test/unit/actions/contract/callback.test/validation_guards.test.js": "786e6c7441dcf294",
         "test/unit/actions/contract/callback_infra_fault.test.js": "cbf1e58d550f59a9",
         "test/unit/actions/contract/consensus_runtime_gate.test.js": "689c2ce4b93e72e9",
@@ -24459,7 +24465,7 @@
         "test/unit/actions/token/airdrop.test.js": "32cfefdbcc379cfd",
         "test/unit/actions/token/airdrop.test/balance_and_rollback.test.js": "1d393910442d8d2a",
         "test/unit/actions/token/airdrop.test/fee_payment_mode.test.js": "b13b7b6bf4b68fae",
-        "test/unit/actions/token/airdrop.test/leg_cap.test.js": "b205e68299322720",
+        "test/unit/actions/token/airdrop.test/leg_cap.test.js": "10d1583542d6fde3",
         "test/unit/actions/token/airdrop.test/lookup_budget.test.js": "0015de5536505dd7",
         "test/unit/actions/token/airdrop.test/multi_leg_native_fee_batch_probe.test.js": "39a4570af1805f2f",
         "test/unit/actions/token/airdrop.test/multi_leg_native_fee_below_gate.test.js": "7cb20332949b9a22",
@@ -24498,7 +24504,7 @@
         "test/unit/actions/token/dividend.test/empty_allow_list_gate.test.js": "35ee0ac373dd31e3",
         "test/unit/actions/token/dividend.test/fee_handling.test.js": "c2bcef01bd400303",
         "test/unit/actions/token/dividend.test/holder_lists.test.js": "4df0f225c7a91ad2",
-        "test/unit/actions/token/dividend.test/rejected_holder_scan_gate.test.js": "69eafe9f923b5431",
+        "test/unit/actions/token/dividend.test/rejected_holder_scan_gate.test.js": "4c4aed0496a905eb",
         "test/unit/actions/token/issue.test.js": "347aa055e2f6d5f2",
         "test/unit/actions/token/issue.test/bridged_copy_detach.test.js": "03ce4f3a725593dd",
         "test/unit/actions/token/issue.test/edit_formats_and_lists.test.js": "c4b143a4fd63fe51",
@@ -24664,7 +24670,7 @@
         "test/unit/boundary/tokens/state_machine.test.js": "fd45373cae70072b",
         "test/unit/boundary/tokens/state_machine.test/sub_tokens_and_supply_lock.test.js": "8cb1c7822d7c5ec5",
         "test/unit/bridge/bridge_settle.test/policy_apply_order.test.js": "92057fbff5be7e05",
-        "test/unit/bridge/bridge_tick_hardening.test.js": "47f65ec69722e6b5",
+        "test/unit/bridge/bridge_tick_hardening.test.js": "1159b0dc4c44eda1",
         "test/unit/bridge/db_pending_bridge_transfers.test.js": "9923a571b138cf79",
         "test/unit/bridge/db_xbridge_writers.test.js": "7dd6564012e8c33e",
         "test/unit/bridge/db_xbridge_writers.test/handler_end_to_end.test.js": "8e4b2b0723bd8264",
@@ -24801,7 +24807,7 @@
         "test/unit/contracts/controller_royalty.test.js": "73fc5728c637c06b",
         "test/unit/contracts/delegate_rotation_unstake_window.test.js": "8213956ddde2793c",
         "test/unit/contracts/emission_bounds_vm_parity.test.js": "275cd1720c6c0c1f",
-        "test/unit/contracts/emission_guard_call_depth_composed.test.js": "d7334bdb2d181485",
+        "test/unit/contracts/emission_guard_call_depth_composed.test.js": "20429a32cdde6dde",
         "test/unit/contracts/emission_params.test.js": "f90ea488f5c00411",
         "test/unit/contracts/execute_emission_truncation.test.js": "bc4d187734183319",
         "test/unit/contracts/slash_contract_stake_order_gate.test.js": "fe2ced5f7b88f340",
@@ -25231,10 +25237,10 @@
         "test/unit/protocol_changes/execute_native_metered_gas_row.test.js": "357ecea468a80941",
         "test/unit/protocol_changes/file_multipart_row.test.js": "17c15f7e4d1ae097",
         "test/unit/protocol_changes/indexer_rows/consensus_bound_indexer_rows.test.js": "6d4320fffe6e67ab",
-        "test/unit/protocol_changes/indexer_rows/dispenser_canonical_wire_row.test.js": "5692630aa02fbd4c",
+        "test/unit/protocol_changes/indexer_rows/dispenser_canonical_wire_row.test.js": "992c0b00c4e8caca",
         "test/unit/protocol_changes/indexer_rows/same_token_offer_refusal_row.test.js": "37243a3bb6019c93",
         "test/unit/protocol_changes/indexer_rows/slash_oracle_admission_tail_row.test.js": "e5aa4adb82774f47",
-        "test/unit/protocol_changes/indexer_rows/stake_ownership_consistency_row.test.js": "9fc3a112bec4d1c3",
+        "test/unit/protocol_changes/indexer_rows/stake_ownership_consistency_row.test.js": "71e5788a7d749817",
         "test/unit/protocol_changes/indexer_rows/stake_snapshot_decimal_strings_row.test.js": "f4277377aee6d353",
         "test/unit/protocol_changes/order_get_address_coin_row.test.js": "048c86dc7fb809f1",
         "test/unit/protocol_changes/owner_withdraw_opt_in_row.test.js": "360e7a6cbfdb6372",
@@ -25466,7 +25472,7 @@
         "test/unit/actions/anchor/archive_stamp_journal_restore.test.js": "d0251082e34791fc",
         "test/unit/actions/anchor/reassemble_chunk_parent_status_gate.test.js": "360df55a77f8e1b3",
         "test/unit/actions/attest.test/responsible_set_gates.test.js": "90165b8ec993c4e6",
-        "test/unit/actions/attest/attest_batch_sig_bound.test.js": "2687bebb33af7127",
+        "test/unit/actions/attest/attest_batch_sig_bound.test.js": "974180f223935800",
         "test/unit/actions/attest/attest_relay_reject_slot.test.js": "12aed4d69023d84d",
         "test/unit/actions/attest/attest_response_verify_vectors.test.js": "695202d293f2583e",
         "test/unit/actions/attest/attest_response_verify_vectors.test/capability_read.test.js": "94ee2fc5a1183871",
@@ -25486,7 +25492,7 @@
         "test/unit/actions/bridge/cross_settle.test/settlement_bounds.test.js": "f829a3df7e652b98",
         "test/unit/actions/bridge/escrow_negation_parity.test.js": "dac737186345882a",
         "test/unit/actions/callback_args_exact.test.js": "5bbee267d0d4ea16",
-        "test/unit/actions/contract/callback.test/rejected_holder_scan_gate.test.js": "1d60bb9745f2bbf1",
+        "test/unit/actions/contract/callback.test/rejected_holder_scan_gate.test.js": "808384003b615a7a",
         "test/unit/actions/contract/consensus_runtime_gate.test.js": "689c2ce4b93e72e9",
         "test/unit/actions/contract/deploy_chunked_storage_cap.test.js": "853289d35478fb73",
         "test/unit/actions/contract/deploy_contract_meta.test.js": "9f616d3eb51b1ca9",
@@ -25543,7 +25549,7 @@
         "test/unit/actions/stake/withdraw.test/custody_guard.test.js": "83b989ef36239686",
         "test/unit/actions/tick_cache_null_prototype_gate.test.js": "5971734657e4cd26",
         "test/unit/actions/tick_cache_prototype_below_gate.test.js": "0fb60df74d8c331e",
-        "test/unit/actions/token/airdrop.test/leg_cap.test.js": "b205e68299322720",
+        "test/unit/actions/token/airdrop.test/leg_cap.test.js": "10d1583542d6fde3",
         "test/unit/actions/token/airdrop.test/lookup_budget.test.js": "0015de5536505dd7",
         "test/unit/actions/token/airdrop.test/multi_leg_native_fee_batch_probe.test.js": "39a4570af1805f2f",
         "test/unit/actions/token/airdrop.test/multi_leg_native_fee_below_gate.test.js": "7cb20332949b9a22",
@@ -25562,7 +25568,7 @@
         "test/unit/actions/token/destroy.test/destroy_behaviors.test.js": "93d204b9c442eeda",
         "test/unit/actions/token/distribution_conservation.test.js": "0148f36de0403362",
         "test/unit/actions/token/dividend.test/empty_allow_list_gate.test.js": "35ee0ac373dd31e3",
-        "test/unit/actions/token/dividend.test/rejected_holder_scan_gate.test.js": "69eafe9f923b5431",
+        "test/unit/actions/token/dividend.test/rejected_holder_scan_gate.test.js": "4c4aed0496a905eb",
         "test/unit/actions/token/issue.test.js": "347aa055e2f6d5f2",
         "test/unit/actions/token/issue.test/bridged_copy_detach.test.js": "03ce4f3a725593dd",
         "test/unit/actions/token/issue.test/edit_formats_and_lists.test.js": "c4b143a4fd63fe51",
@@ -25648,7 +25654,7 @@
         "test/unit/boundary/amounts/supply_limits.test/mint_supply.test.js": "58519e720c4d8f76",
         "test/unit/boundary/amounts/supply_limits.test/send_and_destroy.test.js": "23b9ae62039215c0",
         "test/unit/boundary/fees/fee_boundaries.test.js": "8f50c8a77b36be7e",
-        "test/unit/bridge/bridge_tick_hardening.test.js": "47f65ec69722e6b5",
+        "test/unit/bridge/bridge_tick_hardening.test.js": "1159b0dc4c44eda1",
         "test/unit/bridge/db_pending_bridge_transfers.test.js": "9923a571b138cf79",
         "test/unit/bridge/escrow/escrow_anchor_match.test.js": "074d335a94c77810",
         "test/unit/bridge/escrow/escrow_anchor_roster.test.js": "bfd007b6428decef",
@@ -25726,7 +25732,7 @@
         "test/unit/contracts/controller_guard_stake_snapshot_gate.test.js": "ba7b121aaa69a4ca",
         "test/unit/contracts/delegate_rotation_unstake_window.test.js": "8213956ddde2793c",
         "test/unit/contracts/emission_bounds_vm_parity.test.js": "275cd1720c6c0c1f",
-        "test/unit/contracts/emission_guard_call_depth_composed.test.js": "d7334bdb2d181485",
+        "test/unit/contracts/emission_guard_call_depth_composed.test.js": "20429a32cdde6dde",
         "test/unit/contracts/emission_params.test.js": "f90ea488f5c00411",
         "test/unit/contracts/execute_emission_truncation.test.js": "bc4d187734183319",
         "test/unit/contracts/slash_contract_stake_order_gate.test.js": "fe2ced5f7b88f340",
@@ -26056,10 +26062,10 @@
         "test/unit/protocol_changes/execute_native_metered_gas_row.test.js": "357ecea468a80941",
         "test/unit/protocol_changes/file_multipart_row.test.js": "17c15f7e4d1ae097",
         "test/unit/protocol_changes/indexer_rows/consensus_bound_indexer_rows.test.js": "6d4320fffe6e67ab",
-        "test/unit/protocol_changes/indexer_rows/dispenser_canonical_wire_row.test.js": "5692630aa02fbd4c",
+        "test/unit/protocol_changes/indexer_rows/dispenser_canonical_wire_row.test.js": "992c0b00c4e8caca",
         "test/unit/protocol_changes/indexer_rows/same_token_offer_refusal_row.test.js": "37243a3bb6019c93",
         "test/unit/protocol_changes/indexer_rows/slash_oracle_admission_tail_row.test.js": "e5aa4adb82774f47",
-        "test/unit/protocol_changes/indexer_rows/stake_ownership_consistency_row.test.js": "9fc3a112bec4d1c3",
+        "test/unit/protocol_changes/indexer_rows/stake_ownership_consistency_row.test.js": "71e5788a7d749817",
         "test/unit/protocol_changes/indexer_rows/stake_snapshot_decimal_strings_row.test.js": "f4277377aee6d353",
         "test/unit/protocol_changes/order_get_address_coin_row.test.js": "048c86dc7fb809f1",
         "test/unit/protocol_changes/owner_withdraw_opt_in_row.test.js": "360e7a6cbfdb6372",
@@ -26301,7 +26307,7 @@
         "test/unit/actions/attest.test/v1_response_signatures.test.js": "9cafffef633a651c",
         "test/unit/actions/attest/attest_batch_chunk_read.test.js": "e9f1f22d99694ca4",
         "test/unit/actions/attest/attest_batch_completion_stamp.test.js": "b4324dc71e518116",
-        "test/unit/actions/attest/attest_batch_sig_bound.test.js": "2687bebb33af7127",
+        "test/unit/actions/attest/attest_batch_sig_bound.test.js": "974180f223935800",
         "test/unit/actions/attest/attest_batch_wire.test.js": "22448e50f1c92d71",
         "test/unit/actions/attest/attest_batch_wire.test/batch_wire_integrity.test.js": "97bf913f9dd24731",
         "test/unit/actions/attest/attest_batch_wire_era.test.js": "704634ca8a1df29f",
@@ -26357,7 +26363,7 @@
         "test/unit/actions/contract/callback.test.js": "975fb162b72501a2",
         "test/unit/actions/contract/callback.test/holder_list_filtering.test.js": "129faa36d0e69de4",
         "test/unit/actions/contract/callback.test/native_fee_payment.test.js": "6ba9ff528d557453",
-        "test/unit/actions/contract/callback.test/rejected_holder_scan_gate.test.js": "1d60bb9745f2bbf1",
+        "test/unit/actions/contract/callback.test/rejected_holder_scan_gate.test.js": "808384003b615a7a",
         "test/unit/actions/contract/callback.test/validation_guards.test.js": "786e6c7441dcf294",
         "test/unit/actions/contract/callback_infra_fault.test.js": "cbf1e58d550f59a9",
         "test/unit/actions/contract/consensus_runtime_gate.test.js": "689c2ce4b93e72e9",
@@ -26560,7 +26566,7 @@
         "test/unit/actions/token/airdrop.test.js": "32cfefdbcc379cfd",
         "test/unit/actions/token/airdrop.test/balance_and_rollback.test.js": "1d393910442d8d2a",
         "test/unit/actions/token/airdrop.test/fee_payment_mode.test.js": "b13b7b6bf4b68fae",
-        "test/unit/actions/token/airdrop.test/leg_cap.test.js": "b205e68299322720",
+        "test/unit/actions/token/airdrop.test/leg_cap.test.js": "10d1583542d6fde3",
         "test/unit/actions/token/airdrop.test/lookup_budget.test.js": "0015de5536505dd7",
         "test/unit/actions/token/airdrop.test/multi_leg_native_fee_batch_probe.test.js": "39a4570af1805f2f",
         "test/unit/actions/token/airdrop.test/multi_leg_native_fee_below_gate.test.js": "7cb20332949b9a22",
@@ -26599,7 +26605,7 @@
         "test/unit/actions/token/dividend.test/empty_allow_list_gate.test.js": "35ee0ac373dd31e3",
         "test/unit/actions/token/dividend.test/fee_handling.test.js": "c2bcef01bd400303",
         "test/unit/actions/token/dividend.test/holder_lists.test.js": "4df0f225c7a91ad2",
-        "test/unit/actions/token/dividend.test/rejected_holder_scan_gate.test.js": "69eafe9f923b5431",
+        "test/unit/actions/token/dividend.test/rejected_holder_scan_gate.test.js": "4c4aed0496a905eb",
         "test/unit/actions/token/issue.test.js": "347aa055e2f6d5f2",
         "test/unit/actions/token/issue.test/bridged_copy_detach.test.js": "03ce4f3a725593dd",
         "test/unit/actions/token/issue.test/edit_formats_and_lists.test.js": "c4b143a4fd63fe51",
@@ -26765,7 +26771,7 @@
         "test/unit/boundary/tokens/state_machine.test.js": "fd45373cae70072b",
         "test/unit/boundary/tokens/state_machine.test/sub_tokens_and_supply_lock.test.js": "8cb1c7822d7c5ec5",
         "test/unit/bridge/bridge_settle.test/policy_apply_order.test.js": "92057fbff5be7e05",
-        "test/unit/bridge/bridge_tick_hardening.test.js": "47f65ec69722e6b5",
+        "test/unit/bridge/bridge_tick_hardening.test.js": "1159b0dc4c44eda1",
         "test/unit/bridge/db_pending_bridge_transfers.test.js": "9923a571b138cf79",
         "test/unit/bridge/db_xbridge_writers.test.js": "7dd6564012e8c33e",
         "test/unit/bridge/db_xbridge_writers.test/handler_end_to_end.test.js": "8e4b2b0723bd8264",
@@ -26902,7 +26908,7 @@
         "test/unit/contracts/controller_royalty.test.js": "73fc5728c637c06b",
         "test/unit/contracts/delegate_rotation_unstake_window.test.js": "8213956ddde2793c",
         "test/unit/contracts/emission_bounds_vm_parity.test.js": "275cd1720c6c0c1f",
-        "test/unit/contracts/emission_guard_call_depth_composed.test.js": "d7334bdb2d181485",
+        "test/unit/contracts/emission_guard_call_depth_composed.test.js": "20429a32cdde6dde",
         "test/unit/contracts/emission_params.test.js": "f90ea488f5c00411",
         "test/unit/contracts/execute_emission_truncation.test.js": "bc4d187734183319",
         "test/unit/contracts/slash_contract_stake_order_gate.test.js": "fe2ced5f7b88f340",
@@ -27332,10 +27338,10 @@
         "test/unit/protocol_changes/execute_native_metered_gas_row.test.js": "357ecea468a80941",
         "test/unit/protocol_changes/file_multipart_row.test.js": "17c15f7e4d1ae097",
         "test/unit/protocol_changes/indexer_rows/consensus_bound_indexer_rows.test.js": "6d4320fffe6e67ab",
-        "test/unit/protocol_changes/indexer_rows/dispenser_canonical_wire_row.test.js": "5692630aa02fbd4c",
+        "test/unit/protocol_changes/indexer_rows/dispenser_canonical_wire_row.test.js": "992c0b00c4e8caca",
         "test/unit/protocol_changes/indexer_rows/same_token_offer_refusal_row.test.js": "37243a3bb6019c93",
         "test/unit/protocol_changes/indexer_rows/slash_oracle_admission_tail_row.test.js": "e5aa4adb82774f47",
-        "test/unit/protocol_changes/indexer_rows/stake_ownership_consistency_row.test.js": "9fc3a112bec4d1c3",
+        "test/unit/protocol_changes/indexer_rows/stake_ownership_consistency_row.test.js": "71e5788a7d749817",
         "test/unit/protocol_changes/indexer_rows/stake_snapshot_decimal_strings_row.test.js": "f4277377aee6d353",
         "test/unit/protocol_changes/order_get_address_coin_row.test.js": "048c86dc7fb809f1",
         "test/unit/protocol_changes/owner_withdraw_opt_in_row.test.js": "360e7a6cbfdb6372",

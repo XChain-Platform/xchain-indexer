@@ -23,6 +23,7 @@
 
 // CONTRACT_META_REQUIRED: the seven verdict strings and the meta text grammar.
 const contractMeta = require('./contract_meta.js');
+const { executionVm } = require('../actions_class/dry_run_vm.js');
 
 /**
  * Read and judge the contract's manifest and meta.
@@ -84,7 +85,7 @@ async function readManifestUnderBlock(deploy, data, code){
     // pre-activation reading. Uses the identical expression as the constructor execution
     // further down, and both inputs are already known here, so the two contexts cannot
     // disagree.
-    return await deploy.actions.vm.readManifest(code, {
+    return await executionVm(deploy.actions).readManifest(code, {
         network:         deploy.config['NETWORK'],
         contractAddress: 'C:' + deploy.config['CHAIN'] + ':' + data['ACTION_INDEX'],
         blockContext: {

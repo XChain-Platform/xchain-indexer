@@ -109,20 +109,20 @@ describe('SLASH action handler: equivocation verifier @regression', function () 
         // rather than by naming a network. Below the gate this handler must be
         // byte-identical to its pre-fix self.
         const map   = srb.SNAPSHOT_BURIAL_ACTIVATION;
-        const saved = map.mainnet;
-        map.mainnet = null;
+        const saved = map.testnet;
+        map.testnet = null;
 
-        const mainnetCtx = Object.assign({}, ctx, {
-            config: Object.assign({}, indexer.config, { NETWORK: 'mainnet' }),
+        const testnetCtx = Object.assign({}, ctx, {
+            config: Object.assign({}, indexer.config, { NETWORK: 'testnet' }),
         });
-        const mainnetHandler = new Slash(mainnetCtx);
+        const testnetHandler = new Slash(testnetCtx);
         indexer.indexerDb.getStakeSourceForDelegatedPubkey = sinon.stub().resolves(42);
 
         const { msgA, msgB } = dexProof();
         const d = data();
         try {
-            await mainnetHandler.parse(params('cross_chain', offender.pubHex, msgA, offender.privateKey, msgB, offender.privateKey), d, null);
-        } finally { map.mainnet = saved; }
+            await testnetHandler.parse(params('cross_chain', offender.pubHex, msgA, offender.privateKey, msgB, offender.privateKey), d, null);
+        } finally { map.testnet = saved; }
 
         assert.strictEqual(d['STATUS'], 'valid');
         assert.deepStrictEqual(indexer.indexerDb.getValidatorsByCapability.firstCall.args, ['cross_chain', 100]);
@@ -150,7 +150,7 @@ describe('SLASH action handler: equivocation verifier @regression', function () 
 
         assert.strictEqual(d['STATUS'], 'valid', 'got ' + d['STATUS']);
         assert.deepStrictEqual(indexer.indexerDb.getValidatorsByCapability.firstCall.args,
-            ['cross_chain', buried(100)]);
+            ['cross_chain', buried(100), '5000.00000000']);
         assert.strictEqual(indexer.indexerDb.getStakeSourceForDelegatedPubkey.firstCall.args[1], buried(100));
     });
 });
