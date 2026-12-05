@@ -21,11 +21,14 @@ const assert = require('assert');
 const sinon  = require('sinon');
 const { createMockIndexer } = require('../../fixtures/mocks');
 const Execute = require('../../../src/actions/execute/index.js');
+const gateRegistry = require('../../../src/consensus/gate_registry.js');
 
 const ADDR = 'mr9be3iRkfcWj9onyGFzyDSpfRwga2WtxH';
+const METER_KEY = 'stake_snapshot_meter_activation.STAKE_SNAPSHOT_METER_ACTIVATION';
 
-function build(flags) {
+function build(flags, rowCount = 0, gasUsed = 10) {
     const indexer = createMockIndexer();
+    indexer.config.GAS_SCHEDULE = { ...indexer.config.GAS_SCHEDULE, VM_STATE_READ: 100 };
     indexer.protocolChanges = {
         isDefined: sinon.stub().returns(true),
         isEnabled: sinon.stub().callsFake(async (name) => !!flags[name]),
@@ -38,6 +41,7 @@ function build(flags) {
     db.getOracleDataForVM        = sinon.stub().resolves({});
     db.getCrossChainDataForVM    = sinon.stub().resolves({});
     db.getPollResultsForVM       = sinon.stub().resolves({ polls: {} });
+    db.getContractStakeRowCountForVM = sinon.stub().resolves(rowCount);
     db.getContractStakeDataForVM = sinon.stub().resolves({});
     db.buildVmBalancesAndTokenInfo = sinon.stub().resolves({ balances: {}, tokenInfo: {} });
     db.createSavepoint           = sinon.stub().resolves();
@@ -51,7 +55,7 @@ function build(flags) {
         require('../../../src/db/contracts').countContractEmissionsForExecution.bind(db);
     db.currentTxEpoch = sinon.stub().returns(1);
     indexer.vm = { execute: sinon.stub().resolves({
-        success: true, error: null, gasUsed: 10, returnValue: JSON.stringify({}),
+        success: true, error: null, gasUsed, returnValue: JSON.stringify({}),
         stateChanges: [], stateDeletes: [], emittedActions: [], logs: [],
     }) };
     indexer.hubDb = null;
@@ -68,28 +72,44 @@ const opts = {
     callDepth: 0, seq: 0,
 };
 
-async function load(flags) {
-    const { handler, db } = build(flags);
-    await handler.runControllerGuard(opts);
-    return db.getContractStakeDataForVM.firstCall.args;
+async function load(flags, meterActive = true, rowCount = 0) {
+    sinon.stub(gateRegistry, 'activeAt').callThrough().withArgs(METER_KEY).returns(meterActive);
+    const built = build(flags, rowCount);
+    const result = await built.handler.runControllerGuard(opts);
+    const call = built.db.getContractStakeDataForVM.firstCall;
+    return { ...built, result, args: call ? call.args : null };
 }
+
+afterEach(function () { sinon.restore(); });
+
 describe('controller guard stake snapshot decimal gate @regression @tier1', function () {
     it('passes false while GUARD_STAKE_SNAPSHOT_DECIMAL_STRINGS is off', async function () {
-        const args = await load({});
+        const { args, result, db, indexer } = await load({}, false, 2);
         assert.deepStrictEqual(args.slice(0, 2), [5, 100]);
         assert.strictEqual(args[3], false);
+        assert.strictEqual(result.gasBilled, 10);
+        assert.strictEqual(db.getContractStakeRowCountForVM.called, false);
+        assert.strictEqual(indexer.vm.execute.firstCall.args[0].gasCeiling, 200000);
     });
 
     it('passes true once GUARD_STAKE_SNAPSHOT_DECIMAL_STRINGS is on', async function () {
-        assert.strictEqual((await load({ GUARD_STAKE_SNAPSHOT_DECIMAL_STRINGS: true }))[3], true);
+        const { args, result, indexer } = await load({ GUARD_STAKE_SNAPSHOT_DECIMAL_STRINGS: true }, true, 2);
+        assert.strictEqual(args[3], true);
+        assert.strictEqual(result.gasBilled, 210);
+        assert.strictEqual(indexer.vm.execute.firstCall.args[0].gasCeiling, 199800);
     });
 
     it('does not follow the primary-path STAKE_SNAPSHOT_DECIMAL_STRINGS flag', async function () {
-        assert.strictEqual((await load({ STAKE_SNAPSHOT_DECIMAL_STRINGS: true }))[3], false);
+        const { result, db, indexer } = await load({ STAKE_SNAPSHOT_DECIMAL_STRINGS: true }, true, 2000);
+        assert.strictEqual(result.allow, false);
+        assert.strictEqual(result.reason, 'controller (out_of_resource)');
+        assert.strictEqual(result.gasBilled, 200000);
+        assert.strictEqual(db.getContractStakeDataForVM.called, false);
+        assert.strictEqual(indexer.vm.execute.called, false);
     });
 
     it('keeps the slash-window flag independent', async function () {
-        const args = await load({ STAKE_SNAPSHOT_SLASH_WINDOW: true });
+        const { args } = await load({ STAKE_SNAPSHOT_SLASH_WINDOW: true });
         assert.strictEqual(args[2], true);
         assert.strictEqual(args[3], false);
     });

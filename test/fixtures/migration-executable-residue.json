@@ -486,5 +486,9 @@
   "2026-12-03-deploy-chunk-bounded-read-index.sql": {
     "residue": "802a52c6d5ff2503da5592d2cce815ed07ccb46793f9ae7a631deec9d879e444",
     "sha256": "ec44d97c9a191650443f6c1939cee9678aa8fd25f29b625172068170f09da9aa"
+  },
+  "2026-12-05-contract-delegation-slot-composite-idx.sql": {
+    "residue": "b9d086296d33ef63668b5c51f8e59da8588f833f6563b712e2fb1c64ebb568e3",
+    "sha256": "7c99396b7a3f726c4e05b0545a36f3c5822e32cc4aa64f4b7ac857bd7cad6e0c"
   }
 }

@@ -27,9 +27,38 @@
 
 const eq = require('../../consensus/equivocation_header.js');
 const gateRegistry = require('../../consensus/gate_registry');
+const { REVIVE_DISCRIMINATOR_GATE } = require('../../consensus/cross_chain/revive_discriminator.js');
 const { parseOracleContent, parseBatchContent } = require('./content_parsers.js');
 
 const LIST_SHARE_PRODUCER_GATE = 'list_share_producer_activation.LIST_SHARE_PRODUCER_ACTIVATION';
+const REVIVE_HISTORICAL_EXEMPTION_GATE =
+    'slash_revive_historical_exemption_activation.SLASH_REVIVE_HISTORICAL_EXEMPTION_ACTIVATION';
+
+function reviveEffectiveTimes(engineTag, contentA, contentB){
+    const a = contentA.split('|'), b = contentB.split('|');
+    let index = null;
+    if(engineTag === eq.ENGINE_TAGS.DEX && a[0] === 'XMATCH' && b[0] === 'XMATCH')
+        index = 15;
+    if(engineTag === eq.ENGINE_TAGS.BRIDGE && a[0] === 'XBRIDGE' && b[0] === 'XBRIDGE')
+        index = 11;
+    if(engineTag === eq.ENGINE_TAGS.XCALL && a[0] === 'XCALL' && b[0] === 'XCALL' && a[1] === b[1]){
+        if(a[1] === 'DISPATCH') index = 14;
+        if(a[1] === 'RESULT') index = 8;
+    }
+    if(index === null || !/^[0-9]+$/.test(a[index] || '') || !/^[0-9]+$/.test(b[index] || ''))
+        return null;
+    return [a[index], b[index]];
+}
+
+function isHistoricalRevivePair(engineTag, contentA, contentB, snapshotBlock,
+                                historicalReviveGate, network){
+    const row = gateRegistry.get(REVIVE_DISCRIMINATOR_GATE);
+    const cutover = Number(row && row[network]);
+    if(!historicalReviveGate || !Number.isSafeInteger(cutover) || cutover < 0) return false;
+    if(cutover < gateRegistry.UNARMED && snapshotBlock >= cutover) return false;
+    const times = reviveEffectiveTimes(engineTag, contentA, contentB);
+    return times !== null && times[0] !== times[1];
+}
 
 // In-content snapshot_block field index per engine (raw canonical layout).
 const FIELD = {
@@ -70,7 +99,8 @@ function isPublisherOnlyPair(contentA, contentB){
 // The field-indexed engines: the height rides the signed content itself, so the
 // pair is judged on one field of each canonical. Returns null when this engine
 // does not carry its block that way.
-function resolveFieldSlot(util, engineTag, contentA, contentB, publisherPairGate){
+function resolveFieldSlot(util, engineTag, contentA, contentB, publisherPairGate,
+                          historicalReviveGate, network){
     if(FIELD[engineTag] !== undefined){
         let i  = FIELD[engineTag];
         // The CHECKPOINT engine tag carries TWO content families: the checkpoint
@@ -90,6 +120,9 @@ function resolveFieldSlot(util, engineTag, contentA, contentB, publisherPairGate
         let fb = contentB.split('|')[i];
         if(util.isNull(fa) || fa !== fb || !/^[0-9]+$/.test(String(fa)))
             return { error: 'invalid: snapshot_block (mismatch or format)' };
+        if(isHistoricalRevivePair(engineTag, contentA, contentB, Number(fa),
+            historicalReviveGate, network))
+            return { error: 'invalid: distinct revive rounds (historical generation unavailable)' };
         if(publisherPairGate && i === 3 && contentA.startsWith('XANCPUB|') && !isPublisherOnlyPair(contentA, contentB))
             return { error: 'invalid: XANCPUB pair differs beyond the publisher' };
         return { snapshotBlock: Number(fa) };
@@ -235,8 +268,12 @@ async function resolveAttestSlot(util, indexerDb, engineTag, roundId, contentA, 
 // `deps` carries the handler state these layouts need: util for isNull, indexerDb
 // for the XATTEST request read.
 async function resolveSlot(deps, engineTag, roundId, contentA, contentB, oracleRoundGate,
-                           multiRoundGate, publisherPairGate, admissionTailGate){
-    return resolveFieldSlot(deps.util, engineTag, contentA, contentB, publisherPairGate)
+                           multiRoundGate, publisherPairGate, admissionTailGate, blockIndex){
+    const network = deps.config && deps.config['NETWORK'];
+    const historicalReviveGate = gateRegistry.activeAt(REVIVE_HISTORICAL_EXEMPTION_GATE,
+        network, deps.config && deps.config['COIN'], blockIndex, null);
+    return resolveFieldSlot(deps.util, engineTag, contentA, contentB, publisherPairGate,
+        historicalReviveGate, network)
         || resolveOracleSlot(engineTag, roundId, contentA, contentB, oracleRoundGate, admissionTailGate)
         || resolveBatchSlot(engineTag, roundId, contentA, contentB)
         || await resolveAttestSlot(deps.util, deps.indexerDb, engineTag, roundId, contentA, contentB, multiRoundGate)

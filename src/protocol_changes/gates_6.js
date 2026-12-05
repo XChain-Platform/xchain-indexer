@@ -12,11 +12,8 @@
  *
  **********************************************************************
  *
- * Indexer-only registry rows, part 6: the rows registered after gates_5.js
- *
- * The entry loads this part right after gates_5.js, so these rows keep the
- * registration order they had at the end of that file. Opened after
- * gates_5.js neared the file-size limit; a new row goes at the end here.
+ * Indexer-only registry rows, part 6, registered in order after gates_5.js.
+ * Rows registered after these continue in gates_7.js.
  *
  ********************************************************************/
 
@@ -287,7 +284,6 @@ addGate('guard_emission_depth_increment_activation.GUARD_EMISSION_DEPTH_INCREMEN
     testnet: UNARMED,
     regtest: 0,
 });
-
 // Refuse bridge locks and policy rows whose destination copy cannot fit the token namespace. Live
 // from genesis on mainnet and armed per testnet chain at the heights above; producer and consumer
 // open separately, so a destination refuses an unhardened-origin lock after its own height.
@@ -299,7 +295,6 @@ addGate('bridge_tick_hardening_activation.BRIDGE_TICK_HARDENING_ACTIVATION', 'he
     testnet: UNARMED,
     regtest: 0,
 });
-
 // Use one stake owner and signer set for membership, weight, burns, unstakes and reverts.
 // Live from genesis on mainnet, armed on testnet per chain at the heights sized above, and active
 // from genesis on regtest.
@@ -311,7 +306,6 @@ addGate('stake_ownership_consistency_activation.STAKE_OWNERSHIP_CONSISTENCY_ACTI
     testnet: UNARMED,
     regtest: 0,
 });
-
 // Compare token-policy addresses by their stored row identity and combine case variants of one
 // SEND recipient for gated handoffs. Live from genesis on mainnet, armed on testnet per chain at
 // the heights sized above, and active from genesis on regtest.
@@ -323,7 +317,6 @@ addGate('address_identity_policy_activation.ADDRESS_IDENTITY_POLICY_ACTIVATION',
     testnet: UNARMED,
     regtest: 0,
 });
-
 // Bound ATTEST batch signature work by count and by unique pubkey at the processing chain's
 // own landing height. Live from genesis on mainnet, armed on testnet per chain at the heights
 // sized above, and active from genesis on regtest.
@@ -335,7 +328,6 @@ addGate('attest_batch_sig_bound_activation.ATTEST_BATCH_SIG_BOUND_ACTIVATION', '
     testnet: UNARMED,
     regtest: 0,
 });
-
 // Reject non-canonical DISPENSER version spellings at the processing chain's own
 // block_index. Live from genesis on mainnet, armed on testnet per chain at the heights sized
 // above, and active from genesis on regtest.
@@ -347,7 +339,6 @@ addGate('dispenser_canonical_wire_activation.DISPENSER_CANONICAL_WIRE_ACTIVATION
     testnet: UNARMED,
     regtest: 0,
 });
-
 // Scan ATTEST mirror requests in pinned laps over local rows and charge the per-block cap
 // only to binds, keyed on the applying block. The BTC-only reader uses bare testnet; per-chain
 // keys keep TLTC and TDOGE boot records at their own future heights. Mainnet and regtest start at genesis.
@@ -359,7 +350,6 @@ addGate('attest_mirror_lap_scan_activation.ATTEST_MIRROR_LAP_SCAN_ACTIVATION', '
     testnet: 165210,
     regtest: 0,
 });
-
 // Reject holder-independent DIVIDEND and CALLBACK failures before loading the full holder
 // history. Live from genesis on mainnet, armed on testnet per chain at the heights sized above,
 // and active from genesis on regtest.
@@ -371,10 +361,36 @@ addGate('rejected_holder_scan_activation.REJECTED_HOLDER_SCAN_ACTIVATION', 'heig
     testnet: UNARMED,
     regtest: 0,
 });
-
 // Parse and validate the canonical mirror-admission tail before deciding whether two
 // XORACLE contents belong to one round. Armed from mainnet genesis and at the 1.0.0 testnet heights.
 addGate('slash_oracle_admission_tail_activation.SLASH_ORACLE_ADMISSION_TAIL_ACTIVATION', 'height', {
+    mainnet: 0,
+    'BTC:testnet': 165210,
+    'LTC:testnet': 5133800,
+    'DOGE:testnet': 68146200,
+    testnet: 165210,
+    regtest: 0,
+});
+// Bind mirrored cross-chain signatures to the source reorg generation on every network.
+addGate('revive_discriminator_activation.REVIVE_DISCRIMINATOR_ACTIVATION', 'height', {
+    mainnet: 0,
+    'BTC:testnet': 165210,
+    'LTC:testnet': 5133800,
+    'DOGE:testnet': 68146200,
+    testnet: 165210,
+    regtest: 0,
+});
+// Exempt revive pairs from snapshots below the discriminator height; later ones stay slashable.
+addGate('slash_revive_historical_exemption_activation.SLASH_REVIVE_HISTORICAL_EXEMPTION_ACTIVATION', 'height', {
+    mainnet: 0,
+    'BTC:testnet': 165210,
+    'LTC:testnet': 5133800,
+    'DOGE:testnet': 68146200,
+    testnet: 165210,
+    regtest: 0,
+});
+// Charge each contract-stake row before loading the VM snapshot, on every network.
+addGate('stake_snapshot_meter_activation.STAKE_SNAPSHOT_METER_ACTIVATION', 'height', {
     mainnet: 0,
     'BTC:testnet': 165210,
     'LTC:testnet': 5133800,

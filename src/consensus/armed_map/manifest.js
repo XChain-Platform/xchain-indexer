@@ -29,7 +29,7 @@
  * (test/unit/consensus/armed_map/manifest.test.js): it scans src/ for a map
  * declared outside the registry's part files and fails on any hit.
  *
- * THE TWENTY-SIX VM MIRROR ROWS are the one thing beside the registry: the bundled
+ * THE TWENTY-SEVEN VM MIRROR ROWS are the one thing beside the registry: the bundled
  * xchain-vm resolves its own gate heights and instants inside this process, so
  * they are read from the loaded module, as `xchain-vm.<EXPORT>`, and a vm that
  * does not load poisons the fingerprint rather than dropping out of it.
@@ -88,6 +88,7 @@ const VM_EXPORT_NAMES = [
     'STATE_KEY_STORABLE_ACTIVATION',
     'FLOAT_SURFACE_STRIP_ACTIVATION',
     'PARSE_ARGUMENT_METER_ACTIVATION',
+    'TONUMBER_SIZE_METER_ACTIVATION',
 ];
 
 const VM_ACCESSORS_EXPORT_NAMES = ['ACCESSOR_OWN_KEY_ACTIVATION'];

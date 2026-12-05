@@ -68,8 +68,10 @@ describe('checkpoint_supersede_activation registry row @regression @tier1', func
     });
 
     it('is the last SHARED_GATES entry, so every earlier digest preimage row holds', function () {
-        assert.deepStrictEqual(SHARED_GATES[SHARED_GATES.length - 1],
-            ['checkpoint_supersede_activation', ['CHECKPOINT_SUPERSEDE_ACTIVATION']]);
+        assert.deepStrictEqual(SHARED_GATES.slice(-2), [
+            ['checkpoint_supersede_activation', ['CHECKPOINT_SUPERSEDE_ACTIVATION']],
+            ['revive_discriminator_activation', ['REVIVE_DISCRIMINATOR_ACTIVATION']],
+        ]);
         assert.strictEqual(SHARED_GATES.filter(([stem]) => stem === 'checkpoint_supersede_activation').length, 1);
     });
 });
