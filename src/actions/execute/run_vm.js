@@ -25,6 +25,7 @@
 'use strict';
 
 const crypto = require('crypto');
+const { executionVm } = require('../actions_class/dry_run_vm.js');
 const gateRegistry = require('../../consensus/gate_registry.js');
 const { boundedAt, bankUnusedGas } = require('./nested_gas_sum.js');
 const { stateValueTexts } = require('./state_value_text.js');
@@ -188,7 +189,8 @@ async function executeContractVm(ctx, snapshot){
         : await resolveRootDiscriminator(this.actions.protocolChanges, data['BLOCK_INDEX'], data['TX_VOUT'], data['BATCH_POSITION']);
 
     // Execute contract in VM
-    return this.actions.vm.execute(buildVmOptions.call(this, ctx, snapshot, blockHash, rootDiscrim));
+    return executionVm(this.actions).execute(
+        buildVmOptions.call(this, ctx, snapshot, blockHash, rootDiscrim));
 }
 
 // State writes for a successful run, applied inside the savepoint below.
