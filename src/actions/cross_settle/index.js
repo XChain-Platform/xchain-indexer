@@ -38,6 +38,7 @@
  ********************************************************************/
 
 const eq      = require('../../consensus/equivocation_header.js');
+const revive  = require('../../consensus/cross_chain/revive_discriminator.js');
 // The royalty flag day is a registry row read by literal key (W5), on the match's
 // BTC-anchored snapshot block.
 const gateRegistry = require('../../consensus/gate_registry');
@@ -95,9 +96,10 @@ class Cross_Settle {
         raw += ah.admissionCanonicalField('CrossChainDex', m.network, m.snapshot_block, ah.columnsAdmitBlocks(m));
         // EQUIV header: VIEW = the row's persisted finalizing_view (the view the
         // hub round finalized at; == pending.view when the quorum sigs were taken). TAG=XDEX,
-        // ROUND_ID=match_id. Gate on the row's snapshot_block + network. Must byte-match the hub.
+        // ROUND_ID=match_id plus the gated reorg generations. Gate on snapshot_block and network.
         if(eq.isEquivHeaderActive(m.snapshot_block, m.network))
-            return eq.buildEquivCanonical(eq.ENGINE_TAGS.DEX, m.match_id, (m.finalizing_view != null ? m.finalizing_view : 0), raw);
+            return eq.buildEquivCanonical(eq.ENGINE_TAGS.DEX, revive.dexRoundId(m),
+                (m.finalizing_view != null ? m.finalizing_view : 0), raw);
         return raw;
     }
 

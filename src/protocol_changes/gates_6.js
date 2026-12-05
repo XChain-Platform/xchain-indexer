@@ -344,3 +344,19 @@ addGate('slash_oracle_admission_tail_activation.SLASH_ORACLE_ADMISSION_TAIL_ACTI
     testnet: 165100,
     regtest: 0,
 });
+
+// Bind mirrored cross-chain signatures to the source reorg generation. Keep public networks
+// waiting for a coordinated hub and indexer activation; exercise the new bytes on regtest.
+addGate('consensus/cross_chain/revive_discriminator.REVIVE_DISCRIMINATOR_ACTIVATION', 'height', {
+    mainnet: UNARMED,
+    testnet: UNARMED,
+    regtest: 0,
+});
+
+// Exempt legacy-era revive pairs only after the verifier rollout is activated. Limit this
+// rule to snapshots below the discriminator gate, so post-cutover conflicts stay slashable.
+addGate('actions/slash/resolve_slot.SLASH_REVIVE_HISTORICAL_EXEMPTION_ACTIVATION', 'height', {
+    mainnet: UNARMED,
+    testnet: UNARMED,
+    regtest: 0,
+});

@@ -125,7 +125,9 @@ function scratchTree(mutate, missingKey) {
         const real = fs.existsSync(realPath) ? require(realPath) : {};
         const body = names.map(n => 'exports.' + n + ' = '
             + (typeof real[n] === 'function' ? 'function () {};' : '{ regtest: 0 };')).join('\n');
-        fs.writeFileSync(path.join(dir, carrierPath(mod)), body + '\n');
+        const carrier = path.join(dir, carrierPath(mod));
+        fs.mkdirSync(path.dirname(carrier), { recursive: true });
+        fs.writeFileSync(carrier, body + '\n');
     }
     mutate(dir);
     return require(path.join(dir, 'consensus_rules_digest.js'));

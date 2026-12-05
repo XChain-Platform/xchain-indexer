@@ -216,6 +216,8 @@ const REGISTRY_ONLY_STEMS = Object.freeze([
     'attest_mirror_lap_scan_activation',
     'rejected_holder_scan_activation',
     'slash_oracle_admission_tail_activation',
+    'consensus/cross_chain/revive_discriminator',
+    'actions/slash/resolve_slot',
     'dividend_empty_allow_list_denies_activation',
     'airdrop_zero_legs_omitted_activation',
     'tick_normalize_activation',
