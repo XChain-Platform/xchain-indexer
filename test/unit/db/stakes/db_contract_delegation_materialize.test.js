@@ -65,20 +65,22 @@ function wire(db, state) {
         writes.push({ sql, args });
         if (/^\s*UPDATE contract_(?:un)?stakes SET signing_pubkey_id/i.test(sql)) return [];
         if (/^\s*INSERT INTO contract_delegation_rotations/i.test(sql)) return [];
-        if (/FROM contract_delegations d\b/i.test(sql))          return state.governing || [];
-        // Revert pass, one query per rotated table, scoped by the target_table bind.
-        if (/FROM contract_delegation_rotations r\b/i.test(sql))
-            return (args && args[0] === 'contract_unstakes')
-                ? (state.unstakeRotations || [])
-                : (state.rotations || []);
-        // The two claimed-elsewhere probes lead on signing_pubkey_id=?; check them before the
-        // slot-scoped selects, whose predicate lists also mention target_contract_index.
+        if (/FROM contract_delegation_rotations r\b/i.test(sql)) {
+            let rows = args && args.includes('contract_unstakes') ? state.unstakeRotations || [] : state.rotations || [];
+            return rows.filter(row => !(state.governing || []).some(d =>
+                String(d.target_contract_index) === String(row.target_contract_index) &&
+                String(d.source_id) === String(row.source_id) && String(d.tick_id) === String(row.tick_id)))
+                .map(row => Object.assign({ foreign_claim_count:
+                    (state.pubkeyHeldByStake || state.pubkeyHeldByDelegation || []).length }, row));
+        }
+        let delegationAction = state.governing && state.governing.length === 1 ? state.governing[0].action_index : undefined;
+        if (/JOIN contract_stakes t\b/i.test(sql)) return (state.stakeRows || []).map(row => Object.assign({ delegation_action_index: delegationAction }, row));
+        if (/JOIN contract_unstakes t\b/i.test(sql)) return (state.unstakeRows || []).map(row => Object.assign({ delegation_action_index: delegationAction }, row));
+        if (/FROM contract_delegations d\b/i.test(sql))
+            return (state.governing || []).map(row => Object.assign({ foreign_claim_count:
+                (state.pubkeyHeldByStake || state.pubkeyHeldByDelegation || []).length }, row));
         if (/FROM contract_stakes[\s\S]*WHERE signing_pubkey_id=\?/i.test(sql))      return state.pubkeyHeldByStake || [];
         if (/FROM contract_delegations[\s\S]*WHERE signing_pubkey_id=\?/i.test(sql)) return state.pubkeyHeldByDelegation || [];
-        if (/FROM contract_stakes\b[\s\S]*target_contract_index=\?\s*AND source_id/i.test(sql))
-            return state.stakeRows || [];
-        if (/FROM contract_unstakes\b[\s\S]*target_contract_index=\?\s*AND source_id/i.test(sql))
-            return state.unstakeRows || [];
         return [];
     });
     return writes;
@@ -105,7 +107,6 @@ describe('Database.materializeContractDelegations() @regression @tier1', functio
         assert.doesNotMatch(calls[0].sql,
             /contract_stakes[\s\S]*deactivation_block IS NULL[\s\S]*UNION ALL/);
     });
-
     it('keeps the live-row claim filter while stake ownership consistency is inactive', async function () {
         const db = makeDb();
         const calls = [];
@@ -139,7 +140,6 @@ describe('Database.materializeContractDelegations() @regression @tier1', functio
             ['contract_stakes', 900, 101, 11, 77, 306]
         ]);
     });
-
     it('rotates the still-slashable cooldown rows too, so a rotation cannot shield locked tokens', async function () {
         // slashContractStake Pass 2 finds cooldown-locked tokens by (target, pubkey, tick).
         // Leaving contract_unstakes on the old key while the contract is shown the new one
@@ -158,7 +158,7 @@ describe('Database.materializeContractDelegations() @regression @tier1', functio
         assert.deepStrictEqual(unstakeRewrites(writes).map(w => w.args), [[77, 200]]);
         assert.deepStrictEqual(journals(writes).map(w => w.args), [['contract_unstakes', 900, 200, 11, 77, 306]]);
         // Only slashable statuses: a 'completed' cooldown row was already refunded.
-        const sel = writes.find(w => /FROM contract_unstakes\b[\s\S]*target_contract_index=\?/i.test(w.sql));
+        const sel = writes.find(w => /JOIN contract_unstakes t\b/i.test(w.sql));
         assert.ok(/status_id IN \(\?,\?\)/.test(sel.sql), 'valid + pending, mirroring slash Pass 2');
     });
 
@@ -187,11 +187,11 @@ describe('Database.materializeContractDelegations() @regression @tier1', functio
         });
         await db.materializeContractDelegations(306);
 
-        const sel = writes.find(w => /FROM contract_stakes[\s\S]*target_contract_index=\?\s*AND source_id/i.test(w.sql));
+        const sel = writes.find(w => /JOIN contract_stakes t\b/i.test(w.sql));
         assert.ok(sel, 'stake-row select ran');
-        assert.ok(!/activation_block\s*<=/.test(sel.sql), 'must not skip rows still inside their activation delay');
-        assert.ok(/deactivation_block IS NULL/.test(sel.sql), 'a row already unstaking is not rotated');
-        assert.ok(/signing_pubkey_id<>\?/.test(sel.sql), 'rows already on the delegated key are skipped (idempotency)');
+        assert.ok(!/t\.activation_block\s*<=/.test(sel.sql), 'must not skip rows still inside their activation delay');
+        assert.ok(/t\.deactivation_block IS NULL/.test(sel.sql), 'a row already unstaking is not rotated');
+        assert.ok(/t\.signing_pubkey_id<>d\.signing_pubkey_id/.test(sel.sql), 'rows already on the delegated key are skipped (idempotency)');
     });
 
     it('is a no-op once materialized (no rewrite, no journal row)', async function () {
