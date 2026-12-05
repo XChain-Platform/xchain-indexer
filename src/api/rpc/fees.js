@@ -104,8 +104,9 @@ function feeQuoteRpc({ indexer, GATED_EXEC_METHODS }){
         // class-B action failures: insufficient balance, taken ticker, ...), and the fee is
         // the handler's staged number valued at current oracle prices, judged (optionally)
         // against the on-chain tolerance. Nothing persists. VM/compound actions never reach the
-        // dry-run engine here: DEPLOY/EXECUTE answer with a schedule-priced fee carrying
-        // `valid:null` (payable, unverified), XEXEC/BATCH stay unquotable. Quotes are
+        // dry-run engine here: DEPLOY and pre-activation EXECUTE answer with a schedule-priced
+        // fee carrying `valid:null` (payable, unverified), native-metered EXECUTE is refused
+        // without an amount (feequoteexact prices it), XEXEC stays unquotable. Quotes are
         // admission-capped and time-boxed so this public read can't starve the block loop
         // (see computeFeeQuote).
         // Public read (surfaced to wallets/SDK via the explorer proxy); not a write or

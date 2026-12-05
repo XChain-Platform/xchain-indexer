@@ -23,6 +23,7 @@
 const deploy = require('../deploy/index.js');
 const { maxPriceAgeSecondsAt } = require('../../utility/price_age/oracle_price_age.js');
 const { usableFeeDestination } = require('../../config/fee_destination.js');
+const { executeNativeMeteredGasActive } = require('../execute/native_metered_gas.js');
 
 // The zero-fee answer priceFeeQuote returns when there is no protocol fee to price.
 function zeroFeeQuote(base){
@@ -234,8 +235,9 @@ module.exports = {
     //   v0/v1 inline   - DEPLOY_INLINE  over decoded code bytes (deploy.js)
     //   v2/v3 chunked  - DEPLOY_CHUNKED, base only; the v4 carriers already paid per-byte (deploy.js)
     //   v4 carrier     - DEPLOY_CARRIER over the carried CODE_PART slice (deploy_chunk.js)
-    //   EXECUTE        - EXECUTE base before its native-metered height gate. After the
-    //                    gate, computeFeeQuote uses a dry-run estimate instead.
+    //   EXECUTE        - EXECUTE base before its native-metered height gate. From the gate
+    //                    the fee depends on gas used, so this returns null (no static price)
+    //                    and only the API-key-gated feequoteexact prices it from a dry run.
     // The arithmetic itself is NOT reproduced here: it is the single util.vmGasCost each of
     // those handlers calls, so a term added to one is added to this quote too.
     // Returns { gasCost, xchainFee }, { error } for an input the handler would reject outright,
@@ -245,6 +247,8 @@ module.exports = {
         let gasCost  = null;
 
         if(action === 'EXECUTE'){
+            // A base-only price underfunds a metered EXECUTE, which keeps the fee when it runs out of gas.
+            if(executeNativeMeteredGasActive(this, blockIndex)) return null;
             gasCost = this.util.vmGasCost(schedule, 'EXECUTE', 0);
         } else if(action === 'DEPLOY'){
             let format = this.util.getFormatVersion(params[0]);

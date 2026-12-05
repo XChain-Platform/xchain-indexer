@@ -37,8 +37,9 @@ const FEE_QUOTE_DENYLIST = new Set(['DEPLOY', 'EXECUTE', 'XEXEC', 'BATCH']);
 //
 // Safe because the fee these two stage before their later gates is decided BEFORE the VM runs
 // and is pure arithmetic: DEPLOY charges VM_DEPLOY_BASE + codeBytes * VM_DEPLOY_PER_BYTE;
-// EXECUTE charges VM_EXECUTE_BASE before its native-metered-gas height gate. After that gate,
-// EXECUTE leaves this static path and uses a bounded rollback dry run plus a safety margin.
+// EXECUTE charges VM_EXECUTE_BASE before its native-metered-gas height gate. After that gate the
+// static pricer refuses EXECUTE, and only the API-key-gated feequoteexact prices it from a
+// rollback dry run plus a safety margin.
 // That pre-VM number is exactly what validateNativeCoinFee judges the native output against.
 // So a static quote reproduces the acceptance rule without entering the VM: no dry-run, no
 // mutex, no compute primitive. What it CANNOT answer is on-chain validity (class-B: contract exists, source has

@@ -122,7 +122,7 @@ async function testMeteredExecuteFailure(){
     try {
         quote = await ctx.computeFeeQuote.call(ctx, {
             action: 'EXECUTE', params: ['0', 'contract', 'method'], source: 'src'
-        });
+        }, true);
     } finally {
         if(prior === undefined) delete process.env[EXECUTE_METER_ENV];
         else process.env[EXECUTE_METER_ENV] = prior;

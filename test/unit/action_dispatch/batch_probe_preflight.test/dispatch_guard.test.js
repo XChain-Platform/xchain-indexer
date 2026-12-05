@@ -148,6 +148,7 @@ describe('BATCH sub-command pre-flight (spec row 46) @regression @tier1', functi
             handler = new Batch(actionsCtx);
             const data = createBaseData({ ACTION: 'BATCH', FORMAT: 0, SOURCE,
                 FEE_PROBE: true, GUARD_INERT: true, DRY_RUN: true, BATCH_FEE_QUOTE: true,
+                BATCH_FEE_QUOTE_EXACT: true,
                 TX_DATA: 'BATCH|0|DEPOSIT|0|JDOG|1|7;EXECUTE|0|7|claim' });
             await handler.parse(['0'], data, null);
             assert.deepStrictEqual(actionsCtx.processAction.getCalls().map(c => c.args[0]),
@@ -156,6 +157,18 @@ describe('BATCH sub-command pre-flight (spec row 46) @regression @tier1', functi
                 { action: 'DEPOSIT', xchainFee: '1.00000000' },
                 { action: 'EXECUTE', xchainFee: '7.00000000' }
             ]);
+        });
+
+        it('refuses quote EXECUTE without the exact quote marker', async function () {
+            process.env[EXECUTE_GATE] = '100';
+            indexer.indexerDb.getFeeRecord = sinon.stub().resolves({ amount: '1.00000000' });
+            const data = createBaseData({ ACTION: 'BATCH', FORMAT: 0, SOURCE,
+                FEE_PROBE: true, GUARD_INERT: true, DRY_RUN: true, BATCH_FEE_QUOTE: true,
+                TX_DATA: 'BATCH|0|DEPOSIT|0|JDOG|1|7;EXECUTE|0|7|claim' });
+            await handler.parse(['0'], data, null);
+            assert.deepStrictEqual(actionsCtx.processAction.getCalls().map(c => c.args[0]), ['DEPOSIT']);
+            assert.strictEqual(data['PROBE_SUB_VERDICTS'][1].action, 'EXECUTE');
+            assert.ok(data['PROBE_SUB_VERDICTS'][1].refused);
         });
 
         it('refuses quote EXECUTE below the metered-gas gate', async function () {

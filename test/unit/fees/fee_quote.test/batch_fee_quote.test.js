@@ -112,6 +112,7 @@ describe('mandatory-native BATCH fee quote @regression @tier1', function () {
         assert.strictEqual(built.calls.dryRuns, 1);
         assert.strictEqual(built.calls.dryRunArgs.rawData, 'BATCH|' + WIRE);
         assert.strictEqual(built.calls.dryRunArgs.batchFeeQuote, true);
+        assert.strictEqual(built.calls.dryRunArgs.batchFeeQuoteExact, true);
         assert.strictEqual(quote.xchainFee, '8.00000000');
     });
 

@@ -65,7 +65,8 @@ async function rollbackPreservingError(db, cause, context){
 // or fee either way. Not stamped tip+1: isEnabled reads that block's time, which does not exist yet.
 // `rawData` (optional) is the caller's literal wire, used as-is in place of the rebuilt string.
 function syntheticDryRunTx(actions, { action, params, source, feeOutputs, probeFeeDestination,
-                                      blockIndex, blockTime, guardInert, feeProbe, batchFeeQuote, rawData }){
+                                      blockIndex, blockTime, guardInert, feeProbe, batchFeeQuote,
+                                      batchFeeQuoteExact, rawData }){
     let txOutputs = Array.isArray(feeOutputs) ? feeOutputs : [];
     if(txOutputs.length === 0 && probeFeeDestination)
         // Decimal coin units (decoder-shaped outputs); 21M coin exceeds any fee band.
@@ -109,7 +110,10 @@ function syntheticDryRunTx(actions, { action, params, source, feeOutputs, probeF
         // Narrow marker for computeFeeQuote's mandatory-native BATCH run. It lets the
         // batch dispatch EXECUTE for in-order pricing while the ordinary public preflight
         // continues to refuse every VM-reaching sub-command.
-        batch_fee_quote: batchFeeQuote === true
+        batch_fee_quote: batchFeeQuote === true,
+        // Prove the BATCH run came from the API-key-gated exact quote before its dispatch
+        // guard permits EXECUTE. The keyless feequote never sets this marker.
+        batch_fee_quote_exact: batchFeeQuoteExact === true
     };
 }
 

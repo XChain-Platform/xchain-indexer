@@ -33,6 +33,7 @@ const Utility = require('../../../src/utility.js');
 const Actions = require('../../../src/actions/index.js');
 
 const SRC = path.join(__dirname, '..', '..', '..', 'src');
+const EXECUTE_METER_ENV = 'XC_EXECUTE_NATIVE_METERED_GAS_REGTEST_ACTIVATION';
 
 // Same schedule shape the feeQuote suite uses, so a value pinned in one reads in the other.
 const SCHEDULE = { VM_EXECUTE_BASE: 1000, VM_DEPLOY_BASE: 100000, VM_DEPLOY_PER_BYTE: 10 };
@@ -162,7 +163,17 @@ describe('static fee quote <-> handler acceptance fee parity @regression @tier1'
             it('quote == acceptance fee for ' + f.what, async function () {
                 let util  = makeUtil();
                 let ctx   = makeCtx(util);
-                let quote = await ctx.staticProtocolFee.call(ctx, f.action, f.params, 100);
+                const before = process.env[EXECUTE_METER_ENV];
+                if(f.action === 'EXECUTE') delete process.env[EXECUTE_METER_ENV];
+                let quote;
+                try {
+                    quote = await ctx.staticProtocolFee.call(ctx, f.action, f.params, 100);
+                } finally {
+                    if(f.action === 'EXECUTE'){
+                        if(before === undefined) delete process.env[EXECUTE_METER_ENV];
+                        else process.env[EXECUTE_METER_ENV] = before;
+                    }
+                }
                 assert.ok(quote && !quote.error, 'expected a sized quote, got ' + JSON.stringify(quote));
                 assert.strictEqual(quote.gasCost, f.handler(util),
                     'the quoted gas cost must equal what the handler would charge');

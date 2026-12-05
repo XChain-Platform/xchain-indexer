@@ -135,7 +135,7 @@ function isTxLockBusy(e){
 // staged fee ('0' for a valid zero-fee action, null for a withheld BATCH sum or none staged); the
 // trailing fields are probe disclosures, else null (nativeFeeLegs: each eligible AIRDROP leg's fee;
 // batchFees: each BATCH sub-command's staged fee after it runs in sequence).
-async function dryRunAction({ action, params, source, feeOutputs, probeFeeDestination, timeoutMs, acquireTimeoutMs, label, guardInert, feeProbe, batchFeeQuote, feeBalanceTick, rawData }){
+async function dryRunAction({ action, params, source, feeOutputs, probeFeeDestination, timeoutMs, acquireTimeoutMs, label, guardInert, feeProbe, batchFeeQuote, batchFeeQuoteExact, feeBalanceTick, rawData }){
     let dryRunError = null, sourceFeeBalance = null;
     // Seed BATCH subcommand and multi-leg SEND disclosures: subCommands, legs and
     // the three owed totals stay null for other actions and decoded transactions.
@@ -155,7 +155,8 @@ async function dryRunAction({ action, params, source, feeOutputs, probeFeeDestin
         blockIndex = await this.indexerDb.getLatestBlockIndex();
         blockTime  = await this.indexerDb.getBlockTime(blockIndex);
         syntheticTx = syntheticDryRunTx(this, { action, params, source, feeOutputs, probeFeeDestination,
-                                                blockIndex, blockTime, guardInert, feeProbe, batchFeeQuote, rawData });
+                                                blockIndex, blockTime, guardInert, feeProbe, batchFeeQuote,
+                                                batchFeeQuoteExact, rawData });
         admitted = launchGateAdmits(this, syntheticTx);
     } catch(e){
         await rollbackPreservingError(this.indexerDb, e, 'Fee quote pre-read');
@@ -249,7 +250,9 @@ async function staticFeeQuote(policy, base, action, params, feeOutputSats){
     let staticFee = await this.staticProtocolFee(action, params, blockIndex);
     if(staticFee === null)
         return Object.assign(base, { supported: false, valid: false, denied: true,
-            error: 'native fee pre-flight not supported for ' + action });
+            error: action === 'EXECUTE'
+                ? 'native fee pre-flight not supported for EXECUTE; use the explorer /<coin>/api/feequoteexact route or the API-key-gated feequoteexact'
+                : 'native fee pre-flight not supported for ' + action });
 
     base.staticQuote = true;
     base.validated   = false;
@@ -288,10 +291,11 @@ async function mainnetLaunchRefusal(actions, base, action, params, source, known
 // ticker, expired order, ...), surfaced verbatim in `error`/`status`. The fee is the
 // handler's own staged number, so there is no estimator to drift (estimateActionFee is
 // retired) and no supported-subset restriction. The VM/compound actions in
-// FEE_QUOTE_DENYLIST normally never reach the engine here. DEPLOY and legacy EXECUTE get a
-// schedule-priced, verdict-free quote; activated native-metered EXECUTE uses the bounded dry
-// run below. XEXEC stays unquotable. On mandatory-native chains BATCH uses one bounded run of
-// its literal wire and prices the fees each sub-command staged in sequence. Never persists.
+// FEE_QUOTE_DENYLIST never reach the engine on the keyless path. DEPLOY and legacy EXECUTE get
+// a schedule-priced, verdict-free quote; activated native-metered EXECUTE is refused without an
+// amount there and dry-runs only on the API-key-gated feequoteexact (exact === true). XEXEC
+// stays unquotable. On mandatory-native chains BATCH uses one bounded run of its literal wire
+// and prices the fees each sub-command staged in sequence. Never persists.
 //
 // Guardrails for a public endpoint: quotes serialize against the block loop on the db
 // transaction mutex, so each is time-boxed (INDEXER_FEEQUOTE_TIMEOUT_MS, default 10s,
@@ -313,8 +317,11 @@ async function computeFeeQuote(policy, { action, params, source, feeOutputSats }
     let quoteDb = this.indexerDb.apiView();
     let tipBlockIndex = (action === 'EXECUTE' || batchNativeQuote)
         ? await quoteDb.getLatestBlockIndex() : null;
-    let meteredExecuteQuote = action === 'EXECUTE' && executeNativeMeteredGasActive(this, tipBlockIndex);
-    let batchExecuteAllowed = exact !== false && batchNativeQuote &&
+    // Only the API-key-gated feequoteexact may run a metered EXECUTE in the VM. The keyless
+    // feequote falls to staticFeeQuote, whose pricer refuses metered EXECUTE without an amount.
+    let meteredExecuteQuote = exact === true && action === 'EXECUTE' &&
+        executeNativeMeteredGasActive(this, tipBlockIndex);
+    let batchExecuteAllowed = exact === true && batchNativeQuote &&
         executeNativeMeteredGasActive(this, tipBlockIndex);
 
     // Single classification path (classifyFeeQuoteAction) shared with the conformance test;
@@ -359,7 +366,8 @@ async function computeFeeQuote(policy, { action, params, source, feeOutputSats }
             guardInert: true,
             // No transaction exists yet, so output-matching fee checks are unanswerable.
             feeProbe: true,
-            batchFeeQuote: batchNativeQuote
+            batchFeeQuote: batchNativeQuote,
+            batchFeeQuoteExact: batchNativeQuote && exact === true
         });
     } catch(e){
         // Block processing still holds the transaction mutex. The admission cap

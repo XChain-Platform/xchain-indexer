@@ -242,7 +242,7 @@ function preflightGateAnswer(actions, base, action, params, feeClass){
     //
     // computeFeeQuote prices a mandatory-native BATCH through a separate in-order dry-run of
     // its literal wire. This validity surface keeps the stricter no-VM rule, so an EXECUTE
-    // remains refused here even though the pricing surface may run it under its bounded quote.
+    // remains refused here even though the API-key-gated feequoteexact may run it.
     if(action === 'BATCH'){
         let forbidden = actions.batchProbeForbiddenSubAction(params);
         if(forbidden)

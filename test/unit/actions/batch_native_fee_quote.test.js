@@ -82,7 +82,7 @@ describe('BATCH native fee quote sequential state @regression @tier1', function 
         let data = createBaseData({
             ACTION: 'BATCH', FORMAT: 0, SOURCE,
             BLOCK_INDEX: 100, FEE_PROBE: true, GUARD_INERT: true,
-            DRY_RUN: true, BATCH_FEE_QUOTE: true,
+            DRY_RUN: true, BATCH_FEE_QUOTE: true, BATCH_FEE_QUOTE_EXACT: true,
             TX_DATA: 'BATCH|' + PARAMS
         });
 
@@ -111,7 +111,7 @@ describe('BATCH native fee quote sequential state @regression @tier1', function 
         let built = makeCtx(quoteUtil, makeDb({ prices: DOGE_PRICES, blockIndex: 100 }), { dryRun: run });
         let quote = await built.ctx.computeFeeQuote.call(built.ctx, {
             action: 'BATCH', params: PARAMS, source: SOURCE
-        });
+        }, true);
 
         assert.strictEqual(quote.batchStagedXchainFee, '8.00000000');
         assert.notStrictEqual(quote.batchStagedXchainFee, independentTotal);
