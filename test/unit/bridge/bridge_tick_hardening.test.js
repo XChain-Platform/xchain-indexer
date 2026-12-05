@@ -30,12 +30,12 @@ const KEY = 'bridge_tick_hardening_activation.BRIDGE_TICK_HARDENING_ACTIVATION';
 describe('bridge tick hardening @regression @tier1', function () {
     afterEach(function () { sinon.restore(); });
 
-    it('stays unarmed on public networks and starts at regtest genesis', function () {
+    it('starts on mainnet and regtest and carries per-chain testnet heights', function () {
         assert.deepStrictEqual(ProtocolChanges.get(KEY), {
-            mainnet: ProtocolChanges.UNARMED,
-            'BTC:testnet': ProtocolChanges.UNARMED,
-            'LTC:testnet': ProtocolChanges.UNARMED,
-            'DOGE:testnet': ProtocolChanges.UNARMED,
+            mainnet: 0,
+            'BTC:testnet': 165100,
+            'LTC:testnet': 5127700,
+            'DOGE:testnet': 68143300,
             testnet: ProtocolChanges.UNARMED,
             regtest: 0,
         });

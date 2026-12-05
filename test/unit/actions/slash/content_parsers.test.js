@@ -13,6 +13,7 @@ const {
     parseOracleContent,
     parseBatchContent
 } = require('../../../../src/actions/slash/content_parsers.js');
+const { encodeAdmitBlocks } = require('../../../../src/consensus/gates/mirror_admission_gate.js');
 
 const parsers = [parseOracleContent, parseBatchContent];
 const nonObjects = ['{', 'null', '[]', '"value"', '5'];
@@ -72,5 +73,20 @@ describe('SLASH content parsers', function () {
         };
         assert.deepStrictEqual(parseOracleContent(oracle), { round: 5, height: 100 });
         assert.deepStrictEqual(parseBatchContent(batch), { first: 3, last: 5, height: 100 });
+    });
+});
+
+describe('SLASH oracle admission-tail parser', function () {
+    it('reads a canonical oracle admission tail only in the gated mode', function () {
+        const body = '{"round":5,"btc_block_height":100}';
+        const content = body + '|' + encodeAdmitBlocks({ BTC: 100, DOGE: 200, LTC: 300 });
+        assert.strictEqual(parseOracleContent(content), null);
+        assert.deepStrictEqual(parseOracleContent(content, true), { round: 5, height: 100 });
+    });
+
+    it('rejects malformed and non-canonical oracle admission tails', function () {
+        const body = '{"round":5,"btc_block_height":100}|';
+        assert.strictEqual(parseOracleContent(body + 'garbage', true), null);
+        assert.strictEqual(parseOracleContent(body + 'DOGE:200,BTC:100', true), null);
     });
 });

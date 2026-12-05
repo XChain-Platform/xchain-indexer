@@ -53,15 +53,20 @@ describe('AIRDROP handler leg cap @regression @tier1', function () {
     });
 
     it('preserves the full loop below activation', async function () {
-        const { indexer } = await run('mainnet', 'invalid: prior check');
+        const { indexer } = await run('testnet', 'invalid: prior check');
         assert.strictEqual(indexer.indexerDb.createAirdrop.callCount, 11);
     });
 
-    it('publishes an unarmed live-network gate and a ten-leg limit', function () {
+    it('publishes the armed network gate and a ten-leg limit', function () {
         const table = gateRegistry.get(GATE);
-        assert.strictEqual(table.mainnet, gateRegistry.UNARMED);
-        assert.strictEqual(table.testnet, gateRegistry.UNARMED);
-        assert.strictEqual(table.regtest, 0);
+        assert.deepStrictEqual(table, {
+            mainnet: 0,
+            'BTC:testnet': 165100,
+            'LTC:testnet': 5127700,
+            'DOGE:testnet': 68143300,
+            testnet: gateRegistry.UNARMED,
+            regtest: 0,
+        });
         assert.strictEqual(gateRegistry.get(LIMIT), 10);
     });
 });

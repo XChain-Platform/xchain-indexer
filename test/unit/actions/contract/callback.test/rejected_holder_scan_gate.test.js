@@ -48,8 +48,8 @@ describe('CALLBACK rejected holder scan activation @regression @tier1', function
         assert.strictEqual(indexer.indexerDb.getHolders.callCount, 0);
     });
 
-    it('preserves the holder read while the gate is unarmed on mainnet', async function () {
-        setupCallback('mainnet');
+    it('preserves the holder read below the BTC testnet activation', async function () {
+        setupCallback('testnet');
         const data = await runCallback();
         assert.strictEqual(data.STATUS, 'invalid: SOURCE (not authorized)');
         assert.strictEqual(indexer.indexerDb.getHolders.callCount, 1);

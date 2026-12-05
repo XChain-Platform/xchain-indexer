@@ -225,111 +225,160 @@ addGate('same_token_offer_refusal_activation.SAME_TOKEN_OFFER_REFUSAL_ACTIVATION
 addGate('protocol/constants.MULTIPART_FILE_MAX_PARTS', 'constant', 65535);
 addGate('protocol/constants.MULTIPART_FILE_MAX_BYTES', 'constant', 262140000000);
 
-// Preserve the pre-BRIDGED VM token-info bytes until the first post-XBRIDGE fleet block.
+// 1.0.0 testnet heights, sized 2026-12-05 01:37Z from tips BTC 164858, LTC 5106044, DOGE 68136992:
+// a 16 h roll at the fastest measured rate (348, 3.2 and 10.4 s per block) plus 6 h at the typical rate,
+// BTC at least 72 blocks past the projected roll-end tip. Mainnet runs every row below from genesis.
+
+// Preserve the pre-BRIDGED bytes through the BTC window; LTC and DOGE testnet open no legacy window.
 addGate('vm_token_info_legacy_window.VM_TOKEN_INFO_LEGACY_WINDOW_END', 'height', {
     mainnet: 0,
     'BTC:testnet': 152738,
+    'LTC:testnet': 0,
+    'DOGE:testnet': 0,
     testnet: UNARMED,
     regtest: UNARMED,
 });
 
-// Height on the processing chain's own block_index. From it VM balance snapshots use fixed
-// decimal notation, so a contract can emit a tiny balance through an amount-format gate that
-// refuses exponent notation. Mainnet rollout must arm this no later than
-// vm_emission_amount_format_activation. This row leaves every network unarmed for that rollout.
+// From the processing height, VM balance snapshots use fixed decimal notation so tiny balances
+// pass the amount-format gate. Mainnet meets the required emission-format order from genesis;
+// testnet cannot without moving this gate at or below its applied tip, which boot replay refuses.
 addGate('vm_balance_snapshot_fixed_notation.VM_BALANCE_SNAPSHOT_FIXED_NOTATION', 'height', {
     mainnet: 0,
+    'BTC:testnet': 165100,
+    'LTC:testnet': 5127700,
+    'DOGE:testnet': 68143300,
     testnet: UNARMED,
     regtest: UNARMED,
 });
 
 // Stop a rejected chunked assembler from storing a second copy of source bytes that its
-// carriers already stored. Leave live networks unarmed and exercise the rule from genesis
-// on regtest.
+// carriers already stored. Live from genesis on mainnet, armed on testnet per chain at the
+// heights sized above, and active from genesis on regtest.
 addGate('deploy_rejected_chunk_storage_cap_activation.DEPLOY_REJECTED_CHUNK_STORAGE_CAP_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
+    'BTC:testnet': 165100,
+    'LTC:testnet': 5127700,
+    'DOGE:testnet': 68143300,
     testnet: UNARMED,
     regtest: 0,
 });
 
-// Bound top-level and nested AIRDROP parsing before the handler expands any leg's holder
-// list: refuse a wire with more legs than AIRDROP_MAX_LEGS, and charge every listed tick of a
-// TICK LIST against the same per-action allowance, so one action runs at most that many holder
-// lookups. The ten units equal the BATCH weight budget (250) over the AIRDROP weight (25).
-// Leave live networks unarmed and exercise the rule from genesis on regtest.
+// Bound AIRDROP parsing before holder expansion: cap wires at AIRDROP_MAX_LEGS and charge every
+// listed tick against the same lookup allowance. Live from genesis on mainnet, armed on testnet
+// per chain at the heights sized above, and active from genesis on regtest.
 addGate('airdrop_leg_cap_activation.AIRDROP_LEG_CAP_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
+    'BTC:testnet': 165100,
+    'LTC:testnet': 5127700,
+    'DOGE:testnet': 68143300,
     testnet: UNARMED,
     regtest: 0,
 });
 addGate('airdrop_leg_cap_activation.AIRDROP_MAX_LEGS', 'constant', 10);
 
 // Make each controller-guard level consume the pre-existing two depth steps while keeping
-// ordinary non-EXECUTE emissions on the execute-only rule. Leave live networks unarmed and
-// exercise the correction from genesis on regtest.
+// ordinary non-EXECUTE emissions on the execute-only rule. Live from genesis on mainnet, armed
+// on testnet per chain at the heights sized above, and active from genesis on regtest.
 addGate('guard_emission_depth_increment_activation.GUARD_EMISSION_DEPTH_INCREMENT_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
+    'BTC:testnet': 165100,
+    'LTC:testnet': 5127700,
+    'DOGE:testnet': 68143300,
     testnet: UNARMED,
     regtest: 0,
 });
 
-// Refuse bridge locks and policy rows whose destination copy cannot fit the token namespace.
-// Public networks remain unarmed; regtest exercises both producer and consumer guards.
+// Refuse bridge locks and policy rows whose destination copy cannot fit the token namespace. Live
+// from genesis on mainnet and armed per testnet chain at the heights above; producer and consumer
+// open separately, so a destination refuses an unhardened-origin lock after its own height.
 addGate('bridge_tick_hardening_activation.BRIDGE_TICK_HARDENING_ACTIVATION', 'height', {
-    mainnet: UNARMED,
-    'BTC:testnet': UNARMED,
-    'LTC:testnet': UNARMED,
-    'DOGE:testnet': UNARMED,
+    mainnet: 0,
+    'BTC:testnet': 165100,
+    'LTC:testnet': 5127700,
+    'DOGE:testnet': 68143300,
     testnet: UNARMED,
     regtest: 0,
 });
 
 // Use one stake owner and signer set for membership, weight, burns, unstakes and reverts.
-// Public networks remain unarmed; regtest exercises the complete rule from genesis.
+// Live from genesis on mainnet, armed on testnet per chain at the heights sized above, and active
+// from genesis on regtest.
 addGate('stake_ownership_consistency_activation.STAKE_OWNERSHIP_CONSISTENCY_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
+    'BTC:testnet': 165100,
+    'LTC:testnet': 5127700,
+    'DOGE:testnet': 68143300,
     testnet: UNARMED,
     regtest: 0,
 });
 
 // Compare token-policy addresses by their stored row identity and combine case variants of one
-// SEND recipient for gated handoffs. Public networks remain unarmed; regtest exercises both
-// sides of the shared address-identity boundary.
+// SEND recipient for gated handoffs. Live from genesis on mainnet, armed on testnet per chain at
+// the heights sized above, and active from genesis on regtest.
 addGate('address_identity_policy_activation.ADDRESS_IDENTITY_POLICY_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
+    'BTC:testnet': 165100,
+    'LTC:testnet': 5127700,
+    'DOGE:testnet': 68143300,
     testnet: UNARMED,
     regtest: 0,
 });
 
 // Bound ATTEST batch signature work by count and by unique pubkey at the processing chain's
-// own landing height. Public networks remain unarmed; regtest exercises the bounded rule.
+// own landing height. Live from genesis on mainnet, armed on testnet per chain at the heights
+// sized above, and active from genesis on regtest.
 addGate('attest_batch_sig_bound_activation.ATTEST_BATCH_SIG_BOUND_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
+    'BTC:testnet': 165100,
+    'LTC:testnet': 5127700,
+    'DOGE:testnet': 68143300,
     testnet: UNARMED,
     regtest: 0,
 });
 
 // Reject non-canonical DISPENSER version spellings at the processing chain's own
-// block_index. Keep public networks unarmed and exercise the rule from regtest genesis.
+// block_index. Live from genesis on mainnet, armed on testnet per chain at the heights sized
+// above, and active from genesis on regtest.
 addGate('dispenser_canonical_wire_activation.DISPENSER_CANONICAL_WIRE_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
+    'BTC:testnet': 165100,
+    'LTC:testnet': 5127700,
+    'DOGE:testnet': 68143300,
     testnet: UNARMED,
     regtest: 0,
 });
 
 // Scan ATTEST mirror requests in pinned laps over local rows and charge the per-block cap
-// only to binds, keyed on the applying block. Public networks remain unarmed; regtest
-// exercises the lap scan from genesis.
+// only to binds, keyed on the applying block. The BTC-only reader uses bare testnet; per-chain
+// keys keep TLTC and TDOGE boot records at their own future heights. Mainnet and regtest start at genesis.
 addGate('attest_mirror_lap_scan_activation.ATTEST_MIRROR_LAP_SCAN_ACTIVATION', 'height', {
-    mainnet: UNARMED,
-    testnet: UNARMED,
+    mainnet: 0,
+    'BTC:testnet': 165100,
+    'LTC:testnet': 5127700,
+    'DOGE:testnet': 68143300,
+    testnet: 165100,
     regtest: 0,
 });
 
 // Reject holder-independent DIVIDEND and CALLBACK failures before loading the full holder
-// history. Public networks remain unarmed; regtest exercises the bounded rejection path.
+// history. Live from genesis on mainnet, armed on testnet per chain at the heights sized above,
+// and active from genesis on regtest.
 addGate('rejected_holder_scan_activation.REJECTED_HOLDER_SCAN_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
+    'BTC:testnet': 165100,
+    'LTC:testnet': 5127700,
+    'DOGE:testnet': 68143300,
     testnet: UNARMED,
+    regtest: 0,
+});
+
+// Parse and validate the canonical mirror-admission tail before deciding whether two
+// XORACLE contents belong to one round. Armed from mainnet genesis and at the 1.0.0 testnet heights.
+addGate('slash_oracle_admission_tail_activation.SLASH_ORACLE_ADMISSION_TAIL_ACTIVATION', 'height', {
+    mainnet: 0,
+    'BTC:testnet': 165100,
+    'LTC:testnet': 5127700,
+    'DOGE:testnet': 68143300,
+    testnet: 165100,
     regtest: 0,
 });

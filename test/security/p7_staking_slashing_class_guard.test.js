@@ -120,6 +120,8 @@ function executeStakeWeightSql(sql, args, schema){
 async function proofCandidate(handler, engine, registryCapability){
     const universal = '100|side|100|100|x|x|x|x|x|100|side';
     const candidates = [
+        { round: '100', left: '{"round":1,"btc_block_height":100,"side":"left"}',
+            right: '{"round":1,"btc_block_height":100,"side":"right"}' },
         { round: '100', left: 'ATTEST|RELAY_REQUEST|id|100|left',
             right: 'ATTEST|RELAY_REQUEST|id|100|right' },
         { round: '100', left: universal.replaceAll('side', 'left'),
@@ -129,7 +131,7 @@ async function proofCandidate(handler, engine, registryCapability){
     ];
     for(const candidate of candidates){
         const slot = await handler.resolveSlot(engine, candidate.round, candidate.left,
-            candidate.right, true, true, true);
+            candidate.right, true, true, true, true);
         if(!slot.error) return { candidate, capability: slot.capability || registryCapability };
     }
     assert.fail(engine + ' has no proof shape accepted by the production slot resolver');

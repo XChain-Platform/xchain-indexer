@@ -97,7 +97,7 @@ const { resolveSlot: resolveProofSlot, listShareSlashable } = require('./resolve
 const { bountyTreasurySplit: splitBountyTreasury } = require('./bounty.js');
 const STAKE_OWNERSHIP_CONSISTENCY = 'stake_ownership_consistency_activation.' +
     'STAKE_OWNERSHIP_CONSISTENCY_ACTIVATION';
-
+const ORACLE_ADMISSION_TAIL_GATE = 'slash_oracle_admission_tail_activation.SLASH_ORACLE_ADMISSION_TAIL_ACTIVATION';
 function stakeOwnershipConsistencyActive(config, blockIndex){
     return gateRegistry.activeAt(STAKE_OWNERSHIP_CONSISTENCY,
         config['NETWORK'], config['COIN'], blockIndex, null);
@@ -193,7 +193,6 @@ class Slash {
     async resolveSlotAndCapability(data, wire, key, capability, error){
         // (4) Recover the slot's snapshot_block deterministically from the proof and
         // confirm OFFENDER_PUBKEY was in CAPABILITY's locked snapshot at that block.
-        //
         // DECLARED vs RESOLVED. `snapshotBlock` is the RAW height the proof declares, and
         // it stays raw: it is what the offender's own signed bytes say, so it is what the
         // reject message names and what any future gate keys on. `resolveBlock` is the
@@ -216,8 +215,11 @@ class Slash {
             // Same reasoning for XATTEST base-leg pairs: honest retry rounds share one key.
             let multiRoundGate = await this.actions.protocolChanges.isEnabled('SLASH_ATTEST_MULTIROUND_EXEMPT', data['BLOCK_INDEX']);
             let publisherPairGate = await this.actions.protocolChanges.isEnabled('SLASH_XANCPUB_PUBLISHER_PAIR', data['BLOCK_INDEX']);
+            let admissionTailGate = gateRegistry.activeAt(ORACLE_ADMISSION_TAIL_GATE, this.config['NETWORK'],
+                this.config['COIN'], data['BLOCK_INDEX'], null);
             let slot = await this.resolveSlot(key.engineTag, key.roundId, wire.msgA.substring(key.prefix.length),
-                wire.msgB.substring(key.prefix.length), oracleRoundGate, multiRoundGate, publisherPairGate);
+                wire.msgB.substring(key.prefix.length), oracleRoundGate, multiRoundGate,
+                publisherPairGate, admissionTailGate);
             if(slot.error) error = slot.error;
             else {
                 snapshotBlock = slot.snapshotBlock;
@@ -380,13 +382,11 @@ class Slash {
 
         await this.mapper.createMappings(data);
     }
-    // Recover the slot's snapshot_block from the proof. The per-engine layouts live
-    // in slash/resolve_slot.js; this handler only needs the answer, and hands those
-    // readers the state they need (util for isNull, indexerDb for the XATTEST read).
-    async resolveSlot(engineTag, roundId, contentA, contentB, oracleRoundGate, multiRoundGate, publisherPairGate){
-        return await resolveProofSlot(this, engineTag, roundId, contentA, contentB, oracleRoundGate, multiRoundGate, publisherPairGate);
+    // Recover the slot through the per-engine layouts in slash/resolve_slot.js.
+    async resolveSlot(engineTag, roundId, contentA, contentB, oracleRoundGate, multiRoundGate, publisherPairGate, admissionTailGate){
+        return await resolveProofSlot(this, engineTag, roundId, contentA, contentB, oracleRoundGate,
+            multiRoundGate, publisherPairGate, admissionTailGate);
     }
-
     // The payout policy lives in slash/bounty.js. The method stays because it is the
     // handler's public shape: callers and tests reach the split through it.
     bountyTreasurySplit(capability, burned){
