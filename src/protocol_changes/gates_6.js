@@ -333,3 +333,14 @@ addGate('rejected_holder_scan_activation.REJECTED_HOLDER_SCAN_ACTIVATION', 'heig
     testnet: UNARMED,
     regtest: 0,
 });
+
+// Parse and validate the canonical mirror-admission tail before deciding whether two
+// XORACLE contents belong to one round. Armed from mainnet genesis and at the 1.0.0 testnet heights.
+addGate('slash_oracle_admission_tail_activation.SLASH_ORACLE_ADMISSION_TAIL_ACTIVATION', 'height', {
+    mainnet: 0,
+    'BTC:testnet': 165100,
+    'LTC:testnet': 5127700,
+    'DOGE:testnet': 68143300,
+    testnet: 165100,
+    regtest: 0,
+});

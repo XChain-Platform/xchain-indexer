@@ -19,6 +19,7 @@ process.env.INDEXER_NETWORK = 'regtest';
 const assert = require('assert');
 const sinon  = require('sinon');
 const eq    = require('../../../../../src/consensus/equivocation_header.js');
+const adm   = require('../../../../../src/consensus/gates/mirror_admission_gate.js');
 const { buried, params, data, useSlashHarness } = require('./helpers/slash_harness.js');
 
 // Each test gets a fresh harness from useSlashHarness; bind() hands it to the
@@ -32,8 +33,8 @@ describe('SLASH action handler: equivocation verifier @regression', function () 
     it('ACCEPTS an XORACLE equivocation (snapshot_block recovered from ROUND_ID)', async function () {
         const round = '150';   // the round id IS the BTC block
         const key   = eq.equivKey(eq.ENGINE_TAGS.ORACLE, round, 0);
-        const msgA  = eq.buildEquivCanonical(eq.ENGINE_TAGS.ORACLE, round, 0, '{"BTCUSD":"60000"}');
-        const msgB  = eq.buildEquivCanonical(eq.ENGINE_TAGS.ORACLE, round, 0, '{"BTCUSD":"61000"}');
+        const msgA  = eq.buildEquivCanonical(eq.ENGINE_TAGS.ORACLE, round, 0, priceContent(1, 150, 60000));
+        const msgB  = eq.buildEquivCanonical(eq.ENGINE_TAGS.ORACLE, round, 0, priceContent(1, 150, 61000));
         const d = data();
         await handler.parse(params('price', offender.pubHex,msgA, offender.privateKey, msgB, offender.privateKey), d, null);
 
@@ -55,6 +56,11 @@ function priceContent(round, btcHeight, price) {
         round: round, timestamp: 1700000000, btc_block_height: btcHeight,
         pairs: [{ pair: 'BTCUSD', price: String(price) }]
     });
+}
+
+function admittedPriceContent(round, btcHeight, price) {
+    const map = { BTC: btcHeight, DOGE: btcHeight + 1, LTC: btcHeight + 2 };
+    return priceContent(round, btcHeight, price) + '|' + adm.encodeAdmitBlocks(map);
 }
 
 describe('SLASH action handler: equivocation verifier @regression', function () {
@@ -97,15 +103,110 @@ describe('SLASH action handler: equivocation verifier @regression', function () 
     });
 
     it('below the flag-day the pre-fix behavior is byte-identical (distinct rounds still slash)', async function () {
+        indexer.config.NETWORK = 'testnet';
         ctx.protocolChanges.isEnabled = sinon.stub().callsFake(async (name) =>
             name !== 'SLASH_ORACLE_ROUND_DISCRIMINATED');
         const height = '961123';
         const msgA = eq.buildEquivCanonical(eq.ENGINE_TAGS.ORACLE, height, 0, priceContent(100, 961123, 60000));
         const msgB = eq.buildEquivCanonical(eq.ENGINE_TAGS.ORACLE, height, 0, priceContent(101, 961123, 61000));
-        const d = data({ BLOCK_INDEX: 961200 });
+        const d = data({ BLOCK_INDEX: 165099 });
         await handler.parse(params('price', offender.pubHex, msgA, offender.privateKey, msgB, offender.privateKey), d, null);
 
         assert.strictEqual(d['STATUS'], 'valid', 'the gate must leave sub-flag-day acceptance untouched');
+    });
+});
+
+describe('SLASH action handler: XORACLE admission tails @regression', function () {
+    useSlashHarness(bind);
+
+    it('REJECTS tail-bearing XORACLE contents from different rounds', async function () {
+        const height = '961123';
+        const msgA = eq.buildEquivCanonical(eq.ENGINE_TAGS.ORACLE, height, 0,
+            admittedPriceContent(100, 961123, 60000));
+        const msgB = eq.buildEquivCanonical(eq.ENGINE_TAGS.ORACLE, height, 0,
+            admittedPriceContent(101, 961123, 61000));
+        const d = data({ BLOCK_INDEX: 961200 });
+        await handler.parse(params('price', offender.pubHex, msgA, offender.privateKey,
+            msgB, offender.privateKey), d, null);
+
+        assert.ok(String(d['STATUS']).includes('ORACLE round mismatch'), 'got: ' + d['STATUS']);
+        assert.ok(indexer.indexerDb.slashCapabilityStake.notCalled);
+    });
+
+    it('still ACCEPTS a real same-round tail-bearing XORACLE double-sign', async function () {
+        const height = '961123';
+        const msgA = eq.buildEquivCanonical(eq.ENGINE_TAGS.ORACLE, height, 0,
+            admittedPriceContent(100, 961123, 60000));
+        const msgB = eq.buildEquivCanonical(eq.ENGINE_TAGS.ORACLE, height, 0,
+            admittedPriceContent(100, 961123, 61000));
+        const d = data({ BLOCK_INDEX: 961200 });
+        await handler.parse(params('price', offender.pubHex, msgA, offender.privateKey,
+            msgB, offender.privateKey), d, null);
+
+        assert.strictEqual(d['STATUS'], 'valid');
+        assert.ok(indexer.indexerDb.slashCapabilityStake.calledOnce);
+    });
+
+    it('REJECTS a tail-bearing XORACLE content whose height differs from the key', async function () {
+        const height = '961123';
+        const msgA = eq.buildEquivCanonical(eq.ENGINE_TAGS.ORACLE, height, 0,
+            admittedPriceContent(100, 961123, 60000));
+        const msgB = eq.buildEquivCanonical(eq.ENGINE_TAGS.ORACLE, height, 0,
+            admittedPriceContent(100, 961999, 61000));
+        const d = data({ BLOCK_INDEX: 961200 });
+        await handler.parse(params('price', offender.pubHex, msgA, offender.privateKey,
+            msgB, offender.privateKey), d, null);
+
+        assert.ok(String(d['STATUS']).includes('ORACLE btc_block_height'), 'got: ' + d['STATUS']);
+        assert.ok(indexer.indexerDb.slashCapabilityStake.notCalled);
+    });
+});
+
+describe('SLASH action handler: XORACLE admission-tail refusals @regression', function () {
+    useSlashHarness(bind);
+
+    it('REJECTS tail-bearing XORACLE content with a malformed admission map', async function () {
+        const height = '961123';
+        const msgA = eq.buildEquivCanonical(eq.ENGINE_TAGS.ORACLE, height, 0,
+            priceContent(100, 961123, 60000) + '|garbage');
+        const msgB = eq.buildEquivCanonical(eq.ENGINE_TAGS.ORACLE, height, 0,
+            admittedPriceContent(100, 961123, 61000));
+        const d = data({ BLOCK_INDEX: 961200 });
+        await handler.parse(params('price', offender.pubHex, msgA, offender.privateKey,
+            msgB, offender.privateKey), d, null);
+
+        assert.ok(String(d['STATUS']).includes('ORACLE content'), 'got: ' + d['STATUS']);
+        assert.ok(indexer.indexerDb.slashCapabilityStake.notCalled);
+    });
+
+    it('REJECTS tail-bearing XORACLE content without a declared round', async function () {
+        const height = '961123';
+        const suffix = '|' + adm.encodeAdmitBlocks({ BTC: 961123, DOGE: 961124 });
+        const msgA = eq.buildEquivCanonical(eq.ENGINE_TAGS.ORACLE, height, 0,
+            '{"btc_block_height":961123,"pairs":[]}' + suffix);
+        const msgB = eq.buildEquivCanonical(eq.ENGINE_TAGS.ORACLE, height, 0,
+            admittedPriceContent(100, 961123, 61000));
+        const d = data({ BLOCK_INDEX: 961200 });
+        await handler.parse(params('price', offender.pubHex, msgA, offender.privateKey,
+            msgB, offender.privateKey), d, null);
+
+        assert.ok(String(d['STATUS']).includes('ORACLE content'), 'got: ' + d['STATUS']);
+        assert.ok(indexer.indexerDb.slashCapabilityStake.notCalled);
+    });
+
+    it('below the admission-tail gate a tail-bearing distinct-round pair still slashes', async function () {
+        indexer.config.NETWORK = 'testnet';
+        const height = '961123';
+        const msgA = eq.buildEquivCanonical(eq.ENGINE_TAGS.ORACLE, height, 0,
+            admittedPriceContent(100, 961123, 60000));
+        const msgB = eq.buildEquivCanonical(eq.ENGINE_TAGS.ORACLE, height, 0,
+            admittedPriceContent(101, 961123, 61000));
+        const d = data({ BLOCK_INDEX: 165099 });
+        await handler.parse(params('price', offender.pubHex, msgA, offender.privateKey,
+            msgB, offender.privateKey), d, null);
+
+        assert.strictEqual(d['STATUS'], 'valid');
+        assert.ok(ctx.protocolChanges.isEnabled.calledWith('SLASH_ORACLE_ROUND_DISCRIMINATED'));
     });
 });
 

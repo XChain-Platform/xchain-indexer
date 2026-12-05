@@ -3571,22 +3571,6 @@
       "Mint handler @regression @tier1 valid mint valid mint \u2192 mapper.createMappings called",
       "Mint handler @regression @tier1 valid mint valid mint \u2192 updateBalances and updateTokens called"
     ],
-    "2cca37e54b2963e5": [
-      "SLASH action handler: equivocation verifier @regression ACCEPTS a genuine XORACLEB equivocation (two batches over ONE window at one anchor)",
-      "SLASH action handler: equivocation verifier @regression ACCEPTS an XORACLE equivocation (snapshot_block recovered from ROUND_ID)",
-      "SLASH action handler: equivocation verifier @regression REJECTS a batch pair sharing one key whose contents declare DIFFERENT windows",
-      "SLASH action handler: equivocation verifier @regression REJECTS a batch pair whose content anchor disagrees with the ROUND_ID anchor",
-      "SLASH action handler: equivocation verifier @regression REJECTS an XORACLE pair whose content height disagrees with the EQUIV ROUND_ID",
-      "SLASH action handler: equivocation verifier @regression REJECTS an XORACLE pair whose signed contents declare DIFFERENT rounds",
-      "SLASH action handler: equivocation verifier @regression REJECTS an XORACLEB proof labelled with a capability other than price",
-      "SLASH action handler: equivocation verifier @regression REJECTS an XORACLEB round id that is not <anchor>|<first>|<last>",
-      "SLASH action handler: equivocation verifier @regression REJECTS an XORACLEB round id whose window runs backwards",
-      "SLASH action handler: equivocation verifier @regression REJECTS an honest v0 round paired with an honest batch at ONE anchor",
-      "SLASH action handler: equivocation verifier @regression REJECTS two honest batches that split ONE window differently at one anchor",
-      "SLASH action handler: equivocation verifier @regression below the flag-day the pre-fix behavior is byte-identical (distinct rounds still slash)",
-      "SLASH action handler: equivocation verifier @regression still ACCEPTS a real same-round XORACLE double-sign",
-      "SLASH action handler: equivocation verifier @regression the XORACLEB discrimination is NOT gated on SLASH_ORACLE_ROUND_DISCRIMINATED"
-    ],
     "2cd234a826e24226": [
       "VM emission amount format gate @regression @tier1 a call without a block index keeps the legacy rounding",
       "VM emission amount format gate @regression @tier1 armed at a height: blocks below it keep the legacy rounding",
@@ -8268,14 +8252,6 @@
       "_smtTouched: the touched key is canonical on BOTH axes @regression an ordinary canonical address is unchanged (no regression on the common path)",
       "_smtTouched: the touched key is canonical on BOTH axes @regression an unresolvable address records NOTHING rather than a raw fallback"
     ],
-    "5c48505a05ac58d9": [
-      "SLASH content parsers nulls only invalid batch fields",
-      "SLASH content parsers nulls only invalid oracle fields",
-      "SLASH content parsers reads batch bounds and block height",
-      "SLASH content parsers reads oracle round and block height",
-      "SLASH content parsers rejects unparseable JSON and JSON non-objects",
-      "SLASH content parsers stringifies non-string input before parsing"
-    ],
     "5c86afede8409b0c": [
       "getActiveStakeByPubkey undeactivatedOnly excludes deactivating rows @regression @tier1 default (no opts): keeps the activation-window clause for stake/delegate callers",
       "getActiveStakeByPubkey undeactivatedOnly excludes deactivating rows @regression @tier1 undeactivatedOnly: filters deactivation_block IS NULL and drops the future-block window clause"
@@ -9384,6 +9360,16 @@
       "Action field-format contract every format template is well-formed keys are integer versions; templates start with VERSION; tokens are field names",
       "Action field-format contract field codec is delimiter-clean (split/join inverse for pipe-free fields) an embedded pipe provably changes arity; fields must be pipe-free",
       "Action field-format contract field codec is delimiter-clean (split/join inverse for pipe-free fields) pipe-free values round-trip through join \u2192 split for every template arity"
+    ],
+    "6672c77f4b647ec8": [
+      "SLASH content parsers nulls only invalid batch fields",
+      "SLASH content parsers nulls only invalid oracle fields",
+      "SLASH content parsers reads batch bounds and block height",
+      "SLASH content parsers reads oracle round and block height",
+      "SLASH content parsers rejects unparseable JSON and JSON non-objects",
+      "SLASH content parsers stringifies non-string input before parsing",
+      "SLASH oracle admission-tail parser reads a canonical oracle admission tail only in the gated mode",
+      "SLASH oracle admission-tail parser rejects malformed and non-canonical oracle admission tails"
     ],
     "66caa1177df15bb8": [
       "archive stamp journal flag forwards only an exact true journal flag to both archive setters",
@@ -10890,6 +10876,28 @@
       "api.js getcapabilityvalidators rules filter (source-scan) @regression @tier1 filters ONLY the attestation capability",
       "api.js getcapabilityvalidators rules filter (source-scan) @regression @tier1 keeps the echo fields and the response shape",
       "api.js getcapabilityvalidators rules filter (source-scan) @regression @tier1 reconstructs the raw request height as block_index + CANONICAL_REORG_BUFFER"
+    ],
+    "76556873f499a26c": [
+      "SLASH action handler: XORACLE admission tails @regression REJECTS a tail-bearing XORACLE content whose height differs from the key",
+      "SLASH action handler: XORACLE admission tails @regression REJECTS tail-bearing XORACLE contents from different rounds",
+      "SLASH action handler: XORACLE admission tails @regression still ACCEPTS a real same-round tail-bearing XORACLE double-sign",
+      "SLASH action handler: XORACLE admission-tail refusals @regression REJECTS tail-bearing XORACLE content with a malformed admission map",
+      "SLASH action handler: XORACLE admission-tail refusals @regression REJECTS tail-bearing XORACLE content without a declared round",
+      "SLASH action handler: XORACLE admission-tail refusals @regression below the admission-tail gate a tail-bearing distinct-round pair still slashes",
+      "SLASH action handler: equivocation verifier @regression ACCEPTS a genuine XORACLEB equivocation (two batches over ONE window at one anchor)",
+      "SLASH action handler: equivocation verifier @regression ACCEPTS an XORACLE equivocation (snapshot_block recovered from ROUND_ID)",
+      "SLASH action handler: equivocation verifier @regression REJECTS a batch pair sharing one key whose contents declare DIFFERENT windows",
+      "SLASH action handler: equivocation verifier @regression REJECTS a batch pair whose content anchor disagrees with the ROUND_ID anchor",
+      "SLASH action handler: equivocation verifier @regression REJECTS an XORACLE pair whose content height disagrees with the EQUIV ROUND_ID",
+      "SLASH action handler: equivocation verifier @regression REJECTS an XORACLE pair whose signed contents declare DIFFERENT rounds",
+      "SLASH action handler: equivocation verifier @regression REJECTS an XORACLEB proof labelled with a capability other than price",
+      "SLASH action handler: equivocation verifier @regression REJECTS an XORACLEB round id that is not <anchor>|<first>|<last>",
+      "SLASH action handler: equivocation verifier @regression REJECTS an XORACLEB round id whose window runs backwards",
+      "SLASH action handler: equivocation verifier @regression REJECTS an honest v0 round paired with an honest batch at ONE anchor",
+      "SLASH action handler: equivocation verifier @regression REJECTS two honest batches that split ONE window differently at one anchor",
+      "SLASH action handler: equivocation verifier @regression below the flag-day the pre-fix behavior is byte-identical (distinct rounds still slash)",
+      "SLASH action handler: equivocation verifier @regression still ACCEPTS a real same-round XORACLE double-sign",
+      "SLASH action handler: equivocation verifier @regression the XORACLEB discrimination is NOT gated on SLASH_ORACLE_ROUND_DISCRIMINATED"
     ],
     "76791c0dac4ca9f7": [
       "JSON body limit vs JSON-escaped legal payloads accepts 380,000 chars of newline text (about 570 KB on the wire)",
@@ -19431,6 +19439,9 @@
       "syncFields() behind a REORG-halted decoder reads not synced before the halt marker has been read",
       "syncFields() behind a REORG-halted decoder reads not synced, whatever isSynced says"
     ],
+    "e5aa4adb82774f47": [
+      "SLASH oracle admission-tail gate row @regression @tier1 is unarmed on public networks and active from regtest genesis"
+    ],
     "e5aec9d580642730": [
       "DEX fill quantization parity, indexer half (#3145/#3146) @regression @tier1 precision alignment (the reference the hub is ported to) last-satoshi fill, exact price: derives at precision 64",
       "DEX fill quantization parity, indexer half (#3145/#3146) @regression @tier1 precision alignment (the reference the hub is ported to) order_match.js multiplies at 64 at both clamp sites",
@@ -21899,8 +21910,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1768,
-      "titleCount": 16919,
+      "fileCount": 1769,
+      "titleCount": 16928,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -22247,7 +22258,7 @@
         "test/unit/actions/rollcall/rollcall_canonical_vectors.test.js": "8070a2ba28b917ea",
         "test/unit/actions/rollcall/signatures.test.js": "8c9c2189fe754abc",
         "test/unit/actions/send/multi_leg_query_count.test.js": "1b10de65179c1364",
-        "test/unit/actions/slash/content_parsers.test.js": "5c48505a05ac58d9",
+        "test/unit/actions/slash/content_parsers.test.js": "6672c77f4b647ec8",
         "test/unit/actions/stake/collect.test.js": "6ea9b4fd29f9e873",
         "test/unit/actions/stake/delegate.test.js": "dbb6f593f551838f",
         "test/unit/actions/stake/delegate.test/contract_targeted.test.js": "c94989555dc9675b",
@@ -22264,7 +22275,7 @@
         "test/unit/actions/stake/slash.test/list_share_engine.test.js": "416dda08aa927c63",
         "test/unit/actions/stake/slash.test/list_share_slashable.test.js": "b6a2579ebf33fc6e",
         "test/unit/actions/stake/slash.test/near_miss_rejects.test.js": "fbc19a87c019bbd2",
-        "test/unit/actions/stake/slash.test/oracle_engines.test.js": "2cca37e54b2963e5",
+        "test/unit/actions/stake/slash.test/oracle_engines.test.js": "76556873f499a26c",
         "test/unit/actions/stake/slash.test/snapshot_burial.test.js": "3878ee7e71147c86",
         "test/unit/actions/stake/slash.test/snapshot_height_bound.test.js": "f7cce2e79cb3cdca",
         "test/unit/actions/stake/slash.test/stake_set_consistency.test.js": "56c9a94353f123c8",
@@ -23421,6 +23432,7 @@
         "test/unit/protocol_changes/indexer_rows/consensus_bound_indexer_rows.test.js": "6d4320fffe6e67ab",
         "test/unit/protocol_changes/indexer_rows/dispenser_canonical_wire_row.test.js": "5692630aa02fbd4c",
         "test/unit/protocol_changes/indexer_rows/same_token_offer_refusal_row.test.js": "37243a3bb6019c93",
+        "test/unit/protocol_changes/indexer_rows/slash_oracle_admission_tail_row.test.js": "e5aa4adb82774f47",
         "test/unit/protocol_changes/indexer_rows/stake_ownership_consistency_row.test.js": "9fc3a112bec4d1c3",
         "test/unit/protocol_changes/indexer_rows/stake_snapshot_decimal_strings_row.test.js": "f4277377aee6d353",
         "test/unit/protocol_changes/order_get_address_coin_row.test.js": "048c86dc7fb809f1",
@@ -24058,8 +24070,8 @@
       }
     },
     "test:regression": {
-      "fileCount": 1348,
-      "titleCount": 13344,
+      "fileCount": 1349,
+      "titleCount": 13351,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -24407,7 +24419,7 @@
         "test/unit/actions/stake/slash.test/list_share_engine.test.js": "416dda08aa927c63",
         "test/unit/actions/stake/slash.test/list_share_slashable.test.js": "b6a2579ebf33fc6e",
         "test/unit/actions/stake/slash.test/near_miss_rejects.test.js": "fbc19a87c019bbd2",
-        "test/unit/actions/stake/slash.test/oracle_engines.test.js": "2cca37e54b2963e5",
+        "test/unit/actions/stake/slash.test/oracle_engines.test.js": "76556873f499a26c",
         "test/unit/actions/stake/slash.test/snapshot_burial.test.js": "3878ee7e71147c86",
         "test/unit/actions/stake/slash.test/snapshot_height_bound.test.js": "f7cce2e79cb3cdca",
         "test/unit/actions/stake/slash.test/stake_set_consistency.test.js": "56c9a94353f123c8",
@@ -25221,6 +25233,7 @@
         "test/unit/protocol_changes/indexer_rows/consensus_bound_indexer_rows.test.js": "6d4320fffe6e67ab",
         "test/unit/protocol_changes/indexer_rows/dispenser_canonical_wire_row.test.js": "5692630aa02fbd4c",
         "test/unit/protocol_changes/indexer_rows/same_token_offer_refusal_row.test.js": "37243a3bb6019c93",
+        "test/unit/protocol_changes/indexer_rows/slash_oracle_admission_tail_row.test.js": "e5aa4adb82774f47",
         "test/unit/protocol_changes/indexer_rows/stake_ownership_consistency_row.test.js": "9fc3a112bec4d1c3",
         "test/unit/protocol_changes/indexer_rows/stake_snapshot_decimal_strings_row.test.js": "f4277377aee6d353",
         "test/unit/protocol_changes/order_get_address_coin_row.test.js": "048c86dc7fb809f1",
@@ -25412,8 +25425,8 @@
       }
     },
     "test:regression:fast": {
-      "fileCount": 739,
-      "titleCount": 7524,
+      "fileCount": 740,
+      "titleCount": 7525,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -26045,6 +26058,7 @@
         "test/unit/protocol_changes/indexer_rows/consensus_bound_indexer_rows.test.js": "6d4320fffe6e67ab",
         "test/unit/protocol_changes/indexer_rows/dispenser_canonical_wire_row.test.js": "5692630aa02fbd4c",
         "test/unit/protocol_changes/indexer_rows/same_token_offer_refusal_row.test.js": "37243a3bb6019c93",
+        "test/unit/protocol_changes/indexer_rows/slash_oracle_admission_tail_row.test.js": "e5aa4adb82774f47",
         "test/unit/protocol_changes/indexer_rows/stake_ownership_consistency_row.test.js": "9fc3a112bec4d1c3",
         "test/unit/protocol_changes/indexer_rows/stake_snapshot_decimal_strings_row.test.js": "f4277377aee6d353",
         "test/unit/protocol_changes/order_get_address_coin_row.test.js": "048c86dc7fb809f1",
@@ -26157,8 +26171,8 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 1348,
-      "titleCount": 13344,
+      "fileCount": 1349,
+      "titleCount": 13351,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -26506,7 +26520,7 @@
         "test/unit/actions/stake/slash.test/list_share_engine.test.js": "416dda08aa927c63",
         "test/unit/actions/stake/slash.test/list_share_slashable.test.js": "b6a2579ebf33fc6e",
         "test/unit/actions/stake/slash.test/near_miss_rejects.test.js": "fbc19a87c019bbd2",
-        "test/unit/actions/stake/slash.test/oracle_engines.test.js": "2cca37e54b2963e5",
+        "test/unit/actions/stake/slash.test/oracle_engines.test.js": "76556873f499a26c",
         "test/unit/actions/stake/slash.test/snapshot_burial.test.js": "3878ee7e71147c86",
         "test/unit/actions/stake/slash.test/snapshot_height_bound.test.js": "f7cce2e79cb3cdca",
         "test/unit/actions/stake/slash.test/stake_set_consistency.test.js": "56c9a94353f123c8",
@@ -27320,6 +27334,7 @@
         "test/unit/protocol_changes/indexer_rows/consensus_bound_indexer_rows.test.js": "6d4320fffe6e67ab",
         "test/unit/protocol_changes/indexer_rows/dispenser_canonical_wire_row.test.js": "5692630aa02fbd4c",
         "test/unit/protocol_changes/indexer_rows/same_token_offer_refusal_row.test.js": "37243a3bb6019c93",
+        "test/unit/protocol_changes/indexer_rows/slash_oracle_admission_tail_row.test.js": "e5aa4adb82774f47",
         "test/unit/protocol_changes/indexer_rows/stake_ownership_consistency_row.test.js": "9fc3a112bec4d1c3",
         "test/unit/protocol_changes/indexer_rows/stake_snapshot_decimal_strings_row.test.js": "f4277377aee6d353",
         "test/unit/protocol_changes/order_get_address_coin_row.test.js": "048c86dc7fb809f1",

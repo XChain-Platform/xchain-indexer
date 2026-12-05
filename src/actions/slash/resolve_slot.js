@@ -98,7 +98,7 @@ function resolveFieldSlot(util, engineTag, contentA, contentB, publisherPairGate
 }
 
 // XORACLE: the ROUND_ID IS the BTC block. Returns null for any other engine.
-function resolveOracleSlot(engineTag, roundId, contentA, contentB, oracleRoundGate){
+function resolveOracleSlot(engineTag, roundId, contentA, contentB, oracleRoundGate, admissionTailGate){
     // XORACLE: the ROUND_ID IS the BTC block.
     if(engineTag === eq.ENGINE_TAGS.ORACLE){
         if(!/^[0-9]+$/.test(String(roundId)))
@@ -112,15 +112,15 @@ function resolveOracleSlot(engineTag, roundId, contentA, contentB, oracleRoundGa
         // of a validator that did nothing wrong. Discriminate on the in-content round:
         // different rounds are different messages, not two versions of one.
         //
-        // Only pairs where BOTH contents declare a round are judged. A content with no
-        // `round` cannot have come from buildPriceV0Payload, the one producer of an
-        // ORACLE-tagged canonical, and refusing to resolve those would widen the
-        // rejection surface past the bug (the fail-open leg is unreachable for a real
-        // proof: both signatures verify against the offender's own key). The
-        // btc_block_height cross-check runs on the same terms.
-        if(oracleRoundGate){
-            let pa = parseOracleContent(contentA);
-            let pb = parseOracleContent(contentB);
+        // Admission-era v0 content appends a canonical map after the JSON. Once the
+        // admission-tail gate is active, parse that suffix and require both contents to
+        // declare the round and height. Below it, preserve the legacy fail-open verdicts.
+        if(oracleRoundGate || admissionTailGate){
+            let pa = parseOracleContent(contentA, admissionTailGate);
+            let pb = parseOracleContent(contentB, admissionTailGate);
+            if(admissionTailGate && (pa === null || pb === null || pa.round === null ||
+               pb.round === null || pa.height === null || pb.height === null))
+                return { error: 'invalid: ORACLE content (round or btc_block_height missing)' };
             if(pa !== null && pb !== null){
                 if(pa.round !== null && pb.round !== null && pa.round !== pb.round)
                     return { error: 'invalid: ORACLE round mismatch (distinct rounds, not equivocation)' };
@@ -234,9 +234,10 @@ async function resolveAttestSlot(util, indexerDb, engineTag, roundId, contentA, 
 // it is carried in-content; for engines that don't carry it, derive from the round.
 // `deps` carries the handler state these layouts need: util for isNull, indexerDb
 // for the XATTEST request read.
-async function resolveSlot(deps, engineTag, roundId, contentA, contentB, oracleRoundGate, multiRoundGate, publisherPairGate){
+async function resolveSlot(deps, engineTag, roundId, contentA, contentB, oracleRoundGate,
+                           multiRoundGate, publisherPairGate, admissionTailGate){
     return resolveFieldSlot(deps.util, engineTag, contentA, contentB, publisherPairGate)
-        || resolveOracleSlot(engineTag, roundId, contentA, contentB, oracleRoundGate)
+        || resolveOracleSlot(engineTag, roundId, contentA, contentB, oracleRoundGate, admissionTailGate)
         || resolveBatchSlot(engineTag, roundId, contentA, contentB)
         || await resolveAttestSlot(deps.util, deps.indexerDb, engineTag, roundId, contentA, contentB, multiRoundGate)
         || { error: 'invalid: ENGINE_TAG (no snapshot_block rule)' };
