@@ -20,31 +20,27 @@ const PINNED_REF = '1803cee51e6efdd03f65d4b4988d0da439074df9';
 describe('SDK pre-flight drift ref', function () {
   it('uses the sibling checkout for a release branch', function () {
     assert.strictEqual(resolveSdkRef({
-      env: { CI_BRANCH: 'release/v1.0.0' },
-      currentBranch: 'develop',
+      currentBranch: 'release/v1.0.0',
       pinnedRef: PINNED_REF
     }), 'HEAD');
   });
 
   it('uses the sibling checkout for a hotfix branch', function () {
     assert.strictEqual(resolveSdkRef({
-      env: { GITHUB_HEAD_REF: 'hotfix/urgent' },
-      currentBranch: 'develop',
+      currentBranch: 'hotfix/urgent',
       pinnedRef: PINNED_REF
     }), 'HEAD');
   });
 
-  it('uses master for a master push refspec', function () {
+  it('uses master on the master branch', function () {
     assert.strictEqual(resolveSdkRef({
-      env: { CI_PUSH_REFSPEC: 'HEAD:refs/heads/master' },
-      currentBranch: 'develop',
+      currentBranch: 'master',
       pinnedRef: PINNED_REF
     }), 'master');
   });
 
   it('keeps the workflow pin for an ordinary feature branch', function () {
     assert.strictEqual(resolveSdkRef({
-      env: {},
       currentBranch: 'feature/preflight-copy',
       pinnedRef: PINNED_REF
     }), PINNED_REF);

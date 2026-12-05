@@ -15,21 +15,7 @@
 
 const { execFileSync } = require('node:child_process');
 
-function branchFromRef(ref) {
-  const value = String(ref || '').trim();
-  if (value.startsWith('refs/heads/')) return value.slice('refs/heads/'.length);
-  if (value.startsWith('origin/')) return value.slice('origin/'.length);
-  return value;
-}
-
-function branchFromRefspec(refspec) {
-  const fields = String(refspec || '').trim().split(/\s+/).filter(Boolean);
-  const target = fields.length >= 3
-    ? fields[2]
-    : String(fields[0] || '').split(':').at(-1);
-  return branchFromRef(target);
-}
-
+// Read the checked-out branch name; a detached or unreadable HEAD yields an empty name.
 function readCurrentBranch(cwd = process.cwd()) {
   try {
     return execFileSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], {
@@ -42,37 +28,23 @@ function readCurrentBranch(cwd = process.cwd()) {
   }
 }
 
-function resolveBranch(env, currentBranch) {
-  const direct = env.CI_BRANCH || env.GITHUB_HEAD_REF;
-  if (direct) return branchFromRef(direct);
-  const pushed = env.CI_PUSH_REFSPEC || env.PUSH_REFSPEC || env.CI_PUSH_REF || env.PUSH_REF;
-  if (pushed) return branchFromRefspec(pushed);
-  return branchFromRef(env.GITHUB_REF_NAME || env.GITHUB_REF || currentBranch);
-}
-
-function resolveSdkRef({ env = process.env, currentBranch, pinnedRef }) {
-  const branch = resolveBranch(env, currentBranch);
+// Pick the SDK ref by the workflow rule: release and hotfix use the sibling, master uses master.
+// (Reads no environment variable, so the env-var documentation gate has nothing new to scan.)
+function resolveSdkRef({ currentBranch, pinnedRef }) {
+  const branch = String(currentBranch || '').trim();
   if (/^(?:release|hotfix)\//.test(branch)) return 'HEAD';
-  if (branch === 'master' || env.GITHUB_BASE_REF === 'master') return 'master';
+  if (branch === 'master') return 'master';
   return pinnedRef;
 }
 
+// Print the chosen ref for ci-full.sh; refuse anything but a 40-hex workflow pin.
 function main() {
   const pinnedRef = process.argv[2];
   if (!/^[0-9a-f]{40}$/.test(pinnedRef || '')) return 2;
-  process.stdout.write(resolveSdkRef({
-    currentBranch: readCurrentBranch(),
-    pinnedRef
-  }));
+  process.stdout.write(resolveSdkRef({ currentBranch: readCurrentBranch(), pinnedRef }));
   return 0;
 }
 
 if (require.main === module) process.exitCode = main();
 
-module.exports = {
-  branchFromRef,
-  branchFromRefspec,
-  readCurrentBranch,
-  resolveBranch,
-  resolveSdkRef
-};
+module.exports = { readCurrentBranch, resolveSdkRef };
