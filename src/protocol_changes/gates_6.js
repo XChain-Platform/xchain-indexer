@@ -287,7 +287,6 @@ addGate('guard_emission_depth_increment_activation.GUARD_EMISSION_DEPTH_INCREMEN
     testnet: UNARMED,
     regtest: 0,
 });
-
 // Refuse bridge locks and policy rows whose destination copy cannot fit the token namespace. Live
 // from genesis on mainnet and armed per testnet chain at the heights above; producer and consumer
 // open separately, so a destination refuses an unhardened-origin lock after its own height.
@@ -299,7 +298,6 @@ addGate('bridge_tick_hardening_activation.BRIDGE_TICK_HARDENING_ACTIVATION', 'he
     testnet: UNARMED,
     regtest: 0,
 });
-
 // Use one stake owner and signer set for membership, weight, burns, unstakes and reverts.
 // Live from genesis on mainnet, armed on testnet per chain at the heights sized above, and active
 // from genesis on regtest.
@@ -311,7 +309,6 @@ addGate('stake_ownership_consistency_activation.STAKE_OWNERSHIP_CONSISTENCY_ACTI
     testnet: UNARMED,
     regtest: 0,
 });
-
 // Compare token-policy addresses by their stored row identity and combine case variants of one
 // SEND recipient for gated handoffs. Live from genesis on mainnet, armed on testnet per chain at
 // the heights sized above, and active from genesis on regtest.
@@ -323,7 +320,6 @@ addGate('address_identity_policy_activation.ADDRESS_IDENTITY_POLICY_ACTIVATION',
     testnet: UNARMED,
     regtest: 0,
 });
-
 // Bound ATTEST batch signature work by count and by unique pubkey at the processing chain's
 // own landing height. Live from genesis on mainnet, armed on testnet per chain at the heights
 // sized above, and active from genesis on regtest.
@@ -335,7 +331,6 @@ addGate('attest_batch_sig_bound_activation.ATTEST_BATCH_SIG_BOUND_ACTIVATION', '
     testnet: UNARMED,
     regtest: 0,
 });
-
 // Reject non-canonical DISPENSER version spellings at the processing chain's own
 // block_index. Live from genesis on mainnet, armed on testnet per chain at the heights sized
 // above, and active from genesis on regtest.
@@ -347,7 +342,6 @@ addGate('dispenser_canonical_wire_activation.DISPENSER_CANONICAL_WIRE_ACTIVATION
     testnet: UNARMED,
     regtest: 0,
 });
-
 // Scan ATTEST mirror requests in pinned laps over local rows and charge the per-block cap
 // only to binds, keyed on the applying block. The BTC-only reader uses bare testnet; per-chain
 // keys keep TLTC and TDOGE boot records at their own future heights. Mainnet and regtest start at genesis.
@@ -359,7 +353,6 @@ addGate('attest_mirror_lap_scan_activation.ATTEST_MIRROR_LAP_SCAN_ACTIVATION', '
     testnet: 165100,
     regtest: 0,
 });
-
 // Reject holder-independent DIVIDEND and CALLBACK failures before loading the full holder
 // history. Live from genesis on mainnet, armed on testnet per chain at the heights sized above,
 // and active from genesis on regtest.
@@ -371,7 +364,6 @@ addGate('rejected_holder_scan_activation.REJECTED_HOLDER_SCAN_ACTIVATION', 'heig
     testnet: UNARMED,
     regtest: 0,
 });
-
 // Parse and validate the canonical mirror-admission tail before deciding whether two
 // XORACLE contents belong to one round. Armed from mainnet genesis and at the 1.0.0 testnet heights.
 addGate('slash_oracle_admission_tail_activation.SLASH_ORACLE_ADMISSION_TAIL_ACTIVATION', 'height', {
@@ -383,18 +375,24 @@ addGate('slash_oracle_admission_tail_activation.SLASH_ORACLE_ADMISSION_TAIL_ACTI
     regtest: 0,
 });
 
-// Bind mirrored cross-chain signatures to the source reorg generation. Keep public networks
-// waiting for a coordinated hub and indexer activation; exercise the new bytes on regtest.
+// Bind mirrored cross-chain signatures to the source reorg generation from the release heights.
+// Keep every peer on identical round identifiers across mainnet, testnet and regtest replay.
 addGate('revive_discriminator_activation.REVIVE_DISCRIMINATOR_ACTIVATION', 'height', {
-    mainnet: UNARMED,
-    testnet: UNARMED,
+    mainnet: 0,
+    'BTC:testnet': 165210,
+    'LTC:testnet': 5133800,
+    'DOGE:testnet': 68146200,
+    testnet: 165210,
     regtest: 0,
 });
 
-// Exempt legacy-era revive pairs only after the verifier rollout is activated. Limit this
-// rule to snapshots below the discriminator gate, so post-cutover conflicts stay slashable.
+// Exempt revive pairs from snapshots below the active discriminator release height.
+// Keep conflicts at and above that cutover slashable on every configured network.
 addGate('slash_revive_historical_exemption_activation.SLASH_REVIVE_HISTORICAL_EXEMPTION_ACTIVATION', 'height', {
-    mainnet: UNARMED,
-    testnet: UNARMED,
+    mainnet: 0,
+    'BTC:testnet': 165210,
+    'LTC:testnet': 5133800,
+    'DOGE:testnet': 68146200,
+    testnet: 165210,
     regtest: 0,
 });

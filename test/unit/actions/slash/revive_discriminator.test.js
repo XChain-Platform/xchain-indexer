@@ -20,6 +20,14 @@ const HISTORICAL_GATE =
 const DISCRIMINATOR_GATE =
     'revive_discriminator_activation.REVIVE_DISCRIMINATOR_ACTIVATION';
 const deps = { util: { isNull: value => value == null }, indexerDb: {}, config: {} };
+const RELEASE_ROW = {
+    mainnet: 0,
+    'BTC:testnet': 165210,
+    'LTC:testnet': 5133800,
+    'DOGE:testnet': 68146200,
+    testnet: 165210,
+    regtest: 0,
+};
 
 function contentPairs(network){
     return [
@@ -42,8 +50,8 @@ async function resolve(pair, historical, network, discriminatorHeight){
     deps.config = { NETWORK: network, COIN: 'BTC' };
     const activeAt = gateRegistry.activeAt;
     const get = gateRegistry.get;
-    if(historical) gateRegistry.activeAt = (key, ...args) =>
-        key === HISTORICAL_GATE ? true : activeAt(key, ...args);
+    if(historical != null) gateRegistry.activeAt = (key, ...args) =>
+        key === HISTORICAL_GATE ? historical : activeAt(key, ...args);
     if(discriminatorHeight != null) gateRegistry.get = key => key === DISCRIMINATOR_GATE
         ? { ...get(key), [network]: discriminatorHeight } : get(key);
     try {
@@ -56,11 +64,18 @@ async function resolve(pair, historical, network, discriminatorHeight){
 }
 
 describe('SLASH revive discriminator', function(){
+    it('arms the revive discriminator at the release boundaries', function(){
+        assert.deepEqual(gateRegistry.get(DISCRIMINATOR_GATE), RELEASE_ROW);
+        assert.equal(gateRegistry.activeAt(DISCRIMINATOR_GATE, 'mainnet', 'BTC', 1, null), true);
+        assert.equal(gateRegistry.activeAt(DISCRIMINATOR_GATE, 'testnet', 'BTC', 165209, null), false);
+        assert.equal(gateRegistry.activeAt(DISCRIMINATOR_GATE, 'testnet', 'BTC', 165210, null), true);
+    });
+
     it('registers a separately gated historical exemption', function(){
-        const row = gateRegistry.get(HISTORICAL_GATE);
-        assert.equal(row.mainnet, gateRegistry.UNARMED);
-        assert.equal(row.testnet, gateRegistry.UNARMED);
-        assert.equal(row.regtest, 0);
+        assert.deepEqual(gateRegistry.get(HISTORICAL_GATE), RELEASE_ROW);
+        assert.equal(gateRegistry.activeAt(HISTORICAL_GATE, 'mainnet', 'BTC', 1, null), true);
+        assert.equal(gateRegistry.activeAt(HISTORICAL_GATE, 'testnet', 'BTC', 165209, null), false);
+        assert.equal(gateRegistry.activeAt(HISTORICAL_GATE, 'testnet', 'BTC', 165210, null), true);
     });
 
     it('treats legacy DEX, bridge and both XCALL revive pairs as distinct rounds', async function(){
@@ -72,7 +87,7 @@ describe('SLASH revive discriminator', function(){
 
     it('protects every era when the exemption is armed before the discriminator', async function(){
         for(const pair of contentPairs('mainnet')){
-            const result = await resolve(pair, true, 'mainnet');
+            const result = await resolve(pair, true, 'mainnet', gateRegistry.UNARMED);
             assert.match(result.error, /distinct revive rounds/, pair[0] + ':' + pair[1]);
         }
     });
@@ -80,6 +95,13 @@ describe('SLASH revive discriminator', function(){
     it('keeps public-network behavior unchanged while both gates are unarmed', async function(){
         for(const pair of contentPairs('mainnet')){
             const result = await resolve(pair, false, 'mainnet');
+            assert.deepEqual(result, { snapshotBlock: 100 }, pair[0] + ':' + pair[1]);
+        }
+    });
+
+    it('keeps mainnet revive conflicts slashable after a genesis cutover', async function(){
+        for(const pair of contentPairs('mainnet')){
+            const result = await resolve(pair, null, 'mainnet');
             assert.deepEqual(result, { snapshotBlock: 100 }, pair[0] + ':' + pair[1]);
         }
     });
