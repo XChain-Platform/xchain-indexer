@@ -92,8 +92,10 @@ describe('protocol_changes/predicate_parity: every gate predicate against active
 
     it('every replaced row is still a registry row and has no module left in src/ to read it through', function () {
         assert.strictEqual(REPLACED.size, 30, 'the W4 census of 20 predicate-only shims plus the 11 predicate-only twins of W5');
-        assert.strictEqual(REGISTRY_ONLY.size, 116,
-            'the registry-only gate census moved after attest_mirror_lap_scan_activation');
+        assert.strictEqual(REGISTRY_ONLY.size, 117,
+            'the registry-only gate census moved after stake_key_proof_activation');
+        assert.ok(REGISTRY_ONLY.has('stake_key_proof_activation.STAKE_KEY_PROOF_ACTIVATION'),
+            'the signing-key proof gate is registry-only');
         assert.ok(REGISTRY_ONLY.has('attest_mirror_lap_scan_activation.ATTEST_MIRROR_LAP_SCAN_ACTIVATION'),
             'the ATTEST mirror lap-scan gate is registry-only');
         assert.ok(REGISTRY_ONLY.has('tick_normalize_activation.TICK_NORMALIZE_ACTIVATION'),

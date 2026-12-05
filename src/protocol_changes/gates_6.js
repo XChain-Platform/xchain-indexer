@@ -13,7 +13,7 @@
  **********************************************************************
  *
  * Indexer-only registry rows, part 6, registered in order after gates_5.js.
- * Append new rows here while the file remains within the size limit.
+ * Rows registered after these continue in gates_7.js.
  *
  ********************************************************************/
 

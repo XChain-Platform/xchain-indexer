@@ -30,6 +30,7 @@
 'use strict';
 
 const gateRegistry = require('../../consensus/gate_registry');
+const { validateKeyProof } = require('../../consensus/key_proof/index.js');
 
 const { getLogger } = require('../../observability/index.js');
 
@@ -53,6 +54,9 @@ async function parseCapabilityStake(params, data, error, format){
         data = this.util.setNumberFormats(data);
 
     error = validateCapabilityWire.call(this, data, error);
+
+    if(format === 1)
+        error = validateKeyProof(this.config, data, 'STAKE', format, params[3], error);
 
     /*****************************************************************
      * Format-Specific Stake Validation

@@ -1,0 +1,32 @@
+/*********************************************************************
+ *
+ * Copyright © 2025-2026 Dankest, LLC
+ * Based on XChain Platform by Dankest, LLC - https://dankest.llc
+ *
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ *
+ * This file is part of XChain Platform. Licensed under the GNU Affero
+ * General Public License v3.0 or later; see LICENSE.md. A commercial
+ * license (without AGPL source-disclosure terms) is available -
+ * contact legal@dankest.llc.
+ *
+ **********************************************************************
+ *
+ * Indexer-only registry rows, part 7, registered in order after gates_6.js.
+ * Append new rows here while the file remains within the size limit.
+ *
+ ********************************************************************/
+
+'use strict';
+
+const { addGate, UNARMED, UNPINNED } = require('./shared_rows.js');
+
+// Require a signing-key ownership proof on actions that claim a new key.
+addGate('stake_key_proof_activation.STAKE_KEY_PROOF_ACTIVATION', 'height', {
+    mainnet: 0,
+    'BTC:testnet': 165210,
+    'LTC:testnet': 5133800,
+    'DOGE:testnet': 68146200,
+    testnet: 165210,
+    regtest: 0,
+});

@@ -21,6 +21,8 @@ const sinon  = require('sinon');
 const { createMockIndexer, createBaseData, createTokenInfo } = require('../../../../../fixtures/mocks');
 
 const Stake = require('../../../../../../src/actions/stake/index.js');
+const { KEY_PROOF_GATE } = require('../../../../../../src/consensus/key_proof/index.js');
+const { stubActiveAt } = require('../../../../../helpers/gate_modules.js');
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -65,6 +67,7 @@ function useStakeHarness(bind) {
         indexer    = createMockIndexer();
         actionsCtx = makeActionsCtx(indexer);
         handler    = new Stake(actionsCtx);
+        stubActiveAt(sinon, KEY_PROOF_GATE, false);
 
         // Stubs not in default mock
         indexer.indexerDb.createStake            = sinon.stub().resolves();

@@ -22,9 +22,9 @@
  * governance-configured min_stake for each.
  *
  * FORMATS:
- *   v1 - VERSION|AMOUNT|SIGNING_PUBKEY                                              (create new capability stake)
+ *   v1 - VERSION|AMOUNT|SIGNING_PUBKEY|KEY_PROOF                                    (create new capability stake)
  *   v2 - VERSION|AMOUNT|SIGNING_PUBKEY                                              (top-up existing capability stake)
- *   v3 - VERSION|AMOUNT|SIGNING_PUBKEY|TARGET_CONTRACT_INDEX|TICK                   (contract-targeted stake, multi-token)
+ *   v3 - VERSION|AMOUNT|SIGNING_PUBKEY|TARGET_CONTRACT_INDEX|TICK|KEY_PROOF         (contract-targeted stake, multi-token)
  *
  * Capability staking (v1/v2): XCHAIN-only, qualifies for the four built-in
  * protocol capabilities by amount.
@@ -52,9 +52,9 @@ class Stake {
 
         // Define list of known FORMATS
         this.formats = {};
-        this.formats[1] = 'VERSION|AMOUNT|SIGNING_PUBKEY';                                       // create new capability stake
+        this.formats[1] = 'VERSION|AMOUNT|SIGNING_PUBKEY|KEY_PROOF';                             // create new capability stake
         this.formats[2] = 'VERSION|AMOUNT|SIGNING_PUBKEY';                                       // top-up existing capability stake
-        this.formats[3] = 'VERSION|AMOUNT|SIGNING_PUBKEY|TARGET_CONTRACT_INDEX|TICK';            // contract-targeted stake (any token)
+        this.formats[3] = 'VERSION|AMOUNT|SIGNING_PUBKEY|TARGET_CONTRACT_INDEX|TICK|KEY_PROOF';  // contract-targeted stake (any token)
     }
 
     // Handle parsing the STAKE transaction

@@ -40,6 +40,7 @@ const { createMockIndexer, createBaseData, createTokenInfo } = require('../../..
 const Stake          = require('../../../../src/actions/stake/index.js');
 const configModule   = require('../../../../src/config.js');
 const gateRegistry   = require('../../../../src/consensus/gate_registry');
+const { stubActiveAt } = require('../../../helpers/gate_modules.js');
 
 const SOURCE = 'mr9be3iRkfcWj9onyGFzyDSpfRwga2WtxH';
 const PUBKEY = 'b'.repeat(64);
@@ -258,6 +259,8 @@ describe('STAKE v1 signing-key reuse flag day @regression @tier2', function () {
         it('a network follows its registry row at any height, legacy predicate when inert', async function () {
             // Mainnet is read from the registry: a cooled key stays refused on the
             // legacy predicate until the row's height, then is judged by the reuse rule.
+            // Hold the key-proof gate off so this case judges key reuse alone.
+            stubActiveAt(sinon, 'stake_key_proof_activation.STAKE_KEY_PROOF_ACTIVATION', false);
             const height = 9000000;
             const armed = gateRegistry.activeAt('stake_key_reuse_activation.STAKE_KEY_REUSE_ACTIVATION',
                 'mainnet', 'BTC', height, null);

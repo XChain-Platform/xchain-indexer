@@ -27,6 +27,7 @@
 
 'use strict';
 
+const { validateKeyProof } = require('../../consensus/key_proof/index.js');
 const { getLogger } = require('../../observability/index.js');
 
 /**
@@ -55,6 +56,9 @@ async function parseContractStake(params, data, error){
     error = targets.error;
 
     error = validateStakeAmount.call(this, data, targets.tickTokenInfo, error);
+
+    error = validateKeyProof(this.config, data, 'STAKE', 3, params[5], error,
+        data['TARGET_CONTRACT_INDEX'], data['TICK']);
 
     error = await validateStakeOwner.call(this, data, error);
 
