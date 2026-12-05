@@ -4036,6 +4036,27 @@
       "ANCHOR v3 archive equivocation canonical keeps the plain section round id free of a batch sequence",
       "ANCHOR v3 archive equivocation canonical matches the hub canonical exactly for an archive wrapper section"
     ],
+    "31bfa149f6aa9063": [
+      "native coin fee quote @regression @tier1 computeFeeQuote() [dry-run-backed default] static (no-VM) quotes for DEPLOY/EXECUTE @regression DEPLOY v0 inline: payable fee, no verdict, engine never invoked",
+      "native coin fee quote @regression @tier1 computeFeeQuote() [dry-run-backed default] static (no-VM) quotes for DEPLOY/EXECUTE @regression DEPLOY v2/v3 chunked: base only, the v4 carriers already paid per-byte",
+      "native coin fee quote @regression @tier1 computeFeeQuote() [dry-run-backed default] static (no-VM) quotes for DEPLOY/EXECUTE @regression DEPLOY v4 carrier: per-byte on the base64 slice as carried",
+      "native coin fee quote @regression @tier1 computeFeeQuote() [dry-run-backed default] static (no-VM) quotes for DEPLOY/EXECUTE @regression EXECUTE after activation on feequoteexact: still prices from the dry run",
+      "native coin fee quote @regression @tier1 computeFeeQuote() [dry-run-backed default] static (no-VM) quotes for DEPLOY/EXECUTE @regression EXECUTE after activation on the public feequote: refuses with no amount and never dry-runs",
+      "native coin fee quote @regression @tier1 computeFeeQuote() [dry-run-backed default] static (no-VM) quotes for DEPLOY/EXECUTE @regression EXECUTE after activation with exact omitted: refuses with no amount and never dry-runs",
+      "native coin fee quote @regression @tier1 computeFeeQuote() [dry-run-backed default] static (no-VM) quotes for DEPLOY/EXECUTE @regression EXECUTE after activation: quotes dry-run gas plus the safety margin",
+      "native coin fee quote @regression @tier1 computeFeeQuote() [dry-run-backed default] static (no-VM) quotes for DEPLOY/EXECUTE @regression EXECUTE after activation: refuses to quote when the dry run is unavailable",
+      "native coin fee quote @regression @tier1 computeFeeQuote() [dry-run-backed default] static (no-VM) quotes for DEPLOY/EXECUTE @regression EXECUTE before activation: VM_EXECUTE_BASE only",
+      "native coin fee quote @regression @tier1 computeFeeQuote() [dry-run-backed default] static (no-VM) quotes for DEPLOY/EXECUTE @regression XEXEC refusal on a native-only chain does not advise the XCHAIN lane",
+      "native coin fee quote @regression @tier1 computeFeeQuote() [dry-run-backed default] static (no-VM) quotes for DEPLOY/EXECUTE @regression a caller-supplied output below the band is still a hard reject",
+      "native coin fee quote @regression @tier1 computeFeeQuote() [dry-run-backed default] static (no-VM) quotes for DEPLOY/EXECUTE @regression a pre-activation schedule that cannot price the action fails closed to the refusal",
+      "native coin fee quote @regression @tier1 computeFeeQuote() [dry-run-backed default] static (no-VM) quotes for DEPLOY/EXECUTE @regression an over-long CODE_ENCODING is rejected without being decoded",
+      "native coin fee quote @regression @tier1 computeFeeQuote() [dry-run-backed default] static (no-VM) quotes for DEPLOY/EXECUTE @regression an unpriceable oracle keeps the quote invalid (never a payable-looking answer)",
+      "native coin fee quote @regression @tier1 computeFeeQuote() [dry-run-backed default] static (no-VM) quotes for DEPLOY/EXECUTE @regression missing CODE_ENCODING and unknown VERSION reject before pricing",
+      "native coin fee quote @regression @tier1 computeFeeQuote() [dry-run-backed default] static (no-VM) quotes for DEPLOY/EXECUTE @regression no FEE_DESTINATION still short-circuits before any static pricing",
+      "native coin fee quote @regression @tier1 computeFeeQuote() [dry-run-backed default] static (no-VM) quotes for DEPLOY/EXECUTE @regression non-canonical CODE_ENCODING rejects with the handler string, no fee sizing",
+      "native coin fee quote @regression @tier1 computeFeeQuote() [dry-run-backed default] static (no-VM) quotes for DEPLOY/EXECUTE @regression pre-activation hex era decodes as hex (byte count must match the handler)",
+      "native coin fee quote @regression @tier1 computeFeeQuote() [dry-run-backed default] static (no-VM) quotes for DEPLOY/EXECUTE @regression staticProtocolFee: EXECUTE is base-priced before activation and unpriceable after it"
+    ],
     "31e73a21c189a125": [
       "protocol_changes VM lint destructure row is active on regtest, follows each mainnet boundary, and is armed on each testnet chain",
       "protocol_changes VM lint destructure row registers the per-chain height map"
@@ -9911,19 +9932,6 @@
       "HubDbSync price bootstrap bound @regression @tier2 refuses to certify a drain that cut below the VM round window, and widens",
       "HubDbSync price bootstrap bound @regression @tier2 still bootstraps the whole table when no horizon is supplied"
     ],
-    "6b3f04d0c0e28173": [
-      "BATCH sub-command pre-flight (spec row 46) @regression @tier1 batch.js dispatch-loop guard (the load-bearing one) BELOW-PROBE CONTROL: the consensus value ledger is still seeded and never replaced",
-      "BATCH sub-command pre-flight (spec row 46) @regression @tier1 batch.js dispatch-loop guard (the load-bearing one) BELOW-PROBE CONTROL: the identical batch off the probe path is untouched",
-      "BATCH sub-command pre-flight (spec row 46) @regression @tier1 batch.js dispatch-loop guard (the load-bearing one) answers for the BATCH, not for whichever sub-command ran last",
-      "BATCH sub-command pre-flight (spec row 46) @regression @tier1 batch.js dispatch-loop guard (the load-bearing one) keeps inherited sub-command status outside dry-run collection",
-      "BATCH sub-command pre-flight (spec row 46) @regression @tier1 batch.js dispatch-loop guard (the load-bearing one) never dispatches a VM sub-command on the probe path",
-      "BATCH sub-command pre-flight (spec row 46) @regression @tier1 batch.js dispatch-loop guard (the load-bearing one) refuses quote EXECUTE below the metered-gas gate",
-      "BATCH sub-command pre-flight (spec row 46) @regression @tier1 batch.js dispatch-loop guard (the load-bearing one) reports null for a skipped sub-command in an authenticated dry-run",
-      "BATCH sub-command pre-flight (spec row 46) @regression @tier1 batch.js dispatch-loop guard (the load-bearing one) reports null for a sub-command whose handler recorded no verdict",
-      "BATCH sub-command pre-flight (spec row 46) @regression @tier1 batch.js dispatch-loop guard (the load-bearing one) reports the refusal in place rather than dropping the sub-command",
-      "BATCH sub-command pre-flight (spec row 46) @regression @tier1 batch.js dispatch-loop guard (the load-bearing one) runs quote EXECUTE after prior state and captures both staged fees",
-      "BATCH sub-command pre-flight (spec row 46) @regression @tier1 batch.js dispatch-loop guard (the load-bearing one) the raw dry-run collects verdicts but still dispatches VM sub-commands"
-    ],
     "6b5c108f6abc2e20": [
       "flag-day placeholder guard @regression @tier1 changes_5 rows carry named flag_times constants exports an unarmed mainnet and the shared testnet instant for each, and the table rows read them",
       "flag-day placeholder guard @regression @tier1 sibling copies carry no placeholder regression xchain-documentation/protocol/constants.js pins ATTEST_RELAY_ACTIVATION and ARCHIVE_REWARD_ACTIVATION by named export",
@@ -14360,23 +14368,6 @@
       "ATTEST v1 response verification: captured byte vectors @regression @tier1 the widening step is evaluated at the RESPONSE block widened at block 150: headroom plus one ladder step reaches rank 3, 1/1",
       "ATTEST v1 response verification: captured byte vectors @regression @tier1 the widening step is evaluated at the RESPONSE block widened at block 150: the same rank-2 validator is admitted, 1/1"
     ],
-    "a301c0edda99b954": [
-      "native coin fee quote @regression @tier1 computeFeeQuote() [dry-run-backed default] static (no-VM) quotes for DEPLOY/EXECUTE @regression DEPLOY v0 inline: payable fee, no verdict, engine never invoked",
-      "native coin fee quote @regression @tier1 computeFeeQuote() [dry-run-backed default] static (no-VM) quotes for DEPLOY/EXECUTE @regression DEPLOY v2/v3 chunked: base only, the v4 carriers already paid per-byte",
-      "native coin fee quote @regression @tier1 computeFeeQuote() [dry-run-backed default] static (no-VM) quotes for DEPLOY/EXECUTE @regression DEPLOY v4 carrier: per-byte on the base64 slice as carried",
-      "native coin fee quote @regression @tier1 computeFeeQuote() [dry-run-backed default] static (no-VM) quotes for DEPLOY/EXECUTE @regression EXECUTE after activation: quotes dry-run gas plus the safety margin",
-      "native coin fee quote @regression @tier1 computeFeeQuote() [dry-run-backed default] static (no-VM) quotes for DEPLOY/EXECUTE @regression EXECUTE after activation: refuses to quote when the dry run is unavailable",
-      "native coin fee quote @regression @tier1 computeFeeQuote() [dry-run-backed default] static (no-VM) quotes for DEPLOY/EXECUTE @regression EXECUTE before activation: VM_EXECUTE_BASE only",
-      "native coin fee quote @regression @tier1 computeFeeQuote() [dry-run-backed default] static (no-VM) quotes for DEPLOY/EXECUTE @regression XEXEC refusal on a native-only chain does not advise the XCHAIN lane",
-      "native coin fee quote @regression @tier1 computeFeeQuote() [dry-run-backed default] static (no-VM) quotes for DEPLOY/EXECUTE @regression a caller-supplied output below the band is still a hard reject",
-      "native coin fee quote @regression @tier1 computeFeeQuote() [dry-run-backed default] static (no-VM) quotes for DEPLOY/EXECUTE @regression a pre-activation schedule that cannot price the action fails closed to the refusal",
-      "native coin fee quote @regression @tier1 computeFeeQuote() [dry-run-backed default] static (no-VM) quotes for DEPLOY/EXECUTE @regression an over-long CODE_ENCODING is rejected without being decoded",
-      "native coin fee quote @regression @tier1 computeFeeQuote() [dry-run-backed default] static (no-VM) quotes for DEPLOY/EXECUTE @regression an unpriceable oracle keeps the quote invalid (never a payable-looking answer)",
-      "native coin fee quote @regression @tier1 computeFeeQuote() [dry-run-backed default] static (no-VM) quotes for DEPLOY/EXECUTE @regression missing CODE_ENCODING and unknown VERSION reject before pricing",
-      "native coin fee quote @regression @tier1 computeFeeQuote() [dry-run-backed default] static (no-VM) quotes for DEPLOY/EXECUTE @regression no FEE_DESTINATION still short-circuits before any static pricing",
-      "native coin fee quote @regression @tier1 computeFeeQuote() [dry-run-backed default] static (no-VM) quotes for DEPLOY/EXECUTE @regression non-canonical CODE_ENCODING rejects with the handler string, no fee sizing",
-      "native coin fee quote @regression @tier1 computeFeeQuote() [dry-run-backed default] static (no-VM) quotes for DEPLOY/EXECUTE @regression pre-activation hex era decodes as hex (byte count must match the handler)"
-    ],
     "a324b1eb4aa93061": [
       "EQUIV price canonical (WI-2 bump 2) at/above the flag-day (regtest) \u2192 header-wrapped (TAG=XORACLE, ROUND_ID=btc_height, VIEW=0)",
       "EQUIV price canonical (WI-2 bump 2) below the flag-day (mainnet) \u2192 bare JSON (regression-safe)",
@@ -18133,6 +18124,20 @@
       "HubDbSync time-keyed price barrier (H-3) @regression @tier3 resolves once a later sync raises the mirror max timestamp",
       "HubDbSync time-keyed price barrier (H-3) @regression @tier3 resolves via the stream watermark when the hub has covered blockTime + grace",
       "HubDbSync time-keyed price barrier (H-3) @regression @tier3 self-heals on timeout when the DB caught up but the in-memory timestamp was stale"
+    ],
+    "d6916ddbc0c22402": [
+      "BATCH sub-command pre-flight (spec row 46) @regression @tier1 batch.js dispatch-loop guard (the load-bearing one) BELOW-PROBE CONTROL: the consensus value ledger is still seeded and never replaced",
+      "BATCH sub-command pre-flight (spec row 46) @regression @tier1 batch.js dispatch-loop guard (the load-bearing one) BELOW-PROBE CONTROL: the identical batch off the probe path is untouched",
+      "BATCH sub-command pre-flight (spec row 46) @regression @tier1 batch.js dispatch-loop guard (the load-bearing one) answers for the BATCH, not for whichever sub-command ran last",
+      "BATCH sub-command pre-flight (spec row 46) @regression @tier1 batch.js dispatch-loop guard (the load-bearing one) keeps inherited sub-command status outside dry-run collection",
+      "BATCH sub-command pre-flight (spec row 46) @regression @tier1 batch.js dispatch-loop guard (the load-bearing one) never dispatches a VM sub-command on the probe path",
+      "BATCH sub-command pre-flight (spec row 46) @regression @tier1 batch.js dispatch-loop guard (the load-bearing one) refuses quote EXECUTE below the metered-gas gate",
+      "BATCH sub-command pre-flight (spec row 46) @regression @tier1 batch.js dispatch-loop guard (the load-bearing one) refuses quote EXECUTE without the exact quote marker",
+      "BATCH sub-command pre-flight (spec row 46) @regression @tier1 batch.js dispatch-loop guard (the load-bearing one) reports null for a skipped sub-command in an authenticated dry-run",
+      "BATCH sub-command pre-flight (spec row 46) @regression @tier1 batch.js dispatch-loop guard (the load-bearing one) reports null for a sub-command whose handler recorded no verdict",
+      "BATCH sub-command pre-flight (spec row 46) @regression @tier1 batch.js dispatch-loop guard (the load-bearing one) reports the refusal in place rather than dropping the sub-command",
+      "BATCH sub-command pre-flight (spec row 46) @regression @tier1 batch.js dispatch-loop guard (the load-bearing one) runs quote EXECUTE after prior state and captures both staged fees",
+      "BATCH sub-command pre-flight (spec row 46) @regression @tier1 batch.js dispatch-loop guard (the load-bearing one) the raw dry-run collects verdicts but still dispatches VM sub-commands"
     ],
     "d6cd2712b153a95e": [
       "poll VM snapshot forward block reuse @regression @tier1 builds fresh outside a block pass",
@@ -21895,7 +21900,7 @@
   "scripts": {
     "test": {
       "fileCount": 1768,
-      "titleCount": 16914,
+      "titleCount": 16919,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -21934,7 +21939,7 @@
         "test/unit/action_dispatch/batch_probe_match_snapshot.test.js": "564a0d3a2cd9b0be",
         "test/unit/action_dispatch/batch_probe_preflight.test.js": "0fc541411cfe9827",
         "test/unit/action_dispatch/batch_probe_preflight.test/coin_payments_disclosure.test.js": "8fba7e8bd4c65ff0",
-        "test/unit/action_dispatch/batch_probe_preflight.test/dispatch_guard.test.js": "6b3f04d0c0e28173",
+        "test/unit/action_dispatch/batch_probe_preflight.test/dispatch_guard.test.js": "d6916ddbc0c22402",
         "test/unit/action_dispatch/batch_probe_preflight.test/dispense_unjudged_disclosure.test.js": "6dfd1266fb632dc9",
         "test/unit/action_dispatch/batch_probe_preflight.test/native_fee_disclosure.test.js": "c7322a84171ad37e",
         "test/unit/action_dispatch/batch_probe_preflight.test/oracle_fee_disclosure.test.js": "cec03c99db37953b",
@@ -23087,7 +23092,7 @@
         "test/unit/fees/fee_quote.test/fee_destination_sentinel.test.js": "5a194095ec3e3e45",
         "test/unit/fees/fee_quote.test/native_fee_mode_parity.test.js": "618ee0b9b08eaa18",
         "test/unit/fees/fee_quote.test/piped_action_name.test.js": "7b28ef47eda24e27",
-        "test/unit/fees/fee_quote.test/static_quotes.test.js": "a301c0edda99b954",
+        "test/unit/fees/fee_quote.test/static_quotes.test.js": "31bfa149f6aa9063",
         "test/unit/fees/fee_quote_dry_run.test.js": "12d85fd04f18a7a4",
         "test/unit/fees/fee_quote_dry_run.test/vm_settled_gas_fee.test.js": "b3bb19f3c24eef10",
         "test/unit/fees/fee_quote_oracle_fees_owed.test.js": "55a3cc516852ecc3",
@@ -24054,7 +24059,7 @@
     },
     "test:regression": {
       "fileCount": 1348,
-      "titleCount": 13339,
+      "titleCount": 13344,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -24129,7 +24134,7 @@
         "test/unit/action_dispatch/batch_probe_match_snapshot.test.js": "564a0d3a2cd9b0be",
         "test/unit/action_dispatch/batch_probe_preflight.test.js": "0fc541411cfe9827",
         "test/unit/action_dispatch/batch_probe_preflight.test/coin_payments_disclosure.test.js": "8fba7e8bd4c65ff0",
-        "test/unit/action_dispatch/batch_probe_preflight.test/dispatch_guard.test.js": "6b3f04d0c0e28173",
+        "test/unit/action_dispatch/batch_probe_preflight.test/dispatch_guard.test.js": "d6916ddbc0c22402",
         "test/unit/action_dispatch/batch_probe_preflight.test/dispense_unjudged_disclosure.test.js": "6dfd1266fb632dc9",
         "test/unit/action_dispatch/batch_probe_preflight.test/native_fee_disclosure.test.js": "c7322a84171ad37e",
         "test/unit/action_dispatch/batch_probe_preflight.test/oracle_fee_disclosure.test.js": "cec03c99db37953b",
@@ -24985,7 +24990,7 @@
         "test/unit/fees/fee_quote.test/fee_destination_sentinel.test.js": "5a194095ec3e3e45",
         "test/unit/fees/fee_quote.test/native_fee_mode_parity.test.js": "618ee0b9b08eaa18",
         "test/unit/fees/fee_quote.test/piped_action_name.test.js": "7b28ef47eda24e27",
-        "test/unit/fees/fee_quote.test/static_quotes.test.js": "a301c0edda99b954",
+        "test/unit/fees/fee_quote.test/static_quotes.test.js": "31bfa149f6aa9063",
         "test/unit/fees/fee_quote_oracle_fees_owed.test.js": "55a3cc516852ecc3",
         "test/unit/fees/gas_mint_network_gate.test.js": "bd9b18d570905037",
         "test/unit/fees/guard_gas_chain_gate.test.js": "0aa5897f5f625a79",
@@ -25408,7 +25413,7 @@
     },
     "test:regression:fast": {
       "fileCount": 739,
-      "titleCount": 7519,
+      "titleCount": 7524,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -25427,7 +25432,7 @@
         "test/unit/action_dispatch/batch_probe_match_snapshot.test.js": "564a0d3a2cd9b0be",
         "test/unit/action_dispatch/batch_probe_preflight.test.js": "0fc541411cfe9827",
         "test/unit/action_dispatch/batch_probe_preflight.test/coin_payments_disclosure.test.js": "8fba7e8bd4c65ff0",
-        "test/unit/action_dispatch/batch_probe_preflight.test/dispatch_guard.test.js": "6b3f04d0c0e28173",
+        "test/unit/action_dispatch/batch_probe_preflight.test/dispatch_guard.test.js": "d6916ddbc0c22402",
         "test/unit/action_dispatch/batch_probe_preflight.test/dispense_unjudged_disclosure.test.js": "6dfd1266fb632dc9",
         "test/unit/action_dispatch/batch_probe_preflight.test/native_fee_disclosure.test.js": "c7322a84171ad37e",
         "test/unit/action_dispatch/batch_probe_preflight.test/oracle_fee_disclosure.test.js": "cec03c99db37953b",
@@ -25877,7 +25882,7 @@
         "test/unit/fees/fee_quote.test/dry_run_launch_gate.test.js": "ee89b27c2210a19c",
         "test/unit/fees/fee_quote.test/fee_destination_sentinel.test.js": "5a194095ec3e3e45",
         "test/unit/fees/fee_quote.test/native_fee_mode_parity.test.js": "618ee0b9b08eaa18",
-        "test/unit/fees/fee_quote.test/static_quotes.test.js": "a301c0edda99b954",
+        "test/unit/fees/fee_quote.test/static_quotes.test.js": "31bfa149f6aa9063",
         "test/unit/fees/fee_quote_oracle_fees_owed.test.js": "55a3cc516852ecc3",
         "test/unit/fees/guard_gas_chain_gate.test.js": "0aa5897f5f625a79",
         "test/unit/fees/guard_gas_disclosure.test/source_tree_scan.test.js": "16ac75c939bbe4ef",
@@ -26153,7 +26158,7 @@
     },
     "test:regression:full": {
       "fileCount": 1348,
-      "titleCount": 13339,
+      "titleCount": 13344,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -26228,7 +26233,7 @@
         "test/unit/action_dispatch/batch_probe_match_snapshot.test.js": "564a0d3a2cd9b0be",
         "test/unit/action_dispatch/batch_probe_preflight.test.js": "0fc541411cfe9827",
         "test/unit/action_dispatch/batch_probe_preflight.test/coin_payments_disclosure.test.js": "8fba7e8bd4c65ff0",
-        "test/unit/action_dispatch/batch_probe_preflight.test/dispatch_guard.test.js": "6b3f04d0c0e28173",
+        "test/unit/action_dispatch/batch_probe_preflight.test/dispatch_guard.test.js": "d6916ddbc0c22402",
         "test/unit/action_dispatch/batch_probe_preflight.test/dispense_unjudged_disclosure.test.js": "6dfd1266fb632dc9",
         "test/unit/action_dispatch/batch_probe_preflight.test/native_fee_disclosure.test.js": "c7322a84171ad37e",
         "test/unit/action_dispatch/batch_probe_preflight.test/oracle_fee_disclosure.test.js": "cec03c99db37953b",
@@ -27084,7 +27089,7 @@
         "test/unit/fees/fee_quote.test/fee_destination_sentinel.test.js": "5a194095ec3e3e45",
         "test/unit/fees/fee_quote.test/native_fee_mode_parity.test.js": "618ee0b9b08eaa18",
         "test/unit/fees/fee_quote.test/piped_action_name.test.js": "7b28ef47eda24e27",
-        "test/unit/fees/fee_quote.test/static_quotes.test.js": "a301c0edda99b954",
+        "test/unit/fees/fee_quote.test/static_quotes.test.js": "31bfa149f6aa9063",
         "test/unit/fees/fee_quote_oracle_fees_owed.test.js": "55a3cc516852ecc3",
         "test/unit/fees/gas_mint_network_gate.test.js": "bd9b18d570905037",
         "test/unit/fees/guard_gas_chain_gate.test.js": "0aa5897f5f625a79",
