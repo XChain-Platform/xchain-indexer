@@ -72,7 +72,7 @@ function mirrorBindClause(deps, ctx){
  * @returns {string}
  */
 function transferCanonical(deps, row){
-    const { ah, eq } = deps;
+    const { ah, eq, revive } = deps;
     const raw = [
         'XBRIDGE', row.transfer_id, String(row.snapshot_block),
         row.tick || '', String(row.decimals),
@@ -88,7 +88,7 @@ function transferCanonical(deps, row){
     const admitted = raw + ah.admissionCanonicalField('CrossChainBridge', row.network, row.snapshot_block,
                                                       ah.columnsAdmitBlocks(row));
     if(eq.isEquivHeaderActive(row.snapshot_block, row.network))
-        return eq.buildEquivCanonical(eq.ENGINE_TAGS.BRIDGE, row.transfer_id,
+        return eq.buildEquivCanonical(eq.ENGINE_TAGS.BRIDGE, revive.bridgeRoundId(row),
                                       (row.finalizing_view != null ? row.finalizing_view : 0), admitted);
     return admitted;
 }
@@ -123,7 +123,7 @@ function policyCanonical(deps, row){
 }
 
 /**
- * @param {Object} deps - { ah: mirror_admission_activation, eq: equivocation_header }, as the
+ * @param {Object} deps - { ah, eq, revive }, as the
  *                        ENTRY required them
  */
 module.exports = function createCanonicals(deps){

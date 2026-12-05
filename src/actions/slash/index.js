@@ -219,7 +219,7 @@ class Slash {
                 this.config['COIN'], data['BLOCK_INDEX'], null);
             let slot = await this.resolveSlot(key.engineTag, key.roundId, wire.msgA.substring(key.prefix.length),
                 wire.msgB.substring(key.prefix.length), oracleRoundGate, multiRoundGate,
-                publisherPairGate, admissionTailGate);
+                publisherPairGate, admissionTailGate, data['BLOCK_INDEX']);
             if(slot.error) error = slot.error;
             else {
                 snapshotBlock = slot.snapshotBlock;
@@ -383,9 +383,9 @@ class Slash {
         await this.mapper.createMappings(data);
     }
     // Recover the slot through the per-engine layouts in slash/resolve_slot.js.
-    async resolveSlot(engineTag, roundId, contentA, contentB, oracleRoundGate, multiRoundGate, publisherPairGate, admissionTailGate){
+    async resolveSlot(engineTag, roundId, contentA, contentB, oracleRoundGate, multiRoundGate, publisherPairGate, admissionTailGate, blockIndex){
         return await resolveProofSlot(this, engineTag, roundId, contentA, contentB, oracleRoundGate,
-            multiRoundGate, publisherPairGate, admissionTailGate);
+            multiRoundGate, publisherPairGate, admissionTailGate, blockIndex);
     }
     // The payout policy lives in slash/bounty.js. The method stays because it is the
     // handler's public shape: callers and tests reach the split through it.

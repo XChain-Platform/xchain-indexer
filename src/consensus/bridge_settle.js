@@ -81,6 +81,7 @@
 const swq     = require('./stake_weighted_quorum.js');
 const eq      = require('./equivocation_header.js');
 const ah      = require('./gates/mirror_admission_gate.js');
+const revive  = require('./cross_chain/revive_discriminator.js');
 const cpCheck = require('./bridge_checkpoint_check.js');
 
 const { SETTLE_REASON, POLICY_LEG_ORDINAL,
@@ -97,7 +98,7 @@ const createPass       = require('./bridge_settle/pass.js');
 // One build per instance of this module, in dependency order. The refusal memo belongs to the
 // build and not to a part's module scope, so its lifetime stays what it was: an entry that is
 // purged and re-required gets a fresh memo, and two instances in one process never share one.
-const canonicals = createCanonicals({ ah: ah, eq: eq });
+const canonicals = createCanonicals({ ah: ah, eq: eq, revive: revive });
 const quorum     = createQuorum({ swq: swq });
 const refusalLog = createRefusalLog();
 const transfer   = createTransfer({ canonicals: canonicals, quorum: quorum, refusalLog: refusalLog,
