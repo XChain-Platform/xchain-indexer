@@ -56,7 +56,7 @@ describe('Chunked DEPLOY rejected source storage cap @regression @tier1', functi
     });
 
     it('preserves pre-activation and paid-source behavior', async function () {
-        assert.strictEqual(await storedCode('mainnet'), 'assembled source');
+        assert.strictEqual(await storedCode('testnet'), 'assembled source');
         assert.strictEqual(await storedCode('regtest', { status: 'valid' }), 'assembled source');
         assert.strictEqual(await storedCode('regtest', { isChunked: false }), 'assembled source');
     });

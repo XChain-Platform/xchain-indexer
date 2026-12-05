@@ -135,7 +135,7 @@ describe('ATTEST mirror lap scan: position and activation', function () {
         assert.strictEqual(world.binds.get(hashOf('act:victim')), 8001, 'the lap opened at the activation binds it');
     });
 
-    it('never touches the lap reads below the activation and leaves public networks unarmed', async function () {
+    it('never touches lap reads below activation and publishes the network thresholds', async function () {
         gateFrom(Infinity);
         const world = new LapWorld();
         for (let i = 0; i < 3; i++) world.add({ id: hashOf('un:' + i), block: 10, deadline: 50 });
@@ -147,8 +147,9 @@ describe('ATTEST mirror lap scan: position and activation', function () {
         await new Utility().processAttestationResponses(world.actions(), db, 20, 1700000000);
         assert.strictEqual(world.binds.size, 3);
         sinon.restore();
-        for (const network of ['mainnet', 'testnet'])
-            assert.strictEqual(gateRegistry.activeAt(KEY, network, null, 2000000000, null), false, network + ' is armed');
+        assert.strictEqual(gateRegistry.activeAt(KEY, 'mainnet', null, 0, null), true);
+        assert.strictEqual(gateRegistry.activeAt(KEY, 'testnet', null, 165099, null), false);
+        assert.strictEqual(gateRegistry.activeAt(KEY, 'testnet', null, 165100, null), true);
         assert.strictEqual(gateRegistry.activeAt(KEY, 'regtest', null, 0, null), true);
     });
 });

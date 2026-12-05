@@ -105,7 +105,14 @@ describe('VM token info BRIDGED bit (VM_TOKEN_INFO_LEGACY_WINDOW_END) @regressio
     it('ends the BTC testnet window at 152738 and opens no window anywhere else', function(){
         const mainnet = gates.get(KEY).mainnet;
         assert.ok(mainnet === 0 || mainnet === UNARMED);
-        assert.deepStrictEqual(gates.get(KEY), { mainnet, 'BTC:testnet': ARMED_AT, testnet: UNARMED, regtest: UNARMED });
+        assert.deepStrictEqual(gates.get(KEY), {
+            mainnet,
+            'BTC:testnet': ARMED_AT,
+            'LTC:testnet': 0,
+            'DOGE:testnet': 0,
+            testnet: UNARMED,
+            regtest: UNARMED,
+        });
         assert.strictEqual(gates.activeAt(KEY, 'testnet', 'BTC', ARMED_AT - 1, null), false);
         assert.strictEqual(gates.activeAt(KEY, 'testnet', 'BTC', ARMED_AT, null), true);
     });
