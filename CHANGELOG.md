@@ -7,8 +7,52 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-05
+
+### Added
+- The prelaunch address list and the mainnet validator set are filled in.
+- The indexer mainnet protocol canon is armed from genesis.
+- The SPV state sub-trees arm on mainnet at key collation.
+- Mainnet gates sit above genesis and at their dependency heights.
+- The new activation gates of this release are armed at mainnet genesis and at their testnet heights.
+- Prelaunch launch admission is proven against the pinned sources.
+- The mainnet GAS seed source is pinned.
+
+### Changed
+- A getlatestanchor JSON-RPC read is added.
+- An opt-in SQL statement tally is added.
+- Multi-leg SEND reads and writes are batched.
+- Registry-driven boundary tests are added.
+- Tests are neutral to arming and generated pins are refreshed.
+
 ### Fixed
-- Gave each authenticated indexer API key its own rate-limit budget while retaining the per-client-IP limit for missing or invalid keys.
+- Fee quote dry runs use their own VM so a timed-out quote cannot hold the block worker.
+- A held address no longer starves hub push delivery.
+- Batch fee quotes carry sequential fees and quote mandatory native fees in order.
+- VM balance snapshots render in fixed notation.
+- BRIDGED stays out of BTC testnet token info before block 152738.
+- BTC testnet state roots keep to the 5006 decoder reorg depth.
+- Reorg retractions that a hub could never apply are dropped.
+- Price mirror repage drains are serialized.
+- Latest anchor ties break by action and section index.
+- Boot-time tables are verified before migrations run.
+- Legacy dispatch quorum counts the full distinct capability set.
+- The block watchdog logs an abandoned block pass only after a real timeout.
+- Stall grace boundaries are preserved across rollback transitions.
+- ATTEST mirror requests are scanned in pinned laps over local rows.
+- An empty XCALL limit field is stored as NULL.
+- MariaDB double-dash comment syntax is honored.
+- Unhealed schema drift skips are reported.
+- State commitment bulk proof work is bounded.
+
+### Security
+- Indexer resources are bounded and new consensus refusals sit behind unarmed gates.
+- XORACLE SLASH pairs whose admission tails name different rounds are rejected.
+- Holder-independent DIVIDEND and CALLBACK failures are rejected before the full holder history is read.
+- Keyless fee quotes refuse metered EXECUTE and need an explicit exact flag before any dry run.
+- Each API key has its own rate-limit budget.
+- Hostile-wire echo lines are capped in halt and agreement sweeps.
+- Log scrubbing now covers headers objects and more secret shapes.
 
 ## [0.28.1] - 2026-11-22
 
