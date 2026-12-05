@@ -225,6 +225,7 @@ const REGISTRY_ONLY_STEMS = Object.freeze([
     'checkpoint_supersede_activation',
     'vm_token_info_legacy_window',
     'vm_balance_snapshot_fixed_notation',
+    'stake_snapshot_meter_activation',
 ]);
 
 const REPLACED = new Set(REPLACED_STEMS.concat(REGISTRY_ONLY_STEMS));

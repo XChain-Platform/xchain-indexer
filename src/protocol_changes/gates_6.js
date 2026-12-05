@@ -12,11 +12,8 @@
  *
  **********************************************************************
  *
- * Indexer-only registry rows, part 6: the rows registered after gates_5.js
- *
- * The entry loads this part right after gates_5.js, so these rows keep the
- * registration order they had at the end of that file. Opened after
- * gates_5.js neared the file-size limit; a new row goes at the end here.
+ * Indexer-only registry rows, part 6, registered in order after gates_5.js.
+ * Append new rows here while the file remains within the size limit.
  *
  ********************************************************************/
 
@@ -374,9 +371,7 @@ addGate('slash_oracle_admission_tail_activation.SLASH_ORACLE_ADMISSION_TAIL_ACTI
     testnet: 165100,
     regtest: 0,
 });
-
-// Bind mirrored cross-chain signatures to the source reorg generation from the release heights.
-// Keep every peer on identical round identifiers across mainnet, testnet and regtest replay.
+// Bind mirrored cross-chain signatures to the source reorg generation on every network.
 addGate('revive_discriminator_activation.REVIVE_DISCRIMINATOR_ACTIVATION', 'height', {
     mainnet: 0,
     'BTC:testnet': 165210,
@@ -385,10 +380,17 @@ addGate('revive_discriminator_activation.REVIVE_DISCRIMINATOR_ACTIVATION', 'heig
     testnet: 165210,
     regtest: 0,
 });
-
-// Exempt revive pairs from snapshots below the active discriminator release height.
-// Keep conflicts at and above that cutover slashable on every configured network.
+// Exempt revive pairs from snapshots below the discriminator height; later ones stay slashable.
 addGate('slash_revive_historical_exemption_activation.SLASH_REVIVE_HISTORICAL_EXEMPTION_ACTIVATION', 'height', {
+    mainnet: 0,
+    'BTC:testnet': 165210,
+    'LTC:testnet': 5133800,
+    'DOGE:testnet': 68146200,
+    testnet: 165210,
+    regtest: 0,
+});
+// Charge each contract-stake row before loading the VM snapshot, on every network.
+addGate('stake_snapshot_meter_activation.STAKE_SNAPSHOT_METER_ACTIVATION', 'height', {
     mainnet: 0,
     'BTC:testnet': 165210,
     'LTC:testnet': 5133800,

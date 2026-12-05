@@ -25,6 +25,34 @@ const { stakeSnapshotStrings } = require('./stake_snapshot_strings.js');
 
 module.exports = {
 
+    // Count every contract_stakes row the snapshot will load before the full
+    // row values, decimal lookups and aggregation are allowed to run.
+    async getContractStakeRowCountForVM(targetContractIndex, blockIndex, slashWindowActive){
+        let valid_id = await this.getStatusId('valid');
+        if(valid_id === null) return 0;
+        let rows = await this.doQuery(
+            `SELECT COUNT(*) AS row_count
+             FROM contract_stakes cs
+             WHERE cs.target_contract_index=? AND cs.status_id=?
+               AND cs.activation_block <= ?
+               AND (cs.deactivation_block IS NULL OR cs.deactivation_block > ?)`,
+            [Number(targetContractIndex), valid_id, blockIndex, blockIndex]);
+        let count = countResult(rows);
+        if(slashWindowActive === true){
+            rows = await this.doQuery(
+                `SELECT COUNT(*) AS row_count
+                 FROM contract_stakes cs
+                     JOIN contract_unstakes cu ON (cu.action_index = cs.action_index)
+                 WHERE cs.target_contract_index=? AND cs.status_id=?
+                   AND cs.activation_block > ? AND cs.deactivation_block IS NULL`,
+                [Number(targetContractIndex), valid_id, blockIndex]);
+            count += countResult(rows);
+        }
+        if(!Number.isSafeInteger(count))
+            throw new Error('contract stake snapshot row count exceeds the safe integer range');
+        return count;
+    },
+
     // Snapshot the contract's stake state at blockIndex into an in-memory accessor
     // returned to the VM execution context. Methods on the returned object are
     // synchronous since they query the pre-loaded snapshot only.
@@ -96,6 +124,13 @@ module.exports = {
     },
 
 };
+
+function countResult(rows){
+    let count = Number(rows && rows[0] && rows[0].row_count);
+    if(!Number.isSafeInteger(count) || count < 0)
+        throw new Error('contract stake snapshot COUNT returned an invalid row count');
+    return count;
+}
 
 // Slash-window flag day. A row carrying a deactivation_block
 // is mid-UNSTAKE: its stake sits in contract_unstakes, which is where SLASH debits it, while

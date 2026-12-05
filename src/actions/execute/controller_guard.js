@@ -38,6 +38,7 @@ const gateRegistry = require('../../consensus/gate_registry');
 const { resolveRootDiscriminator } = require('../../consensus/batch_root_discriminator.js');
 
 const { commitGuardEffects } = require('./guard_effects.js');
+const { meterStakeSnapshot } = require('./stake_snapshot_meter.js');
 const { maxPriceAgeSecondsAt } = require('../../utility/price_age/oracle_price_age.js');
 
 // Reserved method name a controller-bound token's contract must export. The
@@ -116,6 +117,14 @@ async function loadGuardSnapshot(ctx){
     let slashWindowActive = await this.actions.protocolChanges.isEnabled('STAKE_SNAPSHOT_SLASH_WINDOW', hostData['BLOCK_INDEX']);
     // Decimal-string stake amounts are decided here too, on their own guard-path flag.
     let decimalStringsActive = await this.actions.protocolChanges.isEnabled('GUARD_STAKE_SNAPSHOT_DECIMAL_STRINGS', hostData['BLOCK_INDEX']);
+    let meter = await meterStakeSnapshot.call(this, ctx.contractIndex,
+        hostData['BLOCK_INDEX'], slashWindowActive, ctx.guardCeiling);
+    ctx.stakeSnapshotGasCost = meter.gasCost;
+    ctx.vmCeiling = meter.vmCeiling;
+    if(meter.exhausted){
+        ctx.stakeSnapshotExhausted = true;
+        return null;
+    }
     snapshot.contractStakeData = await this.indexerDb.getContractStakeDataForVM(ctx.contractIndex, hostData['BLOCK_INDEX'], slashWindowActive, decimalStringsActive);
     // Gated on the VM_BALANCE_TOKENINFO flag-day (see primary EXECUTE path).
     snapshot.guardLedger = { balances: null, tokenInfo: null };
@@ -164,7 +173,7 @@ async function runGuardVm(ctx, snapshot){
                 timestamp: hostData['BLOCK_TIME'],
                 hash:      snapshot.blockHash
             },
-            gasCeiling:        ctx.guardCeiling,
+            gasCeiling:        ctx.vmCeiling,
             callDepth:         ctx.callDepth,
             actionIndex:       hostData['ACTION_INDEX'],
             callPath:          ctx.guardCallPath,
@@ -243,8 +252,13 @@ async function evaluateGuard(ctx){
     // key resolved once via the shared resolver (throws on missing/mistyped; no silent
     // hard-coded fallback that could fork a misconfigured node).
     ctx.guardCeiling = this.util.resolveGuardGasCeiling(this.config);
+    ctx.stakeSnapshotGasCost = 0;
+    ctx.stakeSnapshotExhausted = false;
+    ctx.vmCeiling = ctx.guardCeiling;
 
     let snapshot = await loadGuardSnapshot.call(this, ctx);
+    if(ctx.stakeSnapshotExhausted)
+        return { allow:false, reason:'controller (out_of_resource)', gasBilled: ctx.guardCeiling };
 
     ctx.guardHostDiscriminatorActive = emittedHostDiscriminatorActive(this.config, ctx.hostData);
     ctx.guardCallPath = guardCallPath(ctx.hostData, ctx.guardHostDiscriminatorActive);
@@ -258,7 +272,8 @@ async function evaluateGuard(ctx){
 
     // The VM already clamps a resource-termination gasUsed to the ceiling;
     // clamp again defensively so the fee can never exceed the reservation.
-    ctx.gasBilled = Math.min(Number(ctx.vmResult.gasUsed) || 0, ctx.guardCeiling);
+    ctx.gasBilled = Math.min(
+        ctx.stakeSnapshotGasCost + (Number(ctx.vmResult.gasUsed) || 0), ctx.guardCeiling);
 
     // Guard reverted / out-of-gas / runtime error -> DENY (fail-closed). The
     // SOURCE is still billed gasBilled (caller-pays-for-attempt) only when the

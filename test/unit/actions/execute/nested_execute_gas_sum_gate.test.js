@@ -61,7 +61,7 @@ describe('actions/execute/nested_gas_sum: the bounded nested refund sum @regress
 
         function vmHandler(network) {
             return {
-                config: { NETWORK: network, CHAIN: 'BTC', COIN: 'BTC' },
+                config: { NETWORK: network, CHAIN: 'BTC', COIN: 'BTC', GAS_SCHEDULE: { VM_STATE_READ: 100 } },
                 actions: {
                     vm: { execute: async () => ({ success: true, gasUsed: 100, returnValue: null, stateChanges: [], stateDeletes: [], emittedActions: EMITTED }) },
                     protocolChanges: { isEnabled: async () => false },
@@ -71,6 +71,7 @@ describe('actions/execute/nested_gas_sum: the bounded nested refund sum @regress
                     getOracleDataForVM: async () => ({}),
                     getCrossChainDataForVM: async () => ({}),
                     getPollResultsForVM: async () => ({}),
+                    getContractStakeRowCountForVM: async () => 0,
                     getContractStakeDataForVM: async () => ({}),
                     createSavepoint: async (n) => n,
                     releaseSavepoint: async () => {},

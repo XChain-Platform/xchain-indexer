@@ -89,6 +89,13 @@ describe('getContractStakeDataForVM() slash-window cap @regression @tier1', func
         assert.strictEqual(String(snap.totalByTick['XCHAIN']), '60');
         // Never read the indexer's own block time: that row does not exist mid-block.
         assert.strictEqual(db.getBlockTime.callCount, 0);
+        db.doQuery.reset();
+        db.doQuery.onFirstCall().resolves([{ row_count: 5 }]);
+        db.doQuery.onSecondCall().resolves([{ row_count: 3 }]);
+        const count = await db.getContractStakeRowCountForVM(1, 100, active);
+        assert.strictEqual(count, 8);
+        assert.strictEqual(db.doQuery.callCount, 2);
+        assert.match(db.doQuery.secondCall.args[0], /JOIN contract_unstakes/);
     });
 
     it('armed: an unslashed window row is unchanged', async function () {

@@ -5390,6 +5390,11 @@
       "repeated finalizeBlock exception status emits the exact wedged status fixture consumed by xchain-watch",
       "repeated finalizeBlock exception status promotes the second consecutive finalizeBlock exception and keeps it latched"
     ],
+    "4060371750b7bdc4": [
+      "STAKE_SNAPSHOT_DECIMAL_STRINGS EXECUTE wiring @regression @tier1 passes the activation verdict false into the snapshot handed to the VM",
+      "STAKE_SNAPSHOT_DECIMAL_STRINGS EXECUTE wiring @regression @tier1 passes the activation verdict true into the snapshot handed to the VM",
+      "STAKE_SNAPSHOT_METER mainnet execution @regression @tier1 charges stake rows on mainnet at block 1 and reports budget exhaustion as gas"
+    ],
     "408fd804c864f21b": [
       "dispenser_fiat_pricing_activation: landed-batch clause on the bounded read @regression @tier1 armed with the landed-batch row active, a round whose batch has not landed is not read",
       "dispenser_fiat_pricing_activation: price read bound @regression @tier1 armed on a non-reference chain in the admission era, the read binds on the signed admission height",
@@ -7102,34 +7107,6 @@
       "Dispenser refill token policy @regression @tier2 below the height settles a refill of a sleeping token and makes neither policy read",
       "Dispenser refill token policy @regression @tier2 the row follows mainnet, arms per testnet coin, and is active from regtest genesis"
     ],
-    "51a5fc1829dbe499": [
-      "armed_map/manifest: collectRows appends the VM mirror rows with the VM values",
-      "armed_map/manifest: collectRows carries the DOGE and LTC mirror-admission chain margins and activation",
-      "armed_map/manifest: collectRows carries the anchor archive fold-term heights",
-      "armed_map/manifest: collectRows carries the cross-chain remote-token gate heights",
-      "armed_map/manifest: collectRows carries the mainnet-armed airdrop native-fee tally rollback gate",
-      "armed_map/manifest: collectRows carries the mainnet-armed archive v1 reissue refusal gate",
-      "armed_map/manifest: collectRows carries the mainnet-armed batch-airdrop leg-weight gate",
-      "armed_map/manifest: collectRows carries the mainnet-armed bridge-checkpoint v3 section gate",
-      "armed_map/manifest: collectRows carries the mainnet-armed guard emitted-host discriminator gate",
-      "armed_map/manifest: collectRows carries the mainnet-armed null-prototype TICK cache gate",
-      "armed_map/manifest: collectRows carries the nested EXECUTE gas-sum height row, armed on regtest and at the v0.24.0 testnet heights",
-      "armed_map/manifest: collectRows carries the per-chain LIST owner testnet heights",
-      "armed_map/manifest: collectRows carries the relay-response deadline time gate",
-      "armed_map/manifest: collectRows carries the same-token offer refusal gate without per-chain testnet keys",
-      "armed_map/manifest: collectRows carries the three row families the design names",
-      "armed_map/manifest: collectRows passes regtest through the indexer execution path and activates the JSON.stringify value-hook fix",
-      "armed_map/manifest: collectRows resolves every entry to a serialisable value, in manifest order",
-      "armed_map/manifest: collectRows turns a refused value into ok:false naming the key",
-      "armed_map/manifest: collectRows turns a resolver that throws into ok:false naming the key",
-      "armed_map/manifest: completeness guard every non-function export of every shim module is a row, and every row but the time table, the VM mirror and the W4-replaced predicates is exported by one",
-      "armed_map/manifest: completeness guard no activation map or carrier is declared anywhere under src/ outside the registry part files",
-      "armed_map/manifest: completeness guard the scan still finds a declaration when one exists (it is not vacuous)",
-      "armed_map/manifest: the registry part files every row part file writes addGate() calls at column zero and holds at most 400 lines",
-      "armed_map/manifest: the row list carries exactly the ProtocolChanges table as protocol_changes.changes.* rows",
-      "armed_map/manifest: the row list carries the registry rows first, in registry order, then the VM mirror rows",
-      "armed_map/manifest: the row list never lists a key twice and never enumerates the file system"
-    ],
     "51b18424f3d44a94": [
       "Issue: caret TICK may not create a token (ISSUE_CARET_TICK_NO_CREATE) @regression @tier1 an owner caret v1 edit of an existing token stays valid with the flag on",
       "Issue: caret TICK may not create a token (ISSUE_CARET_TICK_NO_CREATE) @regression @tier1 is invalid: TICK (unknown) and never calls createToken when the flag is on",
@@ -8510,6 +8487,16 @@
       "price-barrier-guarded reads fail loudly on a DB fault @regression @tier1 rejects when the snapshot-age read alone faults",
       "price-barrier-guarded reads fail loudly on a DB fault @regression @tier1 releases the pooled connection on the way out, as the permissive helper did"
     ],
+    "5f496cfc1da49c9e": [
+      "SLASH revive discriminator arms the revive discriminator at the release boundaries",
+      "SLASH revive discriminator does not exempt malformed or equal effective-time content",
+      "SLASH revive discriminator keeps mainnet revive conflicts slashable after a genesis cutover",
+      "SLASH revive discriminator keeps post-cutover same-key conflicts slashable",
+      "SLASH revive discriminator keeps public-network behavior unchanged while both gates are unarmed",
+      "SLASH revive discriminator protects every era when the exemption is armed before the discriminator",
+      "SLASH revive discriminator registers a separately gated historical exemption",
+      "SLASH revive discriminator treats legacy DEX, bridge and both XCALL revive pairs as distinct rounds"
+    ],
     "5f8cffffeaeb4b00": [
       "Stake handler delegated signing key gate off @regression @tier2 accepts a new claim when the delegation claim gate is off",
       "Stake handler delegated signing key gate off @regression @tier2 accepts a same-source top-up when the delegation claim gate is off",
@@ -9120,6 +9107,35 @@
       "Action field-format contract every format template is well-formed keys are integer versions; templates start with VERSION; tokens are field names",
       "Action field-format contract field codec is delimiter-clean (split/join inverse for pipe-free fields) an embedded pipe provably changes arity; fields must be pipe-free",
       "Action field-format contract field codec is delimiter-clean (split/join inverse for pipe-free fields) pipe-free values round-trip through join \u2192 split for every template arity"
+    ],
+    "666629501dff67ad": [
+      "armed_map/manifest: collectRows appends the VM mirror rows with the VM values",
+      "armed_map/manifest: collectRows carries the DOGE and LTC mirror-admission chain margins and activation",
+      "armed_map/manifest: collectRows carries the anchor archive fold-term heights",
+      "armed_map/manifest: collectRows carries the cross-chain remote-token gate heights",
+      "armed_map/manifest: collectRows carries the mainnet-armed airdrop native-fee tally rollback gate",
+      "armed_map/manifest: collectRows carries the mainnet-armed archive v1 reissue refusal gate",
+      "armed_map/manifest: collectRows carries the mainnet-armed batch-airdrop leg-weight gate",
+      "armed_map/manifest: collectRows carries the mainnet-armed bridge-checkpoint v3 section gate",
+      "armed_map/manifest: collectRows carries the mainnet-armed guard emitted-host discriminator gate",
+      "armed_map/manifest: collectRows carries the mainnet-armed null-prototype TICK cache gate",
+      "armed_map/manifest: collectRows carries the nested EXECUTE gas-sum height row, armed on regtest and at the v0.24.0 testnet heights",
+      "armed_map/manifest: collectRows carries the per-chain LIST owner testnet heights",
+      "armed_map/manifest: collectRows carries the relay-response deadline time gate",
+      "armed_map/manifest: collectRows carries the same-token offer refusal gate without per-chain testnet keys",
+      "armed_map/manifest: collectRows carries the stake snapshot meter gate armed at the 1.0.0 release heights",
+      "armed_map/manifest: collectRows carries the three row families the design names",
+      "armed_map/manifest: collectRows passes regtest through the indexer execution path and activates the JSON.stringify value-hook fix",
+      "armed_map/manifest: collectRows resolves every entry to a serialisable value, in manifest order",
+      "armed_map/manifest: collectRows turns a refused value into ok:false naming the key",
+      "armed_map/manifest: collectRows turns a resolver that throws into ok:false naming the key",
+      "armed_map/manifest: completeness guard every non-function export of every shim module is a row, and every row but the time table, the VM mirror and the W4-replaced predicates is exported by one",
+      "armed_map/manifest: completeness guard no activation map or carrier is declared anywhere under src/ outside the registry part files",
+      "armed_map/manifest: completeness guard the scan still finds a declaration when one exists (it is not vacuous)",
+      "armed_map/manifest: the registry part files every row part file writes addGate() calls at column zero and holds at most 400 lines",
+      "armed_map/manifest: the row list carries exactly the ProtocolChanges table as protocol_changes.changes.* rows",
+      "armed_map/manifest: the row list carries the registry rows first, in registry order, then the VM mirror rows",
+      "armed_map/manifest: the row list never lists a key twice and never enumerates the file system"
     ],
     "6672c77f4b647ec8": [
       "SLASH content parsers nulls only invalid batch fields",
@@ -10991,10 +11007,6 @@
       "public quote surfaces refuse piped action names @regression @security preflight never dry-runs a piped action name and leaves it unjudged",
       "public quote surfaces refuse piped action names @regression @security the shared classifier denies a piped or empty name instead of calling it quotable"
     ],
-    "7b32a9ad80041229": [
-      "STAKE_SNAPSHOT_DECIMAL_STRINGS EXECUTE wiring @regression @tier1 passes the activation verdict false into the snapshot handed to the VM",
-      "STAKE_SNAPSHOT_DECIMAL_STRINGS EXECUTE wiring @regression @tier1 passes the activation verdict true into the snapshot handed to the VM"
-    ],
     "7b49b99951d8f7bf": [
       "HubClient pushChainTip() candidate fanout keeps a configured HUB_API_URL that is not a candidate out of the fan-out",
       "HubClient pushChainTip() candidate fanout never sends the write key to a learned candidate",
@@ -11569,14 +11581,6 @@
     "82b6765809dd4d66": [
       "unlisted swaps vs EMPTY_ALLOW_LIST_DENIES unlisted swap pair matches, gate false",
       "unlisted swaps vs EMPTY_ALLOW_LIST_DENIES unlisted swap pair matches, gate true"
-    ],
-    "82efa68aa26ff011": [
-      "SLASH revive discriminator does not exempt malformed or equal effective-time content",
-      "SLASH revive discriminator keeps post-cutover same-key conflicts slashable",
-      "SLASH revive discriminator keeps public-network behavior unchanged while both gates are unarmed",
-      "SLASH revive discriminator protects every era when the exemption is armed before the discriminator",
-      "SLASH revive discriminator registers a separately gated historical exemption",
-      "SLASH revive discriminator treats legacy DEX, bridge and both XCALL revive pairs as distinct rounds"
     ],
     "82f0954fea12d994": [
       "list share sync barrier @regression @tier1 closes after the first mirror row arrives until its height is published",
@@ -21954,7 +21958,7 @@
   "scripts": {
     "test": {
       "fileCount": 1773,
-      "titleCount": 16947,
+      "titleCount": 16951,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -22185,7 +22189,7 @@
         "test/unit/actions/execute/native_metered_gas_gate.test.js": "1e4fc89f17abfed5",
         "test/unit/actions/execute/nested_execute_gas_sum_gate.test.js": "020f507c40c23738",
         "test/unit/actions/execute/slash_target.test.js": "b9bb8dfb73d79738",
-        "test/unit/actions/execute/stake_snapshot_decimal_strings_wiring.test.js": "7b32a9ad80041229",
+        "test/unit/actions/execute/stake_snapshot_decimal_strings_wiring.test.js": "4060371750b7bdc4",
         "test/unit/actions/execute/state_value_astral_escape.test.js": "eb8b9afa8687c40b",
         "test/unit/actions/execute/vm_token_info_bridged.test.js": "09f7da40420a3357",
         "test/unit/actions/fee_quote_exact_sats.test.js": "e635dc21a592569f",
@@ -22302,7 +22306,7 @@
         "test/unit/actions/rollcall/signatures.test.js": "8c9c2189fe754abc",
         "test/unit/actions/send/multi_leg_query_count.test.js": "1b10de65179c1364",
         "test/unit/actions/slash/content_parsers.test.js": "6672c77f4b647ec8",
-        "test/unit/actions/slash/revive_discriminator.test.js": "82efa68aa26ff011",
+        "test/unit/actions/slash/revive_discriminator.test.js": "5f496cfc1da49c9e",
         "test/unit/actions/stake/collect.test.js": "6ea9b4fd29f9e873",
         "test/unit/actions/stake/delegate.test.js": "dbb6f593f551838f",
         "test/unit/actions/stake/delegate.test/contract_targeted.test.js": "c94989555dc9675b",
@@ -22753,7 +22757,7 @@
         "test/unit/consensus/anchor_reward_legacy_pins.test.js": "5850544318f17ee6",
         "test/unit/consensus/armed_map/canonical.test.js": "217c172ce31951f5",
         "test/unit/consensus/armed_map/fingerprint.test.js": "2d0fbd9be3ae6160",
-        "test/unit/consensus/armed_map/manifest.test.js": "51a5fc1829dbe499",
+        "test/unit/consensus/armed_map/manifest.test.js": "666629501dff67ad",
         "test/unit/consensus/armed_map/vm_gate_coverage.test.js": "fe8f001bb389e37d",
         "test/unit/consensus/batch_root_discriminator_gate.test.js": "cfac4f7733abc10d",
         "test/unit/consensus/bigint_surface_strip_matches_vm.test.js": "22b82a85f1d56a65",
@@ -24128,7 +24132,7 @@
     },
     "test:regression": {
       "fileCount": 1352,
-      "titleCount": 13364,
+      "titleCount": 13365,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -24369,7 +24373,7 @@
         "test/unit/actions/execute/fee_record.test.js": "740346fb9a561bbb",
         "test/unit/actions/execute/native_metered_gas_gate.test.js": "1e4fc89f17abfed5",
         "test/unit/actions/execute/nested_execute_gas_sum_gate.test.js": "020f507c40c23738",
-        "test/unit/actions/execute/stake_snapshot_decimal_strings_wiring.test.js": "7b32a9ad80041229",
+        "test/unit/actions/execute/stake_snapshot_decimal_strings_wiring.test.js": "4060371750b7bdc4",
         "test/unit/actions/execute/state_value_astral_escape.test.js": "eb8b9afa8687c40b",
         "test/unit/actions/execute/vm_token_info_bridged.test.js": "09f7da40420a3357",
         "test/unit/actions/file_multipart_completion.test.js": "da04a374c96a6868",
@@ -25486,7 +25490,7 @@
     },
     "test:regression:fast": {
       "fileCount": 742,
-      "titleCount": 7535,
+      "titleCount": 7536,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -25564,7 +25568,7 @@
         "test/unit/actions/execute/fee_record.test.js": "740346fb9a561bbb",
         "test/unit/actions/execute/native_metered_gas_gate.test.js": "1e4fc89f17abfed5",
         "test/unit/actions/execute/nested_execute_gas_sum_gate.test.js": "020f507c40c23738",
-        "test/unit/actions/execute/stake_snapshot_decimal_strings_wiring.test.js": "7b32a9ad80041229",
+        "test/unit/actions/execute/stake_snapshot_decimal_strings_wiring.test.js": "4060371750b7bdc4",
         "test/unit/actions/execute/state_value_astral_escape.test.js": "095d5bf80793c514",
         "test/unit/actions/execute/vm_token_info_bridged.test.js": "09f7da40420a3357",
         "test/unit/actions/file_multipart_completion.test.js": "da04a374c96a6868",
@@ -26234,7 +26238,7 @@
     },
     "test:regression:full": {
       "fileCount": 1352,
-      "titleCount": 13364,
+      "titleCount": 13365,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -26475,7 +26479,7 @@
         "test/unit/actions/execute/fee_record.test.js": "740346fb9a561bbb",
         "test/unit/actions/execute/native_metered_gas_gate.test.js": "1e4fc89f17abfed5",
         "test/unit/actions/execute/nested_execute_gas_sum_gate.test.js": "020f507c40c23738",
-        "test/unit/actions/execute/stake_snapshot_decimal_strings_wiring.test.js": "7b32a9ad80041229",
+        "test/unit/actions/execute/stake_snapshot_decimal_strings_wiring.test.js": "4060371750b7bdc4",
         "test/unit/actions/execute/state_value_astral_escape.test.js": "eb8b9afa8687c40b",
         "test/unit/actions/execute/vm_token_info_bridged.test.js": "09f7da40420a3357",
         "test/unit/actions/file_multipart_completion.test.js": "da04a374c96a6868",
