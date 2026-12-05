@@ -120,6 +120,19 @@ describe('ci fast selector', function () {
     }
   });
 
+  it('maps the SDK pre-flight ref helper to its test without widening', function () {
+    const sdkTest = 'bin/test/sdk_preflight_ref.test.js';
+    const plan = selectFastTests(['bin/lib/sdk_preflight_ref.js'], {
+      ...dependencies,
+      listTests: () => [...dependencies.listTests(), sdkTest]
+    });
+    assert.strictEqual(plan.consensus, false);
+    assert.deepStrictEqual(plan.tests, [{
+      group: 'main',
+      file: sdkTest
+    }]);
+  });
+
   it('maps hub mirror twin helpers to the landing-order test without widening', function () {
     for (const file of [
       'bin/check-hub-db-sync-explorer-twins.js',
@@ -249,6 +262,7 @@ describe('ci fast selector', function () {
     assert(script.includes('XCHAIN_DOCS_DIR="$docs_snapshot"'));
     assert(script.includes('sdk_preflight_drift_check'));
     assert(script.includes('sdk_ref="$(sed -nE'));
+    assert(script.includes('bin/lib/sdk_preflight_ref.js'));
     assert(script.includes('"$SELF/.github/workflows/ci.yml"'));
     assert(script.includes('expected one pinned xchain-sdk drift ref'));
     assert(script.includes('archive "$sdk_ref"'));

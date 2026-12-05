@@ -262,11 +262,15 @@ sdk_preflight_drift_check() {
     echo "ci:full: expected one pinned xchain-sdk drift ref in .github/workflows/ci.yml" >&2
     return 1
   fi
+  if ! sdk_ref="$(node "$SELF/bin/lib/sdk_preflight_ref.js" "$sdk_ref")"; then
+    echo "ci:full: could not select the xchain-sdk drift ref" >&2
+    return 1
+  fi
 
   mkdir -p "$SELF/tmp" || return 1
   sdk_snapshot="$(mktemp -d "$SELF/tmp/sdk-drift.XXXXXX")" || return 1
   if git -C "$XCHAIN_SDK_PATH" archive "$sdk_ref" | tar -x -C "$sdk_snapshot"; then
-    echo "ci:full: drift gate uses workflow-pinned xchain-sdk $sdk_ref"
+    echo "ci:full: drift gate uses xchain-sdk $sdk_ref"
     NODE_PATH="$XCHAIN_SDK_PATH/node_modules" XCHAIN_INDEXER_PATH="$SELF" \
       node "$sdk_snapshot/bin/check-preflight-drift.js"
     status=$?
