@@ -74,13 +74,18 @@ describe('EMISSION_DEPTH_EXECUTE_ONLY: emission CALL_DEPTH ruling @regression @t
         const emission = { action: 'TRANSFER', params: {} };
         assert.strictEqual((await stampedData(true, emission, 3, { guard: true, network: 'regtest' })).CALL_DEPTH, 4);
         assert.strictEqual((await stampedData(true, emission, 3, { guard: false, network: 'regtest' })).CALL_DEPTH, 3);
-        assert.strictEqual((await stampedData(true, emission, 3, { guard: true, network: 'mainnet' })).CALL_DEPTH, 3);
+        assert.strictEqual((await stampedData(true, emission, 3, { guard: true, network: 'testnet' })).CALL_DEPTH, 3);
     });
 
-    it('leaves live networks unarmed and exercises the corrective rule on regtest', function () {
+    it('publishes the per-network corrective activation heights', function () {
         const table = gateRegistry.get(GUARD_GATE);
-        assert.strictEqual(table.mainnet, UNARMED);
-        assert.strictEqual(table.testnet, UNARMED);
-        assert.strictEqual(table.regtest, 0);
+        assert.deepStrictEqual(table, {
+            mainnet: 0,
+            'BTC:testnet': 165100,
+            'LTC:testnet': 5127700,
+            'DOGE:testnet': 68143300,
+            testnet: UNARMED,
+            regtest: 0,
+        });
     });
 });

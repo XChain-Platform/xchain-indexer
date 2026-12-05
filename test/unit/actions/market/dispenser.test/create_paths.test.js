@@ -98,7 +98,7 @@ describe('Dispenser action handler @regression @tier2', function () {
         });
 
         it('preserves non-canonical spellings while the network gate is unarmed', async function () {
-            indexer.config['NETWORK'] = 'mainnet';
+            indexer.config['NETWORK'] = 'testnet';
             const params = makeParams(`"0"|BTC|JDOG|1||10|BTC||0.01|${OWNER_ADDR}||||${EXPIRATION}|99||`);
             const data = createBaseData({
                 ACTION: 'DISPENSER', FORMAT: 0, SOURCE: OWNER_ADDR, BLOCK_TIME,

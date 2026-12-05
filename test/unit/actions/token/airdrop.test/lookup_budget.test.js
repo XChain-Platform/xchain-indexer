@@ -82,7 +82,7 @@ describe('AIRDROP handler holder-lookup budget @regression @tier1', function () 
     });
 
     it('keeps every holder lookup below activation', async function () {
-        const { indexer } = await run('mainnet', { legs: 2, width: 11 });
+        const { indexer } = await run('testnet', { legs: 2, width: 11 });
         assert.strictEqual(indexer.indexerDb.getHolders.callCount, 22);
     });
 });
