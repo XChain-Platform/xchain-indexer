@@ -52,4 +52,17 @@ describe('contract state scale benchmark harness @regression @tier1', function (
         assert.deepStrictEqual(explain, [{ rows: '1000', table: 'contract_delegations' }]);
         assert.doesNotThrow(() => JSON.stringify(explain));
     });
+
+    it('serializes MariaDB BigInt delegation rows and scenario results', function () {
+        const rows = [{ delegation_action_index: 7n, action_index: 1000n, source_id: 9n }];
+        const measured = scale.measureDelegationRows(rows);
+        const result = scale.stringifyJsonSafe({ rows: 1000n, delegationDistinctSlots: measured });
+
+        assert.strictEqual(measured.groups, 1);
+        assert.ok(measured.jsonBytes > 0);
+        assert.deepStrictEqual(JSON.parse(result), {
+            rows: '1000',
+            delegationDistinctSlots: measured,
+        });
+    });
 });

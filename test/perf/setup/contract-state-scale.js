@@ -12,6 +12,11 @@
 
 const { performance } = require('perf_hooks');
 
+function stringifyJsonSafe(value) {
+    return JSON.stringify(value,
+        (_key, item) => typeof item === 'bigint' ? item.toString() : item);
+}
+
 function elapsed(start) {
     return +(performance.now() - start).toFixed(3);
 }
@@ -59,7 +64,7 @@ function measureStakeRows(util, rows) {
     let snapshot = serializeStake(util, aggregate);
     let serializationMs = elapsed(start);
     start = performance.now();
-    let jsonBytes = Buffer.byteLength(JSON.stringify(snapshot));
+    let jsonBytes = Buffer.byteLength(stringifyJsonSafe(snapshot));
     let jsonMs = elapsed(start);
     return { aggregationMs, serializationMs, jsonMs, jsonBytes };
 }
@@ -74,7 +79,7 @@ function measureDelegationRows(rows) {
     }
     let aggregationMs = elapsed(start);
     start = performance.now();
-    let jsonBytes = Buffer.byteLength(JSON.stringify(Array.from(grouped)));
+    let jsonBytes = Buffer.byteLength(stringifyJsonSafe(Array.from(grouped)));
     let serializationMs = elapsed(start);
     return { aggregationMs, serializationMs, jsonBytes, groups: grouped.size };
 }
@@ -86,8 +91,7 @@ async function timedQuery(query, sql, args = []) {
 }
 
 function jsonSafe(value) {
-    return JSON.parse(JSON.stringify(value,
-        (key, item) => typeof item === 'bigint' ? item.toString() : item));
+    return JSON.parse(stringifyJsonSafe(value));
 }
 
-module.exports = { measureStakeRows, measureDelegationRows, timedQuery, jsonSafe };
+module.exports = { measureStakeRows, measureDelegationRows, timedQuery, jsonSafe, stringifyJsonSafe };

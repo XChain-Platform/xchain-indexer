@@ -157,7 +157,10 @@ const SHARED_GATES = [
     // checkpoint canonical under it and every verifier rebuilds that canonical under it, so a
     // train that sizes it on one side only must report a rules mismatch. Appended at the end
     // for the preimage order.
-    ['checkpoint_supersede_activation',         ['CHECKPOINT_SUPERSEDE_ACTIVATION']]
+    ['checkpoint_supersede_activation',         ['CHECKPOINT_SUPERSEDE_ACTIVATION']],
+    // The hub and indexer derive slashable cross-chain round ids under this gate. A one-sided
+    // activation changes the canonical, so it must be visible in the signed cross-repo digest.
+    ['revive_discriminator_activation',         ['REVIVE_DISCRIMINATOR_ACTIVATION']]
 ];
 
 // A per-network height at or above this value is a far-future placeholder, not an

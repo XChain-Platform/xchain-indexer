@@ -710,6 +710,12 @@
       "VM token info BRIDGED bit (VM_TOKEN_INFO_LEGACY_WINDOW_END) @regression @tier1 records the new BTC testnet row without replay and moves no other boot gate record",
       "VM token info BRIDGED bit (VM_TOKEN_INFO_LEGACY_WINDOW_END) @regression @tier1 the fixture is contract 74 byte for byte as the chain stored it"
     ],
+    "0a052b4eea76a135": [
+      "contract state scale benchmark harness @regression @tier1 groups delegation rows and serializes the grouped result",
+      "contract state scale benchmark harness @regression @tier1 makes MariaDB EXPLAIN rows safe for JSON reports",
+      "contract state scale benchmark harness @regression @tier1 measures query, aggregation, and serialization with a mock query",
+      "contract state scale benchmark harness @regression @tier1 serializes MariaDB BigInt delegation rows and scenario results"
+    ],
     "0a0fbff4ff2ebe1f": [
       "LIST_TICK_COIN consumers @regression @consensus AIRDROP ticker-list expansion expands bare and own-coin items while skipping unresolved and foreign items when armed",
       "LIST_TICK_COIN consumers @regression @consensus AIRDROP ticker-list expansion passes every item unchanged to the legacy holder loop below the gate",
@@ -3951,10 +3957,6 @@
       "08 Fast Chain (DOGE cadence, 10 blocks/s) indexes the seeded traffic as VALID (guards against measuring rejections)",
       "08 Fast Chain (DOGE cadence, 10 blocks/s) processes the fast chain without errors",
       "08 Fast Chain (DOGE cadence, 10 blocks/s) still holds the 10 blocks/s per-block budget at the end of the run"
-    ],
-    "30afad946ddc9773": [
-      "contract state scale benchmark harness @regression @tier1 groups delegation rows and serializes the grouped result",
-      "contract state scale benchmark harness @regression @tier1 measures query, aggregation, and serialization with a mock query"
     ],
     "30eea5c9ebd63b22": [
       "checkpoint supersede rules @regression @tier1 supersedeSuffix emits exact SUPERSEDE bytes and lowercases an uppercase rules_digest",
@@ -21947,7 +21949,7 @@
   "scripts": {
     "test": {
       "fileCount": 1773,
-      "titleCount": 16945,
+      "titleCount": 16947,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -23403,7 +23405,7 @@
         "test/unit/observability/patch_console_and_env.test.js": "5b35d1c52a77c442",
         "test/unit/observability_log_shipper_rework.test.js": "052b5820aeec09d8",
         "test/unit/oracle_price_age.test.js": "72a0b56687489fbe",
-        "test/unit/perf/contract_state_scale_harness.test.js": "30afad946ddc9773",
+        "test/unit/perf/contract_state_scale_harness.test.js": "0a052b4eea76a135",
         "test/unit/perf/noise_floor.test.js": "cf3bcc3e4ee7e191",
         "test/unit/price/db_max_batch_block_time.test.js": "3d123bd6ea062c1b",
         "test/unit/price/db_oracle_preload_admission.test.js": "fbf26473afbcba14",
@@ -24121,7 +24123,7 @@
     },
     "test:regression": {
       "fileCount": 1352,
-      "titleCount": 13361,
+      "titleCount": 13363,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -25228,7 +25230,7 @@
         "test/unit/migration/sql_schema_index_parity.test.js": "fb215bbb6b0bfed9",
         "test/unit/migration/sql_schema_index_parity.test/baseline.test.js": "1171c42ffe0e2dca",
         "test/unit/migration/sql_schema_parse_coverage.test.js": "f17d696401843c06",
-        "test/unit/perf/contract_state_scale_harness.test.js": "30afad946ddc9773",
+        "test/unit/perf/contract_state_scale_harness.test.js": "0a052b4eea76a135",
         "test/unit/price/db_max_batch_block_time.test.js": "3d123bd6ea062c1b",
         "test/unit/price/db_oracle_preload_admission.test.js": "fbf26473afbcba14",
         "test/unit/price/db_oracle_preload_causality.test.js": "ec9017feddfaeda6",
@@ -25479,7 +25481,7 @@
     },
     "test:regression:fast": {
       "fileCount": 742,
-      "titleCount": 7533,
+      "titleCount": 7535,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -26072,7 +26074,7 @@
         "test/unit/migration/schema_bootstrap_race.test/index.test.js": "85c0b615951b7499",
         "test/unit/migration/schema_retirements.test.js": "d815c99115a1d97e",
         "test/unit/migration/sql_schema_parse_coverage.test.js": "f17d696401843c06",
-        "test/unit/perf/contract_state_scale_harness.test.js": "30afad946ddc9773",
+        "test/unit/perf/contract_state_scale_harness.test.js": "0a052b4eea76a135",
         "test/unit/price/db_max_batch_block_time.test.js": "3d123bd6ea062c1b",
         "test/unit/price/db_oracle_preload_admission.test.js": "fbf26473afbcba14",
         "test/unit/price/db_oracle_preload_causality.test.js": "ec9017feddfaeda6",
@@ -26227,7 +26229,7 @@
     },
     "test:regression:full": {
       "fileCount": 1352,
-      "titleCount": 13361,
+      "titleCount": 13363,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -27334,7 +27336,7 @@
         "test/unit/migration/sql_schema_index_parity.test.js": "fb215bbb6b0bfed9",
         "test/unit/migration/sql_schema_index_parity.test/baseline.test.js": "1171c42ffe0e2dca",
         "test/unit/migration/sql_schema_parse_coverage.test.js": "f17d696401843c06",
-        "test/unit/perf/contract_state_scale_harness.test.js": "30afad946ddc9773",
+        "test/unit/perf/contract_state_scale_harness.test.js": "0a052b4eea76a135",
         "test/unit/price/db_max_batch_block_time.test.js": "3d123bd6ea062c1b",
         "test/unit/price/db_oracle_preload_admission.test.js": "fbf26473afbcba14",
         "test/unit/price/db_oracle_preload_causality.test.js": "ec9017feddfaeda6",

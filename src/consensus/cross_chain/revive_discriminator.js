@@ -22,7 +22,7 @@ const crypto = require('node:crypto');
 const gateRegistry = require('../gate_registry.js');
 
 const REVIVE_DISCRIMINATOR_GATE =
-    'consensus/cross_chain/revive_discriminator.REVIVE_DISCRIMINATOR_ACTIVATION';
+    'revive_discriminator_activation.REVIVE_DISCRIMINATOR_ACTIVATION';
 
 function generation(value){
     const parsed = Number(value == null ? 0 : value);

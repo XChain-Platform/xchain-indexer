@@ -26,7 +26,7 @@ const { assert, crd, stubRegistryRow } = require('./helpers/consensus_rules_dige
 describe('consensus_rules_digest: knownGateKeys() and activeGatesAt() (D88)', function () {
     it('is sorted, has 49 entries, and contains the gates the last trains append', function () {
         const keys = crd.knownGateKeys();
-        assert.strictEqual(keys.length, 49, 'SHARED_GATES total entry count moved; re-derive this floor before changing it');
+        assert.strictEqual(keys.length, 50, 'SHARED_GATES total entry count moved; re-derive this floor before changing it');
         assert.deepStrictEqual(keys, [...keys].sort());
         for (const k of [
             'attest_zero_conf_activation.ATTEST_ZERO_CONF_ACTIVATION',
@@ -66,7 +66,8 @@ describe('consensus_rules_digest: knownGateKeys() and activeGatesAt() (D88)', fu
             'order_match_price_cross_activation.ORDER_MATCH_PRICE_CROSS_ACTIVATION',
             'remote_token_admission_activation.REMOTE_TOKEN_ADMISSION_ACTIVATION',
             'archive_rollcall_presence_activation.ARCHIVE_ROLLCALL_PRESENCE_ACTIVATION',
-            'checkpoint_supersede_activation.CHECKPOINT_SUPERSEDE_ACTIVATION'
+            'checkpoint_supersede_activation.CHECKPOINT_SUPERSEDE_ACTIVATION',
+            'revive_discriminator_activation.REVIVE_DISCRIMINATOR_ACTIVATION'
         ]) assert.ok(keys.includes(k), 'missing ' + k);
     });
 });
@@ -107,7 +108,7 @@ describe('consensus_rules_digest: knownGateKeys() and activeGatesAt() (D88)', fu
             for (const [p] of saved) delete require.cache[p];
             const fresh = require('../../../../../src/consensus_rules_digest.js');
             assert.strictEqual(fresh.computeConsensusRulesDigest().digest,
-                '3028963a33eb8401c4d507191138711c05907d323c6b9c8e7fb701a0ef98585a',
+                '47d2a06bb4d215c79fa279e1419905a1bd0e23f9dace38122d81f3b1893855b5',
                 'the consensus rules digest moved; a gate was added, removed, reordered or re-armed');
         } finally {
             for (const [p, mod] of saved) { if (mod === undefined) delete require.cache[p]; else require.cache[p] = mod; }
@@ -145,7 +146,8 @@ describe('consensus_rules_digest: knownGateKeys() and activeGatesAt() (D88)', fu
                 'oracle_hourly_window_activation', 'oracle_round_time_activation', 'price_scale_activation',
                 'list_share_producer_activation', 'list_meta_activation', 'mirror_admission_margin_activation',
                 'order_match_price_cross_activation', 'remote_token_admission_activation',
-                'archive_rollcall_presence_activation', 'checkpoint_supersede_activation'],
+                'archive_rollcall_presence_activation', 'checkpoint_supersede_activation',
+                'revive_discriminator_activation'],
             'the family must follow the bridge gate, then the later shared gates must remain appended');
     });
 

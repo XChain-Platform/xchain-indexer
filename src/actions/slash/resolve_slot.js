@@ -32,7 +32,7 @@ const { parseOracleContent, parseBatchContent } = require('./content_parsers.js'
 
 const LIST_SHARE_PRODUCER_GATE = 'list_share_producer_activation.LIST_SHARE_PRODUCER_ACTIVATION';
 const REVIVE_HISTORICAL_EXEMPTION_GATE =
-    'actions/slash/resolve_slot.SLASH_REVIVE_HISTORICAL_EXEMPTION_ACTIVATION';
+    'slash_revive_historical_exemption_activation.SLASH_REVIVE_HISTORICAL_EXEMPTION_ACTIVATION';
 
 function reviveEffectiveTimes(engineTag, contentA, contentB){
     const a = contentA.split('|'), b = contentB.split('|');

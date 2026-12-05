@@ -16,9 +16,9 @@ const gateRegistry = require('../../../../src/consensus/gate_registry.js');
 const { resolveSlot } = require('../../../../src/actions/slash/resolve_slot.js');
 
 const HISTORICAL_GATE =
-    'actions/slash/resolve_slot.SLASH_REVIVE_HISTORICAL_EXEMPTION_ACTIVATION';
+    'slash_revive_historical_exemption_activation.SLASH_REVIVE_HISTORICAL_EXEMPTION_ACTIVATION';
 const DISCRIMINATOR_GATE =
-    'consensus/cross_chain/revive_discriminator.REVIVE_DISCRIMINATOR_ACTIVATION';
+    'revive_discriminator_activation.REVIVE_DISCRIMINATOR_ACTIVATION';
 const deps = { util: { isNull: value => value == null }, indexerDb: {}, config: {} };
 
 function contentPairs(network){

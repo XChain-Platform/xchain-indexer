@@ -125,7 +125,7 @@ async function benchmarkDelegations(count, stacked) {
 }
 
 function printResult(result) {
-    console.log(JSON.stringify(result));
+    console.log(scale.stringifyJsonSafe(result));
 }
 
 const suite = process.env.PERF_CONTRACT_STATE_SCALE === '1' ? describe : describe.skip;

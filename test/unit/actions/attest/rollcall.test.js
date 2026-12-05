@@ -308,11 +308,12 @@ describe('ROLLCALL handler (§3.3) - AT7 reason falsification', function(){
                 assert.strictEqual(out['STATUS'], 'invalid: GATES', name);
                 assert.strictEqual(indexer.indexerDb.insertRollcallSigners.callCount, 0, name);
             }
-            // ...and a well-formed ascending pair of the same shape is accepted, so the
-            // cases above are failing on the rule and not on the fixture.
-            let ok = 'a.B,c.D';
-            let { out } = await runV1(paramsForV1({ gates: ok, sigs: goodV1(ok) }));
+            // The shared revive alias is wire-safe and accepted, so the cases above
+            // fail on the grammar rather than on the signed fixture.
+            let ok = 'revive_discriminator_activation.REVIVE_DISCRIMINATOR_ACTIVATION';
+            let { out, indexer } = await runV1(paramsForV1({ gates: ok, sigs: goodV1(ok) }));
             assert.strictEqual(out['STATUS'], 'valid');
+            assert.strictEqual(indexer.indexerDb.insertRollcallSigners.firstCall.args[0][0].gates, ok);
         });
     });
 });

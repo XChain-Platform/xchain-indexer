@@ -59,7 +59,7 @@
     },
     "consensus_rules_digest": {
       "path": "src/consensus_rules_digest.js",
-      "hash": "0e122379d3090a0b70dc6983592f9b4254e36adcaec682305c3390e1b04d7d61",
+      "hash": "532555f67f1818541b56cb41cb57ed68cb393a95c9f9562655706ae524da272b",
       "twins": [
         "xchain-hub"
       ]
@@ -2295,6 +2295,13 @@
       "from": "e5d1470d61b2d2304b7fec9c5025e66995e3cc9e6005b2dd222de026cfd272cc",
       "to": "0e122379d3090a0b70dc6983592f9b4254e36adcaec682305c3390e1b04d7d61",
       "reason": "Keep indexer-only revive gates out of the shared GATES wire list",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "consensus_rules_digest",
+      "from": "0e122379d3090a0b70dc6983592f9b4254e36adcaec682305c3390e1b04d7d61",
+      "to": "532555f67f1818541b56cb41cb57ed68cb393a95c9f9562655706ae524da272b",
+      "reason": "return REVIVE_DISCRIMINATOR_ACTIVATION to the shared digest under the wire-safe stem revive_discriminator_activation",
       "date": "2026-12-05"
     }
   ]
