@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The new activation gates of this release are armed at mainnet genesis and at their testnet heights.
 - Prelaunch launch admission is proven against the pinned sources.
 - The mainnet GAS seed source is pinned.
+- The signing-key proof gate is armed at mainnet genesis and at the release testnet heights.
+- The armed VM map includes the ToNumber size meter.
 
 ### Changed
 - A getlatestanchor JSON-RPC read is added.
@@ -44,15 +46,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - MariaDB double-dash comment syntax is honored.
 - Unhealed schema drift skips are reported.
 - State commitment bulk proof work is bounded.
+- Revived cross-chain signatures include their reorg generation while historical pre-cutover pairs stay exempt from false slashing.
+- Delegation materialization reads each block's set once and selects every slot's latest active row with a ranked window.
 
 ### Security
-- Indexer resources are bounded and new consensus refusals sit behind unarmed gates.
+- Indexer resources are bounded and new consensus refusals are armed at mainnet genesis and at the release testnet heights.
 - XORACLE SLASH pairs whose admission tails name different rounds are rejected.
 - Holder-independent DIVIDEND and CALLBACK failures are rejected before the full holder history is read.
 - Keyless fee quotes refuse metered EXECUTE and need an explicit exact flag before any dry run.
 - Each API key has its own rate-limit budget.
 - Hostile-wire echo lines are capped in halt and agreement sweeps.
 - Log scrubbing now covers headers objects and more secret shapes.
+- Validators must sign a KEY_PROOF with their own signing key for STAKE and DELEGATE.
+- Contract stake snapshot reads charge gas for every row loaded.
 
 ## [0.28.1] - 2026-11-22
 

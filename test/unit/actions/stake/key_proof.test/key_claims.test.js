@@ -56,10 +56,10 @@ describe('key proof canonical vector @regression @tier1', function () {
         const row = ProtocolChanges.get(KEY_PROOF_GATE);
         assert.deepStrictEqual(row, {
             mainnet: 0,
-            'BTC:testnet': 165210,
-            'LTC:testnet': 5133800,
-            'DOGE:testnet': 68146200,
-            testnet: 165210,
+            'BTC:testnet': 165450,
+            'LTC:testnet': 5155700,
+            'DOGE:testnet': 68153400,
+            testnet: 165450,
             regtest: 0,
         });
         assert.strictEqual(ProtocolChanges.registry.unitOf(KEY_PROOF_GATE), 'height');

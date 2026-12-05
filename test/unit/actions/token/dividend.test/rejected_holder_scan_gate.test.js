@@ -66,15 +66,15 @@ describe('DIVIDEND rejected holder scan activation @regression @tier1', function
     it('enables mainnet and regtest from genesis and testnet per chain', function () {
         assert.deepStrictEqual(gateRegistry.get(KEY), {
             mainnet: 0,
-            'BTC:testnet': 165210,
-            'LTC:testnet': 5133800,
-            'DOGE:testnet': 68146200,
+            'BTC:testnet': 165450,
+            'LTC:testnet': 5155700,
+            'DOGE:testnet': 68153400,
             testnet: UNARMED,
             regtest: 0,
         });
         assert.strictEqual(gateRegistry.activeAt(KEY, 'mainnet', 'BTC', 100, null), true);
         assert.strictEqual(gateRegistry.activeAt(KEY, 'testnet', 'BTC', 100, null), false);
-        assert.strictEqual(gateRegistry.activeAt(KEY, 'testnet', 'BTC', 165210, null), true);
+        assert.strictEqual(gateRegistry.activeAt(KEY, 'testnet', 'BTC', 165450, null), true);
         assert.strictEqual(gateRegistry.activeAt(KEY, 'regtest', 'BTC', 0, null), true);
     });
 });

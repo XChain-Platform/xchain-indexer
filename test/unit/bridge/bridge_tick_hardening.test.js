@@ -33,9 +33,9 @@ describe('bridge tick hardening @regression @tier1', function () {
     it('starts on mainnet and regtest and carries per-chain testnet heights', function () {
         assert.deepStrictEqual(ProtocolChanges.get(KEY), {
             mainnet: 0,
-            'BTC:testnet': 165210,
-            'LTC:testnet': 5133800,
-            'DOGE:testnet': 68146200,
+            'BTC:testnet': 165450,
+            'LTC:testnet': 5155700,
+            'DOGE:testnet': 68153400,
             testnet: ProtocolChanges.UNARMED,
             regtest: 0,
         });

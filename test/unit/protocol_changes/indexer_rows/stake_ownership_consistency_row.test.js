@@ -20,15 +20,15 @@ describe('stake ownership consistency gate row @regression @tier1', function () 
         const row = ProtocolChanges.get(KEY);
         assert.deepStrictEqual(row, {
             mainnet: 0,
-            'BTC:testnet': 165210,
-            'LTC:testnet': 5133800,
-            'DOGE:testnet': 68146200,
+            'BTC:testnet': 165450,
+            'LTC:testnet': 5155700,
+            'DOGE:testnet': 68153400,
             testnet: ProtocolChanges.UNARMED,
             regtest: 0,
         });
         assert.strictEqual(ProtocolChanges.registry.activeAt(KEY, 'mainnet', 'BTC', 1, null), true);
         assert.strictEqual(ProtocolChanges.registry.activeAt(KEY, 'testnet', 'BTC', 1, null), false);
-        assert.strictEqual(ProtocolChanges.registry.activeAt(KEY, 'testnet', 'BTC', 165210, null), true);
+        assert.strictEqual(ProtocolChanges.registry.activeAt(KEY, 'testnet', 'BTC', 165450, null), true);
         assert.strictEqual(ProtocolChanges.registry.activeAt(KEY, 'regtest', 'BTC', 0, null), true);
     });
 });

@@ -22,10 +22,10 @@ const DISCRIMINATOR_GATE =
 const deps = { util: { isNull: value => value == null }, indexerDb: {}, config: {} };
 const RELEASE_ROW = {
     mainnet: 0,
-    'BTC:testnet': 165210,
-    'LTC:testnet': 5133800,
-    'DOGE:testnet': 68146200,
-    testnet: 165210,
+    'BTC:testnet': 165450,
+    'LTC:testnet': 5155700,
+    'DOGE:testnet': 68153400,
+    testnet: 165450,
     regtest: 0,
 };
 
@@ -67,15 +67,15 @@ describe('SLASH revive discriminator', function(){
     it('arms the revive discriminator at the release boundaries', function(){
         assert.deepEqual(gateRegistry.get(DISCRIMINATOR_GATE), RELEASE_ROW);
         assert.equal(gateRegistry.activeAt(DISCRIMINATOR_GATE, 'mainnet', 'BTC', 1, null), true);
-        assert.equal(gateRegistry.activeAt(DISCRIMINATOR_GATE, 'testnet', 'BTC', 165209, null), false);
-        assert.equal(gateRegistry.activeAt(DISCRIMINATOR_GATE, 'testnet', 'BTC', 165210, null), true);
+        assert.equal(gateRegistry.activeAt(DISCRIMINATOR_GATE, 'testnet', 'BTC', 165449, null), false);
+        assert.equal(gateRegistry.activeAt(DISCRIMINATOR_GATE, 'testnet', 'BTC', 165450, null), true);
     });
 
     it('registers a separately gated historical exemption', function(){
         assert.deepEqual(gateRegistry.get(HISTORICAL_GATE), RELEASE_ROW);
         assert.equal(gateRegistry.activeAt(HISTORICAL_GATE, 'mainnet', 'BTC', 1, null), true);
-        assert.equal(gateRegistry.activeAt(HISTORICAL_GATE, 'testnet', 'BTC', 165209, null), false);
-        assert.equal(gateRegistry.activeAt(HISTORICAL_GATE, 'testnet', 'BTC', 165210, null), true);
+        assert.equal(gateRegistry.activeAt(HISTORICAL_GATE, 'testnet', 'BTC', 165449, null), false);
+        assert.equal(gateRegistry.activeAt(HISTORICAL_GATE, 'testnet', 'BTC', 165450, null), true);
     });
 
     it('treats legacy DEX, bridge and both XCALL revive pairs as distinct rounds', async function(){

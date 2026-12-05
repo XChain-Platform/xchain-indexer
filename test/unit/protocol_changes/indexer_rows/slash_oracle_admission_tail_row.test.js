@@ -19,17 +19,17 @@ describe('SLASH oracle admission-tail gate row @regression @tier1', function () 
     it('is unarmed on public networks and active from regtest genesis', function () {
         assert.deepStrictEqual(ProtocolChanges.get(KEY), {
             mainnet: 0,
-            'BTC:testnet': 165210,
-            'LTC:testnet': 5133800,
-            'DOGE:testnet': 68146200,
-            testnet: 165210,
+            'BTC:testnet': 165450,
+            'LTC:testnet': 5155700,
+            'DOGE:testnet': 68153400,
+            testnet: 165450,
             regtest: 0,
         });
         assert.strictEqual(ProtocolChanges.registry.activeAt(KEY, 'mainnet', 'BTC', 0, null), true);
-        assert.strictEqual(ProtocolChanges.registry.activeAt(KEY, 'testnet', 'BTC', 165209, null), false);
-        assert.strictEqual(ProtocolChanges.registry.activeAt(KEY, 'testnet', 'BTC', 165210, null), true);
-        assert.strictEqual(ProtocolChanges.registry.activeAt(KEY, 'testnet', 'LTC', 5133799, null), false);
-        assert.strictEqual(ProtocolChanges.registry.activeAt(KEY, 'testnet', 'DOGE', 68146200, null), true);
+        assert.strictEqual(ProtocolChanges.registry.activeAt(KEY, 'testnet', 'BTC', 165449, null), false);
+        assert.strictEqual(ProtocolChanges.registry.activeAt(KEY, 'testnet', 'BTC', 165450, null), true);
+        assert.strictEqual(ProtocolChanges.registry.activeAt(KEY, 'testnet', 'LTC', 5155699, null), false);
+        assert.strictEqual(ProtocolChanges.registry.activeAt(KEY, 'testnet', 'DOGE', 68153400, null), true);
         assert.strictEqual(ProtocolChanges.registry.activeAt(KEY, 'regtest', 'BTC', 0, null), true);
     });
 });
