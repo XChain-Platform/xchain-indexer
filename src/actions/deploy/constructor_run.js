@@ -23,6 +23,7 @@
  ********************************************************************/
 
 const crypto = require('crypto');
+const { executionVm } = require('../actions_class/dry_run_vm.js');
 // Per-root discriminator for the ATTEST request_id / XCALL call_id preimages, shared
 // with execute.js so a constructor's emissions derive ids the same way an EXECUTE's do.
 const { resolveRootDiscriminator } = require('../../consensus/batch_root_discriminator.js');
@@ -148,7 +149,7 @@ async function callConstructor(deploy, run, blockHash, vmLedger){
     let constructorParams = run.constructorParams;
     let maxPriceAgeSeconds = maxPriceAgeSecondsAt(
         deploy.config, deploy.config['NETWORK'], deploy.config['COIN'], data['BLOCK_INDEX']);
-    return await deploy.actions.vm.execute({
+    return await executionVm(deploy.actions).execute({
         code:             run.code,
         state:            {},
         method:           'initialize',

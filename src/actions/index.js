@@ -197,6 +197,7 @@ const installMethods     = require('./actions_class/install_methods.js');
 // The dry-run engine and both public read-only surfaces, bound below to the fee-quote policy above.
 const quoteSurfaceMethods = require('./actions_class/quote_surfaces.js');
 const voteCallbackProbeVm = require('./vote/callback_probe_vm.js');
+const dryRunVm            = require('./actions_class/dry_run_vm.js');
 
 const PreflightMemo      = require('../chain/preflight_memo.js');
 
@@ -316,11 +317,12 @@ class Actions {
         await voteCallbackProbeVm.discardProbeVm(this, expectedVm);
     }
 
-    // Stop both persistent VM workers when the Actions host shuts down.
+    // Stop every persistent VM worker when the Actions host shuts down.
     async shutdown(){
         let probeShutdown = voteCallbackProbeVm.discardProbeVm(this);
+        let dryRunShutdown = dryRunVm.discardDryRunVm(this);
         let mainShutdown = this.vm && typeof this.vm.shutdown === 'function' ? this.vm.shutdown() : Promise.resolve();
-        await Promise.all([probeShutdown, mainShutdown]);
+        await Promise.all([probeShutdown, dryRunShutdown, mainShutdown]);
     }
 
 }

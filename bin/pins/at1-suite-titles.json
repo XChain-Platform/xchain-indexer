@@ -2090,6 +2090,11 @@
       "Database.runMigrationsInner() session sql_mode guard @regression @tier1 proceeds to the lock when the session reports the pinned mode in any flag order",
       "Database.runMigrationsInner() session sql_mode guard @regression @tier1 refuses a lax, empty, unreadable or NO_BACKSLASH_ESCAPES session before the lock"
     ],
+    "1b134f502d1e80e3": [
+      "isolated rollback dry-run VM detaches a discarded worker and creates a fresh one for the next dry-run",
+      "isolated rollback dry-run VM routes every contract executor entry point through the selector",
+      "isolated rollback dry-run VM selects it only for the owning non-consensus epoch and reuses it while healthy"
+    ],
     "1b71f6771e1b4730": [
       "HubDbSync attestation_responses mirror registration @regression @tier1 IGNORES the override off regtest, with a warning, and keeps the frozen value",
       "HubDbSync attestation_responses mirror registration @regression @tier1 THROWS on a malformed regtest override rather than stamping NaN",
@@ -21910,8 +21915,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1769,
-      "titleCount": 16928,
+      "fileCount": 1770,
+      "titleCount": 16931,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -23105,6 +23110,7 @@
         "test/unit/fees/fee_quote.test/piped_action_name.test.js": "7b28ef47eda24e27",
         "test/unit/fees/fee_quote.test/static_quotes.test.js": "31bfa149f6aa9063",
         "test/unit/fees/fee_quote_dry_run.test.js": "12d85fd04f18a7a4",
+        "test/unit/fees/fee_quote_dry_run.test/dry_run_vm.test.js": "1b134f502d1e80e3",
         "test/unit/fees/fee_quote_dry_run.test/vm_settled_gas_fee.test.js": "b3bb19f3c24eef10",
         "test/unit/fees/fee_quote_oracle_fees_owed.test.js": "55a3cc516852ecc3",
         "test/unit/fees/fee_quote_primary_verdict.test.js": "5fdfe18d5e8ecd00",
