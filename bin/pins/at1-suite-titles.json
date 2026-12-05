@@ -5007,6 +5007,11 @@
       "ANCHOR bundle order activation is active from genesis on regtest and fails closed for invalid heights",
       "ANCHOR bundle order activation reads the mainnet value, keeps the bare testnet entry inert, and rejects an unknown network"
     ],
+    "3b5f5b74fafdccb5": [
+      "contract delegation materialization real-SQL differential @regression @tier3 keeps SELECT round trips fixed at two governing-set sizes under active gates",
+      "contract delegation materialization real-SQL differential @regression @tier3 matches the anti-join oracle for hostile stacked delegation slots",
+      "contract delegation materialization real-SQL differential @regression @tier3 matches the legacy pass across randomized blocks with every regtest gate active"
+    ],
     "3b61f0d384808c70": [
       "Amount representability @regression @tier1 activation module an unknown network and a non-finite blockTime both read as off",
       "Amount representability @regression @tier1 activation module mainnet follows the registry threshold",
@@ -24123,7 +24128,7 @@
     },
     "test:regression": {
       "fileCount": 1352,
-      "titleCount": 13363,
+      "titleCount": 13364,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -24137,7 +24142,7 @@
         "test/integration/api_read_reindex_determinism.test.js": "4fdb2482a42bd589",
         "test/integration/hub_push_starvation.test.js": "069bda22e540c578",
         "test/integration/scenarios/29_contract_meta_flag_day_replay.test.js": "71cab2563defad19",
-        "test/integration/scenarios/contract_delegation_materialization_differential.test.js": "15f07e9b84da07df",
+        "test/integration/scenarios/contract_delegation_materialization_differential.test.js": "3b5f5b74fafdccb5",
         "test/integration/scenarios/contract_unstake_rotation_reorg.test.js": "225195122cf06515",
         "test/integration/scenarios/controller_stake/17_slash_equivocation.test.js": "777803f5fbe4f02a",
         "test/integration/scenarios/controller_stake/24_slash_mid_cooldown_double_count.test.js": "85e3f0663abbdf76",
@@ -26229,7 +26234,7 @@
     },
     "test:regression:full": {
       "fileCount": 1352,
-      "titleCount": 13363,
+      "titleCount": 13364,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -26243,7 +26248,7 @@
         "test/integration/api_read_reindex_determinism.test.js": "4fdb2482a42bd589",
         "test/integration/hub_push_starvation.test.js": "069bda22e540c578",
         "test/integration/scenarios/29_contract_meta_flag_day_replay.test.js": "71cab2563defad19",
-        "test/integration/scenarios/contract_delegation_materialization_differential.test.js": "15f07e9b84da07df",
+        "test/integration/scenarios/contract_delegation_materialization_differential.test.js": "3b5f5b74fafdccb5",
         "test/integration/scenarios/contract_unstake_rotation_reorg.test.js": "225195122cf06515",
         "test/integration/scenarios/controller_stake/17_slash_equivocation.test.js": "777803f5fbe4f02a",
         "test/integration/scenarios/controller_stake/24_slash_mid_cooldown_double_count.test.js": "85e3f0663abbdf76",

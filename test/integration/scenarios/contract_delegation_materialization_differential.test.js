@@ -84,6 +84,68 @@ async function legacyGoverning(db, valid, block) {
     [valid, block, block, valid, block, block]);
 }
 
+async function rankedGoverning(db, valid, block) {
+    return db.doQuery(`SELECT d.action_index, d.source_id, d.signing_pubkey_id,
+        d.target_contract_index, d.tick_id FROM (
+            SELECT ranked.*, ROW_NUMBER() OVER (
+                PARTITION BY ranked.target_contract_index, ranked.source_id, ranked.tick_id
+                ORDER BY ranked.activation_block DESC, ranked.action_index DESC
+            ) AS slot_rank
+            FROM contract_delegations ranked
+            WHERE ranked.status_id=? AND ranked.tick_id IS NOT NULL
+              AND ranked.activation_block <= ?
+              AND (ranked.deactivation_block IS NULL OR ranked.deactivation_block > ?)
+        ) d WHERE d.slot_rank=1
+        ORDER BY d.activation_block ASC, d.action_index ASC`, [valid, block, block]);
+}
+
+async function legacyPendingStakes(db, valid, block) {
+    return db.doQuery(`SELECT d.action_index AS delegation_action_index, t.action_index
+        FROM contract_delegations d JOIN contract_stakes t
+          ON t.target_contract_index=d.target_contract_index
+         AND t.source_id=d.source_id AND t.tick_id=d.tick_id
+        WHERE d.status_id=? AND d.tick_id IS NOT NULL AND d.activation_block <= ?
+          AND (d.deactivation_block IS NULL OR d.deactivation_block > ?)
+          AND NOT EXISTS (SELECT 1 FROM contract_delegations d2
+            WHERE d2.target_contract_index=d.target_contract_index AND d2.source_id=d.source_id
+              AND d2.tick_id=d.tick_id AND d2.status_id=? AND d2.activation_block <= ?
+              AND (d2.deactivation_block IS NULL OR d2.deactivation_block > ?)
+              AND (d2.activation_block>d.activation_block OR
+                (d2.activation_block=d.activation_block AND d2.action_index>d.action_index)))
+          AND t.status_id=? AND t.deactivation_block IS NULL
+          AND t.signing_pubkey_id<>d.signing_pubkey_id
+        ORDER BY d.activation_block, d.action_index, t.action_index`,
+    [valid, block, block, valid, block, block, valid]);
+}
+
+async function rankedPendingStakes(db, valid, block) {
+    return db.doQuery(`SELECT d.action_index AS delegation_action_index, t.action_index
+        FROM (SELECT ranked.*, ROW_NUMBER() OVER (
+            PARTITION BY ranked.target_contract_index, ranked.source_id, ranked.tick_id
+            ORDER BY ranked.activation_block DESC, ranked.action_index DESC
+        ) AS slot_rank FROM contract_delegations ranked
+        WHERE ranked.status_id=? AND ranked.tick_id IS NOT NULL AND ranked.activation_block <= ?
+          AND (ranked.deactivation_block IS NULL OR ranked.deactivation_block > ?)) d
+        JOIN contract_stakes t ON t.target_contract_index=d.target_contract_index
+          AND t.source_id=d.source_id AND t.tick_id=d.tick_id
+        WHERE d.slot_rank=1 AND t.status_id=? AND t.deactivation_block IS NULL
+          AND t.signing_pubkey_id<>d.signing_pubkey_id
+        ORDER BY d.activation_block, d.action_index, t.action_index`, [valid, block, block, valid]);
+}
+
+async function seedHostileSlot(query, rows, stakeKey = 999) {
+    for (const table of ['contract_delegation_rotations', 'contract_unstakes',
+        'contract_stakes', 'contract_delegations']) await query('DELETE FROM ' + table);
+    for (const row of rows) await query(`INSERT INTO contract_delegations
+        (action_index,source_id,signing_pubkey_id,target_contract_index,tick_id,status_id,
+         block_index,activation_block,deactivation_block) VALUES (?,1,?,42,1,1,1,?,?)`,
+    [row.action, row.key || row.action + 1000, row.activation, row.deactivation ?? null]);
+    await query(`INSERT INTO contract_stakes
+        (action_index,source_id,version,signing_pubkey_id,target_contract_index,tick_id,amount,
+         status_id,block_index,activation_block,deactivation_block)
+        VALUES (9000,1,3,?,42,1,'1',1,1,1,NULL)`, [stakeKey]);
+}
+
 async function legacyRotate(db, governing, valid, unstakeStatuses, block,
     inWindow, applied, rejectHeld, consistent) {
     const places = unstakeStatuses.map(() => '?').join(',');
@@ -197,6 +259,36 @@ async function snapshot(query) {
         (key, value) => typeof value === 'bigint' ? Number(value) : value));
 }
 
+async function compareHostileSlots() {
+    const block = 200, db = { doQuery: dbs.indexerBQuery };
+    const cases = [
+        { name: 'many active rows', rows: Array.from({ length: 128 }, (_, i) =>
+            ({ action: i + 1, activation: i + 1 })), expected: 128 },
+        { name: 'equal activation tie', rows: [{ action: 201, activation: 150 },
+            { action: 202, activation: 150 }], expected: 202 },
+        { name: 'newer deactivated row', rows: [{ action: 301, activation: 10 },
+            { action: 302, activation: 180, deactivation: 190 }], expected: 301 },
+        { name: 'deactivated at block', rows: [{ action: 401, activation: 10 },
+            { action: 402, activation: 180, deactivation: block }], expected: 401 },
+        { name: 'activated after block', rows: [{ action: 501, activation: 10 },
+            { action: 502, activation: block + 1 }], expected: 501 }
+    ];
+    for (const item of cases) {
+        await seedHostileSlot(dbs.indexerBQuery, item.rows);
+        const oldRows = await legacyGoverning(db, VALID, block);
+        const newRows = await rankedGoverning(db, VALID, block);
+        assert.deepStrictEqual(newRows, oldRows, item.name + ' governing rows');
+        assert.deepStrictEqual(newRows.map(row => Number(row.action_index)),
+            [item.expected], item.name + ' winner');
+        assert.deepStrictEqual(await rankedPendingStakes(db, VALID, block),
+            await legacyPendingStakes(db, VALID, block), item.name + ' joined rows');
+    }
+    await seedHostileSlot(dbs.indexerBQuery,
+        [{ action: 601, activation: 10 }, { action: 602, activation: 20, key: 1602 }], 1602);
+    assert.deepStrictEqual(await rankedPendingStakes(db, VALID, block),
+        await legacyPendingStakes(db, VALID, block), 'stake predicates apply after ranking');
+}
+
 describe('contract delegation materialization real-SQL differential @regression @tier3', function () {
     this.timeout(120000);
     before(async function () { await dbs.createDatabases(__filename); await dbs.resetIndexerDbB(); });
@@ -232,4 +324,6 @@ describe('contract delegation materialization real-SQL differential @regression 
             assert.ok(db.readSql[0].includes('foreign_claim_count'), 'active held-key guard is in the set read');
         }
     });
+
+    it('matches the anti-join oracle for hostile stacked delegation slots', compareHostileSlots);
 });

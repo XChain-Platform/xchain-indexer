@@ -89,7 +89,6 @@ function wire(db, state) {
 const rewrites  = (writes) => writes.filter(w => /UPDATE contract_stakes SET signing_pubkey_id/i.test(w.sql));
 const unstakeRewrites = (writes) => writes.filter(w => /UPDATE contract_unstakes SET signing_pubkey_id/i.test(w.sql));
 const journals  = (writes) => writes.filter(w => /INSERT INTO contract_delegation_rotations/i.test(w.sql));
-
 afterEach(function () { sinon.restore(); });
 
 describe('Database.materializeContractDelegations() @regression @tier1', function () {
@@ -107,6 +106,7 @@ describe('Database.materializeContractDelegations() @regression @tier1', functio
         assert.doesNotMatch(calls[0].sql,
             /contract_stakes[\s\S]*deactivation_block IS NULL[\s\S]*UNION ALL/);
     });
+
     it('keeps the live-row claim filter while stake ownership consistency is inactive', async function () {
         const db = makeDb();
         const calls = [];
@@ -121,7 +121,6 @@ describe('Database.materializeContractDelegations() @regression @tier1', functio
         assert.match(calls[0].sql,
             /contract_stakes[\s\S]*deactivation_block IS NULL[\s\S]*UNION ALL/);
     });
-
     it('rewrites the delegating source stake rows onto the delegated key and journals the old one', async function () {
         const db = makeDb();
         const writes = wire(db, {
@@ -161,7 +160,6 @@ describe('Database.materializeContractDelegations() @regression @tier1', functio
         const sel = writes.find(w => /JOIN contract_unstakes t\b/i.test(w.sql));
         assert.ok(/status_id IN \(\?,\?\)/.test(sel.sql), 'valid + pending, mirroring slash Pass 2');
     });
-
     it('selects only the LATEST matured un-revoked delegation per slot, so two live rotations cannot flip-flop', async function () {
         const db = makeDb();
         const writes = wire(db, { governing: [], stakeRows: [] });
@@ -169,12 +167,14 @@ describe('Database.materializeContractDelegations() @regression @tier1', functio
 
         const gov = writes.find(w => /FROM contract_delegations d\b/i.test(w.sql));
         assert.ok(gov, 'governing-delegation select ran');
-        assert.ok(/NOT EXISTS/i.test(gov.sql), 'a later delegation on the same slot must suppress an earlier one');
-        assert.ok(/d2\.activation_block > d\.activation_block/.test(gov.sql), 'ordered by activation_block');
-        assert.ok(/d2\.action_index > d\.action_index/.test(gov.sql), 'action_index breaks an equal-activation tie');
+        assert.doesNotMatch(gov.sql, /NOT EXISTS/i, 'latest-row selection must not probe the slot per outer row');
+        assert.match(gov.sql, /ROW_NUMBER\(\) OVER/i, 'latest-row selection ranks the filtered set once');
+        assert.match(gov.sql, /ORDER BY d\.activation_block DESC,\s*d\.action_index DESC/,
+            'activation block and action index select the latest row');
+        assert.match(gov.sql, /WHERE d\.slot_rank=1/, 'only the latest active row governs each slot');
         assert.ok(!/ORDER BY[\s\S]*\bid\b/i.test(gov.sql), 'never ordered on the AUTO_INCREMENT id');
         // Matured + not-yet-revoked, evaluated at the swept block.
-        assert.deepStrictEqual(gov.args, [VALID, 306, 306, VALID, 306, 306]);
+        assert.deepStrictEqual(gov.args, [VALID, 306, 306]);
     });
 });
 

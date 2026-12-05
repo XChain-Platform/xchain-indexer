@@ -40,19 +40,21 @@ const STAKE_SQL = `SELECT cs.action_index, cs.signing_pubkey_id, ip.pubkey,
 const GOVERNING_SQL = `SELECT d.action_index AS delegation_action_index,
                               d.source_id, d.signing_pubkey_id,
                               d.target_contract_index, d.tick_id
-                       FROM contract_delegations d
-                       WHERE d.status_id=? AND d.tick_id IS NOT NULL
-                         AND d.activation_block <= ?
-                         AND (d.deactivation_block IS NULL OR d.deactivation_block > ?)
-                         AND NOT EXISTS (
-                             SELECT 1 FROM contract_delegations d2
-                             WHERE d2.target_contract_index=d.target_contract_index
-                               AND d2.source_id=d.source_id AND d2.tick_id=d.tick_id
-                               AND d2.status_id=? AND d2.activation_block <= ?
-                               AND (d2.deactivation_block IS NULL OR d2.deactivation_block > ?)
-                               AND (d2.activation_block > d.activation_block
-                                    OR (d2.activation_block=d.activation_block
-                                        AND d2.action_index > d.action_index)))
+                       FROM (
+                           SELECT d.*,
+                                  ROW_NUMBER() OVER (
+                                      PARTITION BY d.target_contract_index,
+                                                   d.source_id, d.tick_id
+                                      ORDER BY d.activation_block DESC,
+                                               d.action_index DESC
+                                  ) AS slot_rank
+                           FROM contract_delegations d
+                           WHERE d.status_id=? AND d.tick_id IS NOT NULL
+                             AND d.activation_block <= ?
+                             AND (d.deactivation_block IS NULL
+                                  OR d.deactivation_block > ?)
+                       ) d
+                       WHERE d.slot_rank=1
                        ORDER BY d.activation_block ASC, d.action_index ASC`;
 
 function sqlStatements(file) {
@@ -117,7 +119,7 @@ async function benchmarkStake(count, util) {
 async function benchmarkDelegations(count, stacked) {
     await resetRows();
     await seedDelegations(count, stacked);
-    let args = [1, BLOCK, BLOCK, 1, BLOCK, BLOCK];
+    let args = [1, BLOCK, BLOCK];
     let explain = scale.jsonSafe(await indexerQuery('EXPLAIN ' + GOVERNING_SQL, args));
     let result = await scale.timedQuery(indexerQuery, GOVERNING_SQL, args);
     return { rows: result.rows.length, queryMs: result.queryMs,

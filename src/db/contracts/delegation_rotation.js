@@ -204,25 +204,25 @@ async function governingDelegations(db, valid_id, block, rejectHeldKey, consiste
                    AS foreign_claim_count` : ', 0 AS foreign_claim_count';
     let query = `SELECT d.action_index, d.source_id, d.signing_pubkey_id,
                         d.target_contract_index, d.tick_id ${heldSelect}
-                 FROM contract_delegations d
-                 WHERE d.status_id=? AND d.tick_id IS NOT NULL
-                   AND d.activation_block <= ?
-                   AND (d.deactivation_block IS NULL OR d.deactivation_block > ?)
-                   AND NOT EXISTS (
-                       SELECT 1 FROM contract_delegations d2
-                       WHERE d2.target_contract_index = d.target_contract_index
-                         AND d2.source_id=d.source_id AND d2.tick_id=d.tick_id
-                         AND d2.status_id=? AND d2.activation_block <= ?
-                         AND (d2.deactivation_block IS NULL OR d2.deactivation_block > ?)
-                         AND (d2.activation_block > d.activation_block
-                              OR (d2.activation_block = d.activation_block
-                                  AND d2.action_index > d.action_index)))
+                 FROM (
+                     SELECT d.*,
+                            ROW_NUMBER() OVER (
+                                PARTITION BY d.target_contract_index,
+                                             d.source_id, d.tick_id
+                                ORDER BY d.activation_block DESC,
+                                         d.action_index DESC
+                            ) AS slot_rank
+                     FROM contract_delegations d
+                     WHERE d.status_id=? AND d.tick_id IS NOT NULL
+                       AND d.activation_block <= ?
+                       AND (d.deactivation_block IS NULL
+                            OR d.deactivation_block > ?)
+                 ) d
+                 WHERE d.slot_rank=1
                  ORDER BY d.activation_block ASC, d.action_index ASC`;
     let heldArgs = rejectHeldKey ? [valid_id, valid_id, block] : [];
-    return db.doQuery(query,
-        [...heldArgs, valid_id, block, block, valid_id, block, block]);
+    return db.doQuery(query, [...heldArgs, valid_id, block, block]);
 }
-
 // The two passes of materializeContractDelegations, kept off the exported object so
 // Database.prototype gains no method. Both append every rotation they apply to `applied`.
 const rotationPasses = {
@@ -343,26 +343,28 @@ async function pendingGovernedRows(db, table, valid_id, unstakeStatusIds, block,
     let query = `SELECT d.action_index AS delegation_action_index,
                         t.action_index, t.signing_pubkey_id,
                         ${isStake ? 't.deactivation_block' : 'NULL AS deactivation_block'}
-                 FROM contract_delegations d
+                 FROM (
+                     SELECT d.*,
+                            ROW_NUMBER() OVER (
+                                PARTITION BY d.target_contract_index,
+                                             d.source_id, d.tick_id
+                                ORDER BY d.activation_block DESC,
+                                         d.action_index DESC
+                            ) AS slot_rank
+                     FROM contract_delegations d
+                     WHERE d.status_id=? AND d.tick_id IS NOT NULL
+                       AND d.activation_block <= ?
+                       AND (d.deactivation_block IS NULL
+                            OR d.deactivation_block > ?)
+                 ) d
                      JOIN ${table} t
                        ON t.target_contract_index=d.target_contract_index
                       AND t.source_id=d.source_id AND t.tick_id=d.tick_id
-                 WHERE d.status_id=? AND d.tick_id IS NOT NULL
-                   AND d.activation_block <= ?
-                   AND (d.deactivation_block IS NULL OR d.deactivation_block > ?)
-                   AND NOT EXISTS (
-                       SELECT 1 FROM contract_delegations d2
-                       WHERE d2.target_contract_index=d.target_contract_index
-                         AND d2.source_id=d.source_id AND d2.tick_id=d.tick_id
-                         AND d2.status_id=? AND d2.activation_block <= ?
-                         AND (d2.deactivation_block IS NULL OR d2.deactivation_block > ?)
-                         AND (d2.activation_block > d.activation_block
-                              OR (d2.activation_block=d.activation_block
-                                  AND d2.action_index > d.action_index)))
+                 WHERE d.slot_rank=1
                    AND ${status} ${window}
                    AND t.signing_pubkey_id<>d.signing_pubkey_id
                  ORDER BY d.activation_block ASC, d.action_index ASC, t.action_index ASC`;
-    let args = [valid_id, block, block, valid_id, block, block,
+    let args = [valid_id, block, block,
         ...(isStake ? [valid_id, ...(rotateInWindow ? [block] : [])] : unstakeStatusIds)];
     let rows = await db.doQuery(query, args);
     let grouped = new Map();
