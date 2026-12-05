@@ -144,7 +144,7 @@ describe('armed_map/manifest: the row list', function () {
         const keys = manifest.ENTRIES.map((e) => e[0]);
         assert.deepStrictEqual(keys.slice(0, registryKeys.length), registryKeys);
         assert.deepStrictEqual(keys.slice(registryKeys.length), manifest.VM_EXPORT_NAMES.concat(manifest.VM_ACCESSORS_EXPORT_NAMES).map((n) => 'xchain-vm.' + n));
-        assert.strictEqual(manifest.VM_EXPORT_NAMES.length, 26);
+        assert.strictEqual(manifest.VM_EXPORT_NAMES.length, 27);
         assert.deepStrictEqual(manifest.VM_ACCESSORS_EXPORT_NAMES, ['ACCESSOR_OWN_KEY_ACTIVATION']);
     });
 
@@ -313,6 +313,21 @@ describe('armed_map/manifest: collectRows', function () {
         });
     });
 
+    it('carries the stake snapshot meter gate armed at the 1.0.0 release heights', function () {
+        const byKey = new Map(manifest.collectRows().rows);
+        const key = 'stake_snapshot_meter_activation.STAKE_SNAPSHOT_METER_ACTIVATION';
+        const row = byKey.get(key);
+        assert.deepStrictEqual(row, { ...ProtocolChanges.get(key) });
+        assert.deepStrictEqual(row, {
+            mainnet: 0,
+            'BTC:testnet': 165210,
+            'LTC:testnet': 5133800,
+            'DOGE:testnet': 68146200,
+            testnet: 165210,
+            regtest: 0,
+        });
+    });
+
     it('carries the same-token offer refusal gate without per-chain testnet keys', function () {
         const byKey = new Map(manifest.collectRows().rows);
         const key = 'same_token_offer_refusal_activation.SAME_TOKEN_OFFER_REFUSAL_ACTIVATION';
@@ -465,12 +480,13 @@ describe('armed_map/manifest: collectRows', function () {
             getOracleDataForVM: async () => ({}),
             getCrossChainDataForVM: async () => ({}),
             getPollResultsForVM: async () => ({}),
+            getContractStakeRowCountForVM: async () => 0,
             getContractStakeDataForVM: async () => ({}),
             createSavepoint: async (name) => name,
             releaseSavepoint: async () => {},
         };
         const handler = {
-            config: { NETWORK: 'regtest', CHAIN: 'BTC', COIN: 'BTC' },
+            config: { NETWORK: 'regtest', CHAIN: 'BTC', COIN: 'BTC', GAS_SCHEDULE: { VM_STATE_READ: 100 } },
             actions: {
                 vm,
                 protocolChanges: { isEnabled: async () => false },

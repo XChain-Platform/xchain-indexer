@@ -12,11 +12,8 @@
  *
  **********************************************************************
  *
- * Indexer-only registry rows, part 6: the rows registered after gates_5.js
- *
- * The entry loads this part right after gates_5.js, so these rows keep the
- * registration order they had at the end of that file. Opened after
- * gates_5.js neared the file-size limit; a new row goes at the end here.
+ * Indexer-only registry rows, part 6, registered in order after gates_5.js.
+ * Append new rows here while the file remains within the size limit.
  *
  ********************************************************************/
 
@@ -323,7 +320,6 @@ addGate('address_identity_policy_activation.ADDRESS_IDENTITY_POLICY_ACTIVATION',
     testnet: UNARMED,
     regtest: 0,
 });
-
 // Bound ATTEST batch signature work by count and by unique pubkey at the processing chain's
 // own landing height. Live from genesis on mainnet, armed on testnet per chain at the heights
 // sized above, and active from genesis on regtest.
@@ -335,7 +331,6 @@ addGate('attest_batch_sig_bound_activation.ATTEST_BATCH_SIG_BOUND_ACTIVATION', '
     testnet: UNARMED,
     regtest: 0,
 });
-
 // Reject non-canonical DISPENSER version spellings at the processing chain's own
 // block_index. Live from genesis on mainnet, armed on testnet per chain at the heights sized
 // above, and active from genesis on regtest.
@@ -347,7 +342,6 @@ addGate('dispenser_canonical_wire_activation.DISPENSER_CANONICAL_WIRE_ACTIVATION
     testnet: UNARMED,
     regtest: 0,
 });
-
 // Scan ATTEST mirror requests in pinned laps over local rows and charge the per-block cap
 // only to binds, keyed on the applying block. The BTC-only reader uses bare testnet; per-chain
 // keys keep TLTC and TDOGE boot records at their own future heights. Mainnet and regtest start at genesis.
@@ -359,7 +353,6 @@ addGate('attest_mirror_lap_scan_activation.ATTEST_MIRROR_LAP_SCAN_ACTIVATION', '
     testnet: 165100,
     regtest: 0,
 });
-
 // Reject holder-independent DIVIDEND and CALLBACK failures before loading the full holder
 // history. Live from genesis on mainnet, armed on testnet per chain at the heights sized above,
 // and active from genesis on regtest.
@@ -371,7 +364,6 @@ addGate('rejected_holder_scan_activation.REJECTED_HOLDER_SCAN_ACTIVATION', 'heig
     testnet: UNARMED,
     regtest: 0,
 });
-
 // Parse and validate the canonical mirror-admission tail before deciding whether two
 // XORACLE contents belong to one round. Armed from mainnet genesis and at the 1.0.0 testnet heights.
 addGate('slash_oracle_admission_tail_activation.SLASH_ORACLE_ADMISSION_TAIL_ACTIVATION', 'height', {
@@ -382,7 +374,6 @@ addGate('slash_oracle_admission_tail_activation.SLASH_ORACLE_ADMISSION_TAIL_ACTI
     testnet: 165100,
     regtest: 0,
 });
-
 // Bind mirrored cross-chain signatures to the source reorg generation. Keep public networks
 // waiting for a coordinated hub and indexer activation; exercise the new bytes on regtest.
 addGate('consensus/cross_chain/revive_discriminator.REVIVE_DISCRIMINATOR_ACTIVATION', 'height', {
@@ -390,11 +381,20 @@ addGate('consensus/cross_chain/revive_discriminator.REVIVE_DISCRIMINATOR_ACTIVAT
     testnet: UNARMED,
     regtest: 0,
 });
-
 // Exempt legacy-era revive pairs only after the verifier rollout is activated. Limit this
 // rule to snapshots below the discriminator gate, so post-cutover conflicts stay slashable.
 addGate('actions/slash/resolve_slot.SLASH_REVIVE_HISTORICAL_EXEMPTION_ACTIVATION', 'height', {
     mainnet: UNARMED,
     testnet: UNARMED,
+    regtest: 0,
+});
+// Charge each contract-stake row before loading the VM snapshot.
+// Arm every network at its 1.0.0 release height (mainnet from genesis).
+addGate('stake_snapshot_meter_activation.STAKE_SNAPSHOT_METER_ACTIVATION', 'height', {
+    mainnet: 0,
+    'BTC:testnet': 165210,
+    'LTC:testnet': 5133800,
+    'DOGE:testnet': 68146200,
+    testnet: 165210,
     regtest: 0,
 });

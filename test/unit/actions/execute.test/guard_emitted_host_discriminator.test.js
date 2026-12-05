@@ -31,6 +31,7 @@ function makeGuardHandler(){
         getOracleDataForVM: async () => ({}),
         getCrossChainDataForVM: async () => ({}),
         getPollResultsForVM: async () => ({}),
+        getContractStakeRowCountForVM: async () => 0,
         getContractStakeDataForVM: async () => ({}),
         createSavepoint: async (name) => name,
         releaseSavepoint: async () => {},
@@ -43,6 +44,7 @@ function makeGuardHandler(){
         config: {
             NETWORK: 'regtest', COIN: 'BTC', CHAIN: 'BTC',
             CONTROLLER_MAX_TAKE_BPS: 10000,
+            GAS_SCHEDULE: { VM_STATE_READ: 100 },
         },
         indexerDb,
         actions: {

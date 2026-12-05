@@ -91,12 +91,13 @@ function executionContext(network, vm) {
         getOracleDataForVM: async () => ({}),
         getCrossChainDataForVM: async () => ({}),
         getPollResultsForVM: async () => ({}),
+        getContractStakeRowCountForVM: async () => 0,
         getContractStakeDataForVM: async () => ({}),
         createSavepoint: async (name) => name,
         releaseSavepoint: async () => {},
     };
     return {
-        config: { NETWORK: network, CHAIN: 'LTC', COIN: 'LTC' },
+        config: { NETWORK: network, CHAIN: 'LTC', COIN: 'LTC', GAS_SCHEDULE },
         actions: {
             vm,
             protocolChanges: { isEnabled: async () => false },

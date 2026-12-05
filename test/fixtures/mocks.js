@@ -132,6 +132,8 @@ function createMockDb() {
         // VM attestation-response snapshot (xchain.attestation.getResponse backing).
         // Default empty; suites asserting getResponse behaviour override per-test.
         getAttestationDataForVM: sinon.stub().resolves({ responses: {} }),
+        // Charge no stake snapshot rows unless a VM execution suite supplies them.
+        getContractStakeRowCountForVM: sinon.stub().resolves(0),
         // Chunked DEPLOY (v4 carrier storage + DEPLOY v2/v3 assembly)
         recordDeployChunk: sinon.stub().resolves(),
         getDeployChunksForAssembly: sinon.stub().resolves([]),

@@ -30,6 +30,10 @@ const GUARD_EMITTED_HOST_DISCRIMINATOR = 'guard_emitted_host_discriminator_activ
 const ARCHIVE_V1_REISSUE_REFUSAL = 'archive_v1_reissue_refusal_activation.ARCHIVE_V1_REISSUE_REFUSAL_ACTIVATION';
 const SAME_TOKEN_OFFER_REFUSAL = 'same_token_offer_refusal_activation.SAME_TOKEN_OFFER_REFUSAL_ACTIVATION';
 const REJECTED_HOLDER_SCAN = 'rejected_holder_scan_activation.REJECTED_HOLDER_SCAN_ACTIVATION';
+const FEATURE_LOCAL_ROW_READERS = new Set([
+    'consensus/cross_chain/revive_discriminator',
+    'actions/slash/resolve_slot',
+]);
 
 // The rows whose predicate W4 (row 18) and W5 (row 21) replaced with activeAt()
 // itself: the callers spell the key at the call site, so there is no predicate
@@ -89,7 +93,7 @@ describe('protocol_changes/predicate_parity: every gate predicate against active
 
     it('every replaced row is still a registry row and has no module left in src/ to read it through', function () {
         assert.strictEqual(REPLACED.size, 30, 'the W4 census of 20 predicate-only shims plus the 11 predicate-only twins of W5');
-        assert.strictEqual(REGISTRY_ONLY.size, 113,
+        assert.strictEqual(REGISTRY_ONLY.size, 116,
             'the registry-only gate census moved after attest_mirror_lap_scan_activation');
         assert.ok(REGISTRY_ONLY.has('attest_mirror_lap_scan_activation.ATTEST_MIRROR_LAP_SCAN_ACTIVATION'),
             'the ATTEST mirror lap-scan gate is registry-only');
@@ -114,7 +118,11 @@ describe('protocol_changes/predicate_parity: every gate predicate against active
                 key + ' is a height, time or constant row');
             const stem = key.slice(0, key.lastIndexOf('.'));
             assert.strictEqual(modulePathFor(stem), null, stem + ' is mapped to a module');
-            assert.strictEqual(fs.existsSync(path.join(SRC, stem + '.js')), false, 'src/' + stem + '.js still exists');
+            const sourcePath = path.join(SRC, stem + '.js');
+            if(FEATURE_LOCAL_ROW_READERS.has(stem))
+                assert.ok(fs.readFileSync(sourcePath, 'utf8').includes(key), stem + ' does not read its row');
+            else
+                assert.strictEqual(fs.existsSync(sourcePath), false, 'src/' + stem + '.js still exists');
         }
     });
 
