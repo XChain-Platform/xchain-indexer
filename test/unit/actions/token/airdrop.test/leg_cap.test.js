@@ -61,9 +61,9 @@ describe('AIRDROP handler leg cap @regression @tier1', function () {
         const table = gateRegistry.get(GATE);
         assert.deepStrictEqual(table, {
             mainnet: 0,
-            'BTC:testnet': 165100,
-            'LTC:testnet': 5127700,
-            'DOGE:testnet': 68143300,
+            'BTC:testnet': 165210,
+            'LTC:testnet': 5133800,
+            'DOGE:testnet': 68146200,
             testnet: gateRegistry.UNARMED,
             regtest: 0,
         });
