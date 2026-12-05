@@ -59,7 +59,7 @@
     },
     "consensus_rules_digest": {
       "path": "src/consensus_rules_digest.js",
-      "hash": "e5d1470d61b2d2304b7fec9c5025e66995e3cc9e6005b2dd222de026cfd272cc",
+      "hash": "0e122379d3090a0b70dc6983592f9b4254e36adcaec682305c3390e1b04d7d61",
       "twins": [
         "xchain-hub"
       ]
@@ -2288,6 +2288,13 @@
       "from": "0e122379d3090a0b70dc6983592f9b4254e36adcaec682305c3390e1b04d7d61",
       "to": "e5d1470d61b2d2304b7fec9c5025e66995e3cc9e6005b2dd222de026cfd272cc",
       "reason": "register the REVIVE_DISCRIMINATOR and SLASH_REVIVE_HISTORICAL_EXEMPTION activation rows",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "consensus_rules_digest",
+      "from": "e5d1470d61b2d2304b7fec9c5025e66995e3cc9e6005b2dd222de026cfd272cc",
+      "to": "0e122379d3090a0b70dc6983592f9b4254e36adcaec682305c3390e1b04d7d61",
+      "reason": "Keep indexer-only revive gates out of the shared GATES wire list",
       "date": "2026-12-05"
     }
   ]

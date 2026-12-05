@@ -85,4 +85,9 @@ async function timedQuery(query, sql, args = []) {
     return { rows, queryMs: elapsed(start) };
 }
 
-module.exports = { measureStakeRows, measureDelegationRows, timedQuery };
+function jsonSafe(value) {
+    return JSON.parse(JSON.stringify(value,
+        (key, item) => typeof item === 'bigint' ? item.toString() : item));
+}
+
+module.exports = { measureStakeRows, measureDelegationRows, timedQuery, jsonSafe };

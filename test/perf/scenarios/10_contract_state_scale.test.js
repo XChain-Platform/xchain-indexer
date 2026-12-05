@@ -118,7 +118,7 @@ async function benchmarkDelegations(count, stacked) {
     await resetRows();
     await seedDelegations(count, stacked);
     let args = [1, BLOCK, BLOCK, 1, BLOCK, BLOCK];
-    let explain = await indexerQuery('EXPLAIN ' + GOVERNING_SQL, args);
+    let explain = scale.jsonSafe(await indexerQuery('EXPLAIN ' + GOVERNING_SQL, args));
     let result = await scale.timedQuery(indexerQuery, GOVERNING_SQL, args);
     return { rows: result.rows.length, queryMs: result.queryMs,
         ...scale.measureDelegationRows(result.rows), explain };

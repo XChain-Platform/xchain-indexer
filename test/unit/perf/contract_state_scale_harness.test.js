@@ -46,4 +46,10 @@ describe('contract state scale benchmark harness @regression @tier1', function (
         assert.ok(measured.serializationMs >= 0);
         assert.ok(measured.jsonBytes > 0);
     });
+
+    it('makes MariaDB EXPLAIN rows safe for JSON reports', function () {
+        const explain = scale.jsonSafe([{ rows: 1000n, table: 'contract_delegations' }]);
+        assert.deepStrictEqual(explain, [{ rows: '1000', table: 'contract_delegations' }]);
+        assert.doesNotThrow(() => JSON.stringify(explain));
+    });
 });

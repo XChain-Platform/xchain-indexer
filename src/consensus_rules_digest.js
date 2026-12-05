@@ -157,9 +157,7 @@ const SHARED_GATES = [
     // checkpoint canonical under it and every verifier rebuilds that canonical under it, so a
     // train that sizes it on one side only must report a rules mismatch. Appended at the end
     // for the preimage order.
-    ['checkpoint_supersede_activation',         ['CHECKPOINT_SUPERSEDE_ACTIVATION']],
-    // Track the generation-keyed revive canonicals that hubs sign and indexers verify.
-    ['consensus/cross_chain/revive_discriminator', ['REVIVE_DISCRIMINATOR_ACTIVATION']]
+    ['checkpoint_supersede_activation',         ['CHECKPOINT_SUPERSEDE_ACTIVATION']]
 ];
 
 // A per-network height at or above this value is a far-future placeholder, not an
