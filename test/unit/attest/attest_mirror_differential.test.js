@@ -24,6 +24,8 @@ process.env.INDEXER_NETWORK = 'regtest';
 const assert = require('assert');
 const sinon = require('sinon');
 const Utility = require('../../../src/utility.js');
+const observability = require('../../../src/observability/index.js');
+const { applyData, setupEffects } = require('../actions/attest/attest_response_applier.test/helpers/effects_fixture.js');
 const { stubGate } = require('../../helpers/gate_modules.js');
 const CHAIN_RESPONSE_KEY = 'attest_chain_response_activation.ATTEST_CHAIN_RESPONSE_ACTIVATION';
 const {
@@ -32,6 +34,7 @@ const {
     REQUEST_ID,
     compareResult,
     runFixture,
+    runFixtureApplied,
 } = require('../../helpers/attest_mirror_differential.js');
 
 function productionSelector() {
@@ -131,5 +134,75 @@ describe('ATTEST_RESULT mirror binding differential harness @security @regressio
             assert.ok(result.trace.chainActions.some(action =>
                 action.format === 7 && action.block === 102 && action.valid));
         });
+    }
+
+    // Chain-era cases with no v7 at block 102, so only the chain-era exclusion keeps a
+    // mirrored row from binding. Each plane pins one production site (V7R2-HARNESS-SELECTOR-UNTESTED).
+    const CHAIN_ERA_SKIP = 'request is chain-era, response must arrive on chain';
+    const LATE_V7_BLOCK = 103;
+    const CHAIN_ERA_VARIANTS = [
+        { label: 'no v7 is ever mined', chain: () => [],
+            expected: { type: 'expiry', block: 105, body: null, hash: null } },
+        { label: 'the v7 is mined late', chain: name => FIXTURES[name].chain
+            .map(action => Object.assign({}, action, { block: LATE_V7_BLOCK })),
+        expected: { type: 'bind', block: LATE_V7_BLOCK, body: 'honest response',
+            hash: FIXTURES['selective-delivery'].rows.honest.response_hash } },
+    ];
+
+    function productionApplier(handler) {
+        return async ({ row, request, block }) => {
+            const data = applyData({ BLOCK_INDEX: block.height, BLOCK_TIME: block.time,
+                MIRROR_RESPONSE: row, MIRROR_REQUEST: request, REQUEST_ID: row.request_id });
+            const result = await handler.applyMirroredResponse(data);
+            return result && result.rejected ? { bound: false, code: result.code } : { bound: true };
+        };
+    }
+
+    function chainEraHandler() {
+        const { handler } = setupEffects();
+        stubGate(sinon, CHAIN_RESPONSE_KEY, true);
+        sinon.stub(observability.getLogger(), 'info');
+        return handler;
+    }
+
+    function assertChainEraOutcome(result, expected) {
+        const comparison = compareResult(result);
+        assert.strictEqual(comparison.agree, true, JSON.stringify(comparison.differences));
+        for (const phase of ['live', 'replay']) {
+            for (const node of ['N1', 'N2'])
+                assert.deepStrictEqual(outcome(result, phase, node), expected, phase + '.' + node);
+        }
+    }
+
+    for (const variant of CHAIN_ERA_VARIANTS) {
+        for (const name of ['selective-delivery', 'late-release',
+            'redundancy-1-self-signed-competing-body']) {
+            const options = () => ({ chainEra: true, chain: variant.chain(name) });
+
+            it('selector plane holds both nodes to the chain when ' + variant.label + ' for ' + name, function () {
+                stubGate(sinon, CHAIN_RESPONSE_KEY, true);
+                const result = runFixture(name, productionSelector(), options());
+                assertChainEraOutcome(result, variant.expected);
+                assert.ok(result.trace.evaluations.length > 0, 'the selector ran for the pending request');
+            });
+
+            it('applier plane refuses every held row as chain-era when ' + variant.label + ' for ' + name, async function () {
+                const handler = chainEraHandler();
+                const result = await runFixtureApplied(name,
+                    { plane: 'applier', applier: productionApplier(handler) }, options());
+                assertChainEraOutcome(result, variant.expected);
+                assert.ok(result.trace.applies.length > 0, 'the applier was offered the mirrored rows');
+                assert.deepStrictEqual([...new Set(result.trace.applies.map(item => item.code))], [CHAIN_ERA_SKIP]);
+            });
+
+            it('pipeline plane hands the applier nothing when ' + variant.label + ' for ' + name, async function () {
+                const handler = chainEraHandler();
+                const result = await runFixtureApplied(name, { plane: 'pipeline',
+                    selector: productionSelector(), applier: productionApplier(handler) }, options());
+                assertChainEraOutcome(result, variant.expected);
+                assert.ok(result.trace.evaluations.length > 0, 'the selector ran for the pending request');
+                assert.deepStrictEqual(result.trace.applies, [], 'the selector withheld every chain-era row');
+            });
+        }
     }
 });

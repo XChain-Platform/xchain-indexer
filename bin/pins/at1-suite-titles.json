@@ -1030,6 +1030,36 @@
       "getlatestblock price_landing_clear @regression @tier1 starts a new scan when the decoder bound changes",
       "getlatestblock price_landing_clear @regression @tier1 stops short of the first PRICE block above the delivered frontier"
     ],
+    "0e0f077c9786ceee": [
+      "ATTEST_RESULT mirror binding differential harness @security @regression applier plane refuses every held row as chain-era when no v7 is ever mined for late-release",
+      "ATTEST_RESULT mirror binding differential harness @security @regression applier plane refuses every held row as chain-era when no v7 is ever mined for redundancy-1-self-signed-competing-body",
+      "ATTEST_RESULT mirror binding differential harness @security @regression applier plane refuses every held row as chain-era when no v7 is ever mined for selective-delivery",
+      "ATTEST_RESULT mirror binding differential harness @security @regression applier plane refuses every held row as chain-era when the v7 is mined late for late-release",
+      "ATTEST_RESULT mirror binding differential harness @security @regression applier plane refuses every held row as chain-era when the v7 is mined late for redundancy-1-self-signed-competing-body",
+      "ATTEST_RESULT mirror binding differential harness @security @regression applier plane refuses every held row as chain-era when the v7 is mined late for selective-delivery",
+      "ATTEST_RESULT mirror binding differential harness @security @regression converges above the chain-response gate for late-release",
+      "ATTEST_RESULT mirror binding differential harness @security @regression converges above the chain-response gate for redundancy-1-self-signed-competing-body",
+      "ATTEST_RESULT mirror binding differential harness @security @regression converges above the chain-response gate for selective-delivery",
+      "ATTEST_RESULT mirror binding differential harness @security @regression converges after a node switches hubs mid-sequence",
+      "ATTEST_RESULT mirror binding differential harness @security @regression converges when one node obtains the row by peer catchup",
+      "ATTEST_RESULT mirror binding differential harness @security @regression detects late release in live processing and from-genesis replay",
+      "ATTEST_RESULT mirror binding differential harness @security @regression detects selective delivery as the documented develop divergence",
+      "ATTEST_RESULT mirror binding differential harness @security @regression detects the redundancy-1 competing body as the documented develop divergence",
+      "ATTEST_RESULT mirror binding differential harness @security @regression keeps the expected-divergence list explicit and limited to the three known cases",
+      "ATTEST_RESULT mirror binding differential harness @security @regression pipeline plane hands the applier nothing when no v7 is ever mined for late-release",
+      "ATTEST_RESULT mirror binding differential harness @security @regression pipeline plane hands the applier nothing when no v7 is ever mined for redundancy-1-self-signed-competing-body",
+      "ATTEST_RESULT mirror binding differential harness @security @regression pipeline plane hands the applier nothing when no v7 is ever mined for selective-delivery",
+      "ATTEST_RESULT mirror binding differential harness @security @regression pipeline plane hands the applier nothing when the v7 is mined late for late-release",
+      "ATTEST_RESULT mirror binding differential harness @security @regression pipeline plane hands the applier nothing when the v7 is mined late for redundancy-1-self-signed-competing-body",
+      "ATTEST_RESULT mirror binding differential harness @security @regression pipeline plane hands the applier nothing when the v7 is mined late for selective-delivery",
+      "ATTEST_RESULT mirror binding differential harness @security @regression selector plane holds both nodes to the chain when no v7 is ever mined for late-release",
+      "ATTEST_RESULT mirror binding differential harness @security @regression selector plane holds both nodes to the chain when no v7 is ever mined for redundancy-1-self-signed-competing-body",
+      "ATTEST_RESULT mirror binding differential harness @security @regression selector plane holds both nodes to the chain when no v7 is ever mined for selective-delivery",
+      "ATTEST_RESULT mirror binding differential harness @security @regression selector plane holds both nodes to the chain when the v7 is mined late for late-release",
+      "ATTEST_RESULT mirror binding differential harness @security @regression selector plane holds both nodes to the chain when the v7 is mined late for redundancy-1-self-signed-competing-body",
+      "ATTEST_RESULT mirror binding differential harness @security @regression selector plane holds both nodes to the chain when the v7 is mined late for selective-delivery",
+      "ATTEST_RESULT mirror binding differential harness @security @regression uses action time while the current block row is still uncommitted"
+    ],
     "0e1fdb59a16d241f": [
       "ROLLCALL epoch close (\u00a73.4) deferral: every way of not knowing defers when the DOGE peer cannot decide, rather than reading silence as absence",
       "ROLLCALL epoch close (\u00a73.4) deferral: every way of not knowing defers when the epoch block has no stored ledger_hash",
@@ -21228,18 +21258,6 @@
       "native coin fee quote @regression @tier1 computeFeeQuote() [dry-run-backed default] unfinished dry-run: retryable no-verdict, never a rejection, and a real rejection carries no marker",
       "native coin fee quote @regression @tier1 computeFeeQuote() [dry-run-backed default] valid handler run: prices the handler-staged fee, carries status + validated"
     ],
-    "f64782d2772728b9": [
-      "ATTEST_RESULT mirror binding differential harness @security @regression converges above the chain-response gate for late-release",
-      "ATTEST_RESULT mirror binding differential harness @security @regression converges above the chain-response gate for redundancy-1-self-signed-competing-body",
-      "ATTEST_RESULT mirror binding differential harness @security @regression converges above the chain-response gate for selective-delivery",
-      "ATTEST_RESULT mirror binding differential harness @security @regression converges after a node switches hubs mid-sequence",
-      "ATTEST_RESULT mirror binding differential harness @security @regression converges when one node obtains the row by peer catchup",
-      "ATTEST_RESULT mirror binding differential harness @security @regression detects late release in live processing and from-genesis replay",
-      "ATTEST_RESULT mirror binding differential harness @security @regression detects selective delivery as the documented develop divergence",
-      "ATTEST_RESULT mirror binding differential harness @security @regression detects the redundancy-1 competing body as the documented develop divergence",
-      "ATTEST_RESULT mirror binding differential harness @security @regression keeps the expected-divergence list explicit and limited to the three known cases",
-      "ATTEST_RESULT mirror binding differential harness @security @regression uses action time while the current block row is still uncommitted"
-    ],
     "f681b10379c9b27f": [
       "JSON-RPC input boundaries @regression @tier1 accepts quote inputs at the public envelope boundaries",
       "JSON-RPC input boundaries @regression @tier1 binds betting list limits as SQL parameters",
@@ -22021,7 +22039,7 @@
   "scripts": {
     "test": {
       "fileCount": 1777,
-      "titleCount": 17005,
+      "titleCount": 17023,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -22673,7 +22691,7 @@
         "test/unit/api/status_train_activation.test.js": "2f7cc80be9d7cebc",
         "test/unit/api/status_wedge_window.test.js": "a125d6a51b477187",
         "test/unit/api/tip_block_time.test.js": "5fd61225b4760c51",
-        "test/unit/attest/attest_mirror_differential.test.js": "f64782d2772728b9",
+        "test/unit/attest/attest_mirror_differential.test.js": "0e0f077c9786ceee",
         "test/unit/attestation/attest_broadcast_fee_activation.test.js": "b65ffc6b93616abf",
         "test/unit/attestation/attest_mirror_era_parity.test.js": "9569638141fe8ba9",
         "test/unit/attestation/attest_mirror_fallthrough.test.js": "9868adc1e4c7f3d1",
@@ -24199,7 +24217,7 @@
     },
     "test:regression": {
       "fileCount": 1356,
-      "titleCount": 13414,
+      "titleCount": 13432,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -24760,7 +24778,7 @@
         "test/unit/api/rpc/system_and_fees.test/oracle_fee_quote_escrow.test.js": "bc1e1bfdd87ac1be",
         "test/unit/api/rpc/token_policy_u64_exact.test.js": "c08ee7609951ba59",
         "test/unit/api/stake_source.test.js": "5301b4afc6223e03",
-        "test/unit/attest/attest_mirror_differential.test.js": "f64782d2772728b9",
+        "test/unit/attest/attest_mirror_differential.test.js": "0e0f077c9786ceee",
         "test/unit/attestation/attest_broadcast_fee_activation.test.js": "b65ffc6b93616abf",
         "test/unit/attestation/attest_mirror_fallthrough.test.js": "9868adc1e4c7f3d1",
         "test/unit/attestation/attest_request_cap_activation.test.js": "aee3b085c2dff406",
@@ -26311,7 +26329,7 @@
     },
     "test:regression:full": {
       "fileCount": 1356,
-      "titleCount": 13414,
+      "titleCount": 13432,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -26872,7 +26890,7 @@
         "test/unit/api/rpc/system_and_fees.test/oracle_fee_quote_escrow.test.js": "bc1e1bfdd87ac1be",
         "test/unit/api/rpc/token_policy_u64_exact.test.js": "c08ee7609951ba59",
         "test/unit/api/stake_source.test.js": "5301b4afc6223e03",
-        "test/unit/attest/attest_mirror_differential.test.js": "f64782d2772728b9",
+        "test/unit/attest/attest_mirror_differential.test.js": "0e0f077c9786ceee",
         "test/unit/attestation/attest_broadcast_fee_activation.test.js": "b65ffc6b93616abf",
         "test/unit/attestation/attest_mirror_fallthrough.test.js": "9868adc1e4c7f3d1",
         "test/unit/attestation/attest_request_cap_activation.test.js": "aee3b085c2dff406",

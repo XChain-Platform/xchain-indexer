@@ -211,56 +211,54 @@ function selectedResponse(items) {
     return null;
 }
 
-function evaluateNode(node, block, selector, phase, trace, chainEra) {
-    if(chainEra){
-        for(const action of (block.actions || [])){
-            const row = action.row;
-            const req = node.requests.find(item => item.request_id === row.request_id);
-            const valid = action.format === 7 && req && req.request_status === 'pending' &&
-                row.certificate_valid !== false && row.status === 'ok' &&
-                row.provider_id === req.provider_id && block.height <= Number(req.deadline_block);
-            trace.chainActions.push({ phase, node: node.name, block: block.height,
-                format: action.format, row: row.fixture_row, valid });
-            if(!valid) continue;
-            req.request_status = 'fulfilled';
-            node.outcomes.set(req.request_id, { type: 'bind', block: block.height,
-                body: row.response_payload, hash: row.response_hash });
-        }
-    }
+function bind(node, req, block, row) {
+    req.request_status = 'fulfilled';
+    node.outcomes.set(req.request_id, {
+        type: 'bind',
+        block: block.height,
+        body: row.response_payload,
+        hash: row.response_hash,
+    });
+}
 
-    for (const req of node.requests) {
-        if (req.request_status !== 'pending') continue;
-        const context = {
-            phase,
-            node: node.name,
-            block: copy(block),
-            actionTime: block.time,
-            committedBlockTime: node.committedTimes.has(block.height)
-                ? node.committedTimes.get(block.height)
-                : null,
-            currentBlockCommitted: node.committedTimes.has(block.height),
-        };
-        trace.evaluations.push(copy(context));
-        const items = selector({
-            mirrorRows: [...node.rows.values()].map(copy),
-            requestRows: [copy(req)],
-            block: copy(block),
-            context,
-            network: NETWORK,
-            coin: COIN,
-        });
-        const row = selectedResponse(items);
-        if (row) {
-            req.request_status = 'fulfilled';
-            node.outcomes.set(req.request_id, {
-                type: 'bind',
-                block: block.height,
-                body: row.response_payload,
-                hash: row.response_hash,
-            });
-        }
+function applyChainActions(node, block, phase, trace) {
+    for (const action of (block.actions || [])) {
+        const row = action.row;
+        const req = node.requests.find(item => item.request_id === row.request_id);
+        const valid = action.format === 7 && req && req.request_status === 'pending' &&
+            row.certificate_valid !== false && row.status === 'ok' &&
+            row.provider_id === req.provider_id && block.height <= Number(req.deadline_block);
+        trace.chainActions.push({ phase, node: node.name, block: block.height,
+            format: action.format, row: row.fixture_row, valid });
+        if (valid) bind(node, req, block, row);
     }
+}
 
+function mirrorContext(node, block, phase) {
+    return {
+        phase,
+        node: node.name,
+        block: copy(block),
+        actionTime: block.time,
+        committedBlockTime: node.committedTimes.has(block.height)
+            ? node.committedTimes.get(block.height)
+            : null,
+        currentBlockCommitted: node.committedTimes.has(block.height),
+    };
+}
+
+function selectItems(node, req, block, selector, context) {
+    return selector({
+        mirrorRows: [...node.rows.values()].map(copy),
+        requestRows: [copy(req)],
+        block: copy(block),
+        context,
+        network: NETWORK,
+        coin: COIN,
+    });
+}
+
+function sweepExpiry(node, block) {
     for (const req of node.requests) {
         if (req.request_status === 'pending' && Number(req.deadline_block) < block.height) {
             req.request_status = 'expired';
@@ -268,6 +266,58 @@ function evaluateNode(node, block, selector, phase, trace, chainEra) {
         }
     }
     node.committedTimes.set(block.height, block.time);
+}
+
+function evaluateNode(node, block, selector, phase, trace, chainEra) {
+    if (chainEra) applyChainActions(node, block, phase, trace);
+    for (const req of node.requests) {
+        if (req.request_status !== 'pending') continue;
+        const context = mirrorContext(node, block, phase);
+        trace.evaluations.push(copy(context));
+        const row = selectedResponse(selectItems(node, req, block, selector, context));
+        if (row) bind(node, req, block, row);
+    }
+    sweepExpiry(node, block);
+}
+
+// Rows the applier plane offers with no selector in front, in the selector's tie-break order.
+function heldRows(node, req) {
+    return [...node.rows.values()].filter(row => row.request_id === req.request_id)
+        .sort((a, b) => (Number(a.effective_time) - Number(b.effective_time)) ||
+            String(a.response_hash).localeCompare(String(b.response_hash)));
+}
+
+// Offer rows to the caller's applier adapter in order; the first one it accepts binds.
+async function offerRows(node, req, block, rows, applier, plane, phase, trace) {
+    for (const row of rows) {
+        const verdict = await applier({ row: copy(row), request: copy(req), block: copy(block), node: node.name, phase });
+        trace.applies.push({ plane, phase, node: node.name, block: block.height,
+            row: row.fixture_row, bound: verdict.bound, code: verdict.code || null });
+        if (verdict.bound) {
+            bind(node, req, block, row);
+            return;
+        }
+    }
+}
+
+// The applied path: 'pipeline' runs selector then applier, 'applier' offers every held row.
+async function evaluateNodeApplied(node, block, adapters, phase, trace, chainEra) {
+    if (chainEra) applyChainActions(node, block, phase, trace);
+    for (const req of node.requests) {
+        if (req.request_status !== 'pending') continue;
+        let rows;
+        if (adapters.plane === 'applier') {
+            rows = heldRows(node, req);
+        } else {
+            const context = mirrorContext(node, block, phase);
+            trace.evaluations.push(copy(context));
+            rows = [];
+            for (const item of selectItems(node, req, block, adapters.selector, context) || [])
+                rows.push(...(item.candidates || [item.response]).filter(Boolean));
+        }
+        await offerRows(node, req, block, rows, adapters.applier, adapters.plane, phase, trace);
+    }
+    sweepExpiry(node, block);
 }
 
 function outcomesOf(node) {
@@ -285,40 +335,76 @@ function validateFixture(name, fixture) {
     }
 }
 
-function runFixture(name, selector, options = {}) {
-    if (typeof selector !== 'function') throw new TypeError('selector adapter is required');
+// Build the world; options.chain replaces the fixture's chain script (an empty array mines no v7).
+function buildWorld(name, options) {
     const fixture = copy(FIXTURES[name]);
     validateFixture(name, fixture);
+    const chain = Array.isArray(options.chain) ? copy(options.chain) : (fixture.chain || []);
     const requests = (fixture.requests || [request()]).map(copy);
     const hubNames = new Set(Object.values(fixture.nodes));
     for (const event of fixture.events) if (event.hub) hubNames.add(event.hub);
     const hubs = Object.fromEntries([...hubNames].map(hub => [hub, new Map()]));
     const nodes = Object.fromEntries(Object.entries(fixture.nodes)
         .map(([node, hub]) => [node, makeNode(node, hub, requests)]));
-    const trace = { deliveries: [], switches: [], evaluations: [], chainActions: [] };
-    const world = { fixture, hubs, nodes, trace };
-    const blocks = BLOCKS.map(block => Object.assign(copy(block), {
-        actions: options.chainEra ? (fixture.chain || [])
+    const trace = { deliveries: [], switches: [], evaluations: [], chainActions: [], applies: [] };
+    const world = { fixture, hubs, nodes, trace, requests };
+    world.blocks = BLOCKS.map(block => Object.assign(copy(block), {
+        actions: options.chainEra ? chain
             .filter(action => action.block === block.height)
             .map(action => ({ format: action.format, row: copy(fixture.rows[action.row]) })) : [],
     }));
+    return world;
+}
 
-    for (const block of blocks) {
-        for (const event of fixture.events.filter(item => item.before === block.height)) applyEvent(world, event);
-        for (const node of Object.values(nodes))
-            evaluateNode(node, block, selector, 'live', trace, options.chainEra === true);
+function replayNode(world, name) {
+    const node = makeNode(name, world.nodes[name].hub, world.requests);
+    for (const row of world.hubs[node.hub].values()) node.rows.set(rowKey(row), copy(row));
+    return node;
+}
+
+function liveOutcomes(world) {
+    return Object.fromEntries(Object.entries(world.nodes).map(([name, node]) => [name, outcomesOf(node)]));
+}
+
+function runFixture(name, selector, options = {}) {
+    if (typeof selector !== 'function') throw new TypeError('selector adapter is required');
+    const world = buildWorld(name, options);
+    const chainEra = options.chainEra === true;
+    for (const block of world.blocks) {
+        for (const event of world.fixture.events.filter(item => item.before === block.height)) applyEvent(world, event);
+        for (const node of Object.values(world.nodes))
+            evaluateNode(node, block, selector, 'live', world.trace, chainEra);
     }
-
-    const live = Object.fromEntries(Object.entries(nodes).map(([name, node]) => [name, outcomesOf(node)]));
+    const live = liveOutcomes(world);
     const replay = {};
-    for (const [name, liveNode] of Object.entries(nodes)) {
-        const replayNode = makeNode(name, liveNode.hub, requests);
-        for (const row of hubs[liveNode.hub].values()) replayNode.rows.set(rowKey(row), copy(row));
-        for (const block of blocks)
-            evaluateNode(replayNode, block, selector, 'replay', trace, options.chainEra === true);
-        replay[name] = outcomesOf(replayNode);
+    for (const name of Object.keys(world.nodes)) {
+        const node = replayNode(world, name);
+        for (const block of world.blocks) evaluateNode(node, block, selector, 'replay', world.trace, chainEra);
+        replay[name] = outcomesOf(node);
     }
-    return { name, description: fixture.description, live, replay, trace };
+    return { name, description: world.fixture.description, live, replay, trace: world.trace };
+}
+
+// Async twin of runFixture that binds only through the caller's applier adapter.
+async function runFixtureApplied(name, adapters, options = {}) {
+    if (typeof adapters.applier !== 'function') throw new TypeError('applier adapter is required');
+    if (adapters.plane !== 'applier' && typeof adapters.selector !== 'function')
+        throw new TypeError('selector adapter is required for the pipeline plane');
+    const world = buildWorld(name, options);
+    const chainEra = options.chainEra === true;
+    for (const block of world.blocks) {
+        for (const event of world.fixture.events.filter(item => item.before === block.height)) applyEvent(world, event);
+        for (const node of Object.values(world.nodes))
+            await evaluateNodeApplied(node, block, adapters, 'live', world.trace, chainEra);
+    }
+    const live = liveOutcomes(world);
+    const replay = {};
+    for (const name of Object.keys(world.nodes)) {
+        const node = replayNode(world, name);
+        for (const block of world.blocks) await evaluateNodeApplied(node, block, adapters, 'replay', world.trace, chainEra);
+        replay[name] = outcomesOf(node);
+    }
+    return { name, description: world.fixture.description, live, replay, trace: world.trace };
 }
 
 function compareResult(result) {
@@ -348,4 +434,5 @@ module.exports = {
     REQUEST_ID,
     compareResult,
     runFixture,
+    runFixtureApplied,
 };
