@@ -124,11 +124,11 @@ function attestMember(row){
         entity_id: row.id,
         state: null,
         buckets: [
-            'attest:fulfilled=' + String(row.fulfilled_count || 0),
-            'attest:missed=' + String(row.missed_count || 0),
-            'attest:slashed=' + String(row.slashed_count || 0),
-            'attest_validator:' + String(row.validator_pubkey),
-            'attest_quality:' + quality(row.quality_score)
+            'attest:fulfilled=' + String(rowValue(row, 'fulfilledCount', 'fulfilled_count') || 0),
+            'attest:missed=' + String(rowValue(row, 'missedCount', 'missed_count') || 0),
+            'attest:slashed=' + String(rowValue(row, 'slashedCount', 'slashed_count') || 0),
+            'attest_validator:' + String(rowValue(row, 'validatorPubkey', 'validator_pubkey')),
+            'attest_quality:' + quality(rowValue(row, 'qualityScore', 'quality_score'))
         ].join('\n')
     };
 }
@@ -208,15 +208,34 @@ async function resolveAttestPairs(db, encoded){
 }
 
 async function resolveAttestDump(db, keys){
-    const local = await resolveAttestPairs(db, encodedNaturalKeys(keys.attestDumpRows));
-    const members = await db.doQueryStrict(
-        'SELECT entity_id FROM stats_members WHERE scope=? ORDER BY entity_id ASC', ['attest']);
-    const current = new Set(local);
-    for(const row of members){
-        const id = String(row.entity_id);
-        if(!current.has(id)) local.push(id);
+    const dumped = new Map();
+    for(const row of keys.attestDumpRows){
+        const pair = dumpedNaturalKeys([row])[0];
+        if(pair) dumped.set(JSON.stringify(pair), row);
     }
-    return strings(local);
+    const pairs = strings(Array.from(dumped.keys())).map(value => JSON.parse(value));
+    const predicates = pairs.map(() => '(validator_pubkey=? AND provider_id=?)').join(' OR ');
+    const rows = pairs.length === 0 ? [] : await db.doQueryStrict(
+        `SELECT id, validator_pubkey, provider_id
+           FROM attest_validator_stats
+          WHERE ${predicates}
+          ORDER BY id ASC`, pairs.flat());
+    const members = await db.doQueryStrict(
+        'SELECT entity_id, state, buckets FROM stats_members WHERE scope=? ORDER BY entity_id ASC', ['attest']);
+    const prior = new Map(members.map(row => [String(row.entity_id), row]));
+    const current = new Set();
+    const changed = [];
+    for(const row of rows){
+        const id = String(row.id);
+        const values = dumped.get(JSON.stringify([String(row.validator_pubkey), String(row.provider_id)]));
+        const next = attestMember(Object.assign({}, values, { id: row.id }));
+        const old = prior.get(id);
+        current.add(id);
+        if(!old || (old.state == null ? null : String(old.state)) !== next.state ||
+            String(old.buckets) !== next.buckets) changed.push(id);
+    }
+    for(const id of prior.keys()) if(!current.has(id)) changed.push(id);
+    return strings(changed);
 }
 
 async function applyAttestMembers(db, keys, block){

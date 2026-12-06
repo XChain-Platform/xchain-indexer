@@ -73,6 +73,17 @@ function logicalSnapshot(v){
     };
 }
 
+function sourceReadIsBounded(statement){
+    const normalized = String(statement).replace(/\s+/g, ' ').trim();
+    const branches = normalized.split(/\bUNION\b/i).filter(branch =>
+        /\b(?:stakes|unstakes|attest_validator_stats)\b/i.test(branch));
+    const indexedBound = /\bWHERE\b.*\b(?:signing_pubkey_id|action_index|id)\s+IN\s*\(/i;
+    const rangeBound = /\bWHERE\b.*\b(?:activation_block|deactivation_block|cooldown_end_block|last_updated_block|block_index)\s+BETWEEN\s+\?\s+AND\s+\?/i;
+    const naturalKeyBound = /\bWHERE\b.*\bvalidator_pubkey\s*=\s*\?.*\bprovider_id\s*=\s*\?/i;
+    return branches.every(branch => indexedBound.test(branch) || rangeBound.test(branch) ||
+        naturalKeyBound.test(branch));
+}
+
 async function backfill(v, tip, limit = 5){
     let cursor = '0';
     for(let turn = 0; turn < 100; turn += 1){
@@ -238,7 +249,7 @@ describe('staking stats family @regression @tier1', function(){
     });
 
     it('makes a three-block rollback logically equal a shorter-chain backfill', async function(){
-        function story(v, end){
+        function story(v, end, attestId){
             const valid = v.status('valid');
             const completed = v.status('completed');
             for(let block = 1; block <= end; block += 1) v.block(block);
@@ -249,6 +260,7 @@ describe('staking stats family @regression @tier1', function(){
                 deactivation_block: end >= 4 ? 4 : null
             });
             v.sql.insert('attest_validator_stats', {
+                id: attestId,
                 validator_pubkey: 'cc', provider_id: 'http_get', fulfilled_count: end >= 4 ? 2 : 1,
                 missed_count: 0, slashed_count: 0, quality_score: 1,
                 last_updated_block: end >= 4 ? 4 : 1
@@ -277,7 +289,7 @@ describe('staking stats family @regression @tier1', function(){
         const rolled = venue();
         const short = venue();
         try {
-            story(rolled, 5);
+            story(rolled, 5, 1);
             await backfill(rolled, 5, 2);
             const collected = await family.collect(rolled.db, 3, 5, { asOfBlock: 5 });
             rolled.sql.db.exec(
@@ -295,12 +307,9 @@ describe('staking stats family @regression @tier1', function(){
             });
             await family.apply(rolled.db, collected, { asOfBlock: 2, direction: 1 });
 
-            story(short, 2);
+            story(short, 2, 2);
             await backfill(short, 2, 2);
-            assert.deepStrictEqual(logicalSnapshot(rolled).counts, logicalSnapshot(short).counts);
-            assert.deepStrictEqual(rolled.sql.rows(
-                'SELECT entity_id FROM stats_members WHERE scope=? ORDER BY entity_id', ['attest']
-            ), [{ entity_id: 2 }]);
+            assert.deepStrictEqual(logicalSnapshot(rolled), logicalSnapshot(short));
         } finally {
             rolled.close();
             short.close();
@@ -318,14 +327,23 @@ describe('staking stats family @regression @tier1', function(){
                 validator_pubkey: 'bb', provider_id: 'http_get', fulfilled_count: 2,
                 missed_count: 0, slashed_count: 0, quality_score: 1, last_updated_block: 1
             });
+            v.sql.insert('attest_validator_stats', {
+                validator_pubkey: 'cc', provider_id: 'http_get', fulfilled_count: 4,
+                missed_count: 0, slashed_count: 0, quality_score: 1, last_updated_block: 1
+            });
             await backfill(v, 1, 10);
-            v.sql.db.prepare('UPDATE attest_validator_stats SET fulfilled_count=3 WHERE validator_pubkey=?').run('aa');
-            v.sql.db.prepare('DELETE FROM attest_validator_stats WHERE validator_pubkey=?').run('bb');
+            v.sql.db.prepare('UPDATE attest_validator_stats SET fulfilled_count=3 WHERE validator_pubkey=?').run('bb');
+            v.sql.db.prepare('DELETE FROM attest_validator_stats WHERE validator_pubkey=?').run('cc');
             const rows = v.sql.rows('SELECT * FROM attest_validator_stats');
             const keys = await family.keysFromDump('attest_validator_stats', rows);
+            v.reset();
             await family.apply(v.db, keys, { asOfBlock: 2 });
-            assert.deepStrictEqual(countMap(v, 'attest'), { fulfilled: 3 });
-            assert.deepStrictEqual(countMap(v, 'total'), { attest_validators: 1 });
+            const refreshRead = v.calls.find(call => /FROM attest_validator_stats\s+WHERE id IN/.test(call.statement));
+            assert.deepStrictEqual(refreshRead.args, ['2', '3']);
+            assert.strictEqual(v.calls.filter(call =>
+                /FROM stats_members WHERE scope=\? ORDER BY entity_id ASC/.test(call.statement)).length, 1);
+            assert.deepStrictEqual(countMap(v, 'attest'), { fulfilled: 4 });
+            assert.deepStrictEqual(countMap(v, 'total'), { attest_validators: 2 });
         } finally {
             v.close();
         }
@@ -342,15 +360,14 @@ describe('staking stats family @regression @tier1', function(){
                 for(const call of v.calls){
                     if(!/^SELECT\b/i.test(call.statement)) continue;
                     if(!/\b(stakes|unstakes|attest_validator_stats)\b/.test(call.statement)) continue;
-                    assert.match(call.statement,
-                        /\b(IN|BETWEEN|action_index|signing_pubkey_id|activation_block|deactivation_block|cooldown_end_block|last_updated_block|block_index)\b/i,
-                        call.statement);
+                    assert.strictEqual(sourceReadIsBounded(call.statement), true, call.statement);
                 }
                 return v.calls.length;
             } finally {
                 v.close();
             }
         }
+        assert.strictEqual(sourceReadIsBounded('SELECT action_index FROM stakes'), false);
         assert.strictEqual(await measured(20), await measured(2000));
     });
 });
