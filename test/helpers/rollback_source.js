@@ -42,6 +42,7 @@ const SRC_DIR   = path.join(__dirname, '..', '..', 'src');
 const ENTRY     = path.join(SRC_DIR, 'rollback', 'index.js');
 const PARTS_DIR = path.join(SRC_DIR, 'rollback');
 const SQL_DIR   = path.join(SRC_DIR, 'db', 'rollback');
+const STATS_ROWS = path.join(SRC_DIR, 'stats', 'rows.js');
 
 // The .js files directly inside a directory, sorted; none when it is absent.
 function jsFiles(dir) {
@@ -69,7 +70,8 @@ function rollbackSourcePaths() {
     const rest = onDisk.filter(f => !required.includes(f));
     return [ENTRY]
         .concat(required.concat(rest).map(f => path.join(PARTS_DIR, f)))
-        .concat(jsFiles(SQL_DIR).map(f => path.join(SQL_DIR, f)));
+        .concat(jsFiles(SQL_DIR).map(f => path.join(SQL_DIR, f)))
+        .concat([STATS_ROWS]);
 }
 
 // The module's text, newline-joined in that order.
