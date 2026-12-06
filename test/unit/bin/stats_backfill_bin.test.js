@@ -18,23 +18,27 @@ const assert = require('assert');
 const sinon = require('sinon');
 
 const { USAGE, runStatsBackfill } = require('../../../bin/stats-backfill.js');
+const statsModel = require('../../../src/db/stats_model.js');
 
 function readiness(ready){
     return ready ? {
         balances: { ready: true, cursor: '918', mode: 'recompute' },
-        tokens: { ready: false, cursor: '42', mode: 'delta' }
+        tokens: { ready: false, cursor: '42', mode: 'recompute' }
     } : {
         balances: { ready: true, cursor: '918', mode: 'recompute' },
-        tokens: { ready: true, cursor: '99', mode: 'delta' }
+        tokens: { ready: true, cursor: '99', mode: 'recompute' }
     };
 }
 
 function stubbedDatabase(){
-    return {
+    const db = {
         statsReadiness: sinon.stub(),
         restartStatsFamily: sinon.stub().resolves(),
         restartStatsAll: sinon.stub().resolves()
     };
+    for(const method of Object.keys(db))
+        assert.strictEqual(typeof statsModel[method], 'function', method + ' must exist on the Database mixin');
+    return db;
 }
 
 function output(){
@@ -56,7 +60,7 @@ describe('bin/stats-backfill @regression @tier1', function(){
         assert.strictEqual(code, 0);
         assert.deepStrictEqual(captured.lines, [
             'balances ready=yes cursor=918 mode=recompute',
-            'tokens ready=no cursor=42 mode=delta',
+            'tokens ready=no cursor=42 mode=recompute',
             'Next: node bin/stats-backfill.js --status'
         ]);
         assert.deepStrictEqual(captured.errors, []);
@@ -76,7 +80,7 @@ describe('bin/stats-backfill @regression @tier1', function(){
         sinon.assert.notCalled(db.restartStatsAll);
         assert.deepStrictEqual(captured.lines, [
             'balances ready=yes cursor=918 mode=recompute',
-            'tokens ready=yes cursor=99 mode=delta',
+            'tokens ready=yes cursor=99 mode=recompute',
             'Next: node bin/stats-backfill.js --status'
         ]);
     });
