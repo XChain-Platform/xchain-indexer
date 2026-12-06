@@ -21342,6 +21342,15 @@
       "rollback block-key coverage @regression the roll-call tables declare the close_block key those deletes use",
       "rollback block-key coverage @regression the roll-call unwind exists exactly once, inside the schema-gap guard"
     ],
+    "f852404aa7d33685": [
+      "market stats family @regression @tier1 collects only markets whose first valid order is in the range",
+      "market stats family @regression @tier1 refreshes the market family once with every market update id",
+      "market stats family @regression @tier1 resolves dump natural keys and writes only one changed and one dropped key",
+      "market stats family @regression @tier1 stores the explorer orientation, exact exponent price, and native-side volumes",
+      "market stats family @regression @tier1 sweeps a deleted market row and subtracts every total exactly",
+      "market stats family @regression @tier1 uses exactly six statements for mixed batches of three and three hundred markets",
+      "market stats family @regression @tier1 walks market ids in bounded backfill batches"
+    ],
     "f8aba0f29edf15ac": [
       "Database createTickerExact @unit @regression assigns the next dense id to a case variant and stamps the block",
       "Database createTickerExact @unit @regression inserts nothing and returns null in the rollback refresh phase",
