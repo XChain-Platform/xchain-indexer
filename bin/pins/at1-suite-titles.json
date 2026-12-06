@@ -16616,6 +16616,12 @@
       "activation ladder fork-avoiding constraints (the bridge train cut) C4: wall-clock inequality proven directly in hours (the form raw heights cannot express across chains) goes red, naming both hour figures, at the measured breaking band (destination slowed past 3x)",
       "activation ladder fork-avoiding constraints (the bridge train cut) C4: wall-clock inequality proven directly in hours (the form raw heights cannot express across chains) holds on a worked ladder (LTC 3.1h and DOGE 3.0h, both at or before BTC 9.0h)"
     ],
+    "bbba0c3a55d848c1": [
+      "stats tables stay outside consensus @regression @tier1 allows stats table names only in the read model, DDL and lifecycle registry",
+      "stats tables stay outside consensus @regression @tier1 executes block-hash and checkpoint readers without issuing stats SQL",
+      "stats tables stay outside consensus @regression @tier1 keeps every stats table local, derived and outside every hash class",
+      "stats tables stay outside consensus @regression @tier1 refreshes stats only after block hashes, state roots and rollback projections"
+    ],
     "bbd68a0083195dfe": [
       "Deploy (DEPLOY) @regression @tier2 optional-chain deploy-lint gate threading follows the registry mainnet row for BTC at height 10000000",
       "Deploy (DEPLOY) @regression @tier2 optional-chain deploy-lint gate threading is ON for BTC regtest from genesis",
@@ -23660,6 +23666,7 @@
         "test/unit/rollback/rollback_slash_restore_order.test.js": "1ef3d061fbdfa9cd",
         "test/unit/rollback/rollback_sweep_stats.test.js": "baff1a5bd4d4dfa1",
         "test/unit/rollback/rollcall_unwind_schema_gap.test.js": "947a8652e2bab804",
+        "test/unit/rollback/stats_refresh.test.js": "7d474722ba76eb25",
         "test/unit/rollcall/archive_publish_proof_row.test.js": "52f1691ce46c4e89",
         "test/unit/rollcall/archive_publish_set.test.js": "95206869451ac773",
         "test/unit/rollcall/db_rollcall_gates.test.js": "97eac3517509ca4d",
@@ -25437,6 +25444,7 @@
         "test/unit/rollback/rollback_slash_restore_order.test.js": "1ef3d061fbdfa9cd",
         "test/unit/rollback/rollback_sweep_stats.test.js": "baff1a5bd4d4dfa1",
         "test/unit/rollback/rollcall_unwind_schema_gap.test.js": "947a8652e2bab804",
+        "test/unit/rollback/stats_refresh.test.js": "7d474722ba76eb25",
         "test/unit/rollcall/archive_publish_proof_row.test.js": "52f1691ce46c4e89",
         "test/unit/rollcall/archive_publish_set.test.js": "95206869451ac773",
         "test/unit/rollcall/db_rollcall_gates.test.js": "97eac3517509ca4d",
@@ -26223,6 +26231,7 @@
         "test/unit/rollback/bridge_transfers_reorg_delete.test.js": "bec27ec877526eee",
         "test/unit/rollback/market_pair_sweep_probe.test.js": "35e4f90c928ea8ef",
         "test/unit/rollback/rollback_coverage.test/escrow_rederive_status_sets.test.js": "f376c4531ee752c6",
+        "test/unit/rollback/stats_refresh.test.js": "7d474722ba76eb25",
         "test/unit/rollcall/archive_publish_proof_row.test.js": "52f1691ce46c4e89",
         "test/unit/rollcall/archive_publish_set.test.js": "95206869451ac773",
         "test/unit/rollcall/db_rollcall_gates.test.js": "97eac3517509ca4d",
@@ -27541,6 +27550,7 @@
         "test/unit/rollback/rollback_slash_restore_order.test.js": "1ef3d061fbdfa9cd",
         "test/unit/rollback/rollback_sweep_stats.test.js": "baff1a5bd4d4dfa1",
         "test/unit/rollback/rollcall_unwind_schema_gap.test.js": "947a8652e2bab804",
+        "test/unit/rollback/stats_refresh.test.js": "7d474722ba76eb25",
         "test/unit/rollcall/archive_publish_proof_row.test.js": "52f1691ce46c4e89",
         "test/unit/rollcall/archive_publish_set.test.js": "95206869451ac773",
         "test/unit/rollcall/db_rollcall_gates.test.js": "97eac3517509ca4d",
