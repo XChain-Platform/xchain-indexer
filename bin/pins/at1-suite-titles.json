@@ -10111,6 +10111,11 @@
       "HubDbSync applyRetraction receive-side guards @regression @tier1 refuses cleanly when the vendored consumer has no re-page hooks",
       "HubDbSync applyRetraction receive-side guards @regression @tier1 without the hook (explorer vendored mirror) other-chain legacy behavior is unchanged"
     ],
+    "6d20dd1c57da0262": [
+      "dispenser stats family @regression @tier1 keeps refresh statement count constant from 3 to 300 dispensers",
+      "dispenser stats family @regression @tier1 makes block refresh equal backfill and pins status, amount and ownership rules",
+      "dispenser stats family @regression @tier1 rolls back status and newest dispense deltas to the shorter-chain backfill"
+    ],
     "6d4320fffe6e67ab": [
       "protocol_changes consensus-bound indexer rows @regression @tier1 keeps gates_1.js at or under 400 lines",
       "protocol_changes consensus-bound indexer rows @regression @tier1 pins the BROADCAST FEE length flag day",
