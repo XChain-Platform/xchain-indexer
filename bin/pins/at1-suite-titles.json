@@ -3454,6 +3454,14 @@
       "Mint handler @regression @tier1 valid mint valid mint \u2192 mapper.createMappings called",
       "Mint handler @regression @tier1 valid mint valid mint \u2192 updateBalances and updateTokens called"
     ],
+    "2c1859c308d69bad": [
+      "contract stats family @regression @tier1 builds the TDOGE-shaped totals and orders code templates by deployments then newest",
+      "contract stats family @regression @tier1 counts a deferred deployment at its later write block under its older action index",
+      "contract stats family @regression @tier1 keeps the statement count constant from 3 to 300 contracts",
+      "contract stats family @regression @tier1 makes a three-block rollback identical to a backfill of the shorter chain",
+      "contract stats family @regression @tier1 pins the explorer owner-withdraw declaration predicate byte for byte in behavior",
+      "contract stats family @regression @tier1 walks contracts before contract stakes in bounded backfill batches"
+    ],
     "2cca37e54b2963e5": [
       "SLASH action handler: equivocation verifier @regression ACCEPTS a genuine XORACLEB equivocation (two batches over ONE window at one anchor)",
       "SLASH action handler: equivocation verifier @regression ACCEPTS an XORACLE equivocation (snapshot_block recovered from ROUND_ID)",
