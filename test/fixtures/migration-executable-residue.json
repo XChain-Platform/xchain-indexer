@@ -486,5 +486,9 @@
   "2026-12-03-deploy-chunk-bounded-read-index.sql": {
     "residue": "802a52c6d5ff2503da5592d2cce815ed07ccb46793f9ae7a631deec9d879e444",
     "sha256": "ec44d97c9a191650443f6c1939cee9678aa8fd25f29b625172068170f09da9aa"
+  },
+  "2026-12-05-explorer-read-indexes.sql": {
+    "residue": "75d87c28bb1c22217bf33f13a5fea539a88d859755e8aaf31ce51d50b23a8f44",
+    "sha256": "a86add7776fcfa7ed63909f5baf0136441a211ddbad6ce28a30025b053cc259b"
   }
 }
