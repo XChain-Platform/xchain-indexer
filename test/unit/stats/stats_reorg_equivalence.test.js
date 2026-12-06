@@ -50,6 +50,32 @@ const STATS_TABLES = [
     'stats_counts', 'stats_members', 'stats_token',
     'stats_address', 'stats_dispenser', 'stats_market'
 ];
+const READY_FAMILIES = [
+    'address', 'contract', 'dispense_week', 'dispenser', 'execution', 'governance',
+    'market', 'order', 'reward', 'staking', 'swap', 'token'
+];
+const CURSOR_BUCKETS = new Set([
+    'contract.cursor', 'dispense_week.cursor', 'dispenser.cursor', 'execution.cursor',
+    'governance.cursor', 'market.cursor', 'order.cursor', 'reward.cursor',
+    'staking.cursor', 'swap.cursor', 'token.cursor'
+]);
+const PATH_LAST_INDEXES = new Set(READY_FAMILIES.map(name => 'meta.' + name + '.ready').concat([
+    'gov.ballots', 'reward_day.20466:anchor_bundle',
+    'reward_day_amount.20466:anchor_bundle', 'reward_type_amount.anchor_bundle',
+    'reward_type_count.anchor_bundle', 'total.addresses_used', 'total.rewards', 'total.tokens'
+]));
+const BUILD_PATH_COLUMNS = new Set([
+    'stats_counts.updated_block', 'stats_members.updated_block',
+    'stats_token.updated_block', 'stats_address.updated_block', 'stats_market.updated_block'
+]);
+const SNAPSHOT_ORDER = {
+    stats_counts: 'scope, bucket',
+    stats_members: 'scope, entity_id',
+    stats_token: 'tick_id',
+    stats_address: 'source_id',
+    stats_dispenser: 'dispenser_action_index',
+    stats_market: 'market_id'
+};
 const MONDAY = Date.UTC(2026, 0, 5) / 1000;
 const STATUS = Object.freeze({
     valid: 1,
@@ -415,10 +441,7 @@ function seedChain(venue, tip){
 }
 
 function seedReady(venue){
-    for(const name of [
-        'address', 'contract', 'dispense_week', 'dispenser', 'execution', 'governance',
-        'market', 'order', 'reward', 'staking', 'swap', 'token'
-    ]){
+    for(const name of READY_FAMILIES){
         venue.sql.insert('stats_counts', {
             scope: 'meta', bucket: name + '.ready', value: 1,
             last_index: 0, updated_block: 0
@@ -426,42 +449,81 @@ function seedReady(venue){
     }
 }
 
-function dataSnapshot(venue){
-    const projections = {
-        stats_counts: 'scope, bucket, value',
-        stats_members: 'scope, entity_id, state, buckets',
-        stats_token: 'tick_id, holders, dispenses_valid, supply_num',
-        stats_address: 'source_id, first_action_index, first_block_index, last_action_index, last_block_index, first_time, last_time',
-        stats_dispenser: 'dispenser_action_index, status, tries, valid, last_time, stock_num, lot_num',
-        stats_market: 'market_id, priced, active, price_num, volume_num, change_num, abs_change_num, native_volume_num'
-    };
-    const order = {
-        stats_counts: 'scope, bucket',
-        stats_members: 'scope, entity_id',
-        stats_token: 'tick_id',
-        stats_address: 'source_id',
-        stats_dispenser: 'dispenser_action_index',
-        stats_market: 'market_id'
-    };
-    const result = {};
-    for(const table of STATS_TABLES){
-        // Family cursors record backfill progress and are never written by live refreshes.
-        const where = table === 'stats_counts'
-            ? " WHERE NOT (scope='meta' AND bucket LIKE '%.cursor')"
-            : '';
-        result[table] = venue.sql.rows(
-            'SELECT ' + projections[table] + ' FROM ' + table + where + ' ORDER BY ' + order[table]
-        ).map(row => Object.fromEntries(Object.entries(row).map(([key, value]) =>
-            [key, value == null ? null : String(value)])));
-    }
+function normalizeSnapshotRow(table, row){
+    const result = Object.assign({}, row);
+    if(BUILD_PATH_COLUMNS.has(table + '.updated_block')) result.updated_block = '<build-path>';
+    const name = table === 'stats_counts' ? result.scope + '.' + result.bucket : '';
+    if(PATH_LAST_INDEXES.has(name)) result.last_index = '<build-path>';
     return result;
 }
 
+function rawDataSnapshot(venue){
+    const result = {};
+    for(const table of STATS_TABLES)
+        result[table] = venue.sql.rows(
+            'SELECT * FROM ' + table + ' ORDER BY ' + SNAPSHOT_ORDER[table]
+        ).filter(row => table !== 'stats_counts' || row.scope !== 'meta' ||
+            !CURSOR_BUCKETS.has(row.bucket)).map(row => Object.fromEntries(
+            Object.entries(row).map(([key, value]) => [key, value == null ? null : String(value)])));
+    return result;
+}
+
+function dataSnapshot(venue){
+    return Object.fromEntries(Object.entries(rawDataSnapshot(venue)).map(([table, rows]) =>
+        [table, rows.map(row => normalizeSnapshotRow(table, row))]));
+}
+
+function differingColumns(leftVenue, rightVenue){
+    const left = rawDataSnapshot(leftVenue);
+    const right = rawDataSnapshot(rightVenue);
+    const result = new Set();
+    for(const table of STATS_TABLES) left[table].forEach((row, index) => {
+        for(const key of Object.keys(row))
+            if(row[key] !== right[table][index][key]) result.add(table + '.' + key);
+    });
+    return Array.from(result).sort();
+}
+
 function cursorSnapshot(venue){
+    const buckets = Array.from(CURSOR_BUCKETS).sort();
     return Object.fromEntries(venue.sql.rows(
-        "SELECT bucket, value FROM stats_counts WHERE scope='meta' AND bucket LIKE '%.cursor' " +
-        'ORDER BY bucket'
-    ).map(row => [row.bucket, String(row.value)]));
+        "SELECT bucket, value, last_index, updated_block FROM stats_counts WHERE scope='meta' " +
+        'AND bucket IN (' + buckets.map(() => '?').join(',') + ') ORDER BY bucket', buckets
+    ).map(row => [row.bucket, {
+        value: String(row.value), last_index: String(row.last_index),
+        updated_block: String(row.updated_block)
+    }]));
+}
+
+function expectedCursors(values, block){
+    return Object.fromEntries(Object.entries(values).map(([bucket, value]) => [bucket, {
+        value, last_index: String(block), updated_block: String(block)
+    }]));
+}
+
+function pathLastIndexSnapshot(venue){
+    return Object.fromEntries(venue.sql.rows(
+        'SELECT scope, bucket, last_index FROM stats_counts ORDER BY scope, bucket'
+    ).filter(row => PATH_LAST_INDEXES.has(row.scope + '.' + row.bucket))
+        .map(row => [row.scope + '.' + row.bucket, String(row.last_index)]));
+}
+
+function expectedPathLastIndexes(readyBlock, state){
+    const result = Object.fromEntries(READY_FAMILIES.map(name =>
+        ['meta.' + name + '.ready', String(readyBlock)]));
+    Object.assign(result, {
+        'gov.ballots': state.ballots,
+        'reward_type_amount.anchor_bundle': state.reward,
+        'reward_type_count.anchor_bundle': state.reward,
+        'total.addresses_used': state.addresses,
+        'total.rewards': state.reward,
+        'total.tokens': state.tokens
+    });
+    if(state.rewardDay != null){
+        result['reward_day.20466:anchor_bundle'] = state.rewardDay;
+        result['reward_day_amount.20466:anchor_bundle'] = state.rewardDay;
+    }
+    return result;
 }
 
 async function getRealBlockHashes(venue, block){
@@ -628,6 +690,83 @@ async function measuredRefresh(history){
     }
 }
 
+function assertCursorPaths(live, rebuilt, rolled, shorter){
+    // Live refresh starts ready, so it never creates a backfill cursor.
+    assert.deepStrictEqual(cursorSnapshot(live), {});
+    // A block-30 backfill records each family's exact final cursor at block 30.
+    assert.deepStrictEqual(cursorSnapshot(rebuilt), expectedCursors({
+        'contract.cursor': '-1', 'dispense_week.cursor': '2202',
+        'dispenser.cursor': '501', 'execution.cursor': '2801',
+        'governance.cursor': '2302', 'market.cursor': '1', 'order.cursor': '601',
+        'reward.cursor': '1', 'staking.cursor': '36893488147419103000',
+        'swap.cursor': '-2402', 'token.cursor': '1'
+    }, 30));
+    // Rollback preserves the ready live path and therefore has no backfill cursor.
+    assert.deepStrictEqual(cursorSnapshot(rolled), {});
+    // A block-20 backfill records only families with a cursor at that shorter tip.
+    assert.deepStrictEqual(cursorSnapshot(shorter), expectedCursors({
+        'contract.cursor': '-1', 'dispenser.cursor': '501',
+        'execution.cursor': '1301', 'market.cursor': '1', 'order.cursor': '601',
+        'reward.cursor': '2', 'staking.cursor': '36893488147419103000',
+        'swap.cursor': '-1', 'token.cursor': '1'
+    }, 20));
+}
+
+function assertPathProvenance(live, rebuilt, rolled, shorter){
+    // Live counters retain event or reconcile indexes while backfills recompute at their tip.
+    assert.deepStrictEqual(pathLastIndexSnapshot(live), expectedPathLastIndexes(0, {
+        ballots: '2302', reward: '25', addresses: '3001', tokens: '2'
+    }));
+    assert.deepStrictEqual(pathLastIndexSnapshot(rebuilt), expectedPathLastIndexes(30, {
+        ballots: '2302', reward: '8', addresses: '3001', tokens: '30'
+    }));
+    // Rollback restores values but retains maximum contributor indexes from the traversed path.
+    assert.deepStrictEqual(pathLastIndexSnapshot(rolled), expectedPathLastIndexes(0, {
+        ballots: '2302', rewardDay: '25', reward: '25', addresses: '3001', tokens: '2'
+    }));
+    assert.deepStrictEqual(pathLastIndexSnapshot(shorter), expectedPathLastIndexes(20, {
+        ballots: '1501', rewardDay: '9', reward: '9', addresses: '1501', tokens: '20'
+    }));
+    assert.strictEqual(String(live.sql.rows(
+        'SELECT updated_block FROM stats_token WHERE tick_id=1')[0].updated_block), '22');
+    assert.strictEqual(String(rebuilt.sql.rows(
+        'SELECT updated_block FROM stats_token WHERE tick_id=1')[0].updated_block), '30');
+    assert.strictEqual(String(rolled.sql.rows(
+        'SELECT updated_block FROM stats_market WHERE market_id=1')[0].updated_block), '4');
+    assert.strictEqual(String(shorter.sql.rows(
+        'SELECT updated_block FROM stats_market WHERE market_id=1')[0].updated_block), '20');
+}
+
+function assertBuildPathColumns(live, rebuilt, rolled, shorter){
+    // Backfill stamps its tip, while live refreshes stamp each row's contributing block.
+    assert.deepStrictEqual(differingColumns(live, rebuilt), [
+        'stats_address.updated_block', 'stats_counts.last_index',
+        'stats_counts.updated_block', 'stats_market.updated_block',
+        'stats_members.updated_block', 'stats_token.updated_block'
+    ]);
+    // Rollback preserves contributor stamps, while the shorter backfill stamps block 20.
+    assert.deepStrictEqual(differingColumns(rolled, shorter), [
+        'stats_address.updated_block', 'stats_counts.last_index',
+        'stats_counts.updated_block', 'stats_market.updated_block',
+        'stats_members.updated_block'
+    ]);
+}
+
+function assertSnapshotCoverage(venue){
+    venue.sql.insert('stats_counts', {
+        scope: 'meta', bucket: 'future.cursor', value: 7, last_index: 8, updated_block: 9
+    });
+    try {
+        const row = dataSnapshot(venue).stats_counts.find(item => item.bucket === 'future.cursor');
+        assert.deepStrictEqual(row, {
+            scope: 'meta', bucket: 'future.cursor', value: '7',
+            last_index: '8', updated_block: '<build-path>'
+        });
+    } finally {
+        venue.sql.db.prepare("DELETE FROM stats_counts WHERE scope='meta' AND bucket='future.cursor'").run();
+    }
+}
+
 describe('stats full-family reorg equivalence @regression @tier1', function(){
     this.timeout(60000);
 
@@ -655,38 +794,16 @@ describe('stats full-family reorg equivalence @regression @tier1', function(){
             assert.ok(dataSnapshot(live).stats_counts.length > 0);
             assert.ok(dataSnapshot(live).stats_counts.some(row =>
                 row.scope === 'meta' && row.bucket === 'applied_block'));
-            assert.deepStrictEqual(cursorSnapshot(live), {});
-            assert.deepStrictEqual(cursorSnapshot(rebuilt), {
-                'contract.cursor': '-1',
-                'dispense_week.cursor': '2202',
-                'dispenser.cursor': '501',
-                'execution.cursor': '2801',
-                'governance.cursor': '2302',
-                'market.cursor': '1',
-                'order.cursor': '601',
-                'reward.cursor': '1',
-                'staking.cursor': '36893488147419103000',
-                'swap.cursor': '-2402',
-                'token.cursor': '1'
-            });
+            assertSnapshotCoverage(live);
             assert.deepStrictEqual(dataSnapshot(live), dataSnapshot(rebuilt));
 
             const collected = await rolled.db.collectStatsRange(21, 30);
             purgeOrphans(rolled, 21);
             await rolled.db.applyStatsRollback(collected, 20);
             await assertReady(rolled, 20);
-            assert.deepStrictEqual(cursorSnapshot(rolled), {});
-            assert.deepStrictEqual(cursorSnapshot(shorter), {
-                'contract.cursor': '-1',
-                'dispenser.cursor': '501',
-                'execution.cursor': '1301',
-                'market.cursor': '1',
-                'order.cursor': '601',
-                'reward.cursor': '2',
-                'staking.cursor': '36893488147419103000',
-                'swap.cursor': '-1',
-                'token.cursor': '1'
-            });
+            assertBuildPathColumns(live, rebuilt, rolled, shorter);
+            assertCursorPaths(live, rebuilt, rolled, shorter);
+            assertPathProvenance(live, rebuilt, rolled, shorter);
             assert.deepStrictEqual(dataSnapshot(rolled), dataSnapshot(shorter));
         } finally {
             live.close();
