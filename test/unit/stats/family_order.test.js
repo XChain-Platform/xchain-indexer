@@ -176,6 +176,26 @@ async function liveChain(lastBlock){
 }
 
 describe('order stats family @regression @tier1', function(){
+    it('bounds the complete invalid-order bucket to the bucket column width', async function(){
+        const venue = makeVenue();
+        const status = 'invalid:' + 'x'.repeat(242);
+        venue.sql.insert('index_statuses', { id: 10, status });
+        addBlock(venue, 1);
+        addAction(venue, 10, 1);
+        addOrder(venue, 10, 10);
+
+        await family.apply(venue.db, { orders: [10], matches: [] }, { asOfBlock: 1 });
+
+        const member = venue.sql.rows(
+            "SELECT buckets FROM stats_members WHERE scope='order' AND entity_id=10"
+        )[0];
+        const bucket = member.buckets.split('\n').find(value => value.startsWith('order_invalid:'));
+        assert.strictEqual(bucket, ('order_invalid:' + status).slice(0, 191));
+        assert.strictEqual(bucket.length, 191);
+        assert.ok(bucket.startsWith('order_invalid:'));
+        venue.sql.close();
+    });
+
     it('makes block refresh equal backfill and classifies tied and coinpay states once', async function(){
         const live = await liveChain(6);
         const rebuilt = makeVenue();

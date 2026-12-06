@@ -86,6 +86,7 @@ function timeBuckets(blockTime){
 function orderMember(row, latest){
     const state = orderState(row, latest);
     const buckets = ['order_state:' + state];
+    // stats_counts.bucket is VARCHAR(191) in src/sql/stats_counts.sql.
     if(state === 'invalid') buckets.push(('order_invalid:' + String(row.create_status)).slice(0, 191));
     buckets.push(...timeBuckets(row.block_time), 'total:orders');
     return { entity_id: row.action_index, state, buckets: buckets.join('\n') };
