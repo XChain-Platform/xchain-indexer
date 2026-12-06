@@ -11675,6 +11675,12 @@
       "remote_token_snapshots mirror contract round trips a finalized fixture and keeps it through a fenced source-chain retraction",
       "remote_token_snapshots never-retracted mirror skips an unfenced deletion"
     ],
+    "7d474722ba76eb25": [
+      "rollback stats refresh @regression @tier1 collects before the purge and applies after projections inside the transaction",
+      "rollback stats refresh @regression @tier1 commits when the stats engine resets a failed family",
+      "rollback stats refresh @regression @tier1 restores index id creation suppression after a stats apply throws",
+      "rollback stats refresh @regression @tier1 rolls back the transaction when stats apply reports a deadlock"
+    ],
     "7d72f5dfb71d569a": [
       "SQL literal scanner does not treat a bare id as mirrored when a non-passed table participates",
       "SQL literal scanner extracts property-held, array-held, call argument and concatenation operands",
@@ -21947,8 +21953,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1771,
-      "titleCount": 16961,
+      "fileCount": 1772,
+      "titleCount": 16965,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -23590,6 +23596,7 @@
         "test/unit/rollback/rollback_slash_restore_order.test.js": "1ef3d061fbdfa9cd",
         "test/unit/rollback/rollback_sweep_stats.test.js": "baff1a5bd4d4dfa1",
         "test/unit/rollback/rollcall_unwind_schema_gap.test.js": "947a8652e2bab804",
+        "test/unit/rollback/stats_refresh.test.js": "7d474722ba76eb25",
         "test/unit/rollcall/archive_publish_proof_row.test.js": "52f1691ce46c4e89",
         "test/unit/rollcall/archive_publish_set.test.js": "95206869451ac773",
         "test/unit/rollcall/db_rollcall_gates.test.js": "97eac3517509ca4d",
@@ -24109,8 +24116,8 @@
       }
     },
     "test:regression": {
-      "fileCount": 1351,
-      "titleCount": 13386,
+      "fileCount": 1352,
+      "titleCount": 13390,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -25367,6 +25374,7 @@
         "test/unit/rollback/rollback_slash_restore_order.test.js": "1ef3d061fbdfa9cd",
         "test/unit/rollback/rollback_sweep_stats.test.js": "baff1a5bd4d4dfa1",
         "test/unit/rollback/rollcall_unwind_schema_gap.test.js": "947a8652e2bab804",
+        "test/unit/rollback/stats_refresh.test.js": "7d474722ba76eb25",
         "test/unit/rollcall/archive_publish_proof_row.test.js": "52f1691ce46c4e89",
         "test/unit/rollcall/archive_publish_set.test.js": "95206869451ac773",
         "test/unit/rollcall/db_rollcall_gates.test.js": "97eac3517509ca4d",
@@ -25466,8 +25474,8 @@
       }
     },
     "test:regression:fast": {
-      "fileCount": 741,
-      "titleCount": 7562,
+      "fileCount": 742,
+      "titleCount": 7566,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -26153,6 +26161,7 @@
         "test/unit/rollback/bridge_transfers_reorg_delete.test.js": "bec27ec877526eee",
         "test/unit/rollback/market_pair_sweep_probe.test.js": "35e4f90c928ea8ef",
         "test/unit/rollback/rollback_coverage.test/escrow_rederive_status_sets.test.js": "f376c4531ee752c6",
+        "test/unit/rollback/stats_refresh.test.js": "7d474722ba76eb25",
         "test/unit/rollcall/archive_publish_proof_row.test.js": "52f1691ce46c4e89",
         "test/unit/rollcall/archive_publish_set.test.js": "95206869451ac773",
         "test/unit/rollcall/db_rollcall_gates.test.js": "97eac3517509ca4d",
@@ -26213,8 +26222,8 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 1351,
-      "titleCount": 13386,
+      "fileCount": 1352,
+      "titleCount": 13390,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -27471,6 +27480,7 @@
         "test/unit/rollback/rollback_slash_restore_order.test.js": "1ef3d061fbdfa9cd",
         "test/unit/rollback/rollback_sweep_stats.test.js": "baff1a5bd4d4dfa1",
         "test/unit/rollback/rollcall_unwind_schema_gap.test.js": "947a8652e2bab804",
+        "test/unit/rollback/stats_refresh.test.js": "7d474722ba76eb25",
         "test/unit/rollcall/archive_publish_proof_row.test.js": "52f1691ce46c4e89",
         "test/unit/rollcall/archive_publish_set.test.js": "95206869451ac773",
         "test/unit/rollcall/db_rollcall_gates.test.js": "97eac3517509ca4d",
