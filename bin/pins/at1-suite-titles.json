@@ -174,6 +174,13 @@
       "migration live-schema guard type and charset rules against a real MariaDB @tier3 refuses: microsecond datetime restated bare from server metadata",
       "migration live-schema guard type and charset rules against a real MariaDB @tier3 refuses: utf8mb4 column restated without a charset in a utf8 table from server metadata"
     ],
+    "0342ffe2cec6d32d": [
+      "bin/stats-backfill @regression @tier1 prints ready and counting family status followed by the likely next command",
+      "bin/stats-backfill @regression @tier1 prints usage for a missing or interactive command",
+      "bin/stats-backfill @regression @tier1 rejects an unknown family with the family list and no restart",
+      "bin/stats-backfill @regression @tier1 restarts one family once and then prints fresh status",
+      "bin/stats-backfill @regression @tier1 routes an all restart through the Database mixin once"
+    ],
     "03449cbd7e3a0746": [
       "ATTEST seeded undelivered mirror response @regression @tier3 ignores the seeded row when the local request is absent",
       "ATTEST seeded undelivered mirror response @regression @tier3 ignores the seeded row when the local request is already valid"
@@ -21161,17 +21168,6 @@
       "Send isActionAllowed memoization @regression sleeping SOURCE still rejects every leg (hoist did not drop the gate)",
       "Send isActionAllowed memoization @regression sleeping TICK still rejects (memo returns the same false for every leg)"
     ],
-    "f69251cf41795128": [
-      "shared stats decimal and store @regression @tier1 drops zero buckets and reports created and removed buckets",
-      "shared stats decimal and store @regression @tier1 moves member counts both ways and sums weighted buckets exactly",
-      "shared stats decimal and store @regression @tier1 normalizes exponent notation and performs exact 18-place arithmetic",
-      "shared stats engine @regression @tier1 advances a delta backfill in time-boxed batches and gates live rows by cursor",
-      "shared stats engine @regression @tier1 keeps refresh statement count constant from 3 keys to 300 keys",
-      "shared stats engine @regression @tier1 keeps shared stats modules host-neutral and strict-query only",
-      "shared stats engine @regression @tier1 logs and resets a throwing family, continues, and rethrows deadlocks",
-      "shared stats engine @regression @tier1 routes the Database mixin through configured host context and the family override",
-      "shared stats engine @regression @tier1 skips an already-applied delta window and reverses only delta families on rollback"
-    ],
     "f6a127efbfb4f941": [
       "consensus_rules_digest: knownGateKeys() and activeGatesAt() (D88) appends the family at the END, leaving the pre-existing gate order untouched",
       "consensus_rules_digest: knownGateKeys() and activeGatesAt() (D88) digests to the pinned value, which moved when the v0.19.0 cut armed the bridge on testnet (and again at the 16:33Z ladder re-cut, and again when LTC:testnet mirror admission shipped null under dq4 (a))",
@@ -21881,6 +21877,18 @@
       "Price v2 (PRICE batch) @regression @tier3 straddle rule (step 3) rejects a batch whose first and last round anchors sit on opposite sides of an armed gate",
       "Price v2 (PRICE batch) @regression @tier3 straddle rule (step 3) straddles on the stake-weighted gate too, not only the sig-tally one"
     ],
+    "ff25a36febbf0f15": [
+      "shared stats decimal and store @regression @tier1 drops zero buckets and reports created and removed buckets",
+      "shared stats decimal and store @regression @tier1 moves member counts both ways and sums weighted buckets exactly",
+      "shared stats decimal and store @regression @tier1 normalizes exponent notation and performs exact 18-place arithmetic",
+      "shared stats engine @regression @tier1 advances a delta backfill in time-boxed batches and gates live rows by cursor",
+      "shared stats engine @regression @tier1 flags a forbidden require in a nested stats family",
+      "shared stats engine @regression @tier1 keeps refresh statement count constant from 3 keys to 300 keys",
+      "shared stats engine @regression @tier1 keeps shared stats modules host-neutral and strict-query only",
+      "shared stats engine @regression @tier1 logs and resets a throwing family, continues, and rethrows deadlocks",
+      "shared stats engine @regression @tier1 routes the Database mixin through configured host context and the family override",
+      "shared stats engine @regression @tier1 skips an already-applied delta window and reverses only delta families on rollback"
+    ],
     "ff440a086549f683": [
       "ROLLCALL epoch close (\u00a73.4) ROLLCALL v1: the gates canonical and the rollcall_gates write (\u00a77.3, D85) counts a v1 signer whose signature verifies over the gates canonical",
       "ROLLCALL epoch close (\u00a73.4) ROLLCALL v1: the gates canonical and the rollcall_gates write (\u00a77.3, D85) is ABSENT for a signer that signed a different list than the publisher's (\u00a77.2)",
@@ -21940,8 +21948,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1770,
-      "titleCount": 16956,
+      "fileCount": 1771,
+      "titleCount": 16962,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -22617,6 +22625,7 @@
         "test/unit/bin/escrow_arming_tools_in_image.test.js": "171bbe3d05660700",
         "test/unit/bin/expiry_scan_probe.test.js": "8019dff4059b7364",
         "test/unit/bin/measure_vm_snapshot_bytes.test.js": "d6fa40e537d3f44b",
+        "test/unit/bin/stats_backfill_bin.test.js": "0342ffe2cec6d32d",
         "test/unit/bin/suite_title_map.test.js": "ab24904df7e00e0b",
         "test/unit/boundary/addresses/validation.test.js": "c4448f6eb0a1fc3a",
         "test/unit/boundary/addresses/validation.test/encoded_destinations.test.js": "f1f4ad4cccc7a65a",
@@ -23654,7 +23663,7 @@
         "test/unit/state_tree_metric_interval/resolve.test.js": "9d44e5b93c3ff96b",
         "test/unit/state_tree_metric_interval/timer_binding.test.js": "4cdb3917487598cd",
         "test/unit/stats/stats_block_hook.test.js": "1db8ed3595529741",
-        "test/unit/stats/stats_engine.test.js": "f69251cf41795128",
+        "test/unit/stats/stats_engine.test.js": "ff25a36febbf0f15",
         "test/unit/stats/stats_schema.test.js": "4012742c2d50c900",
         "test/unit/utility/address_reencode.test.js": "bd25e784269fe34a",
         "test/unit/utility/address_ref_fields_conformance.test.js": "e8ff6ebe97614d09",
@@ -24101,8 +24110,8 @@
       }
     },
     "test:regression": {
-      "fileCount": 1350,
-      "titleCount": 13381,
+      "fileCount": 1351,
+      "titleCount": 13387,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -24674,6 +24683,7 @@
         "test/unit/bin/backfill_price_v1_mappings.test.js": "277896f6701a1593",
         "test/unit/bin/escrow_arming_tools_in_image.test.js": "171bbe3d05660700",
         "test/unit/bin/expiry_scan_probe.test.js": "8019dff4059b7364",
+        "test/unit/bin/stats_backfill_bin.test.js": "0342ffe2cec6d32d",
         "test/unit/boundary/addresses/validation.test.js": "c4448f6eb0a1fc3a",
         "test/unit/boundary/addresses/validation.test/encoded_destinations.test.js": "f1f4ad4cccc7a65a",
         "test/unit/boundary/amounts/supply_limits.test.js": "a3ff598f6a613223",
@@ -25417,7 +25427,7 @@
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_2.test.js": "ee22ef37c7d06c2b",
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_armed_set.test.js": "8e78b69ca3426aa3",
         "test/unit/stats/stats_block_hook.test.js": "1db8ed3595529741",
-        "test/unit/stats/stats_engine.test.js": "f69251cf41795128",
+        "test/unit/stats/stats_engine.test.js": "ff25a36febbf0f15",
         "test/unit/stats/stats_schema.test.js": "4012742c2d50c900",
         "test/unit/utility/address_reencode.test.js": "bd25e784269fe34a",
         "test/unit/utility/address_ref_fields_conformance.test.js": "e8ff6ebe97614d09",
@@ -25457,8 +25467,8 @@
       }
     },
     "test:regression:fast": {
-      "fileCount": 740,
-      "titleCount": 7557,
+      "fileCount": 741,
+      "titleCount": 7563,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -25674,6 +25684,7 @@
         "test/unit/attestation/provider_overlay_boot_refusal.test.js": "96334d9b21bb9144",
         "test/unit/attestation/relayed_attestation_requests.test.js": "3904e3eba82ab03f",
         "test/unit/bin/escrow_arming_tools_in_image.test.js": "171bbe3d05660700",
+        "test/unit/bin/stats_backfill_bin.test.js": "0342ffe2cec6d32d",
         "test/unit/boundary/amounts/supply_limits.test.js": "a3ff598f6a613223",
         "test/unit/boundary/amounts/supply_limits.test/mint_supply.test.js": "58519e720c4d8f76",
         "test/unit/boundary/amounts/supply_limits.test/send_and_destroy.test.js": "23b9ae62039215c0",
@@ -26170,7 +26181,7 @@
         "test/unit/state_commitment/db_state_key_collation.test.js": "69f2a0c873378615",
         "test/unit/state_commitment/ledger_keys_block_filter.test.js": "161f7fb283a9bea4",
         "test/unit/stats/stats_block_hook.test.js": "1db8ed3595529741",
-        "test/unit/stats/stats_engine.test.js": "f69251cf41795128",
+        "test/unit/stats/stats_engine.test.js": "ff25a36febbf0f15",
         "test/unit/stats/stats_schema.test.js": "4012742c2d50c900",
         "test/unit/utility/address_reencode.test.js": "bd25e784269fe34a",
         "test/unit/utility/address_ticker_prototype_keys.test.js": "4f102b4c186a880d",
@@ -26203,8 +26214,8 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 1350,
-      "titleCount": 13381,
+      "fileCount": 1351,
+      "titleCount": 13387,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -26776,6 +26787,7 @@
         "test/unit/bin/backfill_price_v1_mappings.test.js": "277896f6701a1593",
         "test/unit/bin/escrow_arming_tools_in_image.test.js": "171bbe3d05660700",
         "test/unit/bin/expiry_scan_probe.test.js": "8019dff4059b7364",
+        "test/unit/bin/stats_backfill_bin.test.js": "0342ffe2cec6d32d",
         "test/unit/boundary/addresses/validation.test.js": "c4448f6eb0a1fc3a",
         "test/unit/boundary/addresses/validation.test/encoded_destinations.test.js": "f1f4ad4cccc7a65a",
         "test/unit/boundary/amounts/supply_limits.test.js": "a3ff598f6a613223",
@@ -27519,7 +27531,7 @@
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_2.test.js": "ee22ef37c7d06c2b",
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_armed_set.test.js": "8e78b69ca3426aa3",
         "test/unit/stats/stats_block_hook.test.js": "1db8ed3595529741",
-        "test/unit/stats/stats_engine.test.js": "f69251cf41795128",
+        "test/unit/stats/stats_engine.test.js": "ff25a36febbf0f15",
         "test/unit/stats/stats_schema.test.js": "4012742c2d50c900",
         "test/unit/utility/address_reencode.test.js": "bd25e784269fe34a",
         "test/unit/utility/address_ref_fields_conformance.test.js": "e8ff6ebe97614d09",
