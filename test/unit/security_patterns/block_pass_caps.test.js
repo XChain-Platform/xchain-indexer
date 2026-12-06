@@ -69,6 +69,7 @@ const DIRECT = {
     'rollcallClose.closeRollcallEpochs': 'needs an epoch proof fixture',
     'this.indexerDb.applyPendingRewardsDueAtBlock': 'needs staged recovery rewards',
     'this.indexerDb.refreshTokenSuppliesForBlock': 'bounded by block-touched token registry',
+    'this.indexerDb.refreshStatsForBlock': 'bounded by block-touched stats families',
     'this.indexerDb.createBlock': 'one block row and three hash families',
     'this.indexerDb.sanityCheck': 'needs the full ledger table family',
     'stateCommitment.computeAndStoreRoots': 'needs the state commitment table family',
