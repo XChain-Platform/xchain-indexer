@@ -14044,6 +14044,12 @@
       "early-decide tally watermark never skips a time_weighted poll (window-extension changes weight with no new row)",
       "early-decide tally watermark skips the full re-tally when no input row landed since the last tally"
     ],
+    "99ea3abdae2b7cd8": [
+      "stats execution family @regression @tier1 builds the TDOGE execution totals, statuses, callers and user method buckets",
+      "stats execution family @regression @tier1 keeps the collect and apply statement count fixed from 3 to 300 rows",
+      "stats execution family @regression @tier1 makes a three-block rollback equal a shorter-chain backfill and repairs newest calls",
+      "stats execution family @regression @tier1 uses exact status classes and puts unmatched or NULL joined text in other"
+    ],
     "9a2689c802999b87": [
       "runMigrations() registered utf8mb4-column assertion @regression @tier1 baselines the manual migration only when every manual registry column is wide",
       "runMigrations() registered utf8mb4-column assertion @regression @tier1 halts with every present registered column that regressed to utf8mb3",
