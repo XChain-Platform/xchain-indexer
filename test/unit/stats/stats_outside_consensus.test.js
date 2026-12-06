@@ -117,6 +117,99 @@ function stripComments(source, extension){
     return out;
 }
 
+function codeOnly(source){
+    const chars = [...String(source)];
+    let quote = null;
+    let block = false;
+    let line = false;
+    for(let i = 0; i < chars.length; i++){
+        const ch = chars[i];
+        const next = chars[i + 1];
+        if(block){
+            chars[i] = ch === '\n' ? '\n' : ' ';
+            if(ch === '*' && next === '/'){
+                chars[i + 1] = ' ';
+                block = false;
+                i++;
+            }
+            continue;
+        }
+        if(line){
+            chars[i] = ch === '\n' ? '\n' : ' ';
+            if(ch === '\n') line = false;
+            continue;
+        }
+        if(quote){
+            chars[i] = ch === '\n' ? '\n' : ' ';
+            if(ch === '\\' && next !== undefined){
+                chars[i + 1] = next === '\n' ? '\n' : ' ';
+                i++;
+            }else if(ch === quote){
+                quote = null;
+            }
+            continue;
+        }
+        if(ch === '/' && next === '*'){
+            chars[i] = ' ';
+            chars[i + 1] = ' ';
+            block = true;
+            i++;
+            continue;
+        }
+        if(ch === '/' && next === '/'){
+            chars[i] = ' ';
+            chars[i + 1] = ' ';
+            line = true;
+            i++;
+            continue;
+        }
+        if(ch === "'" || ch === '"' || ch === '`'){
+            chars[i] = ' ';
+            quote = ch;
+        }
+    }
+    return chars.join('');
+}
+
+function asyncMethodBody(source, methodName){
+    const code = codeOnly(source);
+    const method = new RegExp(`\\basync\\s+${methodName}\\s*\\(`).exec(code);
+    if(!method) return null;
+
+    const openParen = method.index + method[0].lastIndexOf('(');
+    let parenDepth = 1;
+    let closeParen = -1;
+    for(let i = openParen + 1; i < code.length; i++){
+        if(code[i] === '(') parenDepth++;
+        else if(code[i] === ')' && --parenDepth === 0){
+            closeParen = i;
+            break;
+        }
+    }
+    if(closeParen === -1) return null;
+
+    const openBrace = code.indexOf('{', closeParen + 1);
+    if(openBrace === -1) return null;
+    let braceDepth = 1;
+    for(let i = openBrace + 1; i < code.length; i++){
+        if(code[i] === '{') braceDepth++;
+        else if(code[i] === '}' && --braceDepth === 0){
+            return code.slice(openBrace + 1, i);
+        }
+    }
+    return null;
+}
+
+function finalizeBlockCallPositions(source){
+    const body = asyncMethodBody(source, 'finalizeBlock');
+    if(body === null) return null;
+    return {
+        createBlock: body.indexOf('createBlock('),
+        roots: body.indexOf('computeAndStoreRoots('),
+        stats: body.indexOf('refreshStatsForBlock(')
+    };
+}
+
 function statsMatches(file){
     const source = stripComments(
         fs.readFileSync(path.join(ROOT, file), 'utf8'),
@@ -241,22 +334,34 @@ describe('stats tables stay outside consensus @regression @tier1', function(){
 
     it('refreshes stats only after block hashes, state roots and rollback projections', function(){
         const blockPassesFile = 'src/XChainIndexer/block_passes.js';
-        const source = stripComments(
-            fs.readFileSync(path.join(ROOT, blockPassesFile), 'utf8'),
-            '.js'
-        );
-        const finalizeStart = source.indexOf('async finalizeBlock(');
-        const finalizeSource = source.slice(finalizeStart);
-        const createBlock = finalizeSource.indexOf('createBlock(');
-        const roots = finalizeSource.indexOf('computeAndStoreRoots(');
-        const stats = finalizeSource.indexOf('refreshStatsForBlock(');
+        const source = fs.readFileSync(path.join(ROOT, blockPassesFile), 'utf8');
+        const positions = finalizeBlockCallPositions(source);
         assert.ok(
-            finalizeStart !== -1 && createBlock !== -1 && stats > createBlock,
+            positions && positions.createBlock !== -1 && positions.stats > positions.createBlock,
             `${blockPassesFile} rule: finalizeBlock must refresh stats after createBlock`
         );
         assert.ok(
-            roots !== -1 && stats > roots,
+            positions.roots !== -1 && positions.stats > positions.roots,
             `${blockPassesFile} rule: finalizeBlock must refresh stats after computeAndStoreRoots`
+        );
+
+        const movedCalls = finalizeBlockCallPositions(`
+            class Fixture {
+                async finalizeBlock({ ignored = '}' }) {
+                    // A closing brace here must not end the method: }
+                    await this.unrelated();
+                }
+                async laterMethod() {
+                    await this.createBlock();
+                    await this.computeAndStoreRoots();
+                    await this.refreshStatsForBlock();
+                }
+            }
+        `);
+        assert.deepStrictEqual(
+            movedCalls,
+            { createBlock: -1, roots: -1, stats: -1 },
+            'test/unit/stats/stats_outside_consensus.test.js rule: calls after finalizeBlock must not satisfy its ordering check'
         );
 
         const rollbackFile = 'src/rollback/stats_refresh.js';
