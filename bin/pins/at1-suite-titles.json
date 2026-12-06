@@ -20502,6 +20502,12 @@
       "bridge_settle: refused transfers and the per-block cap settles a good row that sorts behind a full cap of quorum refusals",
       "bridge_settle: refused transfers and the per-block cap still caps the rows that apply at XBRIDGE_MAX_PER_BLOCK"
     ],
+    "ec7842c17682cc53": [
+      "governance stats family @regression @tier1 clears an active delegation and recomputes a three-block rollback",
+      "governance stats family @regression @tier1 extracts all governance keys from replica dump rows",
+      "governance stats family @regression @tier1 keeps one refresh statement count constant from 3 keys to 300 keys",
+      "governance stats family @regression @tier1 matches block refreshes to a limit-two backfill for the live TDOGE story"
+    ],
     "ec9017feddfaeda6": [
       "VM oracle preload causality gate (getOracleDataForVM) @regression @tier1 activation-module predicate all networks are active off the reference chain",
       "VM oracle preload causality gate (getOracleDataForVM) @regression @tier1 activation-module predicate an unparseable height is off (keeps deployed behavior)",
