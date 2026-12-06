@@ -13502,6 +13502,13 @@
       "Destroy @regression @tier1 record creation pre-existing error passed through: invalid status",
       "Destroy @regression @tier1 record creation updateBalances and updateTokens called after parse"
     ],
+    "93df982feecd7b02": [
+      "reward stats family @regression @tier1 a reconcile delete moves the loser out of its earlier day",
+      "reward stats family @regression @tier1 a three-block rollback with a restored loser equals the shorter-chain backfill",
+      "reward stats family @regression @tier1 block-by-block equals an ascending primary-key backfill",
+      "reward stats family @regression @tier1 per-type totals equal the sum of their day buckets",
+      "reward stats family @regression @tier1 uses the same statement count for one day and sixty days"
+    ],
     "93e45958dfe95026": [
       "reorg resume cursor - permanent block holes (XChainIndexer.start, e2b36c4 /) leaves a permanent hole when the resume cursor is NOT re-read (the bug)",
       "reorg resume cursor - permanent block holes (XChainIndexer.start, e2b36c4 /) never heals the hole on later passes, because the loop only moves forward",
