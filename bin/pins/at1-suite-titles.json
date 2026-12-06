@@ -14396,6 +14396,11 @@
       "ATTEST hub-mirror response applier @regression @tier3 per-block cap (ATTEST_MAX_MIRROR_APPLIES_PER_BLOCK) never applies a row whose deadline passes while it is deferred",
       "ATTEST hub-mirror response applier @regression @tier3 per-block cap (ATTEST_MAX_MIRROR_APPLIES_PER_BLOCK) takes exactly the cap at B, in the applier order"
     ],
+    "9e0f81322c77b9f9": [
+      "order stats family @regression @tier1 keeps apply statement count constant from 3 to 300 orders and matches",
+      "order stats family @regression @tier1 makes block refresh equal backfill and classifies tied and coinpay states once",
+      "order stats family @regression @tier1 recomputes a three-block rollback to the same shorter-chain backfill"
+    ],
     "9e1105f82b6bc9c9": [
       "SMT resolver memos are dropped on transaction ABORT @regression a FAILED commit drops them too (it aborts)",
       "SMT resolver memos are dropped on transaction ABORT @regression a SUCCESSFUL commit keeps them (the ids are permanent, so the memo is true)",
