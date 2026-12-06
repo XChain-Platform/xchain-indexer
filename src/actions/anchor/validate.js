@@ -44,8 +44,10 @@ function readHeadFields(params, data){
     data['MATCH_COUNT']     = params[11];
     data['BATCH_CRC32']     = String(params[12] || '').toLowerCase();
     data['TOTAL_CHUNKS']    = params[13];
-    data['ARCHIVE_B64']     = String(params[14] || '');
-    let sigBase = 15;
+    const hasDigest = /^[0-9a-f]{64}$/.test(String(params[14] || ''));
+    if(hasDigest) data['BODY_SHA256'] = params[14];
+    data['ARCHIVE_B64']     = String(params[hasDigest ? 15 : 14] || '');
+    let sigBase = hasDigest ? 16 : 15;
     return sigBase;
 }
 

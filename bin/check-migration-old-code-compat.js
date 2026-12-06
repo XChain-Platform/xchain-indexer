@@ -722,7 +722,10 @@ async function main(){
             const sect = await raw('SELECT DISTINCT section_index AS s FROM anchor_actions');
             if(sect.length !== 1 || Number(sect[0].s) !== 0)
                 throw new Error('an old writer\'s rows must all land at section 0, saw ' + JSON.stringify(sect));
-            notes.push('anchor_actions: old insert/update/exists/max-seq all OK, every old row at section 0');
+            const digests = await raw('SELECT body_sha256 FROM anchor_actions');
+            if(digests.some(row => row.body_sha256 !== null))
+                throw new Error('old archive writers must leave body_sha256 NULL');
+            notes.push('anchor_actions: old insert/update/exists/max-seq all OK, every old row at section 0 with NULL body_sha256');
         }
         if(affected.includes('state_tree_roots')){
             const S = OLD_STATEMENTS.state_tree_roots;

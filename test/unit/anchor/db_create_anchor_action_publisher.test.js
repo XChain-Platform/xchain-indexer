@@ -121,4 +121,21 @@ describe('createAnchorAction publisher tail', function () {
         assert.strictEqual(args[IDX_VALIDATOR_SIGNATURES], '[]');
         assert.strictEqual(args[IDX_PUBLISHER], PUB);
     });
+    for(const exists of [false, true]) it('persists the body digest on ' + (exists ? 'update' : 'insert'), async function(){
+        const db = makeDb(), digest = 'a'.repeat(64);
+        sinon.stub(db, 'createStatus').resolves(7);
+        const query = sinon.stub(db, 'doQuery').resolves([]);
+        query.onFirstCall().resolves(exists ? [{ action_index: 9 }] : []);
+        await db.createAnchorAction({ ACTION_INDEX: 9, FORMAT: 1, STATUS: 'valid', BLOCK_INDEX: 100, BODY_SHA256: digest });
+        const [sql, args] = query.secondCall.args;
+        assert.strictEqual((sql.match(/\?/g) || []).length, args.length);
+        assert.match(sql, /body_sha256/);
+        assert.strictEqual(args[26], digest);
+    });
+
+    it('leaves the digest NULL for legacy writers', async function(){
+        const { args } = await runCreate(makeDb(), { ACTION_INDEX: 9, FORMAT: 1, STATUS: 'valid', BLOCK_INDEX: 100 });
+        assert.strictEqual(args[26], null);
+    });
+
 });

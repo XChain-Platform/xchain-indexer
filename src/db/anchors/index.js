@@ -176,7 +176,7 @@ module.exports = {
                         state_root=?, state_root_version=?, block_merkle_root=?, block_merkle_version=?,
                         match_batch_seq=?, match_count=?, batch_crc32=?, total_chunks=?, chunk_index=?,
                         archive_b64=?, validator_signatures=?, publisher=?, publisher_attestations=?,
-                        status_id=?, block_index_doge=?
+                        status_id=?, block_index_doge=?, body_sha256=?
                  WHERE action_index=? AND section_index=?`, args.concat([action_index, section_index]));
         } else {
             await this.doQuery(
@@ -186,8 +186,8 @@ module.exports = {
                          block_merkle_root, block_merkle_version, match_batch_seq, match_count,
                          batch_crc32, total_chunks, chunk_index, archive_b64, validator_signatures,
                          publisher, publisher_attestations,
-                         status_id, block_index_doge, action_index)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, args.concat([action_index]));
+                         status_id, block_index_doge, body_sha256, action_index)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, args.concat([action_index]));
         }
     },
 

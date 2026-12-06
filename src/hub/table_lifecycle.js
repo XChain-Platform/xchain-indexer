@@ -249,8 +249,11 @@ const CONTENT_PARITY_CARVE_OUTS = Object.freeze([
 // NULL forever, and a mirror-era row can miss the stamp depending on when the
 // batch and response bind. The response body and valid v5/v6 batch still prove
 // the published window independently, so replicas need not agree on this link.
+// `anchor_actions.body_sha256` is excluded for the sync-before-indexer roll window,
+// which would otherwise raise a false content alarm; consensus hashes never read it.
 // Hashing any of these would turn a by-design difference into a permanent alarm.
 const CONTENT_PARITY_EXCLUDED_COLUMNS = Object.freeze({
+    anchor_actions:     Object.freeze(['body_sha256']),
     attests:            Object.freeze(['batch_action_index']),
     blocks:             Object.freeze(['id']),
     contract_emissions: Object.freeze(['id']),

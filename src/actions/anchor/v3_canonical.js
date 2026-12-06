@@ -18,8 +18,10 @@ function canonicalBatchCrc(crc){
 }
 
 function archiveCanonicalSuffix(archive){
-    return [String(archive.MATCH_BATCH_SEQ), String(archive.MATCH_COUNT), canonicalBatchCrc(archive.BATCH_CRC32),
-            String(archive.TOTAL_CHUNKS)].map(value => SEP + value).join('');
+    const fields = [String(archive.MATCH_BATCH_SEQ), String(archive.MATCH_COUNT), canonicalBatchCrc(archive.BATCH_CRC32),
+                    String(archive.TOTAL_CHUNKS)];
+    if(archive.BODY_SHA256 != null) fields.push(archive.BODY_SHA256);
+    return fields.map(value => SEP + value).join('');
 }
 
 function signsExtendedCanonical(sectionIndex, archive){

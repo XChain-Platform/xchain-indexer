@@ -45,3 +45,10 @@ addGate('deploy_chunk_group_activation.DEPLOY_CHUNK_GROUP_ACTIVATION', 'height',
     testnet: UNARMED,
     regtest: 0,
 });
+
+// Bind digest-bearing archive wrappers to their decompressed JSON.
+addGate('archive_body_digest_activation.ARCHIVE_BODY_DIGEST_ACTIVATION', 'height', {
+    mainnet: 0,
+    testnet: UNARMED,
+    regtest: 0,
+});

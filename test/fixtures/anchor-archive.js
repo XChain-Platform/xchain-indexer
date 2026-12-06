@@ -316,6 +316,9 @@ function buildBatch(batchSeq, rawMatches, oracleKeys, crossKeys, opts) {
     let rawWrapper = ['XCHECKPOINT', CP.chain, CP.network, String(CP.block_index), CP.block_hash,
         CP.ledger_hash, CP.actions_hash, CP.contract_hash, String(CP.checkpoint_seq), String(SNAPSHOT_BLOCK),
         String(batchSeq), String(matchCount), crc, String(totalChunks)].join('|');
+    // Append the body digest before signing when requested.
+    let bodySha256 = crypto.createHash('sha256').update(json, 'utf8').digest('hex');
+    if (opts.bodyDigest) rawWrapper += '|' + bodySha256;
     // EQUIV active in regtest (WI-2 bump 2): the v1 archive ROUND_ID appends batch_seq to
     // the v0 round id (R-4 distinct-key fix), VIEW=0. Byte-matches recovery.wrapperCanonical.
     let wrapperCanonical = eq.buildEquivCanonical(eq.ENGINE_TAGS.CHECKPOINT,

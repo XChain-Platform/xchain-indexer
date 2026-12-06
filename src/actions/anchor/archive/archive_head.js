@@ -21,6 +21,7 @@
 
 const diag       = require('../diagnostic_events.js');
 const validate   = require('../validate.js');
+const { bodyDigestGateReason, bodyDigestMatches } = require('./body_digest.js');
 const quorum     = require('../quorum.js');
 const reassembly = require('../reassembly.js');
 const gateRegistry = require('../../../consensus/gate_registry');
@@ -161,6 +162,7 @@ async function parseArchiveHead(handler, params, data, error, format){
 
     // Structural validation
     error = validate.validateHeadShape(handler.config, data, error);
+    if(!error) error = bodyDigestGateReason(data, data.NETWORK, data.SNAPSHOT_BLOCK);
     let checkpointSeqBind = gateRegistry.activeAt(CHECKPOINT_SEQ_BIND_GATE,
         handler.config['NETWORK'], handler.config['COIN'], Number(data['BLOCK_INDEX']), null);
     if(checkpointSeqBind){
@@ -183,6 +185,8 @@ async function parseArchiveHead(handler, params, data, error, format){
         let crc = handler.archiveCrc(data['ARCHIVE_B64']);
         if(crc === null)                          error = 'invalid: ARCHIVE_B64 (not gzip)';
         else if(crc !== data['BATCH_CRC32'])      error = 'invalid: BATCH_CRC32 (archive mismatch)';
+        else if(!bodyDigestMatches(data.ARCHIVE_B64, data.BODY_SHA256))
+            error = 'invalid: BODY_SHA256 (archive mismatch)';
         else if(gateRegistry.activeAt('archive_match_count_activation.ARCHIVE_MATCH_COUNT_ACTIVATION',
                 handler.config['NETWORK'], handler.config['COIN'],
                 Number(data['BLOCK_INDEX']), null) &&

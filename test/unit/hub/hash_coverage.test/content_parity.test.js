@@ -104,8 +104,11 @@ describe('Hash coverage guard @regression', function () {
             // row streams with the source id, but the RB-ANCHOR reorg restore re-INSERTs a
             // deleted loser WITHOUT naming id, so each side mints its own and
             // ClientApplier.ignoreTables makes that permanent.
+            // anchor_actions.body_sha256 is excluded for the sync-before-indexer roll window.
             assert.deepStrictEqual(Object.keys(lifecycle.CONTENT_PARITY_EXCLUDED_COLUMNS).sort(),
-                ['attests', 'blocks', 'contract_emissions', 'contract_state', 'sync_meta', 'validator_rewards']);
+                ['anchor_actions', 'attests', 'blocks', 'contract_emissions', 'contract_state', 'sync_meta',
+                    'validator_rewards']);
+            assert.deepStrictEqual(lifecycle.CONTENT_PARITY_EXCLUDED_COLUMNS.anchor_actions, ['body_sha256']);
             assert.deepStrictEqual(lifecycle.CONTENT_PARITY_EXCLUDED_COLUMNS.attests, ['batch_action_index']);
             assert.deepStrictEqual(lifecycle.contentParityExcludedColumns('blocks'), ['id']);
             assert.deepStrictEqual(lifecycle.contentParityExcludedColumns('contract_emissions'), ['id']);

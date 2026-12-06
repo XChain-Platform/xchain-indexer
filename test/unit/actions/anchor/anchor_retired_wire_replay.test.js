@@ -83,7 +83,7 @@ const SHAPE = [
     ['block_merkle_root', 64], ['block_merkle_version', U8], ['match_batch_seq', U64], ['match_count', U32],
     ['batch_crc32', 8], ['total_chunks', U32], ['chunk_index', U32], ['archive_b64', TEXT],
     ['validator_signatures', TEXT], ['publisher', 64], ['publisher_attestations', TEXT],
-    ['status_id', U64], ['block_index_doge', U64], ['action_index', U64]
+    ['status_id', U64], ['block_index_doge', U64], ['body_sha256', 64], ['action_index', U64]
 ];
 const INT_COLS = new Set(['section_index', 'version', 'block_index', 'checkpoint_seq', 'snapshot_block',
     'state_root_version', 'block_merkle_version', 'match_batch_seq', 'match_count', 'total_chunks',
@@ -138,7 +138,7 @@ describe('ANCHOR retired wires on a from-genesis replay @regression', function (
         assertSqlSafe(args);
         // Identity survives: version byte, status and the DOGE mined height.
         assert.strictEqual(args[1], 5, 'the retired version byte is kept on the row');
-        assert.strictEqual(args[args.length - 2], below, 'block_index_doge is the mined height');
+        assert.strictEqual(args[SHAPE.findIndex(([name]) => name === 'block_index_doge')], below, 'block_index_doge is the mined height');
     });
 
     it('a v5 anchor below ANCHOR_ACTIVATION is recorded unverified and SQL-safe once the pre-activation status gate is active', async function () {
