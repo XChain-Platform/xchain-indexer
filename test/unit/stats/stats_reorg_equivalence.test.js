@@ -64,10 +64,6 @@ const PATH_LAST_INDEXES = new Set(READY_FAMILIES.map(name => 'meta.' + name + '.
     'reward_day_amount.20466:anchor_bundle', 'reward_type_amount.anchor_bundle',
     'reward_type_count.anchor_bundle', 'total.addresses_used', 'total.rewards', 'total.tokens'
 ]));
-const BUILD_PATH_COLUMNS = new Set([
-    'stats_counts.updated_block', 'stats_members.updated_block',
-    'stats_token.updated_block', 'stats_address.updated_block', 'stats_market.updated_block'
-]);
 const SNAPSHOT_ORDER = {
     stats_counts: 'scope, bucket',
     stats_members: 'scope, entity_id',
@@ -75,6 +71,14 @@ const SNAPSHOT_ORDER = {
     stats_address: 'source_id',
     stats_dispenser: 'dispenser_action_index',
     stats_market: 'market_id'
+};
+const SNAPSHOT_PRIMARY_KEYS = {
+    stats_counts: ['scope', 'bucket'],
+    stats_members: ['scope', 'entity_id'],
+    stats_token: ['tick_id'],
+    stats_address: ['source_id'],
+    stats_dispenser: ['dispenser_action_index'],
+    stats_market: ['market_id']
 };
 const MONDAY = Date.UTC(2026, 0, 5) / 1000;
 const STATUS = Object.freeze({
@@ -89,6 +93,128 @@ const STATUS = Object.freeze({
     reverted: 9,
     completed: 10,
     refused: 11
+});
+const LIVE_BACKFILL_UPDATED_BLOCKS = updatedBlockExpectations(30, {
+    0: [
+        'stats_counts:meta/address.ready', 'stats_counts:meta/contract.ready',
+        'stats_counts:meta/dispense_week.ready', 'stats_counts:meta/dispenser.ready',
+        'stats_counts:meta/execution.ready', 'stats_counts:meta/governance.ready',
+        'stats_counts:meta/market.ready', 'stats_counts:meta/order.ready',
+        'stats_counts:meta/reward.ready', 'stats_counts:meta/staking.ready',
+        'stats_counts:meta/swap.ready', 'stats_counts:meta/token.ready'
+    ],
+    1: ['stats_counts:total/addresses_registered', 'stats_members:address_reg/101'],
+    2: ['stats_counts:total/tokens'],
+    4: [
+        'stats_counts:order_day/1767830400', 'stats_counts:total/markets',
+        'stats_counts:total/markets_active', 'stats_counts:total/markets_native_volume_24h',
+        'stats_counts:total/markets_priced', 'stats_members:order/401', 'stats_market:1'
+    ],
+    6: [
+        'stats_counts:order_day/1768003200', 'stats_counts:order_state/open',
+        'stats_counts:order_week/1767571200', 'stats_counts:total/orders',
+        'stats_members:order/601'
+    ],
+    7: [
+        'stats_counts:swap_pair/TBTC\tALL\tTBTC\tOTHER', 'stats_counts:swap_state/open',
+        'stats_counts:total/swaps', 'stats_members:swap/701'
+    ],
+    8: [
+        'stats_counts:reward_day/20465:anchor_bundle',
+        'stats_counts:reward_day_amount/20465:anchor_bundle'
+    ],
+    10: ['stats_counts:stake_key_valid/1', 'stats_counts:stake_source_valid/1'],
+    11: [
+        'stats_counts:stake_key_active/2', 'stats_counts:stake_key_valid/2',
+        'stats_counts:stake_month/2026-01', 'stats_counts:stake_rows/all',
+        'stats_counts:stake_source_valid/2', 'stats_counts:stake_version/1',
+        'stats_counts:total/stake_signing_keys', 'stats_counts:total/stakers'
+    ],
+    13: ['stats_counts:exec_caller/00000000000000000003', 'stats_counts:exec_status/valid'],
+    15: ['stats_members:gov_ballot/1501', 'stats_address:5'],
+    22: [
+        'stats_counts:contract_code/deferred-code', 'stats_counts:contract_deployer/3',
+        'stats_counts:contract_feature/cooldown',
+        'stats_counts:contract_feature/owner_withdraw_optin',
+        'stats_counts:contract_status/valid', 'stats_counts:dispense_buyer/6',
+        'stats_counts:dispense_week_tries/1769385600',
+        'stats_counts:dispense_week_valid/1769385600',
+        'stats_counts:total/contract_code_hashes', 'stats_counts:total/contract_deployers',
+        'stats_counts:total/contracts', 'stats_counts:total/contracts_valid',
+        'stats_counts:total/dispense_buyers', 'stats_counts:total/dispenses',
+        'stats_counts:total/dispenses_valid', 'stats_members:contract/1201', 'stats_token:1'
+    ],
+    23: [
+        'stats_counts:gov/ballots', 'stats_counts:match_bucket/coinpay_waiting',
+        'stats_counts:total/order_matches', 'stats_members:gov_ballot/2302',
+        'stats_members:order_match/2301', 'stats_address:6'
+    ],
+    24: [
+        'stats_counts:gov_delegations/1', 'stats_counts:total/swap_matches',
+        'stats_members:swap_match/2401', 'stats_address:3', 'stats_address:7'
+    ],
+    25: [
+        'stats_counts:reward_type_amount/anchor_bundle',
+        'stats_counts:reward_type_count/anchor_bundle', 'stats_counts:total/rewards'
+    ],
+    26: [
+        'stats_counts:stake_amount/deactivated', 'stats_counts:stake_rows/active',
+        'stats_counts:stake_rows/deactivated', 'stats_counts:total/stake_active_signing_keys',
+        'stats_counts:unstake_amount/completed', 'stats_counts:unstake_month/2026-01',
+        'stats_counts:unstake_rows/completed', 'stats_members:stake/1001',
+        'stats_members:unstake/2601', 'stats_address:1'
+    ],
+    27: ['stats_members:stake/1101', 'stats_address:8'],
+    28: [
+        'stats_counts:exec_caller/00000000000000000004',
+        'stats_counts:exec_contract_callers/00000000000000001201',
+        'stats_counts:exec_contract_calls/00000000000000001201',
+        'stats_counts:exec_contract_last/00000000000000001201',
+        'stats_counts:exec_method/accept',
+        'stats_counts:exec_pair/00000000000000001201:00000000000000000004',
+        'stats_counts:exec_status/reverted'
+    ],
+    29: ['stats_counts:gov/polls_finalized', 'stats_members:gov_poll/1401', 'stats_address:4']
+});
+const ROLLBACK_SHORT_UPDATED_BLOCKS = updatedBlockExpectations(20, {
+    0: [
+        'stats_counts:meta/address.ready', 'stats_counts:meta/contract.ready',
+        'stats_counts:meta/dispense_week.ready', 'stats_counts:meta/dispenser.ready',
+        'stats_counts:meta/execution.ready', 'stats_counts:meta/governance.ready',
+        'stats_counts:meta/market.ready', 'stats_counts:meta/order.ready',
+        'stats_counts:meta/reward.ready', 'stats_counts:meta/staking.ready',
+        'stats_counts:meta/swap.ready', 'stats_counts:meta/token.ready'
+    ],
+    1: ['stats_counts:total/addresses_registered', 'stats_members:address_reg/101'],
+    2: ['stats_counts:total/tokens'],
+    4: [
+        'stats_counts:order_day/1767830400', 'stats_counts:total/markets',
+        'stats_counts:total/markets_active', 'stats_counts:total/markets_native_volume_24h',
+        'stats_counts:total/markets_priced', 'stats_members:order/401', 'stats_market:1'
+    ],
+    6: [
+        'stats_counts:order_day/1768003200', 'stats_counts:order_state/open',
+        'stats_counts:order_week/1767571200', 'stats_counts:total/orders',
+        'stats_members:order/601'
+    ],
+    7: [
+        'stats_counts:swap_pair/TBTC\tALL\tTBTC\tOTHER', 'stats_counts:swap_state/open',
+        'stats_counts:total/swaps', 'stats_members:swap/701'
+    ],
+    8: [
+        'stats_counts:reward_day/20465:anchor_bundle',
+        'stats_counts:reward_day_amount/20465:anchor_bundle'
+    ],
+    10: ['stats_counts:stake_key_valid/1', 'stats_counts:stake_source_valid/1'],
+    11: [
+        'stats_counts:stake_key_active/2', 'stats_counts:stake_key_valid/2',
+        'stats_counts:stake_month/2026-01', 'stats_counts:stake_rows/all',
+        'stats_counts:stake_source_valid/2', 'stats_counts:stake_version/1',
+        'stats_counts:total/stake_signing_keys', 'stats_counts:total/stakers'
+    ],
+    13: ['stats_counts:exec_caller/00000000000000000003', 'stats_counts:exec_status/valid'],
+    15: ['stats_members:gov_ballot/1501', 'stats_address:5'],
+    26: ['stats_counts:stake_rows/active', 'stats_counts:total/stake_active_signing_keys']
 });
 
 function makeVenue(){
@@ -212,25 +338,30 @@ function addAction(venue, block, ordinal, sourceId = 1, data = 'ACCEPT'){
     return index;
 }
 
-function seedEvent(venue, block){
+function seedAddressEvent(venue, block){
+    if(block !== 1) return;
+    const index = addAction(venue, block, 1, 1, 'ADDRESS');
+    venue.sql.insert('addresses', { action_index: index, status_id: STATUS.valid });
+}
+
+function seedTokenEvent(venue, block){
+    if(block !== 2) return;
     const sql = venue.sql;
-    if(block === 1){
-        const index = addAction(venue, block, 1, 1, 'ADDRESS');
-        sql.insert('addresses', { action_index: index, status_id: STATUS.valid });
-    }
-    if(block === 2){
-        const index = addAction(venue, block, 1, 1, 'ISSUE');
-        sql.insert('issues', {
-            action_index: index, tick_id: 1, max_supply: '1000', max_mint: '100',
-            decimals: '0', mint_supply: '100', status_id: STATUS.valid
-        });
-        sql.insert('tokens', {
-            id: 1, tick_id: 1, action_index: index, last_action_index: index,
-            supply: '100', max_supply: '1000', max_mint: '100', decimals: 0, owner_id: 1
-        });
-        sql.insert('credits', { action_index: index, address_id: 1, tick_id: 1, amount: '100' });
-        sql.insert('balances', { id: 1, address_id: 1, tick_id: 1, amount: '100' });
-    }
+    const index = addAction(venue, block, 1, 1, 'ISSUE');
+    sql.insert('issues', {
+        action_index: index, tick_id: 1, max_supply: '1000', max_mint: '100',
+        decimals: '0', mint_supply: '100', status_id: STATUS.valid
+    });
+    sql.insert('tokens', {
+        id: 1, tick_id: 1, action_index: index, last_action_index: index,
+        supply: '100', max_supply: '1000', max_mint: '100', decimals: 0, owner_id: 1
+    });
+    sql.insert('credits', { action_index: index, address_id: 1, tick_id: 1, amount: '100' });
+    sql.insert('balances', { id: 1, address_id: 1, tick_id: 1, amount: '100' });
+}
+
+function seedOrderEvent(venue, block){
+    const sql = venue.sql;
     if(block === 4){
         const index = addAction(venue, block, 1, 1, 'ORDER');
         sql.insert('markets', {
@@ -246,16 +377,6 @@ function seedEvent(venue, block){
             action_index: index, order_action_index: index, status_id: STATUS.open
         });
     }
-    if(block === 5){
-        const index = addAction(venue, block, 1, 2, 'DISPENSER');
-        sql.insert('dispensers', {
-            action_index: index, give_tick_id: 1, give_amount: '5', give_escrow: '25',
-            give_ownership: 0, get_coin_id: 1, get_amount: '1', status_id: STATUS.valid
-        });
-        sql.insert('dispenser_statuses', {
-            action_index: index, dispenser_action_index: index, status_id: STATUS.open
-        });
-    }
     if(block === 6){
         const index = addAction(venue, block, 1, 2, 'ORDER');
         sql.insert('orders', {
@@ -267,6 +388,51 @@ function seedEvent(venue, block){
             action_index: index, order_action_index: index, status_id: STATUS.open
         });
     }
+    if(block === 23){
+        const index = addAction(venue, block, 1, 2, 'ORDER_MATCH');
+        sql.insert('order_matches', {
+            action_index: index, give_action_index: actionIndex(4, 1), give_coin_id: 1,
+            give_tick_id: 1, give_amount: '2', get_action_index: actionIndex(6, 1),
+            get_coin_id: 1, get_tick_id: null, get_amount: '1',
+            settlement_type: 'coinpay', status_id: STATUS.pendingCoinpay
+        });
+        sql.insert('coinpay_statuses', {
+            action_index: index, coinpay_action_index: index, status_id: STATUS.pendingCoinpay
+        });
+    }
+}
+
+function seedDispenserEvent(venue, block){
+    const sql = venue.sql;
+    if(block === 5){
+        const index = addAction(venue, block, 1, 2, 'DISPENSER');
+        sql.insert('dispensers', {
+            action_index: index, give_tick_id: 1, give_amount: '5', give_escrow: '25',
+            give_ownership: 0, get_coin_id: 1, get_amount: '1', status_id: STATUS.valid
+        });
+        sql.insert('dispenser_statuses', {
+            action_index: index, dispenser_action_index: index, status_id: STATUS.open
+        });
+    }
+    if(block === 22){
+        const index = addAction(venue, block, 2, 6, 'DISPENSE');
+        sql.insert('dispenses', {
+            action_index: index, dispenser_action_index: actionIndex(5, 1),
+            give_tick_id: 1, give_amount: '5', get_coin_id: 1, get_amount: '1',
+            destination_id: 6, status_id: STATUS.valid
+        });
+    }
+    if(block === 30){
+        const index = addAction(venue, block, 1, 2, 'DISPENSER');
+        sql.insert('dispenser_statuses', {
+            action_index: index, dispenser_action_index: actionIndex(5, 1),
+            cancelled_by_id: 2, status_id: STATUS.cancelled
+        });
+    }
+}
+
+function seedSwapEvent(venue, block){
+    const sql = venue.sql;
     if(block === 7){
         const index = addAction(venue, block, 1, 3, 'SWAP');
         sql.insert('swaps', {
@@ -278,6 +444,18 @@ function seedEvent(venue, block){
             action_index: index, swap_action_index: index, status_id: STATUS.open
         });
     }
+    if(block === 24){
+        const index = addAction(venue, block, 1, 3, 'SWAP_MATCH');
+        sql.insert('swap_matches', {
+            action_index: index, give_action_index: actionIndex(7, 1), give_coin_id: 1,
+            give_tick_id: 1, give_amount: '1', get_action_index: actionIndex(7, 1),
+            get_coin_id: 1, get_tick_id: 2, get_amount: '2', status_id: STATUS.valid
+        });
+    }
+}
+
+function seedRewardEvent(venue, block){
+    const sql = venue.sql;
     if(block === 8) sql.insert('validator_rewards', {
         id: 1, source_id: 1, signing_pubkey_id: 1, reward_type: 'anchor_bundle',
         round_reference: 7, round_qualifier: 0, amount: '3.5', block_index: 8
@@ -286,100 +464,6 @@ function seedEvent(venue, block){
         id: 2, source_id: 2, signing_pubkey_id: 2, reward_type: 'anchor_bundle',
         round_reference: 7, round_qualifier: 0, amount: '2.5', block_index: 9
     });
-    if(block === 10){
-        const index = addAction(venue, block, 1, 1, 'STAKE');
-        sql.insert('stakes', {
-            action_index: index, source_id: 1, version: 1, signing_pubkey_id: 1,
-            amount: '100', status_id: STATUS.valid, block_index: 10,
-            activation_block: 21, deactivation_block: null
-        });
-    }
-    if(block === 11){
-        const index = addAction(venue, block, 1, 2, 'STAKE');
-        sql.insert('stakes', {
-            action_index: index, source_id: 2, version: 1, signing_pubkey_id: 2,
-            amount: '50', status_id: STATUS.valid, block_index: 11,
-            activation_block: 11, deactivation_block: null
-        });
-    }
-    if(block === 12) addAction(venue, block, 1, 3, 'DEPLOY');
-    if(block === 13){
-        const index = addAction(venue, block, 1, 3, 'DEPLOY');
-        sql.insert('contract_executions', {
-            action_index: index, contract_index: index, caller_id: 3,
-            method_name: 'constructor', gas_used: 10, gas_limit: 20,
-            status_id: STATUS.valid, emitted_count: 0, block_index: 13
-        });
-    }
-    if(block === 14){
-        const index = addAction(venue, block, 1, 4, 'VOTE');
-        sql.insert('polls', {
-            action_index: index, block_index: 14, tick_id: 1, end_block: 29,
-            options: '["yes","no"]', max_selections: 1, tally_mode: 'approval',
-            weight_mode: 'flat', poll_status: 'open', status_id: STATUS.valid
-        });
-    }
-    if(block === 15){
-        const index = addAction(venue, block, 1, 5, 'VOTE');
-        sql.insert('votes', {
-            action_index: index, block_index: 15, poll_index: actionIndex(14, 1),
-            voter_address_id: 5, choice: 0, share: '1', status_id: STATUS.valid
-        });
-    }
-    if(block === 22){
-        const send = addAction(venue, block, 1, 1, 'SEND');
-        sql.insert('sends', {
-            action_index: send, tick_id: 1, destination_id: 2,
-            amount: '40', status_id: STATUS.valid, leg_ordinal: 0
-        });
-        sql.insert('debits', { action_index: send, address_id: 1, tick_id: 1, amount: '40' });
-        sql.insert('credits', { action_index: send, address_id: 2, tick_id: 1, amount: '40' });
-        sql.db.prepare('UPDATE balances SET amount=? WHERE address_id=? AND tick_id=?').run('60', 1, 1);
-        sql.insert('balances', { id: 2, address_id: 2, tick_id: 1, amount: '40' });
-
-        const dispense = addAction(venue, block, 2, 6, 'DISPENSE');
-        sql.insert('dispenses', {
-            action_index: dispense, dispenser_action_index: actionIndex(5, 1),
-            give_tick_id: 1, give_amount: '5', get_coin_id: 1, get_amount: '1',
-            destination_id: 6, status_id: STATUS.valid
-        });
-
-        sql.insert('contracts', {
-            action_index: actionIndex(12, 1), source_id: 3, code: 'return true',
-            code_hash: 'deferred-code', api_version: 1, status_id: STATUS.valid,
-            block_index: 22, cooldown_blocks: 10, meta_json: '{"ownerWithdraw":true}'
-        });
-    }
-    if(block === 23){
-        const match = addAction(venue, block, 1, 2, 'ORDER_MATCH');
-        sql.insert('order_matches', {
-            action_index: match, give_action_index: actionIndex(4, 1), give_coin_id: 1,
-            give_tick_id: 1, give_amount: '2', get_action_index: actionIndex(6, 1),
-            get_coin_id: 1, get_tick_id: null, get_amount: '1',
-            settlement_type: 'coinpay', status_id: STATUS.pendingCoinpay
-        });
-        sql.insert('coinpay_statuses', {
-            action_index: match, coinpay_action_index: match, status_id: STATUS.pendingCoinpay
-        });
-        const ballot = addAction(venue, block, 2, 6, 'VOTE');
-        sql.insert('votes', {
-            action_index: ballot, block_index: 23, poll_index: actionIndex(14, 1),
-            voter_address_id: 6, choice: 1, share: '1', status_id: STATUS.valid
-        });
-    }
-    if(block === 24){
-        const match = addAction(venue, block, 1, 3, 'SWAP_MATCH');
-        sql.insert('swap_matches', {
-            action_index: match, give_action_index: actionIndex(7, 1), give_coin_id: 1,
-            give_tick_id: 1, give_amount: '1', get_action_index: actionIndex(7, 1),
-            get_coin_id: 1, get_tick_id: 2, get_amount: '2', status_id: STATUS.valid
-        });
-        const delegation = addAction(venue, block, 2, 7, 'VOTE');
-        sql.insert('vote_delegations', {
-            action_index: delegation, block_index: 24, tick_id: 1,
-            delegator_address_id: 7, delegate_address_id: 5, status_id: STATUS.valid
-        });
-    }
     if(block === 25){
         sql.insert('anchor_reward_reconcile_log', {
             id: 1, anchor_action_index: null, reward_type: 'anchor_bundle',
@@ -388,6 +472,19 @@ function seedEvent(venue, block){
             block_index: 25
         });
         sql.db.prepare('DELETE FROM validator_rewards WHERE id=?').run(2);
+    }
+}
+
+function seedStakingEvent(venue, block){
+    const sql = venue.sql;
+    if(block === 10 || block === 11){
+        const source = block === 10 ? 1 : 2;
+        const index = addAction(venue, block, 1, source, 'STAKE');
+        sql.insert('stakes', {
+            action_index: index, source_id: source, version: 1, signing_pubkey_id: source,
+            amount: block === 10 ? '100' : '50', status_id: STATUS.valid, block_index: block,
+            activation_block: block === 10 ? 21 : 11, deactivation_block: null
+        });
     }
     if(block === 26){
         const index = addAction(venue, block, 1, 1, 'UNSTAKE');
@@ -409,12 +506,59 @@ function seedEvent(venue, block){
             block_index: 27
         });
     }
+}
+
+function seedContractEvent(venue, block){
+    const sql = venue.sql;
+    if(block === 12) addAction(venue, block, 1, 3, 'DEPLOY');
+    if(block === 13){
+        const index = addAction(venue, block, 1, 3, 'DEPLOY');
+        sql.insert('contract_executions', {
+            action_index: index, contract_index: index, caller_id: 3,
+            method_name: 'constructor', gas_used: 10, gas_limit: 20,
+            status_id: STATUS.valid, emitted_count: 0, block_index: 13
+        });
+    }
+    if(block === 22) sql.insert('contracts', {
+        action_index: actionIndex(12, 1), source_id: 3, code: 'return true',
+        code_hash: 'deferred-code', api_version: 1, status_id: STATUS.valid,
+        block_index: 22, cooldown_blocks: 10, meta_json: '{"ownerWithdraw":true}'
+    });
     if(block === 28){
         const index = addAction(venue, block, 1, 4, 'EXECUTE');
         sql.insert('contract_executions', {
             action_index: index, contract_index: actionIndex(12, 1), caller_id: 4,
             method_name: 'accept', gas_used: 7, gas_limit: 20,
             status_id: STATUS.reverted, emitted_count: 0, block_index: 28
+        });
+    }
+}
+
+function seedGovernanceEvent(venue, block){
+    const sql = venue.sql;
+    if(block === 14){
+        const index = addAction(venue, block, 1, 4, 'VOTE');
+        sql.insert('polls', {
+            action_index: index, block_index: 14, tick_id: 1, end_block: 29,
+            options: '["yes","no"]', max_selections: 1, tally_mode: 'approval',
+            weight_mode: 'flat', poll_status: 'open', status_id: STATUS.valid
+        });
+    }
+    if(block === 15 || block === 23){
+        const ordinal = block === 15 ? 1 : 2;
+        const voter = block === 15 ? 5 : 6;
+        const index = addAction(venue, block, ordinal, voter, 'VOTE');
+        sql.insert('votes', {
+            action_index: index, block_index: block, poll_index: actionIndex(14, 1),
+            voter_address_id: voter, choice: block === 15 ? 0 : 1,
+            share: '1', status_id: STATUS.valid
+        });
+    }
+    if(block === 24){
+        const index = addAction(venue, block, 2, 7, 'VOTE');
+        sql.insert('vote_delegations', {
+            action_index: index, block_index: 24, tick_id: 1,
+            delegator_address_id: 7, delegate_address_id: 5, status_id: STATUS.valid
         });
     }
     if(block === 29){
@@ -424,14 +568,35 @@ function seedEvent(venue, block){
             'WHERE action_index=?'
         ).run(29, actionIndex(29, 1), actionIndex(14, 1));
     }
-    if(block === 30){
-        const index = addAction(venue, block, 1, 2, 'DISPENSER');
-        sql.insert('dispenser_statuses', {
-            action_index: index, dispenser_action_index: actionIndex(5, 1),
-            cancelled_by_id: 2, status_id: STATUS.cancelled
-        });
-    }
 }
+
+function seedSendEvent(venue, block){
+    if(block !== 22) return;
+    const sql = venue.sql;
+    const index = addAction(venue, block, 1, 1, 'SEND');
+    sql.insert('sends', {
+        action_index: index, tick_id: 1, destination_id: 2,
+        amount: '40', status_id: STATUS.valid, leg_ordinal: 0
+    });
+    sql.insert('debits', { action_index: index, address_id: 1, tick_id: 1, amount: '40' });
+    sql.insert('credits', { action_index: index, address_id: 2, tick_id: 1, amount: '40' });
+    sql.db.prepare('UPDATE balances SET amount=? WHERE address_id=? AND tick_id=?').run('60', 1, 1);
+    sql.insert('balances', { id: 2, address_id: 2, tick_id: 1, amount: '40' });
+}
+
+function seedEvent(venue, block){
+    seedAddressEvent(venue, block);
+    seedTokenEvent(venue, block);
+    seedOrderEvent(venue, block);
+    seedDispenserEvent(venue, block);
+    seedSwapEvent(venue, block);
+    seedRewardEvent(venue, block);
+    seedStakingEvent(venue, block);
+    seedContractEvent(venue, block);
+    seedGovernanceEvent(venue, block);
+    seedSendEvent(venue, block);
+}
+
 
 function seedChain(venue, tip){
     for(let block = 1; block <= tip; block++){
@@ -449,9 +614,15 @@ function seedReady(venue){
     }
 }
 
+function updatedBlockExpectations(rightBlock, rowsByLeftBlock){
+    const result = {};
+    for(const [leftBlock, rows] of Object.entries(rowsByLeftBlock))
+        for(const row of rows) result[row] = [String(leftBlock), String(rightBlock)];
+    return result;
+}
+
 function normalizeSnapshotRow(table, row){
     const result = Object.assign({}, row);
-    if(BUILD_PATH_COLUMNS.has(table + '.updated_block')) result.updated_block = '<build-path>';
     const name = table === 'stats_counts' ? result.scope + '.' + result.bucket : '';
     if(PATH_LAST_INDEXES.has(name)) result.last_index = '<build-path>';
     return result;
@@ -471,6 +642,66 @@ function rawDataSnapshot(venue){
 function dataSnapshot(venue){
     return Object.fromEntries(Object.entries(rawDataSnapshot(venue)).map(([table, rows]) =>
         [table, rows.map(row => normalizeSnapshotRow(table, row))]));
+}
+
+function snapshotRowIdentity(table, row){
+    return SNAPSHOT_PRIMARY_KEYS[table].map(column => row[column]).join('/');
+}
+
+function assertEquivalentSnapshots(leftVenue, rightVenue, expectedUpdatedBlocks){
+    const left = dataSnapshot(leftVenue);
+    const right = dataSnapshot(rightVenue);
+    const seenUpdatedBlocks = new Set();
+    for(const table of STATS_TABLES){
+        assert.strictEqual(left[table].length, right[table].length, table + ' row count');
+        left[table].forEach((leftRow, index) => {
+            const rightRow = right[table][index];
+            const identity = snapshotRowIdentity(table, leftRow);
+            assert.strictEqual(snapshotRowIdentity(table, rightRow), identity, table + ' row identity');
+            for(const column of Object.keys(leftRow)){
+                const expectedKey = table + ':' + identity;
+                if(column === 'updated_block' && expectedUpdatedBlocks[expectedKey]){
+                    assert.deepStrictEqual(
+                        [leftRow[column], rightRow[column]], expectedUpdatedBlocks[expectedKey],
+                        expectedKey + ' updated_block'
+                    );
+                    seenUpdatedBlocks.add(expectedKey);
+                } else {
+                    assert.deepStrictEqual(
+                        leftRow[column], rightRow[column], expectedKey + ' ' + column
+                    );
+                }
+            }
+        });
+    }
+    assert.deepStrictEqual(
+        Array.from(seenUpdatedBlocks).sort(), Object.keys(expectedUpdatedBlocks).sort(),
+        'updated_block expectation coverage'
+    );
+}
+
+function assertWrongUpdatedBlocksRejected(live, rebuilt){
+    const mutations = [
+        ['stats_counts', "scope='total' AND bucket='addresses_registered'", 1],
+        ['stats_members', "scope='address_reg' AND entity_id=101", 1],
+        ['stats_token', 'tick_id=1', 22],
+        ['stats_address', 'source_id=5', 15],
+        ['stats_market', 'market_id=1', 4]
+    ];
+    for(const [table, predicate, original] of mutations){
+        const statement = live.sql.db.prepare(
+            'UPDATE ' + table + ' SET updated_block=? WHERE ' + predicate
+        );
+        statement.run(999);
+        try {
+            assert.throws(
+                () => assertEquivalentSnapshots(live, rebuilt, LIVE_BACKFILL_UPDATED_BLOCKS),
+                error => error.message.includes(table + ':') && error.message.includes('updated_block')
+            );
+        } finally {
+            statement.run(original);
+        }
+    }
 }
 
 function differingColumns(leftVenue, rightVenue){
@@ -760,7 +991,7 @@ function assertSnapshotCoverage(venue){
         const row = dataSnapshot(venue).stats_counts.find(item => item.bucket === 'future.cursor');
         assert.deepStrictEqual(row, {
             scope: 'meta', bucket: 'future.cursor', value: '7',
-            last_index: '8', updated_block: '<build-path>'
+            last_index: '8', updated_block: '9'
         });
     } finally {
         venue.sql.db.prepare("DELETE FROM stats_counts WHERE scope='meta' AND bucket='future.cursor'").run();
@@ -795,7 +1026,8 @@ describe('stats full-family reorg equivalence @regression @tier1', function(){
             assert.ok(dataSnapshot(live).stats_counts.some(row =>
                 row.scope === 'meta' && row.bucket === 'applied_block'));
             assertSnapshotCoverage(live);
-            assert.deepStrictEqual(dataSnapshot(live), dataSnapshot(rebuilt));
+            assertWrongUpdatedBlocksRejected(live, rebuilt);
+            assertEquivalentSnapshots(live, rebuilt, LIVE_BACKFILL_UPDATED_BLOCKS);
 
             const collected = await rolled.db.collectStatsRange(21, 30);
             purgeOrphans(rolled, 21);
@@ -804,7 +1036,7 @@ describe('stats full-family reorg equivalence @regression @tier1', function(){
             assertBuildPathColumns(live, rebuilt, rolled, shorter);
             assertCursorPaths(live, rebuilt, rolled, shorter);
             assertPathProvenance(live, rebuilt, rolled, shorter);
-            assert.deepStrictEqual(dataSnapshot(rolled), dataSnapshot(shorter));
+            assertEquivalentSnapshots(rolled, shorter, ROLLBACK_SHORT_UPDATED_BLOCKS);
         } finally {
             live.close();
             rebuilt.close();

@@ -96,117 +96,122 @@ function stateHashBlockHarness(){
     return { db, indexer, preimages, statsRefreshes };
 }
 
-describe('block-scoped token supply refresh @unit @regression @tier1', function () {
-    it('hashes the same token_supply state as the per-action rebuild when an action defers supply', async function () {
-        const blk = { blockToParse: 501, blockTime: 1000, rawBlockTime: 999 };
-
-        // Per-action rebuild: the action writes the end-of-block supply itself.
-        const perAction = stateHashBlockHarness();
-        await perAction.db.updateTokens(['ALPHA'], true);
-        await blockPasses.finalizeBlock.call(perAction.indexer, blk, false);
-
-        // Deferred: the action leaves supply to the block refresh.
-        const deferred = stateHashBlockHarness();
-        await deferred.db.updateTokens(['ALPHA']);
-        await blockPasses.finalizeBlock.call(deferred.indexer, blk, false);
-
-        assert.strictEqual(perAction.preimages.length, 1);
-        assert.strictEqual(deferred.preimages.length, 1);
-        assert.deepStrictEqual(perAction.preimages[0].token_supply, [{ tick: 'ALPHA', supply: '13.00' }]);
-        assert.deepStrictEqual(deferred.preimages[0].token_supply, [{ tick: 'ALPHA', supply: '13.00' }]);
-        assert.strictEqual(JSON.stringify(deferred.preimages[0]), JSON.stringify(perAction.preimages[0]));
-        assert.deepStrictEqual(perAction.statsRefreshes, [501]);
-        assert.deepStrictEqual(deferred.statsRefreshes, [501]);
-    });
-
-    it('runs once before the blocks row is hashed and before the sanity check', async function () {
-        const calls = [];
-        const updates = [];
-        const indexerDb = {
-            util: {
-                isNull: value => value === null || value === undefined || value === '',
-                bcsub: (left, right) => String(Number(left) - Number(right)),
-                bcadd: (left, right, decimals) => (Number(left) + Number(right)).toFixed(decimals),
-            },
-            async createBlock(){
-                calls.push('block');
-                return ['ledger', 'actions', 'contracts'];
-            },
-            async doQuery(query, params){
-                if(query.includes('DISTINCT(x.tick_id)')){
-                    calls.push('refresh:touched');
-                    assert.deepStrictEqual(params, [501, 501, 501]);
-                    return [{ tick_id: 7, tick: 'ALPHA', decimals: 2 }];
+function refreshOrderHarness(){
+    const calls = [];
+    const updates = [];
+    const indexerDb = {
+        util: {
+            isNull: value => value === null || value === undefined || value === '',
+            bcsub: (left, right) => String(Number(left) - Number(right)),
+            bcadd: (left, right, decimals) => (Number(left) + Number(right)).toFixed(decimals),
+        },
+        async createBlock(){
+            calls.push('block');
+            return ['ledger', 'actions', 'contracts'];
+        },
+        async doQuery(query, params){
+            const sumQueries = {
+                'FROM credits m': ['refresh:credits', '15'],
+                'FROM debits m': ['refresh:debits', '4'],
+                'FROM escrows m': ['refresh:escrows', '2'],
+            };
+            if(query.includes('DISTINCT(x.tick_id)')){
+                calls.push('refresh:touched');
+                assert.deepStrictEqual(params, [501, 501, 501]);
+                return [{ tick_id: 7, tick: 'ALPHA', decimals: 2 }];
+            }
+            for(const [fragment, [name, sum]] of Object.entries(sumQueries)){
+                if(query.includes(fragment)){
+                    calls.push(name);
+                    return [{ tick_id: 7, s: sum }];
                 }
-                if(query.includes('FROM credits m')){
-                    calls.push('refresh:credits');
-                    return [{ tick_id: 7, s: '15' }];
-                }
-                if(query.includes('FROM debits m')){
-                    calls.push('refresh:debits');
-                    return [{ tick_id: 7, s: '4' }];
-                }
-                if(query.includes('FROM escrows m')){
-                    calls.push('refresh:escrows');
-                    return [{ tick_id: 7, s: '2' }];
-                }
-                if(query === 'UPDATE tokens SET supply=? WHERE tick_id=?'){
-                    calls.push('refresh:update');
-                    updates.push(params);
-                    return { affectedRows: 1 };
-                }
-                assert.fail('Unexpected query: ' + query);
-            },
-            async sanityCheck(block){ calls.push('sanity:' + block); },
-            async refreshStatsForBlock(block){ calls.push('stats:' + block); },
-        };
-        indexerDb.refreshTokenSuppliesForBlock = tokenQueries.refreshTokenSuppliesForBlock;
-        const indexer = {
+            }
+            if(query === 'UPDATE tokens SET supply=? WHERE tick_id=?'){
+                calls.push('refresh:update');
+                updates.push(params);
+                return { affectedRows: 1 };
+            }
+            assert.fail('Unexpected query: ' + query);
+        },
+        async sanityCheck(block){ calls.push('sanity:' + block); },
+        async refreshStatsForBlock(block){ calls.push('stats:' + block); },
+    };
+    indexerDb.refreshTokenSuppliesForBlock = tokenQueries.refreshTokenSuppliesForBlock;
+    return {
+        calls,
+        updates,
+        indexer: {
             actions: {},
             config: {},
-            util: {
-                async processMarketUpdates(){ calls.push('markets'); },
-            },
+            util: { async processMarketUpdates(){ calls.push('markets'); } },
             indexerDb,
-        };
+        },
+    };
+}
 
-        const result = await blockPasses.finalizeBlock.call(indexer, {
-            blockToParse: 501,
-            blockTime: 1000,
-            rawBlockTime: 999,
-        }, false);
+async function assertStateHashEquivalence(){
+    const blk = { blockToParse: 501, blockTime: 1000, rawBlockTime: 999 };
+    const perAction = stateHashBlockHarness();
+    await perAction.db.updateTokens(['ALPHA'], true);
+    await blockPasses.finalizeBlock.call(perAction.indexer, blk, false);
+    const deferred = stateHashBlockHarness();
+    await deferred.db.updateTokens(['ALPHA']);
+    await blockPasses.finalizeBlock.call(deferred.indexer, blk, false);
+    assert.strictEqual(perAction.preimages.length, 1);
+    assert.strictEqual(deferred.preimages.length, 1);
+    assert.deepStrictEqual(
+        perAction.preimages[0].token_supply, [{ tick: 'ALPHA', supply: '13.00' }]
+    );
+    assert.deepStrictEqual(
+        deferred.preimages[0].token_supply, [{ tick: 'ALPHA', supply: '13.00' }]
+    );
+    assert.strictEqual(JSON.stringify(deferred.preimages[0]), JSON.stringify(perAction.preimages[0]));
+    assert.deepStrictEqual(perAction.statsRefreshes, [501]);
+    assert.deepStrictEqual(deferred.statsRefreshes, [501]);
+}
 
-        assert.deepStrictEqual(result, ['ledger', 'actions', 'contracts']);
-        assert.deepStrictEqual(calls, [
-            'refresh:touched',
-            'refresh:credits',
-            'refresh:debits',
-            'refresh:escrows',
-            'refresh:update',
-            'block',
-            'markets',
-            'sanity:501',
-            'stats:501',
-        ]);
-        assert.deepStrictEqual(updates, [['13.00', 7]]);
-    });
+async function assertRefreshOrder(){
+    const { calls, updates, indexer } = refreshOrderHarness();
+    const result = await blockPasses.finalizeBlock.call(indexer, {
+        blockToParse: 501,
+        blockTime: 1000,
+        rawBlockTime: 999,
+    }, false);
+    assert.deepStrictEqual(result, ['ledger', 'actions', 'contracts']);
+    assert.deepStrictEqual(calls, [
+        'refresh:touched',
+        'refresh:credits',
+        'refresh:debits',
+        'refresh:escrows',
+        'refresh:update',
+        'block',
+        'markets',
+        'sanity:501',
+        'stats:501',
+    ]);
+    assert.deepStrictEqual(updates, [['13.00', 7]]);
+}
 
-    it('does not reconstruct full supply during ordinary forward updates', async function () {
-        const { db, calls } = tokenHarness();
+async function assertOrdinaryUpdateDoesNotRebuild(){
+    const { db, calls } = tokenHarness();
+    await db.updateTokens(['ALPHA']);
+    assert.deepStrictEqual(calls.filter(call => call.startsWith('getTokenInfo:')), []);
+    assert.deepStrictEqual(calls.filter(call => call.startsWith('createToken:')), []);
+    assert.strictEqual(calls.filter(call => /\bSUM\s*\(/i.test(call)).length, 0);
+}
 
-        await db.updateTokens(['ALPHA']);
+async function assertRollbackUpdateRebuilds(){
+    const { db, calls } = tokenHarness();
+    await db.updateTokens(['ALPHA'], true);
+    assert.strictEqual(calls.filter(call => call === 'getTokenInfo:ALPHA').length, 1);
+    assert.strictEqual(calls.filter(call => call === 'createToken:ALPHA').length, 1);
+}
 
-        assert.deepStrictEqual(calls.filter(call => call.startsWith('getTokenInfo:')), []);
-        assert.deepStrictEqual(calls.filter(call => call.startsWith('createToken:')), []);
-        assert.strictEqual(calls.filter(call => /\bSUM\s*\(/i.test(call)).length, 0);
-    });
-
-    it('rebuilds token information immediately during rollback updates', async function () {
-        const { db, calls } = tokenHarness();
-
-        await db.updateTokens(['ALPHA'], true);
-
-        assert.strictEqual(calls.filter(call => call === 'getTokenInfo:ALPHA').length, 1);
-        assert.strictEqual(calls.filter(call => call === 'createToken:ALPHA').length, 1);
-    });
+describe('block-scoped token supply refresh @unit @regression @tier1', function () {
+    it('hashes the same token_supply state as the per-action rebuild when an action defers supply',
+        assertStateHashEquivalence);
+    it('runs once before the blocks row is hashed and before the sanity check', assertRefreshOrder);
+    it('does not reconstruct full supply during ordinary forward updates',
+        assertOrdinaryUpdateDoesNotRebuild);
+    it('rebuilds token information immediately during rollback updates', assertRollbackUpdateRebuilds);
 });
