@@ -32,14 +32,17 @@ const SQL_DIR = path.join(__dirname, '..', '..', '..', 'src', 'sql');
 const TABLES = [
     'blocks.sql', 'transactions.sql', 'actions.sql',
     'index_statuses.sql', 'index_coins.sql', 'index_tickers.sql', 'index_addresses.sql',
+    'index_actions.sql', 'index_transactions.sql',
     'addresses.sql', 'issues.sql', 'sends.sql', 'balances.sql', 'credits.sql', 'debits.sql',
+    'escrows.sql',
     'tokens.sql', 'dispensers.sql', 'dispenses.sql', 'dispenser_statuses.sql',
     'dispenser_edits.sql', 'markets.sql', 'orders.sql', 'order_statuses.sql',
     'order_matches.sql', 'coinpay_statuses.sql', 'swaps.sql', 'swap_statuses.sql',
     'swap_edits.sql', 'swap_matches.sql', 'validator_rewards.sql',
     'anchor_reward_reconcile_log.sql', 'stakes.sql', 'unstakes.sql',
     'capability_slash_debits.sql', 'attest_validator_stats.sql', 'contracts.sql',
-    'contract_stakes.sql', 'contract_executions.sql', 'polls.sql', 'votes.sql',
+    'contract_stakes.sql', 'contract_executions.sql', 'contract_state.sql',
+    'contract_emissions.sql', 'deposits.sql', 'withdrawals.sql', 'polls.sql', 'votes.sql',
     'vote_delegations.sql', 'stats_counts.sql', 'stats_members.sql', 'stats_token.sql',
     'stats_address.sql', 'stats_dispenser.sql', 'stats_market.sql'
 ];
@@ -68,20 +71,33 @@ function makeVenue(){
     const db = Object.create(Database.prototype);
     db.config = getTestConfig();
     db.util = new Utility();
-    db.doQuery = async function(){ return []; };
-    db.buildBlockStateHashData = async function(block){ return { block_index: block }; };
-    db.doQueryStrict = async function(text, args){
-        statements += 1;
-        const statement = sql.db.prepare(text);
-        if(/^\s*(SELECT|WITH)\b/i.test(text))
-            return statement.all(...(args || [])).map(row => Object.assign({}, row));
-        statement.run(...(args || []));
-        return [];
+    db.transactionConnection = null;
+    db._statusActionIdCache = {
+        committed: { status: new Map(), action: new Map() },
+        pending: { status: new Map(), action: new Map() }
     };
+    const query = async function(text, args){
+        statements += 1;
+        const sqliteText = text.replace(/\s+COLLATE\s+utf8(?:mb4)?_bin/gi, ' COLLATE BINARY');
+        try {
+            const statement = sql.db.prepare(sqliteText);
+            if(/^\s*(SELECT|WITH)\b/i.test(sqliteText))
+                return statement.all(...(args || [])).map(row => Object.assign({}, row));
+            statement.run(...(args || []));
+            return [];
+        } catch(error){
+            if(/no such table/i.test(error.message)) error.errno = 1146;
+            if(/no such column/i.test(error.message)) error.errno = 1054;
+            throw error;
+        }
+    };
+    db.doQuery = async function(){ return []; };
+    db.doQueryStrict = query;
     seedLookups(sql);
     return {
         db,
         sql,
+        query,
         statements(){ return statements; },
         resetStatements(){ statements = 0; },
         close(){ sql.close(); }
@@ -127,6 +143,7 @@ function seedLookups(sql){
         [STATUS.refused, 'refused']
     ];
     for(const [id, status] of statuses) sql.insert('index_statuses', { id, status });
+    sql.insert('index_actions', { id: 1, action: 'ACCEPT' });
     sql.insert('index_coins', { id: 1, coin: 'TBTC' });
     sql.insert('index_coins', { id: 2, coin: 'TLTC' });
     sql.insert('index_tickers', { id: 1, tick: 'ALL', block_index: 2 });
@@ -428,13 +445,33 @@ function dataSnapshot(venue){
     };
     const result = {};
     for(const table of STATS_TABLES){
-        const where = table === 'stats_counts' ? " WHERE scope<>'meta'" : '';
+        // Family cursors record backfill progress and are never written by live refreshes.
+        const where = table === 'stats_counts'
+            ? " WHERE NOT (scope='meta' AND bucket LIKE '%.cursor')"
+            : '';
         result[table] = venue.sql.rows(
             'SELECT ' + projections[table] + ' FROM ' + table + where + ' ORDER BY ' + order[table]
         ).map(row => Object.fromEntries(Object.entries(row).map(([key, value]) =>
             [key, value == null ? null : String(value)])));
     }
     return result;
+}
+
+function cursorSnapshot(venue){
+    return Object.fromEntries(venue.sql.rows(
+        "SELECT bucket, value FROM stats_counts WHERE scope='meta' AND bucket LIKE '%.cursor' " +
+        'ORDER BY bucket'
+    ).map(row => [row.bucket, String(row.value)]));
+}
+
+async function getRealBlockHashes(venue, block){
+    const ordinaryQuery = venue.db.doQuery;
+    venue.db.doQuery = venue.query;
+    try {
+        return await venue.db.getBlockHashes(block);
+    } finally {
+        venue.db.doQuery = ordinaryQuery;
+    }
 }
 
 async function assertReady(venue, tip){
@@ -451,24 +488,54 @@ async function assertReady(venue, tip){
     assert.strictEqual(String(applied[0].value), String(tip));
 }
 
-async function buildLive(tip, hashPeer){
+async function buildLive(tip, compareHashes = false){
     const venue = makeVenue();
+    const hashPeer = compareHashes ? makeVenue() : null;
     seedReady(venue);
-    for(let block = 1; block <= tip; block++){
-        addBlock(venue, block);
-        seedEvent(venue, block);
-        await venue.db.refreshStatsForBlock(block);
-        if(hashPeer){
-            await hashPeer.refreshStatsForBlock(block);
-            assert.deepStrictEqual(
-                await venue.db.getBlockHashes(block),
-                await hashPeer.getBlockHashes(block),
-                'stats hook changed getBlockHashes at block ' + block
-            );
-        }
+    if(hashPeer){
+        seedReady(hashPeer);
+        hashPeer.db.refreshStatsForBlock = async function(){};
+        assert.strictEqual(
+            venue.db.buildBlockStateHashData,
+            Database.prototype.buildBlockStateHashData,
+            'hash comparison must use the production state-hash inputs'
+        );
+        assert.strictEqual(
+            hashPeer.db.buildBlockStateHashData,
+            Database.prototype.buildBlockStateHashData,
+            'no-op stats peer must use the production state-hash inputs'
+        );
     }
-    await assertReady(venue, tip);
-    return venue;
+    try {
+        for(let block = 1; block <= tip; block++){
+            addBlock(venue, block);
+            seedEvent(venue, block);
+            await venue.db.refreshStatsForBlock(block);
+            if(hashPeer){
+                addBlock(hashPeer, block);
+                seedEvent(hashPeer, block);
+                await hashPeer.db.refreshStatsForBlock(block);
+                assert.deepStrictEqual(
+                    await getRealBlockHashes(venue, block),
+                    await getRealBlockHashes(hashPeer, block),
+                    'stats hook changed getBlockHashes at block ' + block
+                );
+                if(block === 22){
+                    assert.ok(venue.db._lastGatheredBlockRows.ledger.credits.length > 0);
+                    assert.ok(venue.db._lastGatheredBlockRows.actions.length > 0);
+                }
+                if(block === 13)
+                    assert.ok(venue.db._lastGatheredBlockRows.contracts.executions.length > 0);
+            }
+        }
+        await assertReady(venue, tip);
+        return venue;
+    } catch(error){
+        venue.close();
+        throw error;
+    } finally {
+        if(hashPeer) hashPeer.close();
+    }
 }
 
 async function buildBackfill(tip){
@@ -504,16 +571,6 @@ async function backfillAddress(venue, tip){
         }
     }
     throw new Error('address backfill did not finish');
-}
-
-function hashPeer(){
-    const db = Object.create(Database.prototype);
-    db.config = getTestConfig();
-    db.util = new Utility();
-    db.doQuery = async function(){ return []; };
-    db.buildBlockStateHashData = async function(block){ return { block_index: block }; };
-    db.refreshStatsForBlock = async function(){};
-    return db;
 }
 
 function purgeOrphans(venue, fromBlock){
@@ -581,7 +638,7 @@ describe('stats full-family reorg equivalence @regression @tier1', function(){
     });
 
     it('makes live, backfill and rollback builds identical without entering block hashes', async function(){
-        const live = await buildLive(30, hashPeer());
+        const live = await buildLive(30, true);
         const rebuilt = await buildBackfill(30);
         const rolled = await buildLive(30);
         const shorter = await buildBackfill(20);
@@ -596,12 +653,40 @@ describe('stats full-family reorg equivalence @regression @tier1', function(){
             assert.strictEqual(live.sql.rows("SELECT COUNT(*) AS n FROM order_matches WHERE settlement_type='coinpay'")[0].n, 1);
             assert.strictEqual(live.sql.rows("SELECT COUNT(*) AS n FROM polls WHERE poll_status='finalized'")[0].n, 1);
             assert.ok(dataSnapshot(live).stats_counts.length > 0);
+            assert.ok(dataSnapshot(live).stats_counts.some(row =>
+                row.scope === 'meta' && row.bucket === 'applied_block'));
+            assert.deepStrictEqual(cursorSnapshot(live), {});
+            assert.deepStrictEqual(cursorSnapshot(rebuilt), {
+                'contract.cursor': '-1',
+                'dispense_week.cursor': '2202',
+                'dispenser.cursor': '501',
+                'execution.cursor': '2801',
+                'governance.cursor': '2302',
+                'market.cursor': '1',
+                'order.cursor': '601',
+                'reward.cursor': '1',
+                'staking.cursor': '36893488147419103000',
+                'swap.cursor': '-2402',
+                'token.cursor': '1'
+            });
             assert.deepStrictEqual(dataSnapshot(live), dataSnapshot(rebuilt));
 
             const collected = await rolled.db.collectStatsRange(21, 30);
             purgeOrphans(rolled, 21);
             await rolled.db.applyStatsRollback(collected, 20);
             await assertReady(rolled, 20);
+            assert.deepStrictEqual(cursorSnapshot(rolled), {});
+            assert.deepStrictEqual(cursorSnapshot(shorter), {
+                'contract.cursor': '-1',
+                'dispenser.cursor': '501',
+                'execution.cursor': '1301',
+                'market.cursor': '1',
+                'order.cursor': '601',
+                'reward.cursor': '2',
+                'staking.cursor': '36893488147419103000',
+                'swap.cursor': '-1',
+                'token.cursor': '1'
+            });
             assert.deepStrictEqual(dataSnapshot(rolled), dataSnapshot(shorter));
         } finally {
             live.close();
