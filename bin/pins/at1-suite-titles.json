@@ -11681,6 +11681,12 @@
       "remote_token_snapshots mirror contract round trips a finalized fixture and keeps it through a fenced source-chain retraction",
       "remote_token_snapshots never-retracted mirror skips an unfenced deletion"
     ],
+    "7d698b4aab9bb76a": [
+      "address stats family @regression @tier1 ignores system actions with a NULL source",
+      "address stats family @regression @tier1 makes block refresh equal a fresh two-cursor backfill on the real DDL",
+      "address stats family @regression @tier1 recomputes collected rollback keys and removes an address seen only in orphaned blocks",
+      "address stats family @regression @tier1 uses the same statement count for 3 and 300 source recomputations"
+    ],
     "7d72f5dfb71d569a": [
       "SQL literal scanner does not treat a bare id as mirrored when a non-passed table participates",
       "SQL literal scanner extracts property-held, array-held, call argument and concatenation operands",
