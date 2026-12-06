@@ -36,4 +36,4 @@ ALTER TABLE contracts
 
 ALTER TABLE contract_executions
   ADD INDEX IF NOT EXISTS gas_used (gas_used, action_index),
-  ADD INDEX IF NOT EXISTS method_name USING BTREE (method_name(191), action_index);
+  ADD INDEX IF NOT EXISTS method_name (method_name(191), action_index);

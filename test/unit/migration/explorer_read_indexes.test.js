@@ -29,14 +29,14 @@ const EXPECTED_MIGRATION_STATEMENTS = [
     'ALTER TABLE blocks ADD INDEX IF NOT EXISTS block_time (block_time, block_index)',
     'ALTER TABLE contracts ADD INDEX IF NOT EXISTS block_index (block_index)',
     'ALTER TABLE contract_executions ADD INDEX IF NOT EXISTS gas_used (gas_used, action_index), ' +
-        'ADD INDEX IF NOT EXISTS method_name USING BTREE (method_name(191), action_index)',
+        'ADD INDEX IF NOT EXISTS method_name (method_name(191), action_index)',
 ];
 const EXPECTED_DDL = {
     'blocks.sql': ['CREATE INDEX block_time ON blocks (block_time, block_index);'],
     'contracts.sql': ['CREATE INDEX block_index ON contracts (block_index);'],
     'contract_executions.sql': [
         'CREATE INDEX gas_used ON contract_executions (gas_used, action_index);',
-        'CREATE INDEX method_name USING BTREE ON contract_executions (method_name(191), action_index);',
+        'CREATE INDEX method_name ON contract_executions (method_name(191), action_index);',
     ],
 };
 const normalize = sql => String(sql).replace(/\s+/g, ' ').trim();
@@ -47,6 +47,7 @@ describe('explorer read indexes migration @regression', function(){
         assert.strictEqual(Database.prototype.migrationMode(raw), 'auto');
         const statements = migrationStatements(MIGRATION).map(normalize);
         assert.deepStrictEqual(statements, EXPECTED_MIGRATION_STATEMENTS);
+        assert.doesNotMatch(raw, /method_name\s+USING\s+BTREE/i);
         assert.strictEqual((raw.match(/\bADD\s+INDEX\s+IF\s+NOT\s+EXISTS\b/gi) || []).length, 4);
         assert.strictEqual((statements.join('\n').match(/\b(?:UNIQUE|FULLTEXT)\b/gi) || []).length, 0);
     });
