@@ -7111,6 +7111,14 @@
     "4cdb3917487598cd": [
       "indexer state-tree metric timer binding arms the timer with the resolver output"
     ],
+    "4cdc3ed2a63a2e6a": [
+      "dispense week stats family @regression @tier1 keeps the statement count constant from two to one hundred weeks",
+      "dispense week stats family @regression @tier1 makes a three-block rollback equal a backfill of the shorter chain",
+      "dispense week stats family @regression @tier1 makes block-by-block collection equal an action-index backfill",
+      "dispense week stats family @regression @tier1 puts out-of-order testnet block times in each block own week",
+      "dispense week stats family @regression @tier1 skips live rows above the delta cursor until backfill is ready",
+      "dispense week stats family @regression @tier1 uses decimal Monday 00:00 UTC buckets for every collected week"
+    ],
     "4d073f3215090592": [
       "Controller 'all' action class: fallback + override (real DB + real VM) @phaseE a class-specific 'transfer' binding overrides 'all' for that class only (most-specific wins)",
       "Controller 'all' action class: fallback + override (real DB + real VM) @phaseE an allowed guarded SEND commits + the block passes the supply sanity check (regression: guardFee burn recomputes GAS supply)",
