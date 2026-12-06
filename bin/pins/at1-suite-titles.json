@@ -20469,6 +20469,14 @@
       "PRICE v0 pair-name widening flag-day @regression what each bound accepts rejects the shapes both bounds always rejected",
       "PRICE v0 pair-name widening flag-day @regression what each bound accepts still rejects a seven-character ticker above the gate"
     ],
+    "ec65fe8856bed2e5": [
+      "staking stats family @regression @tier1 backfills the TBTC-shaped stake, unstake and attestation buckets",
+      "staking stats family @regression @tier1 keeps statement count constant and every source read bounded",
+      "staking stats family @regression @tier1 makes a three-block rollback logically equal a shorter-chain backfill",
+      "staking stats family @regression @tier1 moves an arriving activation and expands only that signing key",
+      "staking stats family @regression @tier1 refreshes a full attestation dump by local ids and removes missing members",
+      "staking stats family @regression @tier1 refreshes an unstake key and a slash target without scanning other keys"
+    ],
     "ec742098d265e021": [
       "bridge_settle: refused transfers and the per-block cap applies exactly the first cap of good rows behind a full cap of quorum refusals",
       "bridge_settle: refused transfers and the per-block cap settles a good row that sorts behind a full cap of quorum refusals",
