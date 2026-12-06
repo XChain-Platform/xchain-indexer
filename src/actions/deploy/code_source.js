@@ -22,6 +22,38 @@
  *
  ********************************************************************/
 
+const gateRegistry = require('../../consensus/gate_registry');
+const { DEPLOY_CHUNK_GROUP_HARDENING_GATE } = require('./constants.js');
+
+async function chunkGroupConsumed(deploy, data, declaredHash){
+    if(!gateRegistry.activeAt(DEPLOY_CHUNK_GROUP_HARDENING_GATE,
+        deploy.config['NETWORK'], deploy.config['COIN'], Number(data['BLOCK_INDEX']), null))
+        return false;
+
+    let sourceId = await deploy.indexerDb.getAddressId(data['SOURCE']);
+    if(sourceId === null) return false;
+
+    // Resolve immediate markers through their winning carrier and deferred markers through
+    // their pending assembler so either form binds to the same source and code hash.
+    let rows = await deploy.indexerDb.doQuery(
+        `(SELECT 1 AS consumed
+          FROM deploy_chunks dc
+          INNER JOIN contract_executions ce ON (ce.assembler_action_index=dc.action_index)
+          WHERE dc.source_id=? AND dc.code_hash=? AND ce.action_index < ?
+          LIMIT 1)
+         UNION ALL
+        (SELECT 1 AS consumed
+          FROM contracts pa
+          INNER JOIN contract_executions ce ON (ce.assembler_action_index=pa.action_index)
+          WHERE pa.source_id=? AND pa.code_hash=? AND ce.action_index < ?
+          LIMIT 1)
+         LIMIT 1`,
+        [sourceId, declaredHash, data['ACTION_INDEX'],
+         sourceId, declaredHash, data['ACTION_INDEX']]
+    );
+    return rows.length > 0;
+}
+
 /**
  * Obtain the contract source and any held chunk verdict.
  *
@@ -29,7 +61,8 @@
  * @param {object}  data       the DEPLOY's transaction context, number formats applied
  * @param {boolean} isChunked  v2/v3 (assemble) rather than v0/v1 (decode inline)
  * @param {?string} error      a verdict already reached, or null
- * @returns {Promise<{code: string, error: ?string, pendingCodeHash: ?string, deferredError: ?string}>}
+ * @returns {Promise<{code: string, error: ?string, pendingCodeHash: ?string, deferredError: ?string,
+ *                    chunkGroupMarker: ?number}>}
  */
 async function obtainCode(deploy, data, isChunked, error){
 
@@ -51,13 +84,15 @@ async function obtainCode(deploy, data, isChunked, error){
     // below is the one this file has always taken.
     let pendingCodeHash = null;  // deferred: land pending under the DECLARED hash
     let deferredError   = null;  // duplicate pending: a verdict the fee/sleeping rejects still win over
+    let chunkGroupMarker = null;
     // Assemble the contract's code from its stored chunks when this deploy is chunked
     if(!error && isChunked){
-        ({ code, error, pendingCodeHash, deferredError } = await assembleChunkedCode(deploy, data, error));
+        ({ code, error, pendingCodeHash, deferredError, chunkGroupMarker } =
+            await assembleChunkedCode(deploy, data, error));
     } else if(!error){
         ({ code, error } = await decodeInlineCode(deploy, data, error));
     }
-    return { code, error, pendingCodeHash, deferredError };
+    return { code, error, pendingCodeHash, deferredError, chunkGroupMarker };
 }
 
 /**
@@ -66,17 +101,25 @@ async function obtainCode(deploy, data, isChunked, error){
  * @param {Deploy}  deploy  the DEPLOY handler (actions, indexerDb, chunkStore)
  * @param {object}  data    the DEPLOY's transaction context
  * @param {?string} error   the (empty) verdict so far, returned unchanged on a deferred landing
- * @returns {Promise<{code: string, error: ?string, pendingCodeHash: ?string, deferredError: ?string}>}
+ * @returns {Promise<{code: string, error: ?string, pendingCodeHash: ?string, deferredError: ?string,
+ *                    chunkGroupMarker: ?number}>}
  */
 async function assembleChunkedCode(deploy, data, error){
     let pendingCodeHash = null;
     let deferredError   = null;
     let declaredHash = String(data['CODE_HASH_PARAM']);
+    if(await chunkGroupConsumed(deploy, data, declaredHash)){
+        return {
+            code: '', error: 'invalid: CODE_HASH (chunk group consumed)',
+            pendingCodeHash, deferredError, chunkGroupMarker: null,
+        };
+    }
     // Assembly is the chunk store's routine so the deferred path at a completing
     // carrier runs byte-identical dedup / range / decode / sha256 checks; the bound is
     // exclusive, so an assembler assembles from carriers strictly below it.
     let assembly = await deploy.chunkStore.assembleCode(data['SOURCE'], declaredHash, data['ACTION_INDEX']);
     let code = assembly.code;
+    let chunkGroupMarker = assembly.consumptionMarker;
     // Deferred assembly, post-activation and only for a group that is NOT complete yet ('no chunks' /
     // 'missing chunk i'). Every other assembly verdict (bad hash format, count out of
     // range, bad base64, assembly mismatch) is terminal: the group cannot be repaired by
@@ -93,7 +136,7 @@ async function assembleChunkedCode(deploy, data, error){
     } else {
         error = assembly.error;
     }
-    return { code, error, pendingCodeHash, deferredError };
+    return { code, error, pendingCodeHash, deferredError, chunkGroupMarker };
 }
 
 /**

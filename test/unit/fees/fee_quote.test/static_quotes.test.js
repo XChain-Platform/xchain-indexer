@@ -14,6 +14,9 @@
 // the gas schedule without ever entering the VM.
 
 const assert = require('assert');
+const sinon = require('sinon');
+const registry = require('../../../../src/consensus/gate_registry');
+const { HASH, carrierChunk } = require('../../actions/contract/deploy_deferred.test/helpers/harness.js');
 
 // Utility loads coin config in its constructor from these env vars.
 process.env.INDEXER_COIN    = process.env.INDEXER_COIN    || 'BTC';
@@ -224,17 +227,51 @@ describe('native coin fee quote @regression @tier1', function () {
 
             it('DEPLOY v2/v3 chunked: base only, the v4 carriers already paid per-byte', async function () {
                 let util = makeUtil('LTC', FEE_DEST);
-                for(let version of ['2', '3']){
-                    let { ctx } = makeCtx(util, makeDb({ prices: LTC_PRICES }));
-                    let q = await ctx.computeFeeQuote.call(ctx, { action: 'DEPLOY', params: [version, 'a'.repeat(64), '500000', ''], source: 'src' });
-                    assert.strictEqual(q.gasCost, 100000, 'v' + version + ' charges no per-byte component');
-                    assert.strictEqual(q.xchainFee, '1.00000000');
+                const original = registry.activeAt.bind(registry);
+                const gate = sinon.stub(registry, 'activeAt');
+                try {
+                    for(const active of [false, true]){
+                        gate.callsFake((key, ...args) => key === 'deploy_chunk_group_activation.DEPLOY_CHUNK_GROUP_ACTIVATION'
+                            ? active : original(key, ...args));
+                        for(const version of ['2', '3']){
+                            const db = makeDb({ prices: LTC_PRICES });
+                            db.getDeployChunksForAssembly = sinon.stub().resolves([carrierChunk({ action_index: 10 })]);
+                            const { ctx } = makeCtx(util, db);
+                            const price = sinon.spy(ctx, 'staticProtocolFee');
+                            const q = await ctx.computeFeeQuote({ action: 'DEPLOY', params: [version, HASH, '500000', ''], source: 'src' });
+                            assert.strictEqual(q.gasCost, 100000, 'native v' + version + ' charges no per-byte component');
+                            assert.strictEqual(q.xchainFee, '1.00000000');
+                            assert.strictEqual(price.firstCall.args[3], 'src');
+                            assert.strictEqual(price.firstCall.args[4], 'native');
+                            assert.strictEqual(db.getDeployChunksForAssembly.callCount, 0);
+                        }
+                    }
+                } finally {
+                    gate.restore();
                 }
                 let absent = makeCtx(util, makeDb({ prices: LTC_PRICES, gasToken: null }));
                 let free = await absent.ctx.computeFeeQuote.call(absent.ctx,
                     { action: 'DEPLOY', params: ['2', 'a'.repeat(64), '500000', ''], source: 'src' });
                 assert.strictEqual(free.gasTokenAbsent, true);
                 assert.strictEqual(free.requiredFeeSats, 0);
+            });
+
+            it('activated chunk quotes without a source refuse GAS pricing but keep native base pricing', async function () {
+                const original = registry.activeAt.bind(registry);
+                const gate = sinon.stub(registry, 'activeAt').callsFake((key, ...args) =>
+                    key === 'deploy_chunk_group_activation.DEPLOY_CHUNK_GROUP_ACTIVATION' ? true : original(key, ...args));
+                try {
+                    const { ctx, calls } = makeCtx(makeUtil('LTC', FEE_DEST), makeDb({ prices: LTC_PRICES }));
+                    const params = ['2', HASH, '500000', ''];
+                    assert.strictEqual(await ctx.staticProtocolFee('DEPLOY', params, 100), null);
+                    const quote = await ctx.computeFeeQuote({ action: 'DEPLOY', params });
+                    assert.strictEqual(quote.gasCost, 100000);
+                    assert.strictEqual(quote.xchainFee, '1.00000000');
+                    assert.strictEqual(quote.supported, true);
+                    assert.strictEqual(calls.dryRuns, 0);
+                } finally {
+                    gate.restore();
+                }
             });
         });
     });

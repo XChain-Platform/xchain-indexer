@@ -235,7 +235,7 @@ async function dryRunAction({ action, params, source, feeOutputs, probeFeeDestin
 // sized fee is not a verdict. The one verdict this path CAN reach is a negative one (a caller-
 // supplied output below the band's minimum, or an input the handler rejects before the VM),
 // and those stay valid:false because they are computed, not assumed.
-async function staticFeeQuote(policy, base, action, params, feeOutputSats){
+async function staticFeeQuote(policy, base, action, params, feeOutputSats, source){
     // Refuse a name dispatch would re-split into another action (the classifier denies it)
     let malformed = malformedActionAnswer(base, action, false);
     if(malformed) return malformed;
@@ -254,7 +254,7 @@ async function staticFeeQuote(policy, base, action, params, feeOutputSats){
 
     // A schedule that cannot price the action (a key missing or mistyped) fails CLOSED, back
     // to the refusal: quoting a fee from a half-read schedule is how an output gets under-sized.
-    let staticFee = await this.staticProtocolFee(action, params, blockIndex);
+    let staticFee = await this.staticProtocolFee(action, params, blockIndex, source, 'native');
     if(staticFee === null)
         return Object.assign(base, { supported: false, valid: false, denied: true,
             error: action === 'EXECUTE'
@@ -340,7 +340,7 @@ async function computeFeeQuote(policy, { action, params, source, feeOutputSats }
         if(launchRefusal) return launchRefusal;
     }
     if(feeClass === 'denied' && !meteredExecuteQuote && !batchNativeQuote)
-        return await this.staticFeeQuote(base, action, params, feeOutputSats);
+        return await this.staticFeeQuote(base, action, params, feeOutputSats, source);
     if(feeClass === 'exempt')
         return exemptFeeQuote(base, action);
     if(batchNativeQuote){
@@ -581,8 +581,8 @@ async function computePreflight(policy, { action, params, source, feeMode }){
 function quoteSurfaceMethods(policy){
     return {
         dryRunAction,
-        staticFeeQuote(base, action, params, feeOutputSats){
-            return staticFeeQuote.call(this, policy, base, action, params, feeOutputSats);
+        staticFeeQuote(base, action, params, feeOutputSats, source){
+            return staticFeeQuote.call(this, policy, base, action, params, feeOutputSats, source);
         },
         computeFeeQuote(request, exact){ return computeFeeQuote.call(this, policy, request, exact); },
         computeFeeQuoteExact(request){ return computeFeeQuoteExact.call(this, policy, request); },

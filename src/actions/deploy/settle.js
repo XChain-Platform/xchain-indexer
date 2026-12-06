@@ -38,10 +38,10 @@ function settleGas(deploy, run){
 
     // The deferred deployment's split, applied to both halves of the same number: a deferred deployment's base
     // component was charged at the assembler, so this action charges - and records as
-    // gas_used - only the constructor gas it actually ran. A's base plus C's constructor
-    // therefore sum to the single charge an inline deploy of the same source pays, and each
-    // row's gas_used equals the debit written beside it. Identical to totalGas inline.
-    run.chargedGas = run.skipBaseFee ? Math.max(0, run.totalGas - run.gasCost) : run.totalGas;
+    // gas_used - the constructor gas and any decoded bytes owed in its payment mode.
+    // The base alone is prepaid; inline deployments keep totalGas unchanged.
+    let prepaidGas = run.gasCost - run.chunkByteGas;
+    run.chargedGas = run.skipBaseFee ? Math.max(0, run.totalGas - prepaidGas) : run.totalGas;
     run.fee = deploy.util.bcmul(run.chargedGas, deploy.config['GAS_PRICE'], 8);
 }
 
@@ -77,8 +77,8 @@ async function writeExecutionRecord(deploy, run){
         ERROR_MESSAGE   : run.landedPending ? null : (run.error || null),
         EMITTED_COUNT   : run.constructorResult ? run.constructorResult.emittedActions.length : 0,
         BLOCK_INDEX     : data['BLOCK_INDEX'],
-        // Consumption marker for a deferred assembly: NULL whenever this action carried its
-        // own parameters (an inline deploy, or an assembler whose group was already complete).
+        // A deferred assembler or, after activation, the immediate group's winning carrier.
+        // Inline deployments leave the consumption marker NULL.
         ASSEMBLER_ACTION_INDEX : run.assemblerActionIndex,
         FEE_PAYMENT_MODE       : recordFeePaymentMode ? run.feePaymentMode : null
     });

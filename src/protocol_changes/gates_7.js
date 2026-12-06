@@ -38,3 +38,10 @@ addGate('dispatch_quorum.DISPATCH_SNAPSHOT_BURIAL_ACTIVATION', 'height', {
     testnet: UNARMED,
     regtest: 0,
 });
+
+// Consume assembled chunk groups once and validate their decoded-byte fees before VM admission.
+addGate('deploy_chunk_group_activation.DEPLOY_CHUNK_GROUP_ACTIVATION', 'height', {
+    mainnet: 0,
+    testnet: UNARMED,
+    regtest: 0,
+});

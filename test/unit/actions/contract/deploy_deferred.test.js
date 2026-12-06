@@ -97,13 +97,13 @@ describe('Deferred chunked DEPLOY assembly @regression @tier2', function () {
             assert.strictEqual(totalDebited(), 0);
         });
 
-        it('deploys inline and unchanged when the group is already complete from lower carriers', async function () {
+        it('deploys immediately and records the winning carrier for a complete group', async function () {
             build({ chunkRows: [carrierChunk({ action_index: 10 })] });
             const data = assemblerData();
             await handler.parse(['2', HASH, '100000', 'x'], data, null);
             assert.strictEqual(data['STATUS'], 'valid');
             assert.strictEqual(Number(contractRow().ACTION_INDEX), 700);
-            assert.strictEqual(execRow().ASSEMBLER_ACTION_INDEX, null);
+            assert.strictEqual(execRow().ASSEMBLER_ACTION_INDEX, 10);
             assert.strictEqual(db.getPendingDeployAssembler.callCount, 0);
         });
 
@@ -236,10 +236,9 @@ describe('Deferred chunked DEPLOY assembly @regression @tier2', function () {
             assert.strictEqual(ledgerWrites.length, 1);
             assert.strictEqual(ledgerWrites[0].action, '902');
             assert.strictEqual(ledgerWrites[0].debits.length, 2);
-            // The carrier's own per-byte fee, then the constructor gas only: the base component
-            // was charged at the assembler, so it is not charged again here.
-            assert.strictEqual(String(ledgerWrites[0].debits[1][1]), '0.05');  // 5000 * 0.00001
-            assert.strictEqual(Number(execRow().GAS_USED), 5000);
+            // Charge decoded bytes and constructor gas; the assembler already paid the base.
+            assert.strictEqual(String(ledgerWrites[0].debits[1][1]), '0.0558');
+            assert.strictEqual(Number(execRow().GAS_USED), 5580);
         });
 
         it('rejects at the carrier when the source was drained between the assembler and here', async function () {
@@ -291,17 +290,16 @@ describe('Deferred chunked DEPLOY assembly @regression @tier2', function () {
             assert.strictEqual(db.getDeployChunksForAssembly.callCount, 0);
         });
 
-        it('charges nothing further at the carrier when the assembler paid natively', async function () {
+        it('never debits XCHAIN when the assembler paid its base natively', async function () {
             build({ chunkRows: [carrierChunk()], pendingAssembler: assemblerRow({ fee_payment_mode: 1 }) });
             indexer.util.detectFeePaymentMode = () => 'native';
             indexer.util.validateNativeCoinFee = async () => ({ valid: true, nativeCoinAmount: '0.001', nativeCoin: 'BTC', oracleRound: 7 });
             await handler.parse(['4', HASH, '0', '1', B64], carrierData(), null);
             assert.strictEqual(contractRow().STATUS, 'valid');
             assert.strictEqual(execRow().FEE_PAYMENT_MODE, 1);
-            assert.strictEqual(totalDebited(), 0);   // native: neither leg debits XCHAIN
+            assert.strictEqual(totalDebited(), 0);
 
-            // Matches an inline native deploy of the same source exactly: neither ever
-            // debits XCHAIN, because constructor gas is charged only in XCHAIN mode.
+            // An inline native deployment has no decoded-byte supplement.
             build({ chunkRows: [] });
             indexer.util.detectFeePaymentMode = () => 'native';
             indexer.util.validateNativeCoinFee = async () => ({ valid: true, nativeCoinAmount: '0.001', nativeCoin: 'BTC', oracleRound: 7 });
