@@ -59,7 +59,7 @@
     },
     "consensus_rules_digest": {
       "path": "src/consensus_rules_digest.js",
-      "hash": "532555f67f1818541b56cb41cb57ed68cb393a95c9f9562655706ae524da272b",
+      "hash": "e0d086863cc2b50f13063b11c576dea54d86a3ee5ab0833774bec33141383dd0",
       "twins": [
         "xchain-hub"
       ]
@@ -2309,6 +2309,13 @@
       "from": "7e0d9fc3561df804da3c61fc4c8db6cbac20d0a66d657687dcb7da80b1413eef",
       "to": "dc2188a33784d020048d24909b596c722565dae273c19fba2d8f65533b9bfdbd",
       "reason": "load the gates_7 registry part file that holds the stake key-proof row",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "consensus_rules_digest",
+      "from": "532555f67f1818541b56cb41cb57ed68cb393a95c9f9562655706ae524da272b",
+      "to": "e0d086863cc2b50f13063b11c576dea54d86a3ee5ab0833774bec33141383dd0",
+      "reason": "append attest chain response activation to the shared rules digest",
       "date": "2026-12-05"
     }
   ]

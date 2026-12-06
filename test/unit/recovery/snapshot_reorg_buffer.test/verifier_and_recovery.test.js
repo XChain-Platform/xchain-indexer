@@ -20,6 +20,9 @@ const assert = require('assert');
 const sinon  = require('sinon');
 
 const swq = require('../../../../src/consensus/stake_weighted_quorum.js');
+const { stubActiveAt } = require('../../../helpers/gate_modules.js');
+
+const CHAIN_RESPONSE_KEY = 'attest_chain_response_activation.ATTEST_CHAIN_RESPONSE_ACTIVATION';
 
 const { createMockIndexer, createBaseData } = require('../../../fixtures/mocks');
 const Attest         = require('../../../../src/actions/attest/index.js');
@@ -82,6 +85,7 @@ function setUpVerifier(){
     // chain handler refuses an on-chain v1 before any height is resolved, so these
     // burial vectors are the legacy era's (matches attest.test.js default).
     require('../../../helpers/gate_modules.js').stubActiveAt(sinon, 'attest_response_mirror_activation.ATTEST_RESPONSE_MIRROR_ACTIVATION', false);
+    stubActiveAt(sinon, CHAIN_RESPONSE_KEY, false);
     sinon.stub(ed25519, 'verify').returns(true);
 }
 

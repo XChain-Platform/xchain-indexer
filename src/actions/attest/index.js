@@ -203,8 +203,12 @@ class Attest {
     async parse(params, data, error){
 
         let format = data['FORMAT'];
-        let chainWireActive = format !== ATTEST_CHAIN_RESPONSE_VERSION ||
-            this.chainEra({ block_index: data['BLOCK_INDEX'] });
+        let chainWireActive = true;
+        if(format === ATTEST_CHAIN_RESPONSE_VERSION){
+            let requestId = params[1] == null ? null : String(params[1]).toLowerCase();
+            let request = requestId ? await this.indexerDb.getAttestationRequestById(requestId) : null;
+            chainWireActive = !!request && this.chainEra(request);
+        }
         if(!error && (format === null || this.formats[format] === undefined || !chainWireActive))
             error = 'invalid: VERSION (unknown)';
 

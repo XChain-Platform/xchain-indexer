@@ -24,7 +24,7 @@ describe('validator wire actions @regression @tier1', function(){
         assert.ok(Object.isFrozen(wire.VALIDATOR_WIRE_FORMATS));
         const admitted = {
             ANCHOR: [0, 1, 2, 3], PRICE: [0], NODEPROOF: [0], ROLLCALL: [0, 1],
-            ATTEST: [1, 3, 4, 7, batch.ATTEST_BATCH_HEAD_VERSION, batch.ATTEST_BATCH_CONTINUATION_VERSION]
+            ATTEST: [1, 3, 4, batch.ATTEST_BATCH_HEAD_VERSION, batch.ATTEST_BATCH_CONTINUATION_VERSION]
         };
         for(const name of Object.keys(admitted))
             for(const format of admitted[name])
@@ -32,7 +32,7 @@ describe('validator wire actions @regression @tier1', function(){
         assert.deepStrictEqual(Object.keys(wire.VALIDATOR_WIRE_FORMATS).sort(), Object.keys(admitted).sort());
 
         for(const [name, format] of [['PRICE', 1], ['NODEPROOF', 1], ['ROLLCALL', 2], ['ATTEST', 0],
-            ['ATTEST', 2], ['ANCHOR', 4], ['PRICE', 2], ['NODEPROOF', 9], ['ROLLCALL', 7]])
+            ['ATTEST', 2], ['ATTEST', 7], ['ANCHOR', 4], ['PRICE', 2], ['NODEPROOF', 9], ['ROLLCALL', 7]])
             assert.strictEqual(is(join(name, format, 'x')), false, name + ' ' + format);
     });
 

@@ -539,7 +539,7 @@
     },
     "armed_map_row_count": 518,
     "gates_field_hash": "6ab2324aa5a96dc631fe0fa60f8d517cf1e919e5cbedc2864a73e023f0f36cde",
-    "carrier_logic_digest": "8f2a198838d01bc06613763ee393c73fec9c2d3edfd1f04eb0b23dcfad1e2487",
+    "carrier_logic_digest": "2cd25717d131c390d5c37258458d935f9ea720de13eed1dff61551cc45f17286",
     "consensus_rules_digest": "e51c095ccfe313107feca481a58401b343d281c653aa998357c00bb7045d3680",
     "gate_key_count": 51,
     "consensus_rules_gates": {
@@ -1135,7 +1135,7 @@
     },
     "armed_map_row_count": 518,
     "gates_field_hash": "6ab2324aa5a96dc631fe0fa60f8d517cf1e919e5cbedc2864a73e023f0f36cde",
-    "carrier_logic_digest": "8f2a198838d01bc06613763ee393c73fec9c2d3edfd1f04eb0b23dcfad1e2487",
+    "carrier_logic_digest": "2cd25717d131c390d5c37258458d935f9ea720de13eed1dff61551cc45f17286",
     "consensus_rules_digest": "27a0204f062b255a0aea9c2840a68e5af9f06dba05e9d62b9221ce167a712ea5",
     "gate_key_count": 51,
     "consensus_rules_gates": {

@@ -15,6 +15,7 @@ process.env.INDEXER_NETWORK = 'regtest';
 
 const assert = require('assert');
 const sinon = require('sinon');
+const path = require('path');
 
 const { createBaseData } = require('../../../fixtures/mocks');
 const { stubGate } = require('../../../helpers/gate_modules.js');
@@ -24,6 +25,11 @@ const {
 } = require('../../../helpers/attest_fixture.js');
 
 const CHAIN_RESPONSE_KEY = 'attest_chain_response_activation.ATTEST_CHAIN_RESPONSE_ACTIVATION';
+const HUB_ROOT = path.resolve(__dirname, '../../../../../xchain-hub');
+const AttestationConsensus = require(path.join(HUB_ROOT, 'src/attestation/consensus.js'));
+const AttestationPublisher = require(path.join(HUB_ROOT, 'src/attestation/publisher.js'));
+const ValidatorIdentity = require(path.join(HUB_ROOT, 'src/validators/identity.js'));
+const { createMockHub } = require(path.join(HUB_ROOT, 'test/helpers/mockHub.js'));
 
 function v7Data(overrides = {}){
     return createBaseData({ ACTION: 'ATTEST', FORMAT: 7, BLOCK_INDEX: 100,
@@ -64,6 +70,60 @@ describe('Attest (ATTEST) v7 chain response @regression @tier3', function(){
         assert.ok(indexer.indexerDb.updateAttestationRequestStatus
             .calledOnceWith(REQ_ID, 'fulfilled', 100));
         assert.ok(executeStub.parse.calledOnce, 'the existing callback path fires');
+    });
+
+    it('verifies the wire emitted by real hub consensus and publisher code', async function(){
+        ed25519.verify.restore();
+        const verify = sinon.spy(ed25519, 'verify');
+        const identity = new ValidatorIdentity(ValidatorIdentity.generate().privkeyHex);
+        const pubkey = identity.getPubkeyHex().toLowerCase();
+        const hub = createMockHub({ identity, network: 'regtest' });
+        hub.resolveAdmitBlocks = async () => ({ BTC: 101 });
+        const providers = {
+            getDef: () => ({ max_response_bytes: 65536, consensus_strategy: 'byte_equality' }),
+            getModule: () => ({ agree: (proposals) => proposals[0] })
+        };
+        const consensus = new AttestationConsensus(hub, providers);
+        const finalized = [];
+        consensus.on('request:finalized', (event) => finalized.push(event));
+        await consensus.propose(REQ_ID, {
+            request: { request_id: REQ_ID, provider_id: 'http_get', block_index: 90, redundancy: 1 },
+            providerId: 'http_get',
+            redundancy: 1,
+            snapshot: {},
+            responsible: [{ pubkey }],
+            leaderPubkey: pubkey,
+            role: 'leader',
+            myProposal: { body: Buffer.from('hello', 'utf8'), meta: 'm' },
+            pinnedConsensusStrategy: 'byte_equality'
+        });
+        await new Promise((resolve) => setImmediate(resolve));
+        assert.strictEqual(finalized.length, 1, 'the real single-validator round finalized');
+
+        const publisher = new AttestationPublisher(hub);
+        const wire = publisher.finalizedWire(finalized[0], REQ_ID);
+        assert.ok(wire.startsWith('ATTEST|7|' + REQ_ID + '|'));
+        assert.notStrictEqual(wire.split('|')[6], '', 'chain-era effective time is present');
+
+        indexer.indexerDb.getAttestationRequestById.resolves(
+            makeRequestRow({ request_id: REQ_ID, block_index: 90, redundancy: 1 }));
+        indexer.indexerDb.getValidatorsByCapability.resolves([{ pubkey }]);
+        indexer.indexerDb.hasCapability.callsFake(async (candidate) => candidate === pubkey);
+        const data = v7Data();
+        await handler.parse(wire.split('|').slice(1), data, null);
+
+        const signedCanonical = consensus.buildCanonical(
+            REQ_ID, 'http_get', Buffer.from('hello', 'utf8'), 'ok', 'm', 90,
+            finalized[0].effectiveTime, finalized[0].admitBlocks).toString('utf8');
+        assert.strictEqual(verify.firstCall.args[0].toString('utf8'), signedCanonical,
+            'the real indexer handler rebuilds the exact bytes consensus signed');
+        assert.strictEqual(ed25519.verify(Buffer.from(signedCanonical, 'utf8'),
+            finalized[0].signatures[0].sig, pubkey), true,
+        'the emitted signature verifies independently against those bytes');
+        assert.strictEqual(data.STATUS, 'valid');
+        assert.strictEqual(data.VALID_SIGS, 1);
+        assert.ok(verify.called, 'the real indexer Ed25519 verifier checked the hub signature');
+        for(const [, pending] of consensus.pending) if(pending.timer) clearTimeout(pending.timer);
     });
 
     it('lets the first valid v7 win and records the later one as already fulfilled', async function(){
@@ -124,13 +184,32 @@ describe('Attest (ATTEST) v7 chain response @regression @tier3', function(){
 
     it('takes the exact unknown-version no-write path below the gate', async function(){
         chainGate.returns(false);
+        indexer.indexerDb.getAttestationRequestById.resolves(
+            makeRequestRow({ block_index: 90, redundancy: 1 }));
         const v7 = v7Data();
         const unknown = v7Data({ FORMAT: 9 });
         await handler.parse(v7Params(), v7, null);
         await handler.parse(['9'], unknown, null);
 
         assert.strictEqual(v7.STATUS, unknown.STATUS);
-        assert.ok(indexer.indexerDb.getAttestationRequestById.notCalled);
+        assert.ok(indexer.indexerDb.getAttestationRequestById.calledOnceWith(REQ_ID));
+        assert.ok(indexer.indexerDb.createAttestationResponse.notCalled);
+        assert.ok(indexer.mapper.createMappings.notCalled);
+    });
+
+    it('uses the real gate map at the request block when the landing block straddles activation', async function(){
+        chainGate.restore();
+        handler.config.NETWORK = 'testnet';
+        handler.config.COIN = 'BTC';
+        indexer.indexerDb.getAttestationRequestById.resolves(
+            makeRequestRow({ block_index: 165999, redundancy: 1 }));
+
+        const v7 = v7Data({ BLOCK_INDEX: 166000 });
+        const unknown = v7Data({ FORMAT: 9, BLOCK_INDEX: 166000 });
+        await handler.parse(v7Params(), v7, null);
+        await handler.parse(['9'], unknown, null);
+
+        assert.strictEqual(v7.STATUS, unknown.STATUS);
         assert.ok(indexer.indexerDb.createAttestationResponse.notCalled);
         assert.ok(indexer.mapper.createMappings.notCalled);
     });

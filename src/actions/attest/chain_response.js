@@ -53,7 +53,8 @@ function readChainResponseWire(params, error){
     if(requestId != null) requestId = String(requestId).toLowerCase();
 
     return { requestId, requestIdRaw, providerId, responsePayload,
-        responseBodyBytes, responseStatus, meta, effectiveTime, admitBlocks, error };
+        responseBodyBytes, responseStatus, meta, effectiveTime, admitBlocks,
+        forceAdmission: true, error };
 }
 
 function readChainResponseSigs(params, error){

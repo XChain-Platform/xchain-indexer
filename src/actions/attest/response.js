@@ -243,6 +243,7 @@ module.exports = {
             responseBodyBytes,
             effectiveTime:   wire.effectiveTime,
             admitBlocks:     wire.admitBlocks,
+            forceAdmission:  wire.forceAdmission === true,
             atBlock:         data['BLOCK_INDEX'],
             gateBlock:       data['BLOCK_INDEX'],
             error,

@@ -43,7 +43,9 @@ const HUB_CANONICAL = path.join(process.env.XCHAIN_HUB_DIR
 function hubCanonical(h, requestBlock, effectiveTime, admitBlocks, network) {
     const A = h.hub.Attest.prototype;
     const self = { hub: { network: network || NETWORK }, pending: null,
-                   isMirrorEra: A.isMirrorEra, roundAdmitBlocks: A.roundAdmitBlocks };
+                   isMirrorEra: () => effectiveTime !== null,
+                   isChainEra: () => false,
+                   roundAdmitBlocks: A.roundAdmitBlocks };
     return A.buildCanonical.call(self, RID, BASE.providerId, BODY, BASE.status, BASE.meta,
                                   requestBlock, effectiveTime, admitBlocks).toString('utf8');
 }
