@@ -30,3 +30,11 @@ addGate('stake_key_proof_activation.STAKE_KEY_PROOF_ACTIVATION', 'height', {
     testnet: 165450,
     regtest: 0,
 });
+// Verify BTC dispatch signatures against the buried local stake snapshot. Mainnet
+// and regtest start at genesis; testnet stays unarmed until a coordinated height
+// is chosen. DOGE and LTC readers retain the declared mirror label.
+addGate('dispatch_quorum.DISPATCH_SNAPSHOT_BURIAL_ACTIVATION', 'height', {
+    mainnet: 0,
+    testnet: UNARMED,
+    regtest: 0,
+});

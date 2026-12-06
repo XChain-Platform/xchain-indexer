@@ -198,6 +198,22 @@ describe('armed_map/manifest: collectRows', function () {
             ProtocolChanges.rows().length + manifest.VM_EXPORT_NAMES.length + manifest.VM_ACCESSORS_EXPORT_NAMES.length);
     });
 
+    it('fingerprints the BTC dispatch burial height row', function () {
+        const key = 'dispatch_quorum.DISPATCH_SNAPSHOT_BURIAL_ACTIVATION';
+        const rows = manifest.ENTRIES.filter(([k]) => !k.startsWith('xchain-vm.'))
+            .map(([k, resolve]) => [k, resolve()]);
+        const row = new Map(rows).get(key);
+        assert.deepStrictEqual(row, { mainnet: 0, testnet: ProtocolChanges.UNARMED, regtest: 0 });
+        assert.strictEqual(ProtocolChanges.registry.unitOf(key), 'height');
+        const { fingerprint } = require('../../../../src/consensus/armed_map/canonical.js');
+        const original = fingerprint(rows);
+        const armed = fingerprint(rows.map(([k, value]) =>
+            [k, k === key ? { ...value, 'BTC:testnet': 150 } : value]));
+        assert.match(original.rows[key], /^[0-9a-f]{64}$/);
+        assert.notStrictEqual(armed.rows[key], original.rows[key]);
+        assert.notStrictEqual(armed.hex, original.hex);
+    });
+
     it('carries the relay-response deadline time gate', function () {
         const key = 'attest_relay_response_deadline_activation.ATTEST_RELAY_RESPONSE_DEADLINE_ACTIVATION';
         const byKey = new Map(manifest.collectRows().rows);
