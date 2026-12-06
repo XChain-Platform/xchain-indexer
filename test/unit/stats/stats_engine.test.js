@@ -16,6 +16,7 @@
 
 const assert = require('assert');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const sinon = require('sinon');
 
@@ -26,6 +27,34 @@ const engine = require('../../../src/stats/engine.js');
 const Database = require('../../../src/db');
 
 const STATS_DIR = path.join(__dirname, '../../../src/stats');
+
+function statsJavaScriptFiles(root, directory = root){
+    return fs.readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
+        const entryPath = path.join(directory, entry.name);
+        if(entry.isDirectory()) return statsJavaScriptFiles(root, entryPath);
+        return entry.isFile() && entry.name.endsWith('.js') ? [entryPath] : [];
+    }).sort();
+}
+
+function statsHostNeutralityViolations(root){
+    const violations = [];
+    for(const filePath of statsJavaScriptFiles(root)){
+        const file = path.relative(root, filePath);
+        const source = fs.readFileSync(filePath, 'utf8');
+        if(/\.doQuery\s*\(/.test(source)) violations.push(file + ' uses non-strict database access');
+        for(const match of source.matchAll(/require\((['"])([^'"]+)\1\)/g)){
+            const request = match[2];
+            if(!request.startsWith('.')){
+                if(!['fs', 'path'].includes(request)) violations.push(file + ' requires host module ' + request);
+                continue;
+            }
+            const resolved = path.resolve(path.dirname(filePath), request);
+            if(resolved !== root && !resolved.startsWith(root + path.sep))
+                violations.push(file + ' requires outside src/stats: ' + request);
+        }
+    }
+    return violations;
+}
 
 function makeStatsDb(){
     const sql = makeMigrationDb(['stats_counts.sql', 'stats_members.sql']);
@@ -237,20 +266,24 @@ describe('shared stats engine @regression @tier1', function(){
     });
 
     it('keeps shared stats modules host-neutral and strict-query only', function(){
-        const files = fs.readdirSync(STATS_DIR).filter(file => file.endsWith('.js')).sort();
+        const files = statsJavaScriptFiles(STATS_DIR);
         assert.ok(files.length >= 4);
-        for(const file of files){
-            const source = fs.readFileSync(path.join(STATS_DIR, file), 'utf8');
-            assert.doesNotMatch(source, /\.doQuery\s*\(/, file + ' uses non-strict database access');
-            for(const match of source.matchAll(/require\((['"])([^'"]+)\1\)/g)){
-                const request = match[2];
-                if(!request.startsWith('.')){
-                    assert.ok(['fs', 'path'].includes(request), file + ' requires host module ' + request);
-                    continue;
-                }
-                const resolved = path.resolve(STATS_DIR, request);
-                assert.ok(resolved.startsWith(STATS_DIR + path.sep), file + ' requires outside src/stats: ' + request);
-            }
+        assert.deepStrictEqual(statsHostNeutralityViolations(STATS_DIR), []);
+    });
+
+    it('flags a forbidden require in a nested stats family', function(){
+        const root = fs.mkdtempSync(path.join(os.tmpdir(), 'stats-host-neutrality-'));
+        try {
+            const families = path.join(root, 'families');
+            fs.mkdirSync(families);
+            fs.writeFileSync(path.join(root, 'safe.js'), "'use strict';\n");
+            fs.writeFileSync(path.join(families, 'forbidden.js'), "require('../../db');\n");
+            assert.deepStrictEqual(statsHostNeutralityViolations(root), [
+                'families/forbidden.js requires outside src/stats: ../../db'
+            ]);
+        }
+        finally {
+            fs.rmSync(root, { recursive: true, force: true });
         }
     });
 });
