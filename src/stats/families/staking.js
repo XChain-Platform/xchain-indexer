@@ -57,7 +57,6 @@ function emptyKeys(){
 function mergeInto(target, source){
     for(const field of ['stakeKeys', 'stakeActions', 'unstakes', 'attest', 'attestPairs'])
         target[field] = strings((target[field] || []).concat((source && source[field]) || []));
-    if(source && source.attestDumpRows) target.attestDumpRows = source.attestDumpRows;
     return target;
 }
 
@@ -207,9 +206,9 @@ async function resolveAttestPairs(db, encoded){
     return rows.map(row => String(row.id));
 }
 
-async function resolveAttestDump(db, keys){
+async function attestKeysFromDump(db, dumpRows){
     const dumped = new Map();
-    for(const row of keys.attestDumpRows){
+    for(const row of dumpRows){
         const pair = dumpedNaturalKeys([row])[0];
         if(pair) dumped.set(JSON.stringify(pair), row);
     }
@@ -232,15 +231,18 @@ async function resolveAttestDump(db, keys){
         const old = prior.get(id);
         current.add(id);
         if(!old || (old.state == null ? null : String(old.state)) !== next.state ||
-            String(old.buckets) !== next.buckets) changed.push(id);
+            String(old.buckets) !== next.buckets) changed.push(row.id);
     }
-    for(const id of prior.keys()) if(!current.has(id)) changed.push(id);
-    return strings(changed);
+    for(const row of members) if(!current.has(String(row.entity_id))) changed.push(row.entity_id);
+    return changed.sort((left, right) => {
+        const a = BigInt(String(left));
+        const b = BigInt(String(right));
+        return a < b ? -1 : a > b ? 1 : 0;
+    });
 }
 
 async function applyAttestMembers(db, keys, block){
-    let wanted = strings(keys.attest.concat(await resolveAttestPairs(db, keys.attestPairs)));
-    if(keys.attestDumpRows) wanted = strings(wanted.concat(await resolveAttestDump(db, keys)));
+    const wanted = strings(keys.attest.concat(await resolveAttestPairs(db, keys.attestPairs)));
     if(wanted.length === 0) return;
     const requested = new Map(wanted.map(id => [id, null]));
     const rows = await db.doQueryStrict(
@@ -309,7 +311,7 @@ async function collect(db, from, to){
 }
 
 async function apply(db, keys, ctx){
-    const requested = mergeInto(emptyKeys(), keys || {});
+    const requested = mergeInto(emptyKeys(), Array.isArray(keys) ? { attest: keys } : (keys || {}));
     const block = String(ctx.asOfBlock || 0);
     const tip = BigInt(block);
     await applyStakeMembers(db, requested, block, tip);
@@ -365,11 +367,11 @@ async function backfillBatch(db, cursor, limit){
     return { keys: emptyKeys(), nextCursor: String(ATTEST_CURSOR + position.value), done: true };
 }
 
-async function keysFromDump(table, rows){
-    if(table !== 'attest_validator_stats') return emptyKeys();
-    return mergeInto(emptyKeys(), {
-        attestDumpRows: rows || []
-    });
+async function keysFromDump(table, rows, ctx){
+    if(table !== 'attest_validator_stats') return null;
+    const db = ctx && ctx.db;
+    if(!db) throw new TypeError('staking keysFromDump requires ctx.db');
+    return attestKeysFromDump(db, Array.isArray(rows) ? rows : []);
 }
 
 module.exports = {

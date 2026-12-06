@@ -335,13 +335,20 @@ describe('staking stats family @regression @tier1', function(){
             v.sql.db.prepare('UPDATE attest_validator_stats SET fulfilled_count=3 WHERE validator_pubkey=?').run('bb');
             v.sql.db.prepare('DELETE FROM attest_validator_stats WHERE validator_pubkey=?').run('cc');
             const rows = v.sql.rows('SELECT * FROM attest_validator_stats');
-            const keys = await family.keysFromDump('attest_validator_stats', rows);
+            v.reset();
+            const keys = await family.keysFromDump('attest_validator_stats', rows, { db: v.db });
+            assert.deepStrictEqual(keys, [2, 3]);
+            assert.strictEqual(v.calls.filter(call =>
+                /FROM attest_validator_stats\s+WHERE \(validator_pubkey=\? AND provider_id=\?\)/.test(
+                    call.statement)).length, 1);
+            assert.strictEqual(v.calls.filter(call =>
+                /FROM stats_members WHERE scope=\? ORDER BY entity_id ASC/.test(call.statement)).length, 1);
             v.reset();
             await family.apply(v.db, keys, { asOfBlock: 2 });
             const refreshRead = v.calls.find(call => /FROM attest_validator_stats\s+WHERE id IN/.test(call.statement));
             assert.deepStrictEqual(refreshRead.args, ['2', '3']);
             assert.strictEqual(v.calls.filter(call =>
-                /FROM stats_members WHERE scope=\? ORDER BY entity_id ASC/.test(call.statement)).length, 1);
+                /FROM stats_members WHERE scope=\? ORDER BY entity_id ASC/.test(call.statement)).length, 0);
             assert.deepStrictEqual(countMap(v, 'attest'), { fulfilled: 4 });
             assert.deepStrictEqual(countMap(v, 'total'), { attest_validators: 2 });
         } finally {
