@@ -22,11 +22,11 @@ const statsModel = require('../../../src/db/stats_model.js');
 
 function readiness(ready){
     return ready ? {
-        balances: { ready: true, cursor: '918', mode: 'recompute' },
-        tokens: { ready: false, cursor: '42', mode: 'recompute' }
+        balances: { ready: true, cursor: null, mode: 'recompute' },
+        tokens: { ready: false, cursor: '42', mode: 'delta' }
     } : {
-        balances: { ready: true, cursor: '918', mode: 'recompute' },
-        tokens: { ready: true, cursor: '99', mode: 'recompute' }
+        balances: { ready: true, cursor: null, mode: 'recompute' },
+        tokens: { ready: true, cursor: null, mode: 'delta' }
     };
 }
 
@@ -50,7 +50,7 @@ function output(){
 describe('bin/stats-backfill @regression @tier1', function(){
     afterEach(function(){ sinon.restore(); });
 
-    it('prints ready and counting family status followed by the likely next command', async function(){
+    it('prints ready and counting (not ready) family status followed by the likely next command', async function(){
         const db = stubbedDatabase();
         db.statsReadiness.resolves(readiness(true));
         const captured = output();
@@ -59,8 +59,8 @@ describe('bin/stats-backfill @regression @tier1', function(){
 
         assert.strictEqual(code, 0);
         assert.deepStrictEqual(captured.lines, [
-            'balances ready=yes cursor=918 mode=recompute',
-            'tokens ready=no cursor=42 mode=recompute',
+            'balances ready=yes cursor=null mode=recompute',
+            'tokens ready=no cursor=42 mode=delta',
             'Next: node bin/stats-backfill.js --status'
         ]);
         assert.deepStrictEqual(captured.errors, []);
@@ -79,8 +79,8 @@ describe('bin/stats-backfill @regression @tier1', function(){
         sinon.assert.calledOnceWithExactly(db.restartStatsFamily, 'tokens');
         sinon.assert.notCalled(db.restartStatsAll);
         assert.deepStrictEqual(captured.lines, [
-            'balances ready=yes cursor=918 mode=recompute',
-            'tokens ready=yes cursor=99 mode=recompute',
+            'balances ready=yes cursor=null mode=recompute',
+            'tokens ready=yes cursor=null mode=delta',
             'Next: node bin/stats-backfill.js --status'
         ]);
     });
