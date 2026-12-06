@@ -239,6 +239,15 @@ describe('contract stats family @regression @tier1', function(){
             assert.ok(laterBlock.contractIndexes.includes('110'));
             assert.ok(!laterBlock.contractIndexes.includes('9998'));
             assert.ok(!laterBlock.stakeIndexes.includes('9999'));
+            await family.apply(venue.db, laterBlock, { asOfBlock: 10, direction: 1 });
+            const deferred = venue.rows(
+                `SELECT buckets FROM stats_members
+                 WHERE scope='contract' AND entity_id='110'`
+            )[0];
+            const timeBucket = deferred.buckets.split('\n')
+                .find(bucket => bucket.startsWith('contract_nooptin_time:'));
+            assert.strictEqual(timeBucket, 'contract_nooptin_time:001700000010');
+            assert.notStrictEqual(timeBucket, 'contract_nooptin_time:001700000003');
         } finally {
             venue.close();
         }

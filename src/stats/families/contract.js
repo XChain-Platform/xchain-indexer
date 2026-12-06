@@ -146,11 +146,12 @@ async function contractRows(db, indexes){
     if(indexes.length === 0) return [];
     return db.doQueryStrict(
         `SELECT c.action_index, c.source_id, c.code_hash, c.cooldown_blocks,
-                c.meta_json, s.status, b.block_time
+                c.meta_json, s.status, deploy_block.block_time
          FROM contracts c
          INNER JOIN actions a ON (a.action_index=c.action_index)
          INNER JOIN transactions t ON (t.tx_index=a.tx_index)
          INNER JOIN blocks b ON (b.block_index=t.block_index)
+         INNER JOIN blocks deploy_block ON (deploy_block.block_index=c.block_index)
          LEFT JOIN index_statuses s ON (s.id=c.status_id)
          WHERE c.action_index IN (${marks(indexes.length)})
          ORDER BY c.action_index ASC`,
