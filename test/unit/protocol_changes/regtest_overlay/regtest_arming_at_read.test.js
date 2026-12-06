@@ -121,3 +121,64 @@ describe('protocol_changes: regtest arming at read, the edges @regression @tier1
         assert.strictEqual(r.activeAt('stem.X', 'regtest', null, 7, 0), true);
     });
 });
+
+// ATTEST v7 binds from regtest genesis; a venue keeps the mirror path by moving the entry above its blocks.
+describe('protocol_changes: regtest arming of the ATTEST chain-response gate @regression @tier1', function () {
+    const CHAIN_KEY = 'attest_chain_response_activation.ATTEST_CHAIN_RESPONSE_ACTIVATION';
+    const CHAIN_ENV = 'XC_ATTEST_CHAIN_RESPONSE_REGTEST_ACTIVATION';
+
+    function withChainEnv(value, fn) {
+        const saved = process.env[CHAIN_ENV];
+        try {
+            if (value === undefined) delete process.env[CHAIN_ENV];
+            else process.env[CHAIN_ENV] = value;
+            return fn();
+        } finally {
+            if (saved === undefined) delete process.env[CHAIN_ENV];
+            else process.env[CHAIN_ENV] = saved;
+        }
+    }
+
+    it('arms only the bare regtest entry, from its own variable', function () {
+        const rule = REGTEST_ARMING[CHAIN_KEY];
+        assert.deepStrictEqual({ env: rule.env, armedHeight: rule.armedHeight, keys: rule.keys },
+            { env: CHAIN_ENV, armedHeight: 0, keys: ['regtest'] });
+    });
+
+    it('reads the committed 0 when the variable is unset, so a BTC request at genesis is chain era', function () {
+        withChainEnv(undefined, () => {
+            assert.strictEqual(registry.get(CHAIN_KEY).regtest, 0);
+            assert.strictEqual(registry.get(CHAIN_KEY)['BTC:regtest'], undefined, 'BTC reads fall through to the bare key');
+            assert.strictEqual(registry.activeAt(CHAIN_KEY, 'regtest', 'BTC', 0, null), true);
+        });
+    });
+
+    it('moves the regtest entry to the venue height, so requests below it stay on the mirror', function () {
+        const committed = withChainEnv(undefined, () => registry.get(CHAIN_KEY));
+        withChainEnv('500', () => {
+            const row = registry.get(CHAIN_KEY);
+            assert.strictEqual(row.regtest, 500);
+            assert.strictEqual(registry.activeAt(CHAIN_KEY, 'regtest', 'BTC', 499, null), false);
+            assert.strictEqual(registry.activeAt(CHAIN_KEY, 'regtest', 'BTC', 500, null), true);
+            for (const k of ['mainnet', 'testnet', 'BTC:mainnet', 'BTC:testnet']) {
+                assert.strictEqual(row[k], committed[k], k + ' does not move');
+            }
+        });
+        withChainEnv('9999999999', () => {
+            assert.strictEqual(registry.activeAt(CHAIN_KEY, 'regtest', 'BTC', 5000000, null), false);
+        });
+    });
+
+    it('reaches the ATTEST response era reader, which keys on the request block', function () {
+        const { chainEra } = require('../../../../src/actions/attest/response.js');
+        const btc = { config: { COIN: 'BTC', NETWORK: 'regtest' } };
+        withChainEnv(undefined, () => assert.strictEqual(chainEra.call(btc, { block_index: 100 }), true));
+        withChainEnv('9999999999', () => assert.strictEqual(chainEra.call(btc, { block_index: 100 }), false));
+    });
+
+    it('keeps the committed 0 for off and armed, since only a height moves a row armed at genesis', function () {
+        for (const value of ['off', 'armed', '']) {
+            withChainEnv(value, () => assert.strictEqual(registry.get(CHAIN_KEY).regtest, 0, JSON.stringify(value)));
+        }
+    });
+});

@@ -7734,14 +7734,6 @@
       "JSON-RPC body guard (Express 5 / body-parser 2.x regression) src/api.js wires the guard before the jsonRouter mount",
       "JSON-RPC body guard (Express 5 / body-parser 2.x regression) still serves a valid JSON-RPC POST WITH the guard"
     ],
-    "58771768f678d263": [
-      "protocol_changes: regtest arming at read, the edges @regression @tier1 a refused value reads INERT, as regtestHeight says, and warns once per value",
-      "protocol_changes: regtest arming at read, the edges @regression @tier1 a registry with no overlay installed reads its committed rows",
-      "protocol_changes: regtest arming at read, the edges @regression @tier1 a row outside REGTEST_ARMING is untouched by the environment",
-      "protocol_changes: regtest arming is applied at READ time @regression @tier1 copy(), rows() and activeAt() follow the same reading",
-      "protocol_changes: regtest arming is applied at READ time @regression @tier1 get() reads the armed height once the variable is set after the registry loaded",
-      "protocol_changes: regtest arming is applied at READ time @regression @tier1 unset reads the committed value again, and the stored row never moved"
-    ],
     "587ca334686b8a78": [
       "06 Genesis Bootstrap (full-scale) injects the full manifest within the genesis watchdog window"
     ],
@@ -21979,6 +21971,19 @@
       "Price v2 (PRICE batch) @regression @tier3 straddle rule (step 3) rejects a batch whose first and last round anchors sit on opposite sides of an armed gate",
       "Price v2 (PRICE batch) @regression @tier3 straddle rule (step 3) straddles on the stake-weighted gate too, not only the sig-tally one"
     ],
+    "ff0fa4fccfe3079c": [
+      "protocol_changes: regtest arming at read, the edges @regression @tier1 a refused value reads INERT, as regtestHeight says, and warns once per value",
+      "protocol_changes: regtest arming at read, the edges @regression @tier1 a registry with no overlay installed reads its committed rows",
+      "protocol_changes: regtest arming at read, the edges @regression @tier1 a row outside REGTEST_ARMING is untouched by the environment",
+      "protocol_changes: regtest arming is applied at READ time @regression @tier1 copy(), rows() and activeAt() follow the same reading",
+      "protocol_changes: regtest arming is applied at READ time @regression @tier1 get() reads the armed height once the variable is set after the registry loaded",
+      "protocol_changes: regtest arming is applied at READ time @regression @tier1 unset reads the committed value again, and the stored row never moved",
+      "protocol_changes: regtest arming of the ATTEST chain-response gate @regression @tier1 arms only the bare regtest entry, from its own variable",
+      "protocol_changes: regtest arming of the ATTEST chain-response gate @regression @tier1 keeps the committed 0 for off and armed, since only a height moves a row armed at genesis",
+      "protocol_changes: regtest arming of the ATTEST chain-response gate @regression @tier1 moves the regtest entry to the venue height, so requests below it stay on the mirror",
+      "protocol_changes: regtest arming of the ATTEST chain-response gate @regression @tier1 reaches the ATTEST response era reader, which keys on the request block",
+      "protocol_changes: regtest arming of the ATTEST chain-response gate @regression @tier1 reads the committed 0 when the variable is unset, so a BTC request at genesis is chain era"
+    ],
     "ff440a086549f683": [
       "ROLLCALL epoch close (\u00a73.4) ROLLCALL v1: the gates canonical and the rollcall_gates write (\u00a77.3, D85) counts a v1 signer whose signature verifies over the gates canonical",
       "ROLLCALL epoch close (\u00a73.4) ROLLCALL v1: the gates canonical and the rollcall_gates write (\u00a77.3, D85) is ABSENT for a signer that signed a different list than the publisher's (\u00a77.2)",
@@ -22039,7 +22044,7 @@
   "scripts": {
     "test": {
       "fileCount": 1777,
-      "titleCount": 17023,
+      "titleCount": 17028,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -23579,7 +23584,7 @@
         "test/unit/protocol_changes/regtest_overlay/amounts_contracts_overlay.test.js": "11f1e52cf591cb04",
         "test/unit/protocol_changes/regtest_overlay/anchor_stake_slash_overlay.test.js": "67b4dad324d7d14b",
         "test/unit/protocol_changes/regtest_overlay/lists_market_overlay.test.js": "559af133a7b48138",
-        "test/unit/protocol_changes/regtest_overlay/regtest_arming_at_read.test.js": "58771768f678d263",
+        "test/unit/protocol_changes/regtest_overlay/regtest_arming_at_read.test.js": "ff0fa4fccfe3079c",
         "test/unit/protocol_changes/rows_parity.test.js": "5d5483ae3700b4b1",
         "test/unit/protocol_changes/send_gated/send_gated_total_tick_id_row.test.js": "afe27e3e7ec16828",
         "test/unit/protocol_changes/stake_delegated_signing_key/stake_delegated_signing_key_row.test.js": "dfd67fafe17b2754",
@@ -24217,7 +24222,7 @@
     },
     "test:regression": {
       "fileCount": 1356,
-      "titleCount": 13432,
+      "titleCount": 13437,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -25397,7 +25402,7 @@
         "test/unit/protocol_changes/regtest_overlay/amounts_contracts_overlay.test.js": "11f1e52cf591cb04",
         "test/unit/protocol_changes/regtest_overlay/anchor_stake_slash_overlay.test.js": "67b4dad324d7d14b",
         "test/unit/protocol_changes/regtest_overlay/lists_market_overlay.test.js": "559af133a7b48138",
-        "test/unit/protocol_changes/regtest_overlay/regtest_arming_at_read.test.js": "58771768f678d263",
+        "test/unit/protocol_changes/regtest_overlay/regtest_arming_at_read.test.js": "ff0fa4fccfe3079c",
         "test/unit/protocol_changes/rows_parity.test.js": "5d5483ae3700b4b1",
         "test/unit/protocol_changes/stake_delegated_signing_key/stake_delegated_signing_key_row.test.js": "dfd67fafe17b2754",
         "test/unit/protocol_changes/state_value_astral_escape_row.test.js": "51c22100ca609da8",
@@ -25579,7 +25584,7 @@
     },
     "test:regression:fast": {
       "fileCount": 744,
-      "titleCount": 7548,
+      "titleCount": 7553,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -26226,7 +26231,7 @@
         "test/unit/protocol_changes/regtest_overlay/amounts_contracts_overlay.test.js": "11f1e52cf591cb04",
         "test/unit/protocol_changes/regtest_overlay/anchor_stake_slash_overlay.test.js": "67b4dad324d7d14b",
         "test/unit/protocol_changes/regtest_overlay/lists_market_overlay.test.js": "559af133a7b48138",
-        "test/unit/protocol_changes/regtest_overlay/regtest_arming_at_read.test.js": "58771768f678d263",
+        "test/unit/protocol_changes/regtest_overlay/regtest_arming_at_read.test.js": "ff0fa4fccfe3079c",
         "test/unit/protocol_changes/rows_parity.test.js": "5d5483ae3700b4b1",
         "test/unit/protocol_changes/stake_delegated_signing_key/stake_delegated_signing_key_row.test.js": "dfd67fafe17b2754",
         "test/unit/protocol_changes/state_value_astral_escape_row.test.js": "51c22100ca609da8",
@@ -26329,7 +26334,7 @@
     },
     "test:regression:full": {
       "fileCount": 1356,
-      "titleCount": 13432,
+      "titleCount": 13437,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -27509,7 +27514,7 @@
         "test/unit/protocol_changes/regtest_overlay/amounts_contracts_overlay.test.js": "11f1e52cf591cb04",
         "test/unit/protocol_changes/regtest_overlay/anchor_stake_slash_overlay.test.js": "67b4dad324d7d14b",
         "test/unit/protocol_changes/regtest_overlay/lists_market_overlay.test.js": "559af133a7b48138",
-        "test/unit/protocol_changes/regtest_overlay/regtest_arming_at_read.test.js": "58771768f678d263",
+        "test/unit/protocol_changes/regtest_overlay/regtest_arming_at_read.test.js": "ff0fa4fccfe3079c",
         "test/unit/protocol_changes/rows_parity.test.js": "5d5483ae3700b4b1",
         "test/unit/protocol_changes/stake_delegated_signing_key/stake_delegated_signing_key_row.test.js": "dfd67fafe17b2754",
         "test/unit/protocol_changes/state_value_astral_escape_row.test.js": "51c22100ca609da8",
