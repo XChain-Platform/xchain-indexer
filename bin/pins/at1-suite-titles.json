@@ -11732,12 +11732,6 @@
       "retroactive consensus gate move at boot @regression @tier1 still refuses a later move of the recorded history-preserving gate",
       "retroactive consensus gate move at boot @regression @tier1 still refuses an undeclared new gate below the live tip"
     ],
-    "7e005fd69f55387f": [
-      "swap stats family @regression @tier1 keeps the bulk refresh statement count fixed from 3 to 300 swaps",
-      "swap stats family @regression @tier1 makes block refresh equal backfill and folds both pair directions",
-      "swap stats family @regression @tier1 maps every supported state plus invalid and unknown and excludes unjoined swaps",
-      "swap stats family @regression @tier1 recomputes a three-block rollback and restores the prior pair last index"
-    ],
     "7e185a9e99d30131": [
       "Attest (ATTEST) @regression @tier3 ATTEST v5/v6 response batch a bad quorum on a completed batch reds the head and pushes nothing",
       "Attest (ATTEST) @regression @tier3 ATTEST v5/v6 response batch a continuation of a head belonging to another publisher absorbs nothing",
@@ -18396,6 +18390,14 @@
       "consensus parameters are frozen (track 8 guard) @regression the indexer NATIVE_FEE_PRICE_TIME_GATE flag-day matches the coordinated 2.0.0 timestamp",
       "consensus parameters are frozen (track 8 guard) @regression vmFailureStatus maps every VM error into the frozen closed token set"
     ],
+    "d47351ce7aa06e0a": [
+      "swap stats family @regression @tier1 counts a match joined to its action and block when its transaction row is missing",
+      "swap stats family @regression @tier1 does not count a match whose action row is missing",
+      "swap stats family @regression @tier1 keeps the bulk refresh statement count fixed from 3 to 300 swaps",
+      "swap stats family @regression @tier1 makes block refresh equal backfill and folds both pair directions",
+      "swap stats family @regression @tier1 maps every supported state plus invalid and unknown and excludes unjoined swaps",
+      "swap stats family @regression @tier1 recomputes a three-block rollback and restores the prior pair last index"
+    ],
     "d4807309ef63e46d": [
       "Airdrop @regression @tier2 recipient allow/block list membership ALLOW_LIST and BLOCK_LIST together: the block list still wins",
       "Airdrop @regression @tier2 recipient allow/block list membership ALLOW_LIST credits only listed recipients",
@@ -21948,7 +21950,7 @@
   "scripts": {
     "test": {
       "fileCount": 1771,
-      "titleCount": 16961,
+      "titleCount": 16963,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -23660,7 +23662,7 @@
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_armed_set.test.js": "8e78b69ca3426aa3",
         "test/unit/state_tree_metric_interval/resolve.test.js": "9d44e5b93c3ff96b",
         "test/unit/state_tree_metric_interval/timer_binding.test.js": "4cdb3917487598cd",
-        "test/unit/stats/family_swap.test.js": "7e005fd69f55387f",
+        "test/unit/stats/family_swap.test.js": "d47351ce7aa06e0a",
         "test/unit/stats/stats_block_hook.test.js": "1db8ed3595529741",
         "test/unit/stats/stats_engine.test.js": "ff25a36febbf0f15",
         "test/unit/stats/stats_schema.test.js": "4012742c2d50c900",
@@ -24110,7 +24112,7 @@
     },
     "test:regression": {
       "fileCount": 1351,
-      "titleCount": 13386,
+      "titleCount": 13388,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -25424,7 +25426,7 @@
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees.test.js": "d623f47649b38518",
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_2.test.js": "ee22ef37c7d06c2b",
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_armed_set.test.js": "8e78b69ca3426aa3",
-        "test/unit/stats/family_swap.test.js": "7e005fd69f55387f",
+        "test/unit/stats/family_swap.test.js": "d47351ce7aa06e0a",
         "test/unit/stats/stats_block_hook.test.js": "1db8ed3595529741",
         "test/unit/stats/stats_engine.test.js": "ff25a36febbf0f15",
         "test/unit/stats/stats_schema.test.js": "4012742c2d50c900",
@@ -25467,7 +25469,7 @@
     },
     "test:regression:fast": {
       "fileCount": 741,
-      "titleCount": 7562,
+      "titleCount": 7564,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -26178,7 +26180,7 @@
         "test/unit/state_commitment/batched_net_balance.test.js": "83bbad471905a8ed",
         "test/unit/state_commitment/db_state_key_collation.test.js": "69f2a0c873378615",
         "test/unit/state_commitment/ledger_keys_block_filter.test.js": "161f7fb283a9bea4",
-        "test/unit/stats/family_swap.test.js": "7e005fd69f55387f",
+        "test/unit/stats/family_swap.test.js": "d47351ce7aa06e0a",
         "test/unit/stats/stats_block_hook.test.js": "1db8ed3595529741",
         "test/unit/stats/stats_engine.test.js": "ff25a36febbf0f15",
         "test/unit/stats/stats_schema.test.js": "4012742c2d50c900",
@@ -26214,7 +26216,7 @@
     },
     "test:regression:full": {
       "fileCount": 1351,
-      "titleCount": 13386,
+      "titleCount": 13388,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -27528,7 +27530,7 @@
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees.test.js": "d623f47649b38518",
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_2.test.js": "ee22ef37c7d06c2b",
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_armed_set.test.js": "8e78b69ca3426aa3",
-        "test/unit/stats/family_swap.test.js": "7e005fd69f55387f",
+        "test/unit/stats/family_swap.test.js": "d47351ce7aa06e0a",
         "test/unit/stats/stats_block_hook.test.js": "1db8ed3595529741",
         "test/unit/stats/stats_engine.test.js": "ff25a36febbf0f15",
         "test/unit/stats/stats_schema.test.js": "4012742c2d50c900",

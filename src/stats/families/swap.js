@@ -212,6 +212,7 @@ async function loadSwaps(db, ids){
 
 async function loadMatches(db, ids){
     if(ids.length === 0) return [];
+    // getSwapMatches count: actions and blocks INNER, transactions LEFT (xchain-explorer src/db/readers/action_lists/swaps.js).
     const sql = `SELECT m.action_index
                     FROM swap_matches m
                     INNER JOIN actions a ON (a.action_index=m.action_index)

@@ -105,8 +105,12 @@ function makeSeeder(venue){
             expiration: 1800000000, status_id: 1
         });
     }
-    function match(actionIndex, blockIndex, giveActionIndex, getActionIndex){
-        action(actionIndex, blockIndex);
+    function match(actionIndex, blockIndex, giveActionIndex, getActionIndex, options = {}){
+        if(options.action !== false){
+            action(actionIndex, blockIndex);
+            if(options.transaction === false)
+                venue.sql.db.prepare('DELETE FROM transactions WHERE tx_index=?').run(actionIndex);
+        }
         venue.sql.insert('swap_matches', {
             action_index: actionIndex,
             give_action_index: giveActionIndex,
@@ -275,6 +279,48 @@ describe('swap stats family @regression @tier1', function(){
             assert.deepStrictEqual(states, cases.map(row => row[3]).sort().map(state => [state, 1]));
             assert.strictEqual(venue.sql.rows(
                 "SELECT COUNT(*) AS total FROM stats_members WHERE scope='swap' AND entity_id=999")[0].total, 0);
+        }
+        finally {
+            venue.sql.close();
+        }
+    });
+
+    it('counts a match joined to its action and block when its transaction row is missing', async function(){
+        const venue = makeVenue();
+        try {
+            const seed = makeSeeder(venue);
+            seed.match(701, 1, 101, 201, { transaction: false });
+            assert.strictEqual(venue.sql.rows(
+                'SELECT COUNT(*) AS total FROM actions WHERE action_index=?', [701])[0].total, 1);
+            assert.strictEqual(venue.sql.rows(
+                'SELECT COUNT(*) AS total FROM transactions WHERE tx_index=?', [701])[0].total, 0);
+
+            await family.apply(venue.db, {
+                swaps: [], matches: [701], pairs: {}
+            }, { asOfBlock: 1 });
+            assert.strictEqual(String(venue.sql.rows(
+                'SELECT value FROM stats_counts WHERE scope=? AND bucket=?',
+                ['total', 'swap_matches'])[0].value), '1');
+        }
+        finally {
+            venue.sql.close();
+        }
+    });
+
+    it('does not count a match whose action row is missing', async function(){
+        const venue = makeVenue();
+        try {
+            const seed = makeSeeder(venue);
+            seed.action(700, 1);
+            seed.match(701, 1, 101, 201, { action: false });
+            assert.strictEqual(venue.sql.rows(
+                'SELECT COUNT(*) AS total FROM actions WHERE action_index=?', [701])[0].total, 0);
+
+            await family.apply(venue.db, {
+                swaps: [], matches: [701], pairs: {}
+            }, { asOfBlock: 1 });
+            assert.strictEqual(venue.sql.rows(
+                "SELECT COUNT(*) AS total FROM stats_counts WHERE scope='total' AND bucket='swap_matches'")[0].total, 0);
         }
         finally {
             venue.sql.close();
