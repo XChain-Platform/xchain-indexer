@@ -20429,6 +20429,12 @@
       "bridge_settle: refused transfers and the per-block cap settles a good row that sorts behind a full cap of quorum refusals",
       "bridge_settle: refused transfers and the per-block cap still caps the rows that apply at XBRIDGE_MAX_PER_BLOCK"
     ],
+    "ec7842c17682cc53": [
+      "governance stats family @regression @tier1 clears an active delegation and recomputes a three-block rollback",
+      "governance stats family @regression @tier1 extracts all governance keys from replica dump rows",
+      "governance stats family @regression @tier1 keeps one refresh statement count constant from 3 keys to 300 keys",
+      "governance stats family @regression @tier1 matches block refreshes to a limit-two backfill for the live TDOGE story"
+    ],
     "ec9017feddfaeda6": [
       "VM oracle preload causality gate (getOracleDataForVM) @regression @tier1 activation-module predicate all networks are active off the reference chain",
       "VM oracle preload causality gate (getOracleDataForVM) @regression @tier1 activation-module predicate an unparseable height is off (keeps deployed behavior)",
@@ -21161,17 +21167,6 @@
       "Send isActionAllowed memoization @regression sleeping SOURCE still rejects every leg (hoist did not drop the gate)",
       "Send isActionAllowed memoization @regression sleeping TICK still rejects (memo returns the same false for every leg)"
     ],
-    "f69251cf41795128": [
-      "shared stats decimal and store @regression @tier1 drops zero buckets and reports created and removed buckets",
-      "shared stats decimal and store @regression @tier1 moves member counts both ways and sums weighted buckets exactly",
-      "shared stats decimal and store @regression @tier1 normalizes exponent notation and performs exact 18-place arithmetic",
-      "shared stats engine @regression @tier1 advances a delta backfill in time-boxed batches and gates live rows by cursor",
-      "shared stats engine @regression @tier1 keeps refresh statement count constant from 3 keys to 300 keys",
-      "shared stats engine @regression @tier1 keeps shared stats modules host-neutral and strict-query only",
-      "shared stats engine @regression @tier1 logs and resets a throwing family, continues, and rethrows deadlocks",
-      "shared stats engine @regression @tier1 routes the Database mixin through configured host context and the family override",
-      "shared stats engine @regression @tier1 skips an already-applied delta window and reverses only delta families on rollback"
-    ],
     "f6a127efbfb4f941": [
       "consensus_rules_digest: knownGateKeys() and activeGatesAt() (D88) appends the family at the END, leaving the pre-existing gate order untouched",
       "consensus_rules_digest: knownGateKeys() and activeGatesAt() (D88) digests to the pinned value, which moved when the v0.19.0 cut armed the bridge on testnet (and again at the 16:33Z ladder re-cut, and again when LTC:testnet mirror admission shipped null under dq4 (a))",
@@ -21881,6 +21876,18 @@
       "Price v2 (PRICE batch) @regression @tier3 straddle rule (step 3) rejects a batch whose first and last round anchors sit on opposite sides of an armed gate",
       "Price v2 (PRICE batch) @regression @tier3 straddle rule (step 3) straddles on the stake-weighted gate too, not only the sig-tally one"
     ],
+    "ff25a36febbf0f15": [
+      "shared stats decimal and store @regression @tier1 drops zero buckets and reports created and removed buckets",
+      "shared stats decimal and store @regression @tier1 moves member counts both ways and sums weighted buckets exactly",
+      "shared stats decimal and store @regression @tier1 normalizes exponent notation and performs exact 18-place arithmetic",
+      "shared stats engine @regression @tier1 advances a delta backfill in time-boxed batches and gates live rows by cursor",
+      "shared stats engine @regression @tier1 flags a forbidden require in a nested stats family",
+      "shared stats engine @regression @tier1 keeps refresh statement count constant from 3 keys to 300 keys",
+      "shared stats engine @regression @tier1 keeps shared stats modules host-neutral and strict-query only",
+      "shared stats engine @regression @tier1 logs and resets a throwing family, continues, and rethrows deadlocks",
+      "shared stats engine @regression @tier1 routes the Database mixin through configured host context and the family override",
+      "shared stats engine @regression @tier1 skips an already-applied delta window and reverses only delta families on rollback"
+    ],
     "ff440a086549f683": [
       "ROLLCALL epoch close (\u00a73.4) ROLLCALL v1: the gates canonical and the rollcall_gates write (\u00a77.3, D85) counts a v1 signer whose signature verifies over the gates canonical",
       "ROLLCALL epoch close (\u00a73.4) ROLLCALL v1: the gates canonical and the rollcall_gates write (\u00a77.3, D85) is ABSENT for a signer that signed a different list than the publisher's (\u00a77.2)",
@@ -21940,8 +21947,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1770,
-      "titleCount": 16956,
+      "fileCount": 1771,
+      "titleCount": 16961,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -23653,8 +23660,9 @@
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_armed_set.test.js": "8e78b69ca3426aa3",
         "test/unit/state_tree_metric_interval/resolve.test.js": "9d44e5b93c3ff96b",
         "test/unit/state_tree_metric_interval/timer_binding.test.js": "4cdb3917487598cd",
+        "test/unit/stats/family_governance.test.js": "ec7842c17682cc53",
         "test/unit/stats/stats_block_hook.test.js": "1db8ed3595529741",
-        "test/unit/stats/stats_engine.test.js": "f69251cf41795128",
+        "test/unit/stats/stats_engine.test.js": "ff25a36febbf0f15",
         "test/unit/stats/stats_schema.test.js": "4012742c2d50c900",
         "test/unit/utility/address_reencode.test.js": "bd25e784269fe34a",
         "test/unit/utility/address_ref_fields_conformance.test.js": "e8ff6ebe97614d09",
@@ -24101,8 +24109,8 @@
       }
     },
     "test:regression": {
-      "fileCount": 1350,
-      "titleCount": 13381,
+      "fileCount": 1351,
+      "titleCount": 13386,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -25416,8 +25424,9 @@
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees.test.js": "d623f47649b38518",
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_2.test.js": "ee22ef37c7d06c2b",
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_armed_set.test.js": "8e78b69ca3426aa3",
+        "test/unit/stats/family_governance.test.js": "ec7842c17682cc53",
         "test/unit/stats/stats_block_hook.test.js": "1db8ed3595529741",
-        "test/unit/stats/stats_engine.test.js": "f69251cf41795128",
+        "test/unit/stats/stats_engine.test.js": "ff25a36febbf0f15",
         "test/unit/stats/stats_schema.test.js": "4012742c2d50c900",
         "test/unit/utility/address_reencode.test.js": "bd25e784269fe34a",
         "test/unit/utility/address_ref_fields_conformance.test.js": "e8ff6ebe97614d09",
@@ -25457,8 +25466,8 @@
       }
     },
     "test:regression:fast": {
-      "fileCount": 740,
-      "titleCount": 7557,
+      "fileCount": 741,
+      "titleCount": 7562,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -26169,8 +26178,9 @@
         "test/unit/state_commitment/batched_net_balance.test.js": "83bbad471905a8ed",
         "test/unit/state_commitment/db_state_key_collation.test.js": "69f2a0c873378615",
         "test/unit/state_commitment/ledger_keys_block_filter.test.js": "161f7fb283a9bea4",
+        "test/unit/stats/family_governance.test.js": "ec7842c17682cc53",
         "test/unit/stats/stats_block_hook.test.js": "1db8ed3595529741",
-        "test/unit/stats/stats_engine.test.js": "f69251cf41795128",
+        "test/unit/stats/stats_engine.test.js": "ff25a36febbf0f15",
         "test/unit/stats/stats_schema.test.js": "4012742c2d50c900",
         "test/unit/utility/address_reencode.test.js": "bd25e784269fe34a",
         "test/unit/utility/address_ticker_prototype_keys.test.js": "4f102b4c186a880d",
@@ -26203,8 +26213,8 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 1350,
-      "titleCount": 13381,
+      "fileCount": 1351,
+      "titleCount": 13386,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -27518,8 +27528,9 @@
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees.test.js": "d623f47649b38518",
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_2.test.js": "ee22ef37c7d06c2b",
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_armed_set.test.js": "8e78b69ca3426aa3",
+        "test/unit/stats/family_governance.test.js": "ec7842c17682cc53",
         "test/unit/stats/stats_block_hook.test.js": "1db8ed3595529741",
-        "test/unit/stats/stats_engine.test.js": "f69251cf41795128",
+        "test/unit/stats/stats_engine.test.js": "ff25a36febbf0f15",
         "test/unit/stats/stats_schema.test.js": "4012742c2d50c900",
         "test/unit/utility/address_reencode.test.js": "bd25e784269fe34a",
         "test/unit/utility/address_ref_fields_conformance.test.js": "e8ff6ebe97614d09",
