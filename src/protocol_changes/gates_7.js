@@ -24,9 +24,9 @@ const { addGate, UNARMED, UNPINNED } = require('./shared_rows.js');
 // Require a signing-key ownership proof on actions that claim a new key.
 addGate('stake_key_proof_activation.STAKE_KEY_PROOF_ACTIVATION', 'height', {
     mainnet: 0,
-    'BTC:testnet': 165210,
-    'LTC:testnet': 5133800,
-    'DOGE:testnet': 68146200,
-    testnet: 165210,
+    'BTC:testnet': 165450,
+    'LTC:testnet': 5155700,
+    'DOGE:testnet': 68153400,
+    testnet: 165450,
     regtest: 0,
 });

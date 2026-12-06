@@ -241,9 +241,9 @@ addGate('vm_token_info_legacy_window.VM_TOKEN_INFO_LEGACY_WINDOW_END', 'height',
 // testnet cannot without moving this gate at or below its applied tip, which boot replay refuses.
 addGate('vm_balance_snapshot_fixed_notation.VM_BALANCE_SNAPSHOT_FIXED_NOTATION', 'height', {
     mainnet: 0,
-    'BTC:testnet': 165100,
-    'LTC:testnet': 5127700,
-    'DOGE:testnet': 68143300,
+    'BTC:testnet': 165450,
+    'LTC:testnet': 5155700,
+    'DOGE:testnet': 68153400,
     testnet: UNARMED,
     regtest: UNARMED,
 });
@@ -253,9 +253,9 @@ addGate('vm_balance_snapshot_fixed_notation.VM_BALANCE_SNAPSHOT_FIXED_NOTATION',
 // heights sized above, and active from genesis on regtest.
 addGate('deploy_rejected_chunk_storage_cap_activation.DEPLOY_REJECTED_CHUNK_STORAGE_CAP_ACTIVATION', 'height', {
     mainnet: 0,
-    'BTC:testnet': 165100,
-    'LTC:testnet': 5127700,
-    'DOGE:testnet': 68143300,
+    'BTC:testnet': 165450,
+    'LTC:testnet': 5155700,
+    'DOGE:testnet': 68153400,
     testnet: UNARMED,
     regtest: 0,
 });
@@ -265,9 +265,9 @@ addGate('deploy_rejected_chunk_storage_cap_activation.DEPLOY_REJECTED_CHUNK_STOR
 // per chain at the heights sized above, and active from genesis on regtest.
 addGate('airdrop_leg_cap_activation.AIRDROP_LEG_CAP_ACTIVATION', 'height', {
     mainnet: 0,
-    'BTC:testnet': 165100,
-    'LTC:testnet': 5127700,
-    'DOGE:testnet': 68143300,
+    'BTC:testnet': 165450,
+    'LTC:testnet': 5155700,
+    'DOGE:testnet': 68153400,
     testnet: UNARMED,
     regtest: 0,
 });
@@ -278,9 +278,9 @@ addGate('airdrop_leg_cap_activation.AIRDROP_MAX_LEGS', 'constant', 10);
 // on testnet per chain at the heights sized above, and active from genesis on regtest.
 addGate('guard_emission_depth_increment_activation.GUARD_EMISSION_DEPTH_INCREMENT_ACTIVATION', 'height', {
     mainnet: 0,
-    'BTC:testnet': 165100,
-    'LTC:testnet': 5127700,
-    'DOGE:testnet': 68143300,
+    'BTC:testnet': 165450,
+    'LTC:testnet': 5155700,
+    'DOGE:testnet': 68153400,
     testnet: UNARMED,
     regtest: 0,
 });
@@ -289,9 +289,9 @@ addGate('guard_emission_depth_increment_activation.GUARD_EMISSION_DEPTH_INCREMEN
 // open separately, so a destination refuses an unhardened-origin lock after its own height.
 addGate('bridge_tick_hardening_activation.BRIDGE_TICK_HARDENING_ACTIVATION', 'height', {
     mainnet: 0,
-    'BTC:testnet': 165100,
-    'LTC:testnet': 5127700,
-    'DOGE:testnet': 68143300,
+    'BTC:testnet': 165450,
+    'LTC:testnet': 5155700,
+    'DOGE:testnet': 68153400,
     testnet: UNARMED,
     regtest: 0,
 });
@@ -300,9 +300,9 @@ addGate('bridge_tick_hardening_activation.BRIDGE_TICK_HARDENING_ACTIVATION', 'he
 // from genesis on regtest.
 addGate('stake_ownership_consistency_activation.STAKE_OWNERSHIP_CONSISTENCY_ACTIVATION', 'height', {
     mainnet: 0,
-    'BTC:testnet': 165100,
-    'LTC:testnet': 5127700,
-    'DOGE:testnet': 68143300,
+    'BTC:testnet': 165450,
+    'LTC:testnet': 5155700,
+    'DOGE:testnet': 68153400,
     testnet: UNARMED,
     regtest: 0,
 });
@@ -311,9 +311,9 @@ addGate('stake_ownership_consistency_activation.STAKE_OWNERSHIP_CONSISTENCY_ACTI
 // the heights sized above, and active from genesis on regtest.
 addGate('address_identity_policy_activation.ADDRESS_IDENTITY_POLICY_ACTIVATION', 'height', {
     mainnet: 0,
-    'BTC:testnet': 165100,
-    'LTC:testnet': 5127700,
-    'DOGE:testnet': 68143300,
+    'BTC:testnet': 165450,
+    'LTC:testnet': 5155700,
+    'DOGE:testnet': 68153400,
     testnet: UNARMED,
     regtest: 0,
 });
@@ -322,9 +322,9 @@ addGate('address_identity_policy_activation.ADDRESS_IDENTITY_POLICY_ACTIVATION',
 // sized above, and active from genesis on regtest.
 addGate('attest_batch_sig_bound_activation.ATTEST_BATCH_SIG_BOUND_ACTIVATION', 'height', {
     mainnet: 0,
-    'BTC:testnet': 165100,
-    'LTC:testnet': 5127700,
-    'DOGE:testnet': 68143300,
+    'BTC:testnet': 165450,
+    'LTC:testnet': 5155700,
+    'DOGE:testnet': 68153400,
     testnet: UNARMED,
     regtest: 0,
 });
@@ -333,9 +333,9 @@ addGate('attest_batch_sig_bound_activation.ATTEST_BATCH_SIG_BOUND_ACTIVATION', '
 // above, and active from genesis on regtest.
 addGate('dispenser_canonical_wire_activation.DISPENSER_CANONICAL_WIRE_ACTIVATION', 'height', {
     mainnet: 0,
-    'BTC:testnet': 165100,
-    'LTC:testnet': 5127700,
-    'DOGE:testnet': 68143300,
+    'BTC:testnet': 165450,
+    'LTC:testnet': 5155700,
+    'DOGE:testnet': 68153400,
     testnet: UNARMED,
     regtest: 0,
 });
@@ -344,10 +344,10 @@ addGate('dispenser_canonical_wire_activation.DISPENSER_CANONICAL_WIRE_ACTIVATION
 // keys keep TLTC and TDOGE boot records at their own future heights. Mainnet and regtest start at genesis.
 addGate('attest_mirror_lap_scan_activation.ATTEST_MIRROR_LAP_SCAN_ACTIVATION', 'height', {
     mainnet: 0,
-    'BTC:testnet': 165100,
-    'LTC:testnet': 5127700,
-    'DOGE:testnet': 68143300,
-    testnet: 165100,
+    'BTC:testnet': 165450,
+    'LTC:testnet': 5155700,
+    'DOGE:testnet': 68153400,
+    testnet: 165450,
     regtest: 0,
 });
 // Reject holder-independent DIVIDEND and CALLBACK failures before loading the full holder
@@ -355,9 +355,9 @@ addGate('attest_mirror_lap_scan_activation.ATTEST_MIRROR_LAP_SCAN_ACTIVATION', '
 // and active from genesis on regtest.
 addGate('rejected_holder_scan_activation.REJECTED_HOLDER_SCAN_ACTIVATION', 'height', {
     mainnet: 0,
-    'BTC:testnet': 165100,
-    'LTC:testnet': 5127700,
-    'DOGE:testnet': 68143300,
+    'BTC:testnet': 165450,
+    'LTC:testnet': 5155700,
+    'DOGE:testnet': 68153400,
     testnet: UNARMED,
     regtest: 0,
 });
@@ -365,36 +365,36 @@ addGate('rejected_holder_scan_activation.REJECTED_HOLDER_SCAN_ACTIVATION', 'heig
 // XORACLE contents belong to one round. Armed from mainnet genesis and at the 1.0.0 testnet heights.
 addGate('slash_oracle_admission_tail_activation.SLASH_ORACLE_ADMISSION_TAIL_ACTIVATION', 'height', {
     mainnet: 0,
-    'BTC:testnet': 165100,
-    'LTC:testnet': 5127700,
-    'DOGE:testnet': 68143300,
-    testnet: 165100,
+    'BTC:testnet': 165450,
+    'LTC:testnet': 5155700,
+    'DOGE:testnet': 68153400,
+    testnet: 165450,
     regtest: 0,
 });
 // Bind mirrored cross-chain signatures to the source reorg generation on every network.
 addGate('revive_discriminator_activation.REVIVE_DISCRIMINATOR_ACTIVATION', 'height', {
     mainnet: 0,
-    'BTC:testnet': 165210,
-    'LTC:testnet': 5133800,
-    'DOGE:testnet': 68146200,
-    testnet: 165210,
+    'BTC:testnet': 165450,
+    'LTC:testnet': 5155700,
+    'DOGE:testnet': 68153400,
+    testnet: 165450,
     regtest: 0,
 });
 // Exempt revive pairs from snapshots below the discriminator height; later ones stay slashable.
 addGate('slash_revive_historical_exemption_activation.SLASH_REVIVE_HISTORICAL_EXEMPTION_ACTIVATION', 'height', {
     mainnet: 0,
-    'BTC:testnet': 165210,
-    'LTC:testnet': 5133800,
-    'DOGE:testnet': 68146200,
-    testnet: 165210,
+    'BTC:testnet': 165450,
+    'LTC:testnet': 5155700,
+    'DOGE:testnet': 68153400,
+    testnet: 165450,
     regtest: 0,
 });
 // Charge each contract-stake row before loading the VM snapshot, on every network.
 addGate('stake_snapshot_meter_activation.STAKE_SNAPSHOT_METER_ACTIVATION', 'height', {
     mainnet: 0,
-    'BTC:testnet': 165210,
-    'LTC:testnet': 5133800,
-    'DOGE:testnet': 68146200,
-    testnet: 165210,
+    'BTC:testnet': 165450,
+    'LTC:testnet': 5155700,
+    'DOGE:testnet': 68153400,
+    testnet: 165450,
     regtest: 0,
 });

@@ -81,9 +81,9 @@ describe('EMISSION_DEPTH_EXECUTE_ONLY: emission CALL_DEPTH ruling @regression @t
         const table = gateRegistry.get(GUARD_GATE);
         assert.deepStrictEqual(table, {
             mainnet: 0,
-            'BTC:testnet': 165100,
-            'LTC:testnet': 5127700,
-            'DOGE:testnet': 68143300,
+            'BTC:testnet': 165450,
+            'LTC:testnet': 5155700,
+            'DOGE:testnet': 68153400,
             testnet: UNARMED,
             regtest: 0,
         });

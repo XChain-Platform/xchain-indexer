@@ -19,15 +19,15 @@ describe('dispenser canonical wire gate row @regression @tier1', function () {
     it('starts on mainnet and regtest and carries per-chain testnet heights', function () {
         assert.deepStrictEqual(ProtocolChanges.get(KEY), {
             mainnet: 0,
-            'BTC:testnet': 165100,
-            'LTC:testnet': 5127700,
-            'DOGE:testnet': 68143300,
+            'BTC:testnet': 165450,
+            'LTC:testnet': 5155700,
+            'DOGE:testnet': 68153400,
             testnet: ProtocolChanges.UNARMED,
             regtest: 0,
         });
         assert.strictEqual(ProtocolChanges.activeAt(KEY, 'mainnet', 'BTC', 1, null), true);
         assert.strictEqual(ProtocolChanges.activeAt(KEY, 'testnet', 'BTC', 1, null), false);
-        assert.strictEqual(ProtocolChanges.activeAt(KEY, 'testnet', 'BTC', 165100, null), true);
+        assert.strictEqual(ProtocolChanges.activeAt(KEY, 'testnet', 'BTC', 165450, null), true);
         assert.strictEqual(ProtocolChanges.activeAt(KEY, 'regtest', 'BTC', 0, null), true);
     });
 });

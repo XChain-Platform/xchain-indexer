@@ -148,8 +148,8 @@ describe('ATTEST mirror lap scan: position and activation', function () {
         assert.strictEqual(world.binds.size, 3);
         sinon.restore();
         assert.strictEqual(gateRegistry.activeAt(KEY, 'mainnet', null, 0, null), true);
-        assert.strictEqual(gateRegistry.activeAt(KEY, 'testnet', null, 165099, null), false);
-        assert.strictEqual(gateRegistry.activeAt(KEY, 'testnet', null, 165100, null), true);
+        assert.strictEqual(gateRegistry.activeAt(KEY, 'testnet', null, 165449, null), false);
+        assert.strictEqual(gateRegistry.activeAt(KEY, 'testnet', null, 165450, null), true);
         assert.strictEqual(gateRegistry.activeAt(KEY, 'regtest', null, 0, null), true);
     });
 });

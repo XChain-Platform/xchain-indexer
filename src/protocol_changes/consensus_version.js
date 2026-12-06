@@ -27,6 +27,6 @@
 // Version-only train bumps must leave the enabled rule set unchanged.
 // New consensus rules register at their shipping platform version and arm through explicit
 // per-network activation arguments, never implicitly through a package-version bump.
-const CONSENSUS_VERSION = '0.28.1';
+const CONSENSUS_VERSION = '1.0.0';
 
 module.exports = { CONSENSUS_VERSION };

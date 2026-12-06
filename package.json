@@ -1,9 +1,9 @@
 {
   "name": "xchain-indexer",
   "description": "xchain-indexer is a free open source token platform indexer for the XChain platform",
-  "version": "0.28.1",
+  "version": "1.0.0",
   "private": true,
-  "xchainRequiresHub": "0.28.0",
+  "xchainRequiresHub": "1.0.0",
   "license": "AGPL-3.0-or-later",
   "repository": {
     "type": "git",
