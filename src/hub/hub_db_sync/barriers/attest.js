@@ -24,11 +24,10 @@
  ********************************************************************/
 
 const gateRegistry = require('../../../consensus/gate_registry');
-const ProviderRegistry = require('../../../attestation/provider_registry.js');
-
 const CHAIN_RESPONSE_KEY = 'attest_chain_response_activation.ATTEST_CHAIN_RESPONSE_ACTIVATION';
-const MAX_PROVIDER_DEADLINE_WINDOW = Math.max(...Object.values(ProviderRegistry.PROVIDERS)
-    .map(provider => Number(provider.deadline_window_blocks)));
+// Hold the largest provider deadline_window_blocks as a literal (this file is vendored into
+// the explorer, which carries no provider registry; attest_response_barrier.test.js pins it).
+const MAX_PROVIDER_DEADLINE_WINDOW = 100;
 
 function chainResponseBarrierRetired(network, blockHeight){
     if(blockHeight === null || blockHeight === undefined) return false;

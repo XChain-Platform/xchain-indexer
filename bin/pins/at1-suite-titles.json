@@ -690,6 +690,29 @@
       "XChainIndexer hub config overlay resolveCoinpayExpiration (COINPAY_EXPIRATION) treats an empty value as unset rather than as a parse failure",
       "XChainIndexer hub config overlay resolveCoinpayExpiration (COINPAY_EXPIRATION) uses the frozen protocol constant when unset"
     ],
+    "09ea9cfee44d1731": [
+      "HubDbSync attestation-response barrier @regression @tier1 a pending waiter is woken by _advanceWatermark, not only by its timeout",
+      "HubDbSync attestation-response barrier @regression @tier1 a watermark advance that is still short of the grace leaves the waiter pending",
+      "HubDbSync attestation-response barrier @regression @tier1 an ENABLED but empty mirror at watermark 0 does not admit the block",
+      "HubDbSync attestation-response barrier @regression @tier1 does not let a non-finite time bypass an active height barrier",
+      "HubDbSync attestation-response barrier @regression @tier1 does not share waiters with the anchor-reward attestation barrier",
+      "HubDbSync attestation-response barrier @regression @tier1 is NOT satisfied one second below blockTime + grace",
+      "HubDbSync attestation-response barrier @regression @tier1 is satisfied above blockTime + grace",
+      "HubDbSync attestation-response barrier @regression @tier1 is satisfied by definition when sync is disabled",
+      "HubDbSync attestation-response barrier @regression @tier1 is satisfied exactly at blockTime + grace",
+      "HubDbSync attestation-response barrier @regression @tier1 never certifies completeness in poll mode",
+      "HubDbSync attestation-response barrier @regression @tier1 reads the grace off the resolved instance field, not a private constant",
+      "HubDbSync attestation-response barrier @regression @tier1 rejects on timeout when the watermark never moves, so the caller DEFERS",
+      "HubDbSync attestation-response barrier @regression @tier1 retires at exactly the largest provider deadline window the registry declares",
+      "HubDbSync attestation-response barrier @regression @tier1 retires only after the last pre-gate provider deadline can pass",
+      "attest_response_sync_barrier defer site @regression @tier1 a rejected barrier stalls the loop with its own reason and its own grace field",
+      "attest_response_sync_barrier defer site @regression @tier1 arms on a block with no transactions",
+      "attest_response_sync_barrier defer site @regression @tier1 consults the barrier on BTC, with the block time and the price-sync timeout",
+      "attest_response_sync_barrier defer site @regression @tier1 does NOT consult the barrier on DOGE",
+      "attest_response_sync_barrier defer site @regression @tier1 does NOT consult the barrier on LTC",
+      "attest_response_sync_barrier defer site @regression @tier1 does not consult the barrier when there is no mirror at all",
+      "attest_response_sync_barrier defer site @regression @tier1 the stall reason is classified rather than ignored by stallClassOf"
+    ],
     "09f7da40420a3357": [
       "VM token info BRIDGED bit (VM_TOKEN_INFO_LEGACY_WINDOW_END) @regression @tier1 below the height the loader leaves BRIDGED out and keeps the other keys in order",
       "VM token info BRIDGED bit (VM_TOKEN_INFO_LEGACY_WINDOW_END) @regression @tier1 contract 74 claims at block 150698 through the real VM charge the gas the original network recorded (3169 and 2122)",
@@ -11083,28 +11106,6 @@
       "contract_state_root: inertness @regression every GENESIS-armed testnet chain queries from block 0, and each mainnet chain from its key collation height",
       "contract_state_root: inertness @regression the ARMED chain DOES query and DOES offer a candidate (the gate really opened)",
       "contract_state_root: inertness @regression the activation maps hold exactly the armed set, and MAINNET arms only contract_state_root, at key collation"
-    ],
-    "7bea9e39d543b023": [
-      "HubDbSync attestation-response barrier @regression @tier1 a pending waiter is woken by _advanceWatermark, not only by its timeout",
-      "HubDbSync attestation-response barrier @regression @tier1 a watermark advance that is still short of the grace leaves the waiter pending",
-      "HubDbSync attestation-response barrier @regression @tier1 an ENABLED but empty mirror at watermark 0 does not admit the block",
-      "HubDbSync attestation-response barrier @regression @tier1 does not let a non-finite time bypass an active height barrier",
-      "HubDbSync attestation-response barrier @regression @tier1 does not share waiters with the anchor-reward attestation barrier",
-      "HubDbSync attestation-response barrier @regression @tier1 is NOT satisfied one second below blockTime + grace",
-      "HubDbSync attestation-response barrier @regression @tier1 is satisfied above blockTime + grace",
-      "HubDbSync attestation-response barrier @regression @tier1 is satisfied by definition when sync is disabled",
-      "HubDbSync attestation-response barrier @regression @tier1 is satisfied exactly at blockTime + grace",
-      "HubDbSync attestation-response barrier @regression @tier1 never certifies completeness in poll mode",
-      "HubDbSync attestation-response barrier @regression @tier1 reads the grace off the resolved instance field, not a private constant",
-      "HubDbSync attestation-response barrier @regression @tier1 rejects on timeout when the watermark never moves, so the caller DEFERS",
-      "HubDbSync attestation-response barrier @regression @tier1 retires only after the last pre-gate provider deadline can pass",
-      "attest_response_sync_barrier defer site @regression @tier1 a rejected barrier stalls the loop with its own reason and its own grace field",
-      "attest_response_sync_barrier defer site @regression @tier1 arms on a block with no transactions",
-      "attest_response_sync_barrier defer site @regression @tier1 consults the barrier on BTC, with the block time and the price-sync timeout",
-      "attest_response_sync_barrier defer site @regression @tier1 does NOT consult the barrier on DOGE",
-      "attest_response_sync_barrier defer site @regression @tier1 does NOT consult the barrier on LTC",
-      "attest_response_sync_barrier defer site @regression @tier1 does not consult the barrier when there is no mirror at all",
-      "attest_response_sync_barrier defer site @regression @tier1 the stall reason is classified rather than ignored by stallClassOf"
     ],
     "7bed9231bd01caf8": [
       "protocol_changes unarmed rows use the named sentinel @regression @tier1 detects a stray all-nines value without treating prose as a value",
@@ -22044,7 +22045,7 @@
   "scripts": {
     "test": {
       "fileCount": 1777,
-      "titleCount": 17028,
+      "titleCount": 17029,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -22701,7 +22702,7 @@
         "test/unit/attestation/attest_mirror_era_parity.test.js": "9569638141fe8ba9",
         "test/unit/attestation/attest_mirror_fallthrough.test.js": "9868adc1e4c7f3d1",
         "test/unit/attestation/attest_request_cap_activation.test.js": "aee3b085c2dff406",
-        "test/unit/attestation/attest_response_barrier.test.js": "7bea9e39d543b023",
+        "test/unit/attestation/attest_response_barrier.test.js": "09ea9cfee44d1731",
         "test/unit/attestation/attest_response_canonical.test.js": "f97778729bf1d79c",
         "test/unit/attestation/attest_responsible_widening_activation.test.js": "f3dbd2f38e5ce835",
         "test/unit/attestation/attest_settle_signers.test.js": "ad23c39c3336973d",
@@ -24222,7 +24223,7 @@
     },
     "test:regression": {
       "fileCount": 1356,
-      "titleCount": 13437,
+      "titleCount": 13438,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -24787,7 +24788,7 @@
         "test/unit/attestation/attest_broadcast_fee_activation.test.js": "b65ffc6b93616abf",
         "test/unit/attestation/attest_mirror_fallthrough.test.js": "9868adc1e4c7f3d1",
         "test/unit/attestation/attest_request_cap_activation.test.js": "aee3b085c2dff406",
-        "test/unit/attestation/attest_response_barrier.test.js": "7bea9e39d543b023",
+        "test/unit/attestation/attest_response_barrier.test.js": "09ea9cfee44d1731",
         "test/unit/attestation/attest_settle_signers.test.js": "ad23c39c3336973d",
         "test/unit/attestation/attestation_response_mirror_charset.test.js": "ba5d245d7d8b432e",
         "test/unit/attestation/db_get_attestation_data_for_vm.test.js": "ed0ea09f32a095eb",
@@ -25584,7 +25585,7 @@
     },
     "test:regression:fast": {
       "fileCount": 744,
-      "titleCount": 7553,
+      "titleCount": 7554,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -25799,7 +25800,7 @@
         "test/unit/api/rpc/system_and_fees.test/oracle_fee_quote_escrow.test.js": "bc1e1bfdd87ac1be",
         "test/unit/api/rpc/token_policy_u64_exact.test.js": "c08ee7609951ba59",
         "test/unit/api/stake_source.test.js": "5301b4afc6223e03",
-        "test/unit/attestation/attest_response_barrier.test.js": "7bea9e39d543b023",
+        "test/unit/attestation/attest_response_barrier.test.js": "09ea9cfee44d1731",
         "test/unit/attestation/provider_min_stake_history.test.js": "88979a43d8107259",
         "test/unit/attestation/provider_overlay_boot_refusal.test.js": "96334d9b21bb9144",
         "test/unit/attestation/relayed_attestation_requests.test.js": "3904e3eba82ab03f",
@@ -26334,7 +26335,7 @@
     },
     "test:regression:full": {
       "fileCount": 1356,
-      "titleCount": 13437,
+      "titleCount": 13438,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -26899,7 +26900,7 @@
         "test/unit/attestation/attest_broadcast_fee_activation.test.js": "b65ffc6b93616abf",
         "test/unit/attestation/attest_mirror_fallthrough.test.js": "9868adc1e4c7f3d1",
         "test/unit/attestation/attest_request_cap_activation.test.js": "aee3b085c2dff406",
-        "test/unit/attestation/attest_response_barrier.test.js": "7bea9e39d543b023",
+        "test/unit/attestation/attest_response_barrier.test.js": "09ea9cfee44d1731",
         "test/unit/attestation/attest_settle_signers.test.js": "ad23c39c3336973d",
         "test/unit/attestation/attestation_response_mirror_charset.test.js": "ba5d245d7d8b432e",
         "test/unit/attestation/db_get_attestation_data_for_vm.test.js": "ed0ea09f32a095eb",
