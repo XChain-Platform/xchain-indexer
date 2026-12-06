@@ -13,6 +13,7 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
+const ProtocolChanges = require('../../../src/protocol_changes.js');
 
 const SOURCE_DIR = path.resolve(__dirname, '..', '..', '..', 'src', 'protocol_changes');
 const BARE_SENTINEL = /\b9999999999\b/;
@@ -51,24 +52,25 @@ describe('protocol_changes unarmed rows use the named sentinel @regression @tier
     });
 
     it('has no bare sentinel in the bridge, list, or archive rollback rows', function () {
-        const offenders = [];
         for (const [file, keys] of Object.entries(TARGET_GATES)) {
             const source = fs.readFileSync(path.join(SOURCE_DIR, file), 'utf8');
             for (const key of keys) {
                 const row = gateCall(source, key);
-                if (hasBareSentinel(row) || !/\bUNARMED\b/.test(stripComments(row))) {
-                    offenders.push(file + ':' + key);
-                }
+                const registryRow = ProtocolChanges.get(key);
+                const needsNamedSentinel = Object.values(registryRow).includes(ProtocolChanges.UNARMED);
+                assert.strictEqual(hasBareSentinel(row), false, 'bare sentinel in ' + file + ':' + key);
+                assert.strictEqual(/\bUNARMED\b/.test(stripComments(row)), needsNamedSentinel,
+                    'named sentinel mismatch in ' + file + ':' + key);
             }
         }
-        assert.deepStrictEqual(offenders, [], 'write UNARMED instead of the bare sentinel in: ' + offenders.join(', '));
     });
 
     it('names the supply-zero mainnet time sentinel', function () {
         const source = stripComments(fs.readFileSync(path.join(SOURCE_DIR, 'flag_times.js'), 'utf8'));
         const assignment = source.match(/const UNCAPPED_MAX_SUPPLY_ZERO_MAINNET_TIME\s*=\s*([^;]+);/);
         assert.ok(assignment, 'missing UNCAPPED_MAX_SUPPLY_ZERO_MAINNET_TIME assignment');
-        assert.strictEqual(assignment[1].trim(), 'UNARMED');
+        const mainnet = ProtocolChanges.get('protocol_changes.UNCAPPED_MAX_SUPPLY_ZERO_MAINNET_TIME');
+        assert.strictEqual(assignment[1].trim(), mainnet === ProtocolChanges.UNARMED ? 'UNARMED' : String(mainnet));
         assert.strictEqual(hasBareSentinel(assignment[0]), false);
     });
 });

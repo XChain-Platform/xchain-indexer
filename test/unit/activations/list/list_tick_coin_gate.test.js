@@ -16,9 +16,9 @@ const ProtocolChanges = require('../../../../src/protocol_changes.js');
 const KEY = 'list_tick_coin_activation.LIST_TICK_COIN_ACTIVATION';
 
 describe('list tick coin activation registry row', function () {
-    it('is an inert height row outside regtest', function () {
+    it('is genesis-active on mainnet and regtest and armed per testnet chain', function () {
         assert.strictEqual(ProtocolChanges.registry.unitOf(KEY), 'height');
-        assert.strictEqual(ProtocolChanges.activeAt(KEY, 'mainnet', 'BTC', 9999999998, null), false);
+        assert.strictEqual(ProtocolChanges.activeAt(KEY, 'mainnet', 'BTC', 0, null), true);
         for (const coin of ['BTC', 'LTC', 'DOGE']) {
             const armedAt = { BTC: 154777, LTC: 4905004, DOGE: 67956922 }[coin];
             assert.strictEqual(ProtocolChanges.activeAt(KEY, 'testnet', coin, armedAt - 1, null), false);

@@ -112,9 +112,11 @@ function dogeRow(overrides){
 }
 
 function registerRegistryRow(){
-    it('ships unarmed on mainnet and testnet and armed on regtest from genesis', function(){
+    it('reads mainnet, stays boundary-exact on testnet, and arms regtest from genesis', function(){
         const gates = require('../../../../src/consensus/gate_registry');
-        assert.strictEqual(gates.activeAt(ANCHOR_MATCH_KEY, 'mainnet', 'BTC', 99999999, null), false);
+        const mainnet = gates.get(ANCHOR_MATCH_KEY).mainnet;
+        assert.strictEqual(gates.activeAt(ANCHOR_MATCH_KEY, 'mainnet', 'BTC', 99999999, null),
+            99999999 >= mainnet);
         assert.strictEqual(gates.activeAt(ANCHOR_MATCH_KEY, 'testnet', 'BTC', 157234, null), false);
         assert.strictEqual(gates.activeAt(ANCHOR_MATCH_KEY, 'testnet', 'BTC', 157235, null), true);
         assert.strictEqual(gates.activeAt(ANCHOR_MATCH_KEY, 'regtest', 'BTC', 0, null), true);

@@ -17,9 +17,9 @@ const constants = require('../../../../src/protocol/constants.js');
 const KEY = 'list_meta_activation.LIST_META_ACTIVATION';
 
 describe('list meta activation registry row', function () {
-    it('is a height gate inert on mainnet and armed on testnet at the v0.21.3 heights', function () {
+    it('is a height gate active from mainnet genesis and armed on testnet at the v0.21.3 heights', function () {
         assert.strictEqual(ProtocolChanges.registry.unitOf(KEY), 'height');
-        assert.strictEqual(ProtocolChanges.activeAt(KEY, 'mainnet', 'BTC', 9999999998, null), false);
+        assert.strictEqual(ProtocolChanges.activeAt(KEY, 'mainnet', 'BTC', 0, null), true);
         for (const [coin, height] of [['BTC', 155001], ['LTC', 4906040], ['DOGE', 67962387]]) {
             assert.strictEqual(ProtocolChanges.activeAt(KEY, 'testnet', coin, height - 1, null), false,
                 coin + ':testnet');

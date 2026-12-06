@@ -20,6 +20,11 @@ const DEFAULT_HOSTS = Object.freeze([
     'validator05.xchain.io'
 ]);
 
+// Bound the gethubs-learned read-failover list: a learned address leaves after this many
+// consecutive hub lists omit it, and at most this many learned addresses are held.
+const LEARNED_MISS_LIMIT = 3;
+const MAX_LEARNED_HUBS = 32;
+
 function defaultUrls(network) {
     let normalized = typeof network === 'string' ? network.trim().toLowerCase() : '';
     let port;
@@ -117,6 +122,8 @@ class HubSelector {
         this._listeners = new Set();
         this._mirrorSource = mirrorSource;
         this._pinned = seeds.length === 0 && mirrorSource !== null;
+        this._trusted = unique(seeds.concat(mirrorSource === null ? [] : [mirrorSource]));
+        this._learnedMisses = new Map();
         this._candidates = this._pinned ? [mirrorSource] : shuffle(seeds, randomInt);
         this._index = this._candidates.length ? 0 : -1;
     }
@@ -129,6 +136,12 @@ class HubSelector {
         return this._index < 0 ? null : this._candidates[this._index];
     }
 
+    isTrusted(address) {
+        if(typeof address !== 'string' || address.length === 0) return false;
+        try { return this._trusted.includes(normalizeUrl(address)); }
+        catch (err) { return false; }
+    }
+
     advance(reason) {
         if(this._pinned || this._candidates.length < 2) return this.current();
         let previous = this.current();
@@ -138,13 +151,40 @@ class HubSelector {
         return next;
     }
 
+    // Count consecutive hub lists that omit each learned address and drop one once the count
+    // reaches LEARNED_MISS_LIMIT, so a retired or rotated address leaves without a restart.
+    // Configured addresses and the followed hub are never dropped.
+    evictStaleLearned(incoming) {
+        let listed = new Set(incoming);
+        let followed = this.current();
+        let kept = this._candidates.filter((address) => {
+            if(this._trusted.includes(address) || address === followed || listed.has(address)){
+                this._learnedMisses.delete(address);
+                return true;
+            }
+            let misses = (this._learnedMisses.get(address) || 0) + 1;
+            if(misses < LEARNED_MISS_LIMIT){
+                this._learnedMisses.set(address, misses);
+                return true;
+            }
+            this._learnedMisses.delete(address);
+            return false;
+        });
+        if(kept.length === this._candidates.length) return;
+        this._candidates = kept;
+        this._index = kept.indexOf(followed);
+    }
+
     merge(addresses) {
         if(!Array.isArray(addresses)) throw new TypeError('Hub addresses must be an array');
         let incoming = unique(addresses);
         if(this._pinned) return this.status();
+        this.evictStaleLearned(incoming);
 
         let known = new Set(this._candidates);
-        let additions = incoming.filter((address) => !known.has(address));
+        let learned = this._candidates.filter((address) => !this._trusted.includes(address)).length;
+        let additions = incoming.filter((address) => !known.has(address))
+            .filter((address) => this._trusted.includes(address) || learned++ < MAX_LEARNED_HUBS);
         if(additions.length === 0) return this.status();
 
         let followed = this.current();
@@ -165,6 +205,7 @@ class HubSelector {
         return {
             current: this.current(),
             candidates: this._candidates.slice(),
+            trusted: this._trusted.slice(),
             pinned: this._pinned
         };
     }

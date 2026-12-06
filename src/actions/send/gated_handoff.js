@@ -34,7 +34,10 @@ module.exports = {
             let packs = ctx.gatedPacks[send['TICK']] || [];
             let gatedAmount = send['AMOUNT'];
             if(this._gatedActionTotals){
-                let destinationTotals = this._gatedActionTotals[send['DESTINATION']] || {};
+                let destinationKey = this._addressIdentityPolicy
+                    ? String(send['DESTINATION']).toLowerCase()
+                    : send['DESTINATION'];
+                let destinationTotals = this._gatedActionTotals[destinationKey] || {};
                 let resolvedTotal = destinationTotals[tokenInfo['TICK_ID']];
                 if(resolvedTotal !== undefined)
                     gatedAmount = resolvedTotal;
@@ -95,6 +98,9 @@ module.exports = {
             // (s.params[0]=VERSION, [1]=COIN, [2]=DESTINATION, [3]=ENCRYPTED_MESSAGE)
             let ver  = String(s.params[0] || '');
             let dest = String(s.params[2] || '');
+            // Compare the raw VERSION field with the canonical spelling. Do not use
+            // getFormatVersion here; widening accepted spellings changes SEND validity
+            // and requires an activation gate.
             if(ver !== '2') continue;
 
             // Caret-only, so a full-address handoff costs no extra read, and
@@ -107,7 +113,10 @@ module.exports = {
                 if(dest.substring(0,1) === '^') continue;
             }
 
-            if(dest === send['DESTINATION']){
+            let matches = this._addressIdentityPolicy
+                ? dest.toLowerCase() === String(send['DESTINATION']).toLowerCase()
+                : dest === send['DESTINATION'];
+            if(matches){
                 foundHandoff = true;
                 break;
             }

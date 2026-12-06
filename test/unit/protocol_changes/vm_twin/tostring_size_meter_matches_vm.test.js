@@ -22,6 +22,8 @@ describeMeterTwinParity({
     vmModule: 'src/index/tostring_size_meter.js',
     activationExport: 'TOSTRING_SIZE_METER_ACTIVATION',
     predicateExport: 'isToStringSizeMeterActive',
+    mainnetTime: 0,
     testnetTime: 1792454400,
-    registrationTitle: 'registers the time-table row in part 5, unarmed on mainnet, armed on testnet at its v0.25.0 instant, live on regtest',
+    unknownNetworkActiveAtGenesis: true,
+    registrationTitle: 'registers the time-table row in part 5, active from mainnet and regtest genesis, armed on testnet at its v0.25.0 instant',
 });

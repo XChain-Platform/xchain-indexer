@@ -105,10 +105,16 @@ describe('bulk decoder protocol-time read', function () {
         assert.strictEqual((calls[0].sql.match(/LIMIT 12/g) || []).length, 2);
         assert.deepStrictEqual(calls[0].params, [20, 20, 20, 30, 30, 30]);
 
-        self.doQueryStrict = async () => {
-            throw Object.assign(new Error('older schema'), { errno: 1146 });
-        };
-        assert.deepStrictEqual(await timeWindowsMixin.getStoredBlockTimeWindows.call(self, [20], 11), []);
+        for (const errno of [1146, 1054]) {
+            self.doQueryStrict = async () => {
+                throw Object.assign(new Error('older schema'), { errno });
+            };
+            assert.deepStrictEqual(
+                await timeWindowsMixin.getStoredBlockTimeWindows.call(self, [20], 11), []);
+            await assert.rejects(
+                () => timeWindowsMixin.getStoredBlockTimeWindows.call(
+                    self, [20], 11, { strict: true }), /older schema/);
+        }
         self.doQueryStrict = async () => {
             throw Object.assign(new Error('deadlock'), { errno: 1213 });
         };
@@ -158,5 +164,29 @@ describe('bulk decoder protocol-time read', function () {
 
         assert.deepStrictEqual(calls, [[[20, 30], 0]]);
         assert.deepStrictEqual(Array.from(times), [[20, 1700000020], [30, 1700000030]]);
+    });
+
+    it('chunks strict consensus reads and preserves every resolved height', async function () {
+        const calls = [];
+        const keys = Array.from({ length: 401 }, (_, index) => index + 1);
+        const self = {
+            config: { NETWORK: 'regtest' },
+            async getStoredBlockTimeWindows(blockIndexes, span, options) {
+                calls.push([blockIndexes, span, options]);
+                return blockIndexes.map(blockIndex => ({
+                    requested_block_index: blockIndex,
+                    block_index: blockIndex,
+                    block_time: 1700000000 + blockIndex
+                }));
+            }
+        };
+
+        const times = await blockReadsMixin.protocolTimesForStoredBlocks.call(
+            self, keys, { strict: true });
+
+        assert.deepStrictEqual(calls.map(call => call[0].length), [200, 200, 1]);
+        assert.ok(calls.every(call => call[1] === 0 && call[2].strict === true));
+        assert.strictEqual(times.size, keys.length);
+        assert.strictEqual(times.get(401), 1700000401);
     });
 });

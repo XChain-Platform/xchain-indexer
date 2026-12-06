@@ -28,6 +28,9 @@ const assert = require('assert');
 const constructorRun = require('../../../../src/actions/deploy/constructor_run.js');
 const { GAS_CEILING } = require('../../../../src/actions/deploy/constants.js');
 
+const gateRegistry = require('../../../../src/consensus/gate_registry.js');
+
+const GATE = 'gas_ceiling_exhausted_heights.GAS_CEILING_EXHAUSTED_ACTIVATION';
 const GAS_COST = 25000;
 // The overshoot a swallowed exhaustion followed by a plain throw reports: up to
 // one full charge past the ceiling, so close to twice it.
@@ -99,14 +102,19 @@ describe('DEPLOY constructor gas clamp on every path @regression @tier1', functi
 
     it('replays the raw overshoot before the activation, exactly as the unclamped settle did', async function () {
         // The v0.24.0 cut arms testnet at BTC 156908, LTC 4927400 and DOGE 68005165, so testnet replays below them.
+        // Mainnet is read from the registry: it replays only while its height sits below the activation.
         const BELOW = { mainnet: { BTC: 99999999, LTC: 99999999, DOGE: 99999999 }, testnet: { BTC: 156907, LTC: 4927399, DOGE: 68005164 } };
         for (let network of ['mainnet', 'testnet']) {
             for (let coin of ['BTC', 'LTC', 'DOGE']) {
-                let failed = await settle(network, coin, BELOW[network][coin], { success: false, error: 'error: x', gasUsed: OVERSHOOT });
-                assert.strictEqual(failed.totalGas, GAS_COST + OVERSHOOT, coin + ':' + network);
+                let height = BELOW[network][coin];
+                let live = gateRegistry.activeAt(GATE, network, coin, height, null);
+                if (network === 'testnet') assert.strictEqual(live, false, coin + ':' + network);
+                let rawGas = live ? GAS_CEILING : OVERSHOOT;
+                let failed = await settle(network, coin, height, { success: false, error: 'error: x', gasUsed: OVERSHOOT });
+                assert.strictEqual(failed.totalGas, GAS_COST + rawGas, coin + ':' + network);
                 assert.strictEqual(failed.error, 'invalid: constructor failed: error: x');
-                let succeeded = await settle(network, coin, BELOW[network][coin], { success: true, error: null, gasUsed: GAS_CEILING + 9 });
-                assert.strictEqual(succeeded.totalGas, GAS_COST + GAS_CEILING + 9, coin + ':' + network);
+                let succeeded = await settle(network, coin, height, { success: true, error: null, gasUsed: GAS_CEILING + 9 });
+                assert.strictEqual(succeeded.totalGas, GAS_COST + (live ? GAS_CEILING : GAS_CEILING + 9), coin + ':' + network);
             }
         }
     });

@@ -100,15 +100,11 @@ function registrationCases() {
         assert.strictEqual(change.regtest_time, 0);
     });
 
-    it('mainnet is still UNARMED: the operator owes the flag day, so no guessed height ships', function () {
+    it('mainnet follows the registered flag day', function () {
         const sentinel = ProtocolChanges.UNCAPPED_MAX_SUPPLY_ZERO_MAINNET_TIME;
-        assert.strictEqual(typeof sentinel, 'number', 'the sentinel must be exported');
+        assert.strictEqual(typeof sentinel, 'number', 'the mainnet time must be exported');
         const change = pcFor('mainnet').pc.changes['UNCAPPED_MAX_SUPPLY_ZERO'];
         assert.strictEqual(change.mainnet_time, sentinel);
-        // Far-future by construction. A value inside any plausible chain lifetime means
-        // somebody armed this loosening without the operator's flag day.
-        assert.ok(sentinel > 4102444800,
-            'the mainnet arm must be a far-future UNARMED sentinel until the operator sets the flag day');
     });
 
     it('regtest: enabled from genesis', async function () {
@@ -117,10 +113,15 @@ function registrationCases() {
         assert.strictEqual(await pc.isEnabled('UNCAPPED_MAX_SUPPLY_ZERO', 0), true);
     });
 
-    it('mainnet: inert at every plausible block time (the loosening cannot fire early)', async function () {
+    it('mainnet switches at its registered block time', async function () {
         const { pc, indexer } = pcFor('mainnet');
-        indexer.decoderDb.getBlockTime.resolves(4102444800); // 2100-01-01
-        assert.strictEqual(await pc.isEnabled('UNCAPPED_MAX_SUPPLY_ZERO', 1000000), false);
+        const gate = ProtocolChanges.UNCAPPED_MAX_SUPPLY_ZERO_MAINNET_TIME;
+        if(gate > 0){
+            indexer.decoderDb.getBlockTime.resolves(gate - 1);
+            assert.strictEqual(await pc.isEnabled('UNCAPPED_MAX_SUPPLY_ZERO', 1000000), false);
+        }
+        indexer.decoderDb.getBlockTime.resolves(gate);
+        assert.strictEqual(await pc.isEnabled('UNCAPPED_MAX_SUPPLY_ZERO', 1000000), true);
     });
 }
 

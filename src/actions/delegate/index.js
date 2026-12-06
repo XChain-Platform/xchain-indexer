@@ -25,8 +25,8 @@ const { getLogger } = require('../../observability/index.js');
  * Contract-targeted flavors (v1/v3): any chain (BTC, LTC, DOGE).
  *
  * FORMATS:
- *   v0 - VERSION|NEW_SIGNING_PUBKEY                                     (capability rotate)
- *   v1 - VERSION|NEW_SIGNING_PUBKEY|TARGET_CONTRACT_INDEX|TICK          (contract-targeted rotate)
+ *   v0 - VERSION|NEW_SIGNING_PUBKEY|KEY_PROOF                           (capability rotate)
+ *   v1 - VERSION|NEW_SIGNING_PUBKEY|TARGET_CONTRACT_INDEX|TICK|KEY_PROOF (contract-targeted rotate)
  *   v2 - VERSION|SIGNING_PUBKEY                                         (capability revoke)
  *   v3 - VERSION|SIGNING_PUBKEY|TARGET_CONTRACT_INDEX|TICK              (contract-targeted revoke)
  *
@@ -35,6 +35,7 @@ const { getLogger } = require('../../observability/index.js');
 // Wire-field validation and settlement, installed onto Delegate.prototype below
 const validatePart = require('./validate.js');
 const settlePart   = require('./settle.js');
+const { validateKeyProof } = require('../../consensus/key_proof/index.js');
 
 class Delegate {
 
@@ -50,8 +51,8 @@ class Delegate {
 
         // Define list of known FORMATS
         this.formats = {};
-        this.formats[0] = 'VERSION|NEW_SIGNING_PUBKEY';                                       // capability rotate
-        this.formats[1] = 'VERSION|NEW_SIGNING_PUBKEY|TARGET_CONTRACT_INDEX|TICK';            // contract-targeted rotate
+        this.formats[0] = 'VERSION|NEW_SIGNING_PUBKEY|KEY_PROOF';                             // capability rotate
+        this.formats[1] = 'VERSION|NEW_SIGNING_PUBKEY|TARGET_CONTRACT_INDEX|TICK|KEY_PROOF';  // contract-targeted rotate
         this.formats[2] = 'VERSION|SIGNING_PUBKEY';                                           // capability revoke
         this.formats[3] = 'VERSION|SIGNING_PUBKEY|TARGET_CONTRACT_INDEX|TICK';                // contract-targeted revoke
     }
@@ -90,6 +91,8 @@ class Delegate {
 
         // Verify SIGNING_PUBKEY is provided and is 64 hex characters (Ed25519) (delegate/validate.js)
         error = this.validateSigningPubkey(data, error);
+
+        error = validateKeyProof(this.config, data, 'DELEGATE', 0, params[2], error);
 
         /*****************************************************************
          * Stake Existence Validations
@@ -169,6 +172,9 @@ class Delegate {
         // Verify SIGNING_PUBKEY is provided + format, then the (target, tick) slot (delegate/validate.js)
         error = this.validateSigningPubkey(data, error);
         error = await this.validateContractSlot(data, error);
+
+        error = validateKeyProof(this.config, data, 'DELEGATE', 1, params[4], error,
+            data['TARGET_CONTRACT_INDEX'], data['TICK']);
 
         // SOURCE must back the slot with a live stake and the new key must be free in contract scope
         error = await this.checkContractRotate(data, error);

@@ -45,6 +45,7 @@
 
 const crypto  = require('crypto');
 const eq      = require('../../consensus/equivocation_header.js');
+const revive  = require('../../consensus/cross_chain/revive_discriminator.js');
 const ah      = require('../../consensus/gates/mirror_admission_gate.js');
 // The shared builder every system-injected EXECUTE context comes from.
 const { buildInjectedExecContext, SYNTH_TAGS } = require('../../consensus/exec_context.js');
@@ -96,11 +97,10 @@ class Xexec {
         // node reads the row's era as armed and the row carries a map (legacy bytes otherwise,
         // never a throw); a mismatched signature fails the quorum check like any other.
         raw += ah.admissionCanonicalField('CrossChainCall', c.network, c.snapshot_block, ah.columnsAdmitBlocks(c));
-        // EQUIV header: TAG=XCALL, ROUND_ID = sha256('XCALLROUND|dispatch|'+call_id)
-        // (phase folded in, so dispatch/result get distinct keys), VIEW = finalizing_view.
+        // Fold phase and the gated reorg generation into the XCALL EQUIV round identifier.
         if(eq.isEquivHeaderActive(c.snapshot_block, c.network))
             return eq.buildEquivCanonical(eq.ENGINE_TAGS.XCALL,
-                crypto.createHash('sha256').update('XCALLROUND|dispatch|' + c.call_id, 'utf8').digest('hex'),
+                revive.callRoundId(c, 'dispatch'),
                 (c.finalizing_view != null ? c.finalizing_view : 0), raw);
         return raw;
     }

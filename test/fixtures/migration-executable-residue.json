@@ -474,5 +474,21 @@
   "2026-11-19-vote-watermark-action-index-idx.sql": {
     "residue": "8d7b48509aad3b370e22c58e1e379e5096ce2bba12d57989ca0f09dca2c4b54e",
     "sha256": "cf86d73e231ffa9b2e4a58f20d70f5f2e820c8f4d0b4bf0d878dfd623f7b626f"
+  },
+  "2026-12-01-state-tree-nodes-drop-child-indexes.sql": {
+    "residue": "808e0ecf7ee26210f12cc9736b9e40c08c1e9168006be879f80fa1f38f8dce57",
+    "sha256": "b3d96fa223c1e30ecb8c853b1c328ac3387d891c7f0e8eaba63620721a37b6c1"
+  },
+  "2026-12-03-attest-mirror-lap-position.sql": {
+    "residue": "bb6475c638192b25b29903ba5d6a22b11e1b2a231c2b728bcaf654cac659c7c4",
+    "sha256": "88f7c58d46bea3511e2798e8dbc3a35e6361960e29d6cc842a0e0c08f6939a2a"
+  },
+  "2026-12-03-deploy-chunk-bounded-read-index.sql": {
+    "residue": "802a52c6d5ff2503da5592d2cce815ed07ccb46793f9ae7a631deec9d879e444",
+    "sha256": "ec44d97c9a191650443f6c1939cee9678aa8fd25f29b625172068170f09da9aa"
+  },
+  "2026-12-05-contract-delegation-slot-composite-idx.sql": {
+    "residue": "b9d086296d33ef63668b5c51f8e59da8588f833f6563b712e2fb1c64ebb568e3",
+    "sha256": "7c99396b7a3f726c4e05b0545a36f3c5822e32cc4aa64f4b7ac857bd7cad6e0c"
   }
 }

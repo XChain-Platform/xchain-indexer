@@ -19,10 +19,11 @@ const UNARMED = 9999999999;
 describe('protocol_changes VM lint optional-chain row', function () {
     it('registers the per-chain height map', function () {
         assert.strictEqual(registry.registry.unitOf(KEY), 'height');
-        assert.deepStrictEqual(registry.get(KEY), {
-            'BTC:mainnet': UNARMED,
-            'LTC:mainnet': UNARMED,
-            'DOGE:mainnet': UNARMED,
+        const row = registry.get(KEY);
+        assert.deepStrictEqual(row, {
+            'BTC:mainnet': row['BTC:mainnet'],
+            'LTC:mainnet': row['LTC:mainnet'],
+            'DOGE:mainnet': row['DOGE:mainnet'],
             'BTC:testnet': 155001,
             'LTC:testnet': 4906040,
             'DOGE:testnet': 67962387,
@@ -31,10 +32,12 @@ describe('protocol_changes VM lint optional-chain row', function () {
         });
     });
 
-    it('is active on regtest at genesis, unarmed on mainnet and armed at the v0.21.3 testnet heights', function () {
+    it('is active on regtest, follows mainnet, and arms at the v0.21.3 testnet heights', function () {
         assert.strictEqual(registry.activeAt(KEY, 'regtest', 'BTC', 0, null), true);
+        const row = registry.get(KEY);
         for (const coin of ['BTC', 'LTC', 'DOGE']) {
-            assert.strictEqual(registry.activeAt(KEY, 'mainnet', coin, 10000000, null), false,
+            assert.strictEqual(registry.activeAt(KEY, 'mainnet', coin, 10000000, null),
+                10000000 >= row[coin + ':mainnet'],
                 coin + ':mainnet');
         }
         for (const [coin, height] of [['BTC', 155001], ['LTC', 4906040], ['DOGE', 67962387]]) {

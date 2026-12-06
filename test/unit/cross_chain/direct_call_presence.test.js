@@ -367,13 +367,13 @@ describe('XChainIndexer._waitForDirectCallPresence (direct-hub-DB call barrier)'
             XChainIndexer.prototype.directCallBarrierClearsAt.call(self, bt, height);
 
         it('keeps the clock verdict below the admission activation when handed a height', function(){
-            // Mainnet has no activation, so the clock verdict holds here. The armed arm
-            // (null verdict) is driven in admission_binding.test.js.
             const bt = NOW_S() + 3600;
             const self = ctx({ graceS: 120 });
-            self.config = { COIN: 'BTC', NETWORK: 'mainnet' };
+            self.config = { COIN: 'BTC', NETWORK: 'testnet' };
             self.mirrorAdmissionActiveAt = XChainIndexer.prototype.mirrorAdmissionActiveAt;
-            assert.strictEqual(clearsAt(self, bt, 812000), (bt + 120) * 1000);
+            const below = require('../../../src/consensus/gate_registry').get(
+                'mirror_admission_activation.MIRROR_ADMISSION_ACTIVATION')['BTC:testnet'] - 1;
+            assert.strictEqual(clearsAt(self, bt, below), (bt + 120) * 1000);
         });
 
         it('reports the escape instant so /status can call the stall self-clearing', function(){

@@ -3081,20 +3081,6 @@
     ],
     "state_tree_nodes": [
       {
-        "name": "idx_left_hash",
-        "columns": [
-          "left_hash"
-        ],
-        "unique": false
-      },
-      {
-        "name": "idx_right_hash",
-        "columns": [
-          "right_hash"
-        ],
-        "unique": false
-      },
-      {
         "name": "uq_node_hash",
         "columns": [
           "node_hash"

@@ -62,6 +62,12 @@ function ctx(h, opts) {
 }
 const run      = (h, self, bt, B) => h.Indexer.prototype.waitForDirectCallPresence.call(self, bt, B);
 const clearsAt = (h, self, bt, B) => h.Indexer.prototype.directCallBarrierClearsAt.call(self, bt, B);
+async function defer(h, self, bt, B) {
+    self.waitForDirectCallPresence = h.Indexer.prototype.waitForDirectCallPresence;
+    self.capabilityProofBarrierSkipped = true;
+    const deferred = await h.Indexer.prototype.deferOnDirectCallPresence.call(self, B, bt);
+    return { deferred, stallClearsAt: self.stallClearsAt };
+}
 const floorRow = (v) => [{ param_value: v }];
 
 // What an armed block at height B measures a floor against, the same in every arm and every block.
@@ -77,4 +83,4 @@ function floorTargets(B) {
     return { target, covering, short };
 }
 
-module.exports = { GRACE, NOW_S, FLOOR_SQL, COVERAGE_SQL, ctx, run, clearsAt, floorRow, floorTargets };
+module.exports = { GRACE, NOW_S, FLOOR_SQL, COVERAGE_SQL, ctx, run, clearsAt, defer, floorRow, floorTargets };

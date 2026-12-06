@@ -25,6 +25,14 @@ const assert = require('assert');
 const sinon  = require('sinon');
 
 const { makeDb } = require('./helpers/db_stub');
+const gateRegistry = require('../../../../src/consensus/gate_registry');
+
+const GATE = 'active_stake_collation_activation.ACTIVE_STAKE_COLLATION_ACTIVATION';
+
+// Binary ordering applies on a network once the registry arms the gate at that height.
+function collatedAt(network, blockIndex) {
+    return gateRegistry.activeAt(GATE, network, 'BTC', blockIndex, null);
+}
 
 afterEach(function () {
     sinon.restore();
@@ -68,8 +76,8 @@ for(const reader of ['getActiveValidators', 'getValidatorsByCapability']){
         });
 
         for(const network of ['testnet', 'mainnet']){
-            it('keeps bare validator ordering on ' + network, async function () {
-                assertOrder(await capture(reader, network, 500), false);
+            it('orders validators per the registry on ' + network, async function () {
+                assertOrder(await capture(reader, network, 500), collatedAt(network, 500));
             });
         }
 

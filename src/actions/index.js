@@ -37,19 +37,19 @@ const FEE_QUOTE_DENYLIST = new Set(['DEPLOY', 'EXECUTE', 'XEXEC', 'BATCH']);
 //
 // Safe because the fee these two stage before their later gates is decided BEFORE the VM runs
 // and is pure arithmetic: DEPLOY charges VM_DEPLOY_BASE + codeBytes * VM_DEPLOY_PER_BYTE;
-// EXECUTE charges VM_EXECUTE_BASE before its native-metered-gas height gate. After that gate,
-// EXECUTE leaves this static path and uses a bounded rollback dry run plus a safety margin.
+// EXECUTE charges VM_EXECUTE_BASE before its native-metered-gas height gate. After that gate the
+// static pricer refuses EXECUTE, and only the API-key-gated feequoteexact prices it from a
+// rollback dry run plus a safety margin.
 // That pre-VM number is exactly what validateNativeCoinFee judges the native output against.
 // So a static quote reproduces the acceptance rule without entering the VM: no dry-run, no
 // mutex, no compute primitive. What it CANNOT answer is on-chain validity (class-B: contract exists, source has
 // funds, code compiles), so the quote reports `valid: null` and `validated: false` rather than
 // claiming a verdict it did not compute.
 //
-// XEXEC and BATCH stay fee-unquotable: XEXEC is system-injected from the cross-chain mirror
-// (never wallet-broadcast, so there is no caller to quote for), and a BATCH's fee is the sum of
-// its sub-actions' state-dependent fees, which cannot be priced without running them. Quoting a
-// BATCH from a partial schedule would under-size the output, which is the same funds-burning
-// direction this closes.
+// XEXEC stays fee-unquotable because it is system-injected from the cross-chain mirror and is
+// never wallet-broadcast. BATCH stays in this denylist so ordinary classification remains
+// fail-closed; computeFeeQuote has a mandatory-native exception that prices one sequential
+// dry-run of the literal wire rather than adding independently estimated legs.
 //
 // Served on the PRICING path (computeFeeQuote) only, never on validity-first computePreflight,
 // which carries no pricing fields by design; callers reach it via the SDK's getFeeQuote.
@@ -197,6 +197,7 @@ const installMethods     = require('./actions_class/install_methods.js');
 // The dry-run engine and both public read-only surfaces, bound below to the fee-quote policy above.
 const quoteSurfaceMethods = require('./actions_class/quote_surfaces.js');
 const voteCallbackProbeVm = require('./vote/callback_probe_vm.js');
+const dryRunVm            = require('./actions_class/dry_run_vm.js');
 
 const PreflightMemo      = require('../chain/preflight_memo.js');
 
@@ -316,11 +317,12 @@ class Actions {
         await voteCallbackProbeVm.discardProbeVm(this, expectedVm);
     }
 
-    // Stop both persistent VM workers when the Actions host shuts down.
+    // Stop every persistent VM worker when the Actions host shuts down.
     async shutdown(){
         let probeShutdown = voteCallbackProbeVm.discardProbeVm(this);
+        let dryRunShutdown = dryRunVm.discardDryRunVm(this);
         let mainShutdown = this.vm && typeof this.vm.shutdown === 'function' ? this.vm.shutdown() : Promise.resolve();
-        await Promise.all([probeShutdown, mainShutdown]);
+        await Promise.all([probeShutdown, dryRunShutdown, mainShutdown]);
     }
 
 }

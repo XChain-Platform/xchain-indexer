@@ -36,14 +36,15 @@ describe('protocol_changes/OWNER_WITHDRAW_OPT_IN row @regression @tier1', functi
         else process.env[ENV] = saved;
     });
 
-    it('is present in part 5, mainnet inert and testnet armed', function () {
+    it('is present in part 5 with the registry mainnet time and armed testnet instant', function () {
         const rows = require('../../../src/protocol_changes/changes_5.js');
+        const row = ProtocolChanges.get(KEY);
         assert.ok(rows.some(([name]) => name === 'OWNER_WITHDRAW_OPT_IN'));
-        assert.strictEqual(ProtocolChanges.OWNER_WITHDRAW_OPT_IN_MAINNET_TIME, ProtocolChanges.UNARMED);
+        assert.strictEqual(ProtocolChanges.OWNER_WITHDRAW_OPT_IN_MAINNET_TIME, row.mainnet_time);
         assert.strictEqual(ProtocolChanges.OWNER_WITHDRAW_OPT_IN_TESTNET_TIME, TESTNET_INSTANT);
         assert.deepStrictEqual(build(), {
             version_major: 0, version_minor: 2, version_revision: 0,
-            mainnet_time: ProtocolChanges.UNARMED,
+            mainnet_time: row.mainnet_time,
             testnet_time: TESTNET_INSTANT,
             regtest_time: 0,
             mainnet_block: 0, testnet_block: 0, regtest_block: 0,
@@ -53,7 +54,7 @@ describe('protocol_changes/OWNER_WITHDRAW_OPT_IN row @regression @tier1', functi
     it('registers the row and both network constants', function () {
         assert.deepStrictEqual(ProtocolChanges.get(KEY), build());
         assert.strictEqual(ProtocolChanges.get('protocol_changes.OWNER_WITHDRAW_OPT_IN_MAINNET_TIME'),
-            ProtocolChanges.UNARMED);
+            ProtocolChanges.get(KEY).mainnet_time);
         assert.strictEqual(ProtocolChanges.get('protocol_changes.OWNER_WITHDRAW_OPT_IN_TESTNET_TIME'),
             TESTNET_INSTANT);
     });

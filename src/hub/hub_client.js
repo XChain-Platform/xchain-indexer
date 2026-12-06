@@ -36,6 +36,25 @@ const TERMINAL_HUB_REJECTIONS = [
     /^chain must be one of\b/i             // api.js validateChain
 ];
 
+// Per-method terminal replies for the reorg retractions. A hub without peers never builds its
+// cross-chain call, dex or bridge engine, so it holds no relay, match or transfer rows and a
+// retraction aimed at that engine has nothing to undo. Left retryable, the reply keeps the
+// uncapped *_retraction rows pending forever and every reorg that orphans an action adds three.
+// Keyed on the method so only the reply from the engine a retraction targets drops it; a forward
+// push answered the same way keeps its row, since it may be needed once the engine is up.
+const TERMINAL_REORG_REJECTIONS = {
+    pushxcallreorg:  /^cross-chain call engine not active$/i,
+    pushdexreorg:    /^cross-chain dex engine not active$/i,
+    pushbridgereorg: /^cross-chain bridge engine not active$/i
+};
+
+function isTerminalInResultRejection(method, reason){
+    if(TERMINAL_HUB_REJECTIONS.some(rx => rx.test(reason))) return true;
+    let reorgRx = Object.prototype.hasOwnProperty.call(TERMINAL_REORG_REJECTIONS, method)
+        ? TERMINAL_REORG_REJECTIONS[method] : null;
+    return reorgRx !== null && reorgRx.test(reason);
+}
+
 // Thrown JSON-RPC codes a replay can never clear: only -32602 (Invalid params) judges the payload.
 // -32603, the -32029 throttle and transport errors describe hub state and stay retryable; durable
 // push types have no attempt cap, so a terminal code left retryable would replay forever.
@@ -142,7 +161,10 @@ class HubClient {
             let candidateStatus = this.selectorCandidateSource && this.selectorCandidateSource();
             if(candidateStatus && candidateStatus.pinned === false &&
                Array.isArray(candidateStatus.candidates)){
-                let results = await Promise.allSettled(candidateStatus.candidates.map((url) =>
+                let trusted = Array.isArray(candidateStatus.trusted)
+                    ? candidateStatus.candidates.filter((url) => candidateStatus.trusted.includes(url))
+                    : candidateStatus.candidates;
+                let results = await Promise.allSettled(trusted.map((url) =>
                     this.call('pushchaintip', params, undefined, url)));
                 for(let result of results){
                     if(result.status === 'rejected')
@@ -277,7 +299,7 @@ class HubClient {
         }
         let reason = hubRejectionReason(result);
         if(reason === null) return result;
-        if(TERMINAL_HUB_REJECTIONS.some(rx => rx.test(reason))){
+        if(isTerminalInResultRejection(method, reason)){
             // Terminal: a replay carries the same payload into the same verdict, so keep
             // today's drop. Never silently, though: a rail stopped by the ingest fence is a
             // standing condition an operator has to clear, and this is the log line that says so.
@@ -301,7 +323,20 @@ class HubClient {
             if(typeof sourcedAddress === 'string' && sourcedAddress.length > 0)
                 address = sourcedAddress;
         }
-        return sendHubRequest(urlOverride || address, method, params, key, this.callDeadlineMs);
+        let target = urlOverride || address;
+        let status = this.selectorCandidateSource && this.selectorCandidateSource();
+        let protectedKey = method !== 'getallconfigs' && key &&
+            (key === this.apiKey || key === this.reorgApiKey);
+        if(protectedKey && status && status.pinned === false && Array.isArray(status.trusted) &&
+           !status.trusted.includes(target)){
+            if(!urlOverride && status.trusted.length > 0) target = status.trusted[0];
+            else {
+                let err = new Error('refusing to send a hub write key to an untrusted address');
+                err.code = 'HUB_ADDRESS_NOT_TRUSTED';
+                return Promise.reject(err);
+            }
+        }
+        return sendHubRequest(target, method, params, key, this.callDeadlineMs);
     }
 }
 

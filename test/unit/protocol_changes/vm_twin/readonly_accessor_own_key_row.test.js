@@ -20,14 +20,14 @@ function build() {
 }
 
 describe('protocol_changes/READONLY_ACCESSOR_OWN_KEY row @regression @tier1', function () {
-    it('is a row in part 5, mainnet inert and testnet and regtest active from genesis', function () {
+    it('is a row in part 5, active from genesis on mainnet, testnet and regtest', function () {
         const rows = require('../../../../src/protocol_changes/changes_5.js');
         assert.ok(rows.some((r) => r[0] === 'READONLY_ACCESSOR_OWN_KEY'));
-        assert.strictEqual(ProtocolChanges.READONLY_ACCESSOR_OWN_KEY_MAINNET_TIME, ProtocolChanges.UNARMED);
+        assert.strictEqual(ProtocolChanges.READONLY_ACCESSOR_OWN_KEY_MAINNET_TIME, 0);
         assert.strictEqual(ProtocolChanges.READONLY_ACCESSOR_OWN_KEY_TESTNET_TIME, 0);
         assert.deepStrictEqual(build(), {
             version_major: 0, version_minor: 2, version_revision: 0,
-            mainnet_time: ProtocolChanges.UNARMED,
+            mainnet_time: 0,
             testnet_time: 0,
             regtest_time: 0,
             mainnet_block: 0, testnet_block: 0, regtest_block: 0,
@@ -36,8 +36,7 @@ describe('protocol_changes/READONLY_ACCESSOR_OWN_KEY row @regression @tier1', fu
 
     it('registers the row and both network constants', function () {
         assert.deepStrictEqual(ProtocolChanges.get(KEY), build());
-        assert.strictEqual(ProtocolChanges.get('protocol_changes.READONLY_ACCESSOR_OWN_KEY_MAINNET_TIME'),
-            ProtocolChanges.UNARMED);
+        assert.strictEqual(ProtocolChanges.get('protocol_changes.READONLY_ACCESSOR_OWN_KEY_MAINNET_TIME'), 0);
         assert.strictEqual(ProtocolChanges.get('protocol_changes.READONLY_ACCESSOR_OWN_KEY_TESTNET_TIME'), 0);
     });
 

@@ -96,16 +96,17 @@ function buildFeesRpc(ctx){
     return rpc;
 }
 
-function feeQuoteRpc({ indexer }){
-    return {
+function feeQuoteRpc({ indexer, GATED_EXEC_METHODS }){
+    let rpc = {
         // Read-only native-coin fee pre-flight. Phase 2: runs the REAL action handler in a
         // forced-rollback dry-run (Actions.computeFeeQuote), so `valid`/`error` are the
         // handler's own verdict for ANY quotable action (class-A fee/price failures AND
         // class-B action failures: insufficient balance, taken ticker, ...), and the fee is
         // the handler's staged number valued at current oracle prices, judged (optionally)
         // against the on-chain tolerance. Nothing persists. VM/compound actions never reach the
-        // dry-run engine here: DEPLOY/EXECUTE answer with a schedule-priced fee carrying
-        // `valid:null` (payable, unverified), XEXEC/BATCH stay unquotable. Quotes are
+        // dry-run engine here: DEPLOY and pre-activation EXECUTE answer with a schedule-priced
+        // fee carrying `valid:null` (payable, unverified), native-metered EXECUTE is refused
+        // without an amount (feequoteexact prices it), XEXEC stays unquotable. Quotes are
         // admission-capped and time-boxed so this public read can't starve the block loop
         // (see computeFeeQuote).
         // Public read (surfaced to wallets/SDK via the explorer proxy); not a write or
@@ -125,10 +126,31 @@ function feeQuoteRpc({ indexer }){
             try {
                 return await indexer.actions.computeFeeQuote({
                     action, params, source: parsedSource.value, feeOutputSats: parsedFeeOutput.value
-                });
+                }, false);
             } catch (err) {
                 getLogger().error('feequote error:', err);
                 return indexerInternal('failed to compute fee quote');
+            }
+        },
+
+        async feequoteexact({action, params, source, feeOutputSats}){
+            if(!action || typeof action !== 'string')
+                return { error: 'action is required' };
+            let paramsError = invalidQuoteParams(params);
+            if(paramsError) return paramsError;
+            let parsedSource = quoteSource(source);
+            if(parsedSource.error) return parsedSource;
+            let parsedFeeOutput = feeOutput(feeOutputSats);
+            if(parsedFeeOutput.error) return parsedFeeOutput;
+            if(!indexer.indexerDb || !indexer.actions)
+                return indexerNotReady('indexer not ready');
+            try {
+                return await indexer.actions.computeFeeQuoteExact({
+                    action, params, source: parsedSource.value, feeOutputSats: parsedFeeOutput.value
+                });
+            } catch (err) {
+                getLogger().error('feequoteexact error:', err);
+                return indexerInternal('failed to compute exact fee quote');
             }
         },
 
@@ -146,6 +168,9 @@ function feeQuoteRpc({ indexer }){
             }
         },
     };
+    if(!(GATED_EXEC_METHODS instanceof Set) || !GATED_EXEC_METHODS.has('feequoteexact'))
+        delete rpc.feequoteexact;
+    return rpc;
 }
 
 // Oracle usage fee quote. A Mode B dispenser (ORACLE_ADDRESS set) must

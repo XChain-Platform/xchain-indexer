@@ -58,8 +58,8 @@ describe('SLASH action handler: equivocation verifier @regression', function () 
         assert.strictEqual(d['STATUS'], 'valid');
         assert.ok(indexer.indexerDb.slashCapabilityStake.calledOnce, 'slashCapabilityStake must be called once');
         // 4th arg is burnPending: true here since the mock flag defaults on.
-        // 5th is ownerSourceId: null because this offender stakes in its own name.
-        assert.deepStrictEqual(indexer.indexerDb.slashCapabilityStake.firstCall.args, [7, 200, 999, true, null]);
+        // 5th is ownerSourceId from the same weighted row that admitted the signer.
+        assert.deepStrictEqual(indexer.indexerDb.slashCapabilityStake.firstCall.args, [7, 200, 999, true, 1]);
         assert.ok(indexer.indexerDb.createCapabilitySlashEvent.calledOnce, 'an audit event must be written');
     });
 
@@ -134,6 +134,11 @@ describe('SLASH action handler: equivocation verifier @regression', function () 
     // resolve the owning source AT THE EQUIVOCATION HEIGHT and burn there.
     it('a DELEGATED offender burns the owning source\'s bond, resolved at the equivocation height', async function () {
         indexer.indexerDb.getStakeSourceForDelegatedPubkey = sinon.stub().resolves(42);
+        indexer.indexerDb.getValidatorsByCapability.resolves([
+            { pubkey: offender.pubHex, amount: '1000', source: 'delegated-owner' },
+        ]);
+        indexer.indexerDb.getAddressId = sinon.stub().callsFake(async address =>
+            address === 'delegated-owner' ? 42 : 1);
         const { msgA, msgB } = dexProof();
         const d = data();
         await handler.parse(params('cross_chain', offender.pubHex, msgA, offender.privateKey, msgB, offender.privateKey), d, null);

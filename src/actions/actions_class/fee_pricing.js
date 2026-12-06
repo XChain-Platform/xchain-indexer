@@ -23,6 +23,7 @@
 const deploy = require('../deploy/index.js');
 const { maxPriceAgeSecondsAt } = require('../../utility/price_age/oracle_price_age.js');
 const { usableFeeDestination } = require('../../config/fee_destination.js');
+const { executeNativeMeteredGasActive } = require('../execute/native_metered_gas.js');
 
 // The zero-fee answer priceFeeQuote returns when there is no protocol fee to price.
 function zeroFeeQuote(base){
@@ -50,13 +51,19 @@ function firstRefusedLeg(util, paidCoin, legBands){
     return 0;
 }
 
+// Floor a positive fee's payable minimum at one satoshi because the chain refuses a
+// zero-value fee output even when the computed tolerance minimum rounds to zero.
+function chainPayableMinimum(util, minAcceptable){
+    return util.bcgt(minAcceptable, 0) ? minAcceptable : '0.00000001';
+}
+
 // The least output every leg of that draw accepts: the most, over legs, of what the legs before
 // it drain (accumulated as the ledger does) plus its own minimum. The chain refuses an emptied
 // output outright, so a leg whose minimum rounds to zero still needs one satoshi left.
 function inOrderMinimum(util, legBands){
     let consumed = '0', minimum = util.bcnum(0);
     for(let band of legBands){
-        let floor = util.bcgt(band.minAcceptable, 0) ? band.minAcceptable : '0.00000001';
+        let floor = chainPayableMinimum(util, band.minAcceptable);
         let legMinimum = util.bcadd(consumed, floor, 8);
         if(util.bcgt(legMinimum, minimum)) minimum = legMinimum;
         consumed = util.bcformat(util.bcadd(consumed, band.expectedNative, 8), 8);
@@ -76,7 +83,9 @@ function chargedLegBands(util, nativeFeeLegs, bandOf){
 // on-chain validator enforces: below min for one band, the in-order draw for charged AIRDROP
 // legs. Also returns minAcceptable, the least output that rule accepts.
 function judgeFeeOutput(util, feeOutputSats, band, legBands){
-    let minAcceptable = legBands ? inOrderMinimum(util, legBands) : band.minAcceptable;
+    let minAcceptable = legBands
+        ? inOrderMinimum(util, legBands)
+        : chainPayableMinimum(util, band.minAcceptable);
     let valid = true, error = null;
     if(feeOutputSats !== undefined && feeOutputSats !== null && String(feeOutputSats) !== ''){
         let paidCoin = util.bcdiv(util.bcnum(feeOutputSats), 100000000, 8);
@@ -91,8 +100,8 @@ function judgeFeeOutput(util, feeOutputSats, band, legBands){
     return { valid, error, minAcceptable };
 }
 
-// The recommended output: the summed band's expected fee, raised to the in-order minimum on the
-// rare multi-leg quote where per-leg rounding lifts that minimum above it.
+// The recommended output: the summed band's expected fee, raised to the payable minimum when a
+// dust fee rounds below one satoshi or per-leg rounding lifts a multi-leg minimum above it.
 function recommendedOutput(util, band, minAcceptable){
     let native = util.bclt(band.expectedNative, minAcceptable) ? minAcceptable : band.expectedNative;
     return { native: util.bcformat(native, 8), satsExact: util.bcformat(util.bcmul(native, 100000000, 0), 0) };
@@ -103,7 +112,8 @@ module.exports = {
     // Price an XCHAIN-denominated fee in the native coin via current oracle prices, and
     // (optionally) judge a proposed fee-output amount against the same lower-bound rule the
     // on-chain validator enforces (judgeFeeOutput). `nativeFeeLegs` (optional) is the dry run's
-    // per-leg AIRDROP fee disclosure. Pure pricing, shared by computeFeeQuote and
+    // ordered charged-leg disclosure for an AIRDROP or mandatory-native BATCH. Pure pricing,
+    // shared by computeFeeQuote and
     // computeFeeQuoteDryRun; extends and returns `base`.
     async priceFeeQuote(base, xchainFeeRaw, feeOutputSats, nativeFeeLegs){
         let coin         = this.config['COIN'];
@@ -119,8 +129,9 @@ module.exports = {
         }
 
         // Value it in native coin via current oracle prices (shared with validateNativeCoinFee).
+        let quoteDb            = this.indexerDb.apiView();
         let blockIndex         = (base.blockIndex !== undefined && base.blockIndex !== null)
-                               ? base.blockIndex : await this.indexerDb.getLatestBlockIndex();
+                               ? base.blockIndex : await quoteDb.getLatestBlockIndex();
         let maxPriceAgeSeconds = maxPriceAgeSecondsAt(
             this.config, this.config['NETWORK'], coin, blockIndex);
         // Anchor the WHOLE price read (round selection, staleness, flag-day gate) on the
@@ -134,7 +145,7 @@ module.exports = {
         // Wall clock is the fallback only when the quote carries no usable block time at all.
         let chainTime          = Number(base.blockTime);
         let refTime            = Number.isFinite(chainTime) ? chainTime : Math.floor(Date.now() / 1000);
-        let prices = await this.util.getFeeOraclePrices(this.indexerDb, coin, blockIndex, refTime, maxPriceAgeSeconds);
+        let prices = await this.util.getFeeOraclePrices(quoteDb, coin, blockIndex, refTime, maxPriceAgeSeconds);
         if(prices.error)
             return Object.assign(base, { valid: false, error: prices.error });
 
@@ -169,6 +180,13 @@ module.exports = {
     nativeFeeMandatory(){
         if(!usableFeeDestination(this.config)) return false;
         return this.config['COIN'] !== 'BTC';
+    },
+
+    // Probe the GAS token through the committed, resolve-only API view.
+    // Avoid changing the block loop's shared flag from this unlocked public path.
+    async gasTokenPresent(blockIndex, actionIndex){
+        return !!(await this.indexerDb.apiView().getTokenInfo(
+            this.config['GAS'], blockIndex, actionIndex, { supply: false }));
     },
 
     // Decode a DEPLOY's inline CODE_ENCODING to its UTF-8 source byte count, byte-identically to
@@ -217,8 +235,9 @@ module.exports = {
     //   v0/v1 inline   - DEPLOY_INLINE  over decoded code bytes (deploy.js)
     //   v2/v3 chunked  - DEPLOY_CHUNKED, base only; the v4 carriers already paid per-byte (deploy.js)
     //   v4 carrier     - DEPLOY_CARRIER over the carried CODE_PART slice (deploy_chunk.js)
-    //   EXECUTE        - EXECUTE base before its native-metered height gate. After the
-    //                    gate, computeFeeQuote uses a dry-run estimate instead.
+    //   EXECUTE        - EXECUTE base before its native-metered height gate. From the gate
+    //                    the fee depends on gas used, so this returns null (no static price)
+    //                    and only the API-key-gated feequoteexact prices it from a dry run.
     // The arithmetic itself is NOT reproduced here: it is the single util.vmGasCost each of
     // those handlers calls, so a term added to one is added to this quote too.
     // Returns { gasCost, xchainFee }, { error } for an input the handler would reject outright,
@@ -228,6 +247,8 @@ module.exports = {
         let gasCost  = null;
 
         if(action === 'EXECUTE'){
+            // A base-only price underfunds a metered EXECUTE, which keeps the fee when it runs out of gas.
+            if(executeNativeMeteredGasActive(this, blockIndex)) return null;
             gasCost = this.util.vmGasCost(schedule, 'EXECUTE', 0);
         } else if(action === 'DEPLOY'){
             let format = this.util.getFormatVersion(params[0]);
@@ -248,6 +269,8 @@ module.exports = {
 
         if(gasCost === null || !Number.isFinite(Number(gasCost)))
             return null;
+        if(!await this.gasTokenPresent(blockIndex, null))
+            return { gasCost: 0, xchainFee: '0.00000000', gasTokenAbsent: true };
         return { gasCost: gasCost, xchainFee: this.util.bcmul(gasCost, this.config['GAS_PRICE'], 8) };
     }
 };

@@ -33,6 +33,7 @@ const XBridge  = require('../../../../src/actions/xbridge/index.js');
 // The bridge map is a registry row (W5): a case that needs a chain-specific slot
 // stubs activeAt() for the key instead of writing into the shipped map.
 const { stubGate } = require('../../../helpers/gate_modules.js');
+const gateRegistry = require('../../../../src/consensus/gate_registry.js');
 const XCHAIN_BRIDGE_KEY = 'xchain_bridge_activation.XCHAIN_BRIDGE_ACTIVATION';
 const { DEST, makeHandler, makeData } = require('./xbridge.test/helpers/xbridge_context.js');
 
@@ -57,6 +58,7 @@ describe('XBRIDGE action handler @regression @tier3', function(){
             assert.strictEqual(V.TICK_USE_V0,         'invalid: TICK (use XBRIDGE v0)');
             assert.strictEqual(V.TICK_SUBASSET,       'invalid: TICK (subassets are not bridgeable yet)');
             assert.strictEqual(V.TICK_TOO_LONG,       'invalid: TICK (too long to bridge)');
+            assert.strictEqual(V.TICK_REFERENCE,      'invalid: TICK (reference not allowed)');
             assert.strictEqual(V.TICK_NOT_BRIDGEABLE, 'invalid: TICK (not bridgeable to DEST_COIN)');
             assert.strictEqual(V.TICK_NOT_BRIDGED,    'invalid: TICK (not bridged)');
             assert.strictEqual(V.BTC_ADDRESS,         'invalid: BTC_ADDRESS');
@@ -93,10 +95,10 @@ describe('XBRIDGE action handler @regression @tier3', function(){
         });
 
         it('refuses every version below its activation and reads nothing', async function(){
-            // Mainnet parks both gates at the house sentinel 9999999999.
+            const below = gateRegistry.get(XCHAIN_BRIDGE_KEY)['BTC:testnet'] - 1;
             for(let format of [0, 1, 2, 3, 4, 5]){
-                let { handler, indexerDb } = makeHandler({ coin: 'BTC', network: 'mainnet' });
-                let data = makeData(format, 'BTC');
+                let { handler, indexerDb } = makeHandler({ coin: 'BTC', network: 'testnet' });
+                let data = makeData(format, 'BTC', { BLOCK_INDEX: below });
                 await handler.parse([String(format), 'DOGE', DEST, '1', ''], data, null);
                 assert.strictEqual(data['STATUS'], 'invalid: XBRIDGE before activation',
                     'v' + format + ' below activation');

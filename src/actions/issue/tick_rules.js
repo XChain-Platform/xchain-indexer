@@ -32,7 +32,7 @@ const CHILD_TOKEN_INDEPENDENT_EDITS_KEY =
 const TICK_NORMALIZE_KEY = 'tick_normalize_activation.TICK_NORMALIZE_ACTIVATION';
 const childTokenIndependentEditsGate = createRegistry();
 childTokenIndependentEditsGate.addGate(CHILD_TOKEN_INDEPENDENT_EDITS_KEY, 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 157235,
     'LTC:testnet': 4930600,
     'DOGE:testnet': 68012800,

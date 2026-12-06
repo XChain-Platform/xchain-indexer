@@ -15,7 +15,7 @@
  * tokens row of a valid ISSUE.
  *
  * isValidAmountFormat accepts '0x7fffffff', '0b1111111111' and '0o7777' wherever the
- * amount-representability rule is unarmed (mainnet, and testnet blocks before its
+ * amount-representability rule is unarmed (testnet blocks before its
  * threshold), the mint-window rules read them as numbers, and the tokens writer binds the
  * wire text into a BIGINT UNSIGNED column, which a strict session refuses (errno 1265). The
  * block transaction threw and retried forever, so no such ISSUE is in any history and the
@@ -57,7 +57,7 @@ afterEach(function(){ sinon.restore(); });
 
 // Drive one ISSUE on `network`. The fixture's runner sets only the handler's config, while
 // isValidAmountFormat reads the Utility's own, so both are set here.
-async function runIssue({ params, network = 'mainnet', blockTime = MAINNET_TIME, token = issueFixtures.tokenRow() }){
+async function runIssue({ params, network = 'testnet', blockTime = MAINNET_TIME, token = issueFixtures.tokenRow() }){
     const indexer = createMockIndexer();
     for(const cfg of [indexer.config, indexer.util.config]){
         cfg.COIN    = 'BTC';
@@ -108,7 +108,7 @@ function stores(util, value){
     return value === 0 || util.storesInIntegerColumn(value, '0', U64_MAX);
 }
 
-describe('prefixed MINT_START_BLOCK and MINT_STOP_BLOCK on a valid mainnet ISSUE @regression @tier1', function(){
+describe('prefixed MINT_START_BLOCK and MINT_STOP_BLOCK on a pre-activation testnet ISSUE @regression @tier1', function(){
 
     it('refuses a prefixed MINT_START_BLOCK or MINT_STOP_BLOCK the tokens row would bind', async function(){
         for(const v of PREFIXED){

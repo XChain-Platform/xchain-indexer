@@ -35,8 +35,8 @@ const ARMED_AT    = 400;   // below the 961000 freshness height, so the tracker 
 let origFetch;
 
 // Arms the oracle-shape row at `height` on mainnet BTC for the current test only.
-// The registry row is frozen (mainnet ships UNARMED), so the handler's read of it
-// is stubbed instead of the table edited; the harness's sinon.restore() disarms it.
+// The handler's registry read is stubbed instead of the table edited; the
+// harness's sinon.restore() removes the override.
 function armShapeAt(height) {
     stubActiveAt(sinon, SHAPE_ROW, false).withArgs(SHAPE_ROW)
         .callsFake((key, network, coin, blockIndex) =>
@@ -79,8 +79,8 @@ describe('Dispenser action handler @regression @tier2', function () {
         //    tracker rejects. At/after the gate that answer throws and the existing
         //    catch reads it as not fresh. The window is BELOW the freshness causality
         //    gate, which is the only place the tracker is consulted at all, so it is
-        //    modelled on mainnet BTC with the shape gate armed there for the duration
-        //    of the case (mainnet ships UNARMED, which its own suite pins).
+        //    modelled on mainnet BTC with a shape-gate test override for the duration
+        //    of the case.
         describe('oracle-shape flag-day (malformed tracker reply must not grant freshness)', function () {
             beforeEach(function () { origFetch = global.fetch; });
             afterEach(function () { global.fetch = origFetch; });
@@ -120,9 +120,8 @@ describe('Dispenser action handler @regression @tier2', function () {
             beforeEach(function () { origFetch = global.fetch; });
             afterEach(function () { global.fetch = origFetch; });
 
-            it('with mainnet UNARMED (as shipped) the malformed reply still grants freshness', async function () {
-                // The posture the fleet deploys with: registering the gate moves no
-                // mainnet verdict until the operator sizes the height on the arming train.
+            it('below a test override the malformed reply still grants freshness', async function () {
+                armShapeAt(501);
                 const status = await runWithTrackerReply({ height: '100' }, 500);
                 assert.strictEqual(status, 'valid');
             });

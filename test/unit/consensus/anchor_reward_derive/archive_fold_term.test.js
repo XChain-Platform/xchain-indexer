@@ -17,9 +17,16 @@ const sinon = require('sinon');
 const derive = require('../../../../src/consensus/anchor_reward_derive.js');
 const AnchorProofClient = require('../../../../src/consensus/doge_peer_clients/anchor_proof_client.js');
 const { stubActiveAt } = require('../../../helpers/gate_modules.js');
+const registry = require('../../../../src/consensus/gate_registry.js');
+
+function terminatedAt(network, coin, height) {
+    return Boolean(registry.activeAt(TERM_GATE, network, coin, height, null)
+        && registry.activeAt(FOLD_GATE, network, coin, height, null));
+}
 
 const PUBLISHER = 'aa'.repeat(32);
 const FOLD_ENV = 'XC_ANCHOR_FOLD_REGTEST_ACTIVATION';
+const FOLD_GATE = 'anchor_fold_activation.ANCHOR_FOLD_ACTIVATION';
 const TERM_GATE = 'anchor_archive_fold_term_activation.ANCHOR_ARCHIVE_FOLD_TERM_ACTIVATION';
 
 // Run fn with the fold gate active and the archive fold-term gate off, the one gate
@@ -99,6 +106,10 @@ describe('anchor archive fold-term gate', function () {
         it('keeps an archive reward eligible where the term is unarmed', function () {
             assert.strictEqual(derive.rowGatesActive(rewardRow({
                 network: 'mainnet', snapshot_block: 1000000,
+            })), !terminatedAt('mainnet', 'BTC', 1000000));
+            assert.strictEqual(terminatedAt('testnet', 'BTC', 1), false);
+            assert.strictEqual(derive.rowGatesActive(rewardRow({
+                network: 'testnet', snapshot_block: 1,
             })), true);
             withFoldOnly(function () {
                 assert.strictEqual(derive.rowGatesActive(rewardRow()), true);
@@ -128,7 +139,12 @@ describe('anchor archive fold-term gate', function () {
         it('keeps archive proof valid where the term is unarmed', function () {
             assert.strictEqual(proofClient().judge([
                 archiveAnchor({ checkpoint_network: 'mainnet' }),
-            ], archiveReward({ network: 'mainnet' })), 'verified');
+            ], archiveReward({ network: 'mainnet' })),
+            terminatedAt('mainnet', 'DOGE', 0) ? 'rejected' : 'verified');
+            assert.strictEqual(terminatedAt('testnet', 'DOGE', 0), false);
+            assert.strictEqual(proofClient().judge([
+                archiveAnchor({ checkpoint_network: 'testnet' }),
+            ], archiveReward({ network: 'testnet' })), 'verified');
             withFoldOnly(function () {
                 assert.strictEqual(proofClient().judge([archiveAnchor()], archiveReward()), 'verified');
             });

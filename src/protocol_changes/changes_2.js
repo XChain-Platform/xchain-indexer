@@ -247,21 +247,17 @@ module.exports = [
     // entry gates the CREATE-side acceptance rule (local block, like any acceptance
     // rule); the match-canonical format flip is keyed on the BTC-anchored
     // snapshot_block via the twin-module pattern (see the STAKE_WEIGHTED_QUORUM note
-    // below), NOT this entry. The mainnet timestamp is CONFIRMED (2026-07-07,
-    // re-anchored the same day when the contract-era cohort moved to 2026-08-07) at
-    // 2027-01-01 00:00:00 UTC, on its own date months AFTER the CONTROLLER_GUARD
-    // flag-day: the deny window between the two dates is the safe interim while the
-    // fleet upgrades to legs-in-canonical. The canonical partner is ARMED at BTC anchor
-    // 961000 (~2026-08-04), months before this date, satisfying the canonical-first
-    // ordering; if the CONTROLLER_GUARD cohort moves again, re-decide this date
-    // deliberately, keeping a deny window after the cohort and never placing it before
-    // the canonical partner; a wrong value is a fork. testnet/regtest activate at genesis so the
+    // below), NOT this entry. The MR-61 mainnet arming retired the 2027-01-01 instant:
+    // mainnet has no time gate and opens at mainnet block 961000, the same height as
+    // the canonical partner (cross_chain_royalty_activation.CROSS_CHAIN_ROYALTY_ACTIVATION,
+    // BTC anchor ~2026-08-04), so the two open together and create-side never opens
+    // first; a wrong value is a fork. testnet/regtest activate at genesis so the
     // propagate+apply path is exercisable from block 0; regtest accepts an env
     // override (a future activation time) so the OFF/deny path stays drillable on a
     // single-node regtest stack. The override is regtest-only ON PURPOSE: two
     // regtest nodes with different overrides fork each other, which is fine for a
     // one-node drill and unacceptable anywhere else.
-    ['CROSS_CHAIN_ROYALTY', '0.2.0',1798761600,0,ccRoyaltyRegtestTime,0,0,0],
+    ['CROSS_CHAIN_ROYALTY', '0.2.0',0,0,ccRoyaltyRegtestTime,961000,0,0],
 
     // REST_PATTERN_METER: the deploy half of the rest-destructuring metering change.
     // A rest destructure (`{...c}`, `[...c]`) copies O(n) at a flat __gas(1) today, so
@@ -285,7 +281,7 @@ module.exports = [
     // unconditionally; measured 2026-09-09, no deployed contract on any chain uses rest
     // syntax (0 mainnet contracts; 12 on TBTC, none containing `...` outside a comment),
     // so arming testnet at genesis reinterprets no accepted deploy.
-    ['REST_PATTERN_METER', '0.2.0',1798761600,0,0,0,0,0],
+    ['REST_PATTERN_METER', '0.2.0',0,0,0,0,0,0],
 
     // Async/Promise contract surface (VM CONSENSUS_VERSION '2'). Below this
     // activation the on-chain deploy validator (validateSyntax) ACCEPTS a

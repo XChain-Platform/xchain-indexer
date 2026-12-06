@@ -25,6 +25,18 @@ const LTC_PRICES = { 'XCHAIN/USD': '1.00000000', 'LTC/USD': '100.00000000' };
 const CODE_B64   = Buffer.from('x', 'utf8').toString('base64');
 const EXECUTE_METER_ENV = 'XC_EXECUTE_NATIVE_METERED_GAS_REGTEST_ACTIVATION';
 
+// Runs `fn` with the native-metered EXECUTE gate armed from block 0, restoring the env after.
+async function withMeterArmed(fn){
+    const before = process.env[EXECUTE_METER_ENV];
+    process.env[EXECUTE_METER_ENV] = '0';
+    try {
+        return await fn();
+    } finally {
+        if(before === undefined) delete process.env[EXECUTE_METER_ENV];
+        else process.env[EXECUTE_METER_ENV] = before;
+    }
+}
+
 // DEPLOY/EXECUTE stage their protocol fee from the gas schedule BEFORE entering
 // the VM, and that pre-VM number is what validateNativeCoinFee judges the native output
 // against. So they get a payable, verdict-free quote instead of the old `supported:false`
@@ -72,6 +84,22 @@ describe('native coin fee quote @regression @tier1', function () {
                 assert.strictEqual(q.gasCost, 1000);
                 assert.strictEqual(q.xchainFee, '0.01000000');
                 assert.strictEqual(q.requiredFeeSats, 10000);
+
+                let absent = makeCtx(util, makeDb({ prices: LTC_PRICES, gasToken: null }));
+                let free = await absent.ctx.computeFeeQuote.call(absent.ctx,
+                    { action: 'EXECUTE', params: ['0', 'contract1', 'method'], source: 'src' });
+                assert.strictEqual(free.gasTokenAbsent, true);
+                assert.strictEqual(free.requiredFeeSats, 0);
+                assert.strictEqual(free.valid, null);
+
+                const fault = new Error('token read failed');
+                let brokenDb = makeDb({ prices: LTC_PRICES, tokenError: fault });
+                brokenDb.suppressIndexIdCreation = 'prior';
+                let broken = makeCtx(util, brokenDb);
+                await assert.rejects(() => broken.ctx.computeFeeQuote.call(broken.ctx,
+                    { action: 'EXECUTE', params: ['0', 'contract1', 'method'], source: 'src' }),
+                /token read failed/);
+                assert.strictEqual(brokenDb.suppressIndexIdCreation, 'prior');
             });
 
             it('EXECUTE after activation: quotes dry-run gas plus the safety margin', async function () {
@@ -82,7 +110,8 @@ describe('native coin fee quote @regression @tier1', function () {
                     { dryRun: { xchainFee: '0.50000000' } });
                 let q;
                 try {
-                    q = await ctx.computeFeeQuote.call(ctx, { action: 'EXECUTE', params: ['0', 'contract1', 'method'], source: 'src' });
+                    q = await ctx.computeFeeQuote.call(ctx,
+                        { action: 'EXECUTE', params: ['0', 'contract1', 'method'], source: 'src' }, true);
                 } finally {
                     if(before === undefined) delete process.env[EXECUTE_METER_ENV];
                     else process.env[EXECUTE_METER_ENV] = before;
@@ -94,6 +123,20 @@ describe('native coin fee quote @regression @tier1', function () {
                 assert.strictEqual(q.xchainFee, '0.60000000');
                 assert.strictEqual(q.requiredFeeNative, '0.00600000');
                 assert.strictEqual(q.requiredFeeSats, 600000);
+
+                let absent = makeCtx(util, makeDb({ prices: LTC_PRICES, gasToken: null }),
+                    { dryRun: { xchainFee: null } });
+                let free;
+                process.env[EXECUTE_METER_ENV] = '0';
+                try {
+                    free = await absent.ctx.computeFeeQuote.call(absent.ctx,
+                        { action: 'EXECUTE', params: ['0', 'contract1', 'method'], source: 'src' }, true);
+                } finally {
+                    if(before === undefined) delete process.env[EXECUTE_METER_ENV];
+                    else process.env[EXECUTE_METER_ENV] = before;
+                }
+                assert.strictEqual(free.gasTokenAbsent, true);
+                assert.strictEqual(free.requiredFeeSats, 0);
             });
 
             it('EXECUTE after activation: refuses to quote when the dry run is unavailable', async function () {
@@ -104,7 +147,8 @@ describe('native coin fee quote @regression @tier1', function () {
                     { dryRun: { throws: true } });
                 let q;
                 try {
-                    q = await ctx.computeFeeQuote.call(ctx, { action: 'EXECUTE', params: ['0', 'contract1', 'method'], source: 'src' });
+                    q = await ctx.computeFeeQuote.call(ctx,
+                        { action: 'EXECUTE', params: ['0', 'contract1', 'method'], source: 'src' }, true);
                 } finally {
                     if(before === undefined) delete process.env[EXECUTE_METER_ENV];
                     else process.env[EXECUTE_METER_ENV] = before;
@@ -118,6 +162,66 @@ describe('native coin fee quote @regression @tier1', function () {
                 assert.strictEqual(q.requiredFeeSatsExact, undefined);
             });
 
+            it('EXECUTE after activation on the public feequote: refuses with no amount and never dry-runs', async function () {
+                let util = makeUtil('LTC', FEE_DEST);
+                let { ctx, calls } = makeCtx(util, makeDb({ prices: LTC_PRICES }),
+                    { dryRun: { xchainFee: '0.50000000' } });
+                let q = await withMeterArmed(() => ctx.computeFeeQuote.call(ctx,
+                    { action: 'EXECUTE', params: ['0', 'contract1', 'method'], source: 'src' }, false));
+                assert.strictEqual(calls.dryRuns, 0, 'the keyless quote must never run caller-chosen VM code');
+                assert.strictEqual(q.supported, false);
+                assert.strictEqual(q.denied, true);
+                assert.strictEqual(q.valid, false);
+                assert.match(q.error, /\/<coin>\/api\/feequoteexact/);
+                assert.match(q.error, /API-key-gated feequoteexact/);
+                assert.strictEqual(q.requiredFeeSats, undefined, 'a base-only amount would underfund a metered EXECUTE');
+                assert.strictEqual(q.xchainFee, undefined);
+                assert.strictEqual(q.gasCost, undefined);
+            });
+
+            it('EXECUTE after activation with exact omitted: refuses with no amount and never dry-runs', async function () {
+                let util = makeUtil('LTC', FEE_DEST);
+                let { ctx, calls } = makeCtx(util, makeDb({ prices: LTC_PRICES }),
+                    { dryRun: { xchainFee: '0.50000000' } });
+                let q = await withMeterArmed(() => ctx.computeFeeQuote.call(ctx,
+                    { action: 'EXECUTE', params: ['0', 'contract1', 'method'], source: 'src' }));
+                assert.strictEqual(calls.dryRuns, 0, 'an omitted exact flag must never run caller-chosen VM code');
+                assert.strictEqual(q.supported, false);
+                assert.strictEqual(q.denied, true);
+                assert.strictEqual(q.valid, false);
+                assert.match(q.error, /\/<coin>\/api\/feequoteexact/);
+                assert.strictEqual(q.requiredFeeSats, undefined);
+            });
+
+            it('EXECUTE after activation on feequoteexact: still prices from the dry run', async function () {
+                let util = makeUtil('LTC', FEE_DEST);
+                let { ctx, calls } = makeCtx(util, makeDb({ prices: LTC_PRICES }),
+                    { dryRun: { xchainFee: '0.50000000' } });
+                let q = await withMeterArmed(() => ctx.computeFeeQuote.call(ctx,
+                    { action: 'EXECUTE', params: ['0', 'contract1', 'method'], source: 'src' }, true));
+                assert.strictEqual(calls.dryRuns, 1);
+                assert.strictEqual(calls.dryRunArgs.label, 'feequoteexact EXECUTE');
+                assert.strictEqual(q.gasCost, 60000);
+                assert.strictEqual(q.requiredFeeSats, 600000);
+            });
+
+            it('staticProtocolFee: EXECUTE is base-priced before activation and unpriceable after it', async function () {
+                let util = makeUtil('LTC', FEE_DEST);
+                let { ctx } = makeCtx(util, makeDb({ prices: LTC_PRICES }));
+                const before = process.env[EXECUTE_METER_ENV];
+                delete process.env[EXECUTE_METER_ENV];
+                let legacy;
+                try {
+                    legacy = await ctx.staticProtocolFee.call(ctx, 'EXECUTE', ['0', 'contract1', 'method'], 100);
+                } finally {
+                    if(before !== undefined) process.env[EXECUTE_METER_ENV] = before;
+                }
+                assert.strictEqual(legacy.gasCost, 1000);
+                let metered = await withMeterArmed(() =>
+                    ctx.staticProtocolFee.call(ctx, 'EXECUTE', ['0', 'contract1', 'method'], 100));
+                assert.strictEqual(metered, null, 'a base-only price is an underfunded metered EXECUTE');
+            });
+
             it('DEPLOY v2/v3 chunked: base only, the v4 carriers already paid per-byte', async function () {
                 let util = makeUtil('LTC', FEE_DEST);
                 for(let version of ['2', '3']){
@@ -126,6 +230,11 @@ describe('native coin fee quote @regression @tier1', function () {
                     assert.strictEqual(q.gasCost, 100000, 'v' + version + ' charges no per-byte component');
                     assert.strictEqual(q.xchainFee, '1.00000000');
                 }
+                let absent = makeCtx(util, makeDb({ prices: LTC_PRICES, gasToken: null }));
+                let free = await absent.ctx.computeFeeQuote.call(absent.ctx,
+                    { action: 'DEPLOY', params: ['2', 'a'.repeat(64), '500000', ''], source: 'src' });
+                assert.strictEqual(free.gasTokenAbsent, true);
+                assert.strictEqual(free.requiredFeeSats, 0);
             });
         });
     });
@@ -201,10 +310,10 @@ describe('native coin fee quote @regression @tier1', function () {
                 assert.strictEqual(q.requiredFeeSats, undefined);
             });
 
-            it('BATCH/XEXEC refusal on a native-only chain does not advise the XCHAIN lane', async function () {
+            it('XEXEC refusal on a native-only chain does not advise the XCHAIN lane', async function () {
                 let util = makeUtil('DOGE', FEE_DEST);
                 let { ctx } = makeCtx(util, makeDb({ prices: BTC_PRICES }));
-                let q = await ctx.computeFeeQuote.call(ctx, { action: 'BATCH', params: ['0', 'SEND|0|FOO|1|dest'], source: 'src' });
+                let q = await ctx.computeFeeQuote.call(ctx, { action: 'XEXEC', params: ['0', 'x'], source: 'src' });
                 assert.strictEqual(q.supported, false);
                 assert.ok(!/pay the fee in XCHAIN/.test(q.error), 'DOGE has no XCHAIN fee lane: ' + q.error);
                 assert.ok(/DOGE/.test(q.error), q.error);

@@ -50,11 +50,15 @@ function wire(db, state) {
         writes.push({ sql, args });
         if (/^\s*UPDATE contract_(?:un)?stakes SET signing_pubkey_id/i.test(sql)) return [];
         if (/^\s*INSERT INTO contract_delegation_rotations/i.test(sql)) return [];
-        if (/FROM contract_delegations d\b/i.test(sql)) return state.governing || [];
         if (/FROM contract_delegation_rotations r\b/i.test(sql))
-            return (args && args[0] === 'contract_unstakes')
+            return (args && args.includes('contract_unstakes'))
                 ? (state.unstakeRotations || [])
                 : (state.rotations || []);
+        if (/JOIN contract_stakes t\b/i.test(sql))
+            return setRows(state.stakeRows, state.governing);
+        if (/JOIN contract_unstakes t\b/i.test(sql))
+            return setRows(state.unstakeRows, state.governing);
+        if (/FROM contract_delegations d\b/i.test(sql)) return state.governing || [];
         if (/FROM contract_stakes[\s\S]*WHERE signing_pubkey_id=\?/i.test(sql))
             return state.pubkeyHeldByStake || [];
         if (/FROM contract_delegations[\s\S]*WHERE signing_pubkey_id=\?/i.test(sql))
@@ -66,6 +70,11 @@ function wire(db, state) {
         return [];
     });
     return writes;
+}
+
+function setRows(rows = [], governingRows = []) {
+    let action = governingRows.length === 1 ? governingRows[0].action_index : undefined;
+    return rows.map(row => Object.assign({ delegation_action_index: action }, row));
 }
 
 const rewrites = (writes) => writes.filter(w => /UPDATE contract_stakes SET signing_pubkey_id/i.test(w.sql));

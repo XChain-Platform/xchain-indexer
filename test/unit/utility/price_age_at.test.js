@@ -13,6 +13,7 @@
  ********************************************************************/
 
 const assert = require('assert');
+const gateRegistry = require('../../../src/consensus/gate_registry');
 const { maxPriceAgeSecondsAt } = require('../../../src/utility/price_age/oracle_price_age.js');
 
 describe('price age at block', function(){
@@ -31,8 +32,10 @@ describe('price age at block', function(){
             assert.strictEqual(maxPriceAgeSecondsAt(config, 'testnet', chainKey, 1), 1800);
     });
 
-    it('selects the standard value for unarmed mainnet', function(){
-        assert.strictEqual(maxPriceAgeSecondsAt(config, 'mainnet', 'BTC', 9999999998), 1800);
+    it('selects the value the mainnet registry row implies', function(){
+        const key = 'oracle_price_age_hourly_activation.ORACLE_PRICE_AGE_HOURLY_ACTIVATION';
+        const hourly = gateRegistry.activeAt(key, 'mainnet', 'BTC', 9999999998, null);
+        assert.strictEqual(maxPriceAgeSecondsAt(config, 'mainnet', 'BTC', 9999999998), hourly ? 4500 : 1800);
     });
 
     it('falls back when the hourly key is missing at activation', function(){

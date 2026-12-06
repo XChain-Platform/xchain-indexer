@@ -150,7 +150,7 @@ const WRITE_METHODS = new Set([]);
 
 // Methods that execute the VM / mutate AUTO_INCREMENT and must fail closed (401)
 // without a valid x-api-key when a key is configured, even though they roll back.
-const GATED_EXEC_METHODS = new Set(['feequotedryrun']);
+const GATED_EXEC_METHODS = new Set(['feequotedryrun', 'feequoteexact']);
 
 // Set of federation read methods that require the API key when one is
 // configured. These expose the staked validator set and the pending
@@ -176,6 +176,7 @@ const FEDERATION_READ_METHODS = new Set([
     'getpricebatchpayload',
     'getattestbatches',
     'getanchorconfirmations',
+    'getlatestanchor',
     'getrollcallsigners',
     'getarchiveanchor',
     'getreorghistory',
@@ -354,6 +355,9 @@ async function startApi(){
     const server = app.listen(INDEXER_API_PORT, () => {
       getLogger().info('API listening on port ' + INDEXER_API_PORT);
     });
+    server.requestTimeout = 30 * 1000;
+    server.headersTimeout = 15 * 1000;
+    server.connectionsCheckingInterval = 1000;
 
     // Start the Indexer (trap any errors and log them before exiting the indexer).
     // start() awaits the block loop, so this promise SETTLES when the loop breaks:

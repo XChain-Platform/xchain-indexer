@@ -59,9 +59,10 @@ const HEIGHTS  = [0, 1, 145000, 958500, 962500, 3160000, 6335000, 67500000, 9999
 // "every INERT chain" loops below scope themselves around it. Those loops must
 // derive their exclusions from this set rather than hardcoding a pair, or they
 // silently narrow: the loop would claim every other chain gates to null while
-// walking over chains that do not. What is inert here is mainnet plus the two
-// non-BTC regtests.
+// walking over chains that do not. What is inert here is the two non-BTC regtests,
+// plus each mainnet chain below its key collation height, where its slot arms.
 const ARMED = { contract_state_root: {
+    'BTC:mainnet': 962500, 'LTC:mainnet': 3160000, 'DOGE:mainnet': 6335000,
     'BTC:regtest': 10000, 'BTC:testnet': 0, 'LTC:testnet': 0, 'DOGE:testnet': 0 } };
 
 // Is this chain armed for ANY reserved slot, at any height?

@@ -27,8 +27,8 @@ const bind = (h) => { ({ indexer, handler, offender } = h); };
 
 // ── XCONFIG (the 6th engine: whole-federation membership) ──
 // Config content = `snapshot_block|config_digest`; equivocation = same (seq, view),
-// same snapshot_block, DIFFERENT digest. Membership resolves against getActiveValidators
-// (the whole federation), labelled with the sentinel capability 'config'.
+// same snapshot_block, DIFFERENT digest. Membership resolves against the whole
+// federation set, labelled with the sentinel capability 'config'.
 // configProof in helpers/slash_harness.js builds the equivocating pair.
 
 describe('SLASH action handler: equivocation verifier @regression', function () {
@@ -41,7 +41,8 @@ describe('SLASH action handler: equivocation verifier @regression', function () 
 
         assert.strictEqual(d['STATUS'], 'valid', 'got ' + d['STATUS']);
         // membership checked against the WHOLE federation at the BURIED in-content snapshot_block
-        assert.deepStrictEqual(indexer.indexerDb.getActiveValidators.firstCall.args, [buried(150)]);
+        assert.deepStrictEqual(indexer.indexerDb.getActiveStakeWeights.firstCall.args, [buried(150)]);
+        assert.ok(indexer.indexerDb.getActiveValidators.notCalled);
         assert.ok(indexer.indexerDb.getValidatorsByCapability.notCalled, 'config must NOT use a capability set');
         assert.ok(indexer.indexerDb.slashCapabilityStake.calledOnce);
         // audit row keyed by the sentinel 'config' capability
@@ -49,7 +50,7 @@ describe('SLASH action handler: equivocation verifier @regression', function () 
     });
 
     it('REJECTS XCONFIG when the offender is not in the federation snapshot', async function () {
-        indexer.indexerDb.getActiveValidators = sinon.stub().resolves([]);   // empty federation set
+        indexer.indexerDb.getActiveStakeWeights = sinon.stub().resolves([]);
         const { msgA, msgB } = configProof(150);
         const d = data();
         await handler.parse(params('config', offender.pubHex, msgA, offender.privateKey, msgB, offender.privateKey), d, null);

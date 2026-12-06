@@ -48,12 +48,12 @@ function indexerActivationAt(network, coin, height) {
 }
 
 describe('protocol_changes/vm_twin/json_stringify_reentry_matches_vm: activation parity @regression @tier1', function () {
-    it('registers a per-chain height row, unarmed on mainnet, armed on testnet at its v0.24.0 heights, live on regtest', function () {
+    it('registers a per-chain height row, active from mainnet and regtest genesis, armed on testnet at its v0.24.0 heights', function () {
         assert.strictEqual(ProtocolChanges.registry.unitOf(KEY), 'height');
         assert.deepStrictEqual(indexerActivation(), {
-            'BTC:mainnet': ProtocolChanges.UNARMED,
-            'LTC:mainnet': ProtocolChanges.UNARMED,
-            'DOGE:mainnet': ProtocolChanges.UNARMED,
+            'BTC:mainnet': 0,
+            'LTC:mainnet': 0,
+            'DOGE:mainnet': 0,
             'BTC:testnet': 156908,
             'LTC:testnet': 4927400,
             'DOGE:testnet': 68005165,

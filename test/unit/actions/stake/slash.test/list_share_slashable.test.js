@@ -10,6 +10,9 @@
 
 const assert = require('assert');
 const { listShareSlashable } = require('../../../../../src/actions/slash/resolve_slot.js');
+const gateRegistry = require('../../../../../src/consensus/gate_registry.js');
+
+const GATE = 'list_share_producer_activation.LIST_SHARE_PRODUCER_ACTIVATION';
 
 const prefix = ['EQUIV', 'XLISTSHARE', 'id', '0', '', ''].join('|');
 const message = (field) => prefix + ['XLISTSHARE', 'id', field, 'DOGE'].join('|');
@@ -19,11 +22,14 @@ describe('SLASH list-share producer gate @regression', function () {
         assert.strictEqual(listShareSlashable(message('0'), prefix, 'regtest'), true);
     });
 
-    it('rejects list-shares below the testnet producer height and while mainnet is unarmed', function () {
-        // v0.21.1 arms the testnet producer at 154777; mainnet stays on the sentinel.
+    it('rejects list-shares below the testnet producer height and below the registered mainnet height', function () {
+        // v0.21.1 arms the testnet producer at 154777; mainnet is read from the registry.
         assert.strictEqual(listShareSlashable(message('154776'), prefix, 'testnet'), false);
         assert.strictEqual(listShareSlashable(message('154777'), prefix, 'testnet'), true);
-        assert.strictEqual(listShareSlashable(message('9999999998'), prefix, 'mainnet'), false);
+        const mainnet = gateRegistry.get(GATE).mainnet;
+        assert.strictEqual(listShareSlashable(message('9999999998'), prefix, 'mainnet'), 9999999998 >= mainnet);
+        assert.strictEqual(listShareSlashable(message(String(mainnet - 1)), prefix, 'mainnet'), false);
+        assert.strictEqual(listShareSlashable(message(String(mainnet)), prefix, 'mainnet'), true);
     });
 
     it('rejects a non-numeric snapshot block', function () {

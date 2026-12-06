@@ -16,7 +16,7 @@ const KEY = 'protocol_changes.changes.STATE_KEY_STORABLE';
 
 // The twin of xchain-vm STATE_KEY_STORABLE_ACTIVATION, armed on testnet at 2026-11-17T00:00Z.
 // Judged through isEnabled() over a stubbed decoder block time: dark at time 1 and one second
-// short, live from the instant. Mainnet stays dark and regtest is live from genesis.
+// short, live from the instant. Mainnet and regtest are live from genesis.
 function enabledAt(name, network, time) {
     const pc = new ProtocolChanges({ config: { NETWORK: network }, util: {}, decoderDb: { getBlockTime: async () => time } });
     return pc.isEnabled(name, 1);
@@ -29,23 +29,23 @@ describe('protocol_changes/STATE_KEY_STORABLE row @regression @tier1', function 
         assert.ok(Object.prototype.hasOwnProperty.call(changes, 'STATE_KEY_STORABLE'));
         assert.deepStrictEqual(changes.STATE_KEY_STORABLE, ProtocolChanges.get(KEY));
         assert.deepStrictEqual(entry, [
-            'STATE_KEY_STORABLE', '0.2.0', ProtocolChanges.UNARMED, 1794873600, 0, 0, 0, 0,
+            'STATE_KEY_STORABLE', '0.2.0', 0, 1794873600, 0, 0, 0, 0,
         ]);
     });
 
-    it('is unarmed on mainnet, armed on testnet at its instant and active from regtest genesis', async function () {
+    it('is active from mainnet and regtest genesis and armed on testnet at its instant', async function () {
         const row = ProtocolChanges.get(KEY);
-        assert.strictEqual(row.mainnet_time, ProtocolChanges.UNARMED);
+        assert.strictEqual(row.mainnet_time, 0);
         assert.strictEqual(row.testnet_time, 1794873600);
         assert.strictEqual(row.regtest_time, 0);
         assert.strictEqual(await enabledAt('STATE_KEY_STORABLE', 'testnet', 1), false);
         assert.strictEqual(await enabledAt('STATE_KEY_STORABLE', 'testnet', row.testnet_time - 1), false);
         assert.strictEqual(await enabledAt('STATE_KEY_STORABLE', 'testnet', row.testnet_time), true);
-        assert.strictEqual(await enabledAt('STATE_KEY_STORABLE', 'mainnet', ProtocolChanges.UNARMED - 1), false);
+        assert.strictEqual(await enabledAt('STATE_KEY_STORABLE', 'mainnet', 0), true);
         assert.strictEqual(await enabledAt('STATE_KEY_STORABLE', 'regtest', 0), true);
-        assert.strictEqual(ProtocolChanges.STATE_KEY_STORABLE_MAINNET_TIME, ProtocolChanges.UNARMED);
+        assert.strictEqual(ProtocolChanges.STATE_KEY_STORABLE_MAINNET_TIME, 0);
         assert.strictEqual(ProtocolChanges.STATE_KEY_STORABLE_TESTNET_TIME, row.testnet_time);
-        assert.strictEqual(ProtocolChanges.get('protocol_changes.STATE_KEY_STORABLE_MAINNET_TIME'), ProtocolChanges.UNARMED);
+        assert.strictEqual(ProtocolChanges.get('protocol_changes.STATE_KEY_STORABLE_MAINNET_TIME'), 0);
         assert.strictEqual(ProtocolChanges.get('protocol_changes.STATE_KEY_STORABLE_TESTNET_TIME'), row.testnet_time);
     });
 

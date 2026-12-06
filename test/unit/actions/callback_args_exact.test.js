@@ -33,7 +33,7 @@ const ed25519 = require('../../../src/consensus/ed25519.js');
 const bindingCallback = require('../../../src/actions/vote/binding_callback.js');
 const { FRAMEWORK_CALLBACK, CALLBACK_ARGS_EXACT } = require('../../../src/consensus/exec_context.js');
 const CHANGES = require('../../../src/protocol_changes/changes_5.js');
-const { UNARMED } = require('../../../src/protocol_changes/core.js');
+const gateRegistry = require('../../../src/consensus/gate_registry.js');
 
 const CALL_ID = 'c'.repeat(64);
 
@@ -134,9 +134,10 @@ describe('CALLBACK_ARGS_EXACT: registry row @regression @tier1', function () {
 
     const row = () => CHANGES.find(r => r[0] === CALLBACK_ARGS_EXACT);
 
-    it('is declared unarmed on mainnet and armed on testnet at the v0.24.0 instant', function () {
+    it('matches the registry on mainnet and is armed on testnet at the v0.24.0 instant', function () {
         assert.ok(row(), 'gate row missing');
-        assert.strictEqual(row()[2], UNARMED, 'mainnet');
+        const registered = gateRegistry.get('protocol_changes.changes.' + CALLBACK_ARGS_EXACT);
+        assert.strictEqual(row()[2], registered.mainnet_time, 'mainnet');
         assert.strictEqual(row()[3], 1792303200, 'testnet');
     });
 

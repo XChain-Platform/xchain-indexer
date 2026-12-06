@@ -38,6 +38,9 @@ const settleLeg      = require('../../../src/actions/cross_settle/settle_leg.js'
 const Xexec          = require('../../../src/actions/xexec/index.js');
 const dispatchQuorum = require('../../../src/actions/xexec/dispatch_quorum.js');
 const runTarget      = require('../../../src/actions/xexec/run_target.js');
+const { stubGate } = require('../../helpers/gate_modules.js');
+
+const KEY = 'pass_progress_retirement_activation.PASS_PROGRESS_RETIREMENT_ACTIVATION';
 
 const GRACE  = 12;                                // BTC blocks
 const BLOCKS = 40;
@@ -141,6 +144,7 @@ describe('pass progress retirement: the CROSS_SETTLE pass @regression', function
 
     for (const network of ['mainnet', 'testnet']) {
         it('on ' + network + ', replays the pass unchanged', async function () {
+            stubGate(sinon, KEY, false);
             assertUnarmed(await settleRun(network));
         });
     }
@@ -157,6 +161,7 @@ describe('pass progress retirement: the XEXEC dispatch pass @regression', functi
 
     for (const network of ['mainnet', 'testnet']) {
         it('on ' + network + ', replays the pass unchanged', async function () {
+            stubGate(sinon, KEY, false);
             assertUnarmed(await xexecRun(network));
         });
     }

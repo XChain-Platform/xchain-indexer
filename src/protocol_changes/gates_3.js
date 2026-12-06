@@ -235,7 +235,7 @@ addGate('protocol/constants.ORACLE_VM_MAX_ROWS', 'constant', 50000);
 // the id resolves to, so it needs the key handoff like a named-tick SEND. Mainnet stays
 // unarmed until the replay is measured.
 addGate('send_caret_pack_key_activation.SEND_CARET_PACK_KEY_ACTIVATION', 'time', {
-    mainnet: null,
+    mainnet: 0,
     testnet: 0,
     regtest: 0,
 });
@@ -288,10 +288,10 @@ addGate('slash_ledger_consolidation_activation.SLASH_LEDGER_CONSOLIDATION_ACTIVA
 // deactivated and past cooldown is admissible for STAKE v1; below it the
 // legacy "any valid stakes row ever" refusal runs unchanged.
 addGate('stake_key_reuse_activation.STAKE_KEY_REUSE_ACTIVATION', 'height', {
-    'BTC:mainnet':  null,         // INERT: operator-owned, sized above the deploy tip on the arming train
-    'LTC:mainnet':  null,         // INERT: capability STAKE is BTC-only; carried for shape
-    'DOGE:mainnet': null,         // INERT: capability STAKE is BTC-only; carried for shape
-    mainnet:        null,         // INERT: a coin with no entry above inherits the unarmed posture
+    'BTC:mainnet':  0,         // ARMED at genesis (0)
+    'LTC:mainnet':  0,         // INERT: capability STAKE is BTC-only; carried for shape
+    'DOGE:mainnet': 0,         // INERT: capability STAKE is BTC-only; carried for shape
+    mainnet:        0,         // ARMED at genesis (0) for a coin with no entry above
     'BTC:testnet':  156000,       // SIZED 2026-09-11 from chain_tip 151,991
     'LTC:testnet':  4897000,      // SIZED 2026-09-11 from chain_tip 4,883,971
     'DOGE:testnet': 67920000,     // SIZED 2026-09-11 from chain_tip 67,887,900
@@ -305,10 +305,10 @@ addGate('stake_key_reuse_activation.STAKE_KEY_REUSE_ACTIVATION', 'height', {
 // for a held tick whose amount is not above zero; below it the legs are
 // written exactly as the deployed fleet writes them.
 addGate('sweep_zero_leg_activation.SWEEP_ZERO_LEG_ACTIVATION', 'height', {
-    'BTC:mainnet':  null,         // INERT: operator-owned, sized above the deploy tip on the arming train
-    'LTC:mainnet':  null,         // INERT: operator-owned, sized above the deploy tip on the arming train
-    'DOGE:mainnet': null,         // INERT: operator-owned, sized above the deploy tip on the arming train
-    mainnet:        null,         // INERT: a coin with no entry above inherits the unarmed posture
+    'BTC:mainnet':  0,         // ARMED at genesis (0)
+    'LTC:mainnet':  0,         // ARMED at genesis (0)
+    'DOGE:mainnet': 0,         // ARMED at genesis (0)
+    mainnet:        0,         // ARMED at genesis (0) for a coin with no entry above
     'BTC:testnet':  156000,       // SIZED 2026-09-11 from chain_tip 151,994; shared with STAKE_KEY_REUSE_ACTIVATION
     'LTC:testnet':  4897000,      // SIZED 2026-09-11 from chain_tip 4,883,984; shared with STAKE_KEY_REUSE_ACTIVATION
     'DOGE:testnet': 67920000,     // SIZED 2026-09-11 from chain_tip 67,888,041; shared with STAKE_KEY_REUSE_ACTIVATION
@@ -328,12 +328,12 @@ addGate('sweep_zero_leg_activation.SWEEP_ZERO_LEG_ACTIVATION', 'height', {
 // characters or longer).
 //
 // Testnet BTC, LTC and DOGE are pinned at the heights the v0.21.0 freeze height plan set;
-// only the bare `testnet` fallback, for a coin with no entry, stays at the sentinel. Mainnet is a genesis-arm candidate under the genesis-arm
-// method and stays at the sentinel until the mainnet replicas measure zero mined
-// ISSUEs of a short or listed name, valid OR invalid: an armed height below a real one
-// would re-verdict it and move that chain's hashes.
+// only the bare `testnet` fallback, for a coin with no entry, stays at the sentinel. Mainnet is armed per
+// coin one block above its XChain genesis block, the TOKEN_BRIDGE_ACTIVATION height, so no mined ISSUE
+// on any mainnet chain predates it: an armed height below a real one would re-verdict it
+// and move that chain's hashes.
 addGate('tick_namespace_activation.TICK_NAMESPACE_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    'BTC:mainnet': 950001, 'LTC:mainnet': 3120001, 'DOGE:mainnet': 6240001, mainnet: 0,   // = TOKEN_BRIDGE_ACTIVATION per coin (one block above each genesis block)
     'BTC:testnet': 154567, // set by the v0.21.0 freeze height plan
     'LTC:testnet': 4903068, // set by the v0.21.0 freeze height plan
     'DOGE:testnet': 67951140, // set by the v0.21.0 freeze height plan
@@ -383,9 +383,9 @@ addGate('vm_lint_global_alias_activation.VM_LINT_GLOBAL_ALIAS_ACTIVATION', 'heig
 });
 
 addGate('bigint_surface_strip_heights.BIGINT_SURFACE_STRIP_ACTIVATION', 'height', {
-    'BTC:mainnet': UNARMED,
-    'LTC:mainnet': UNARMED,
-    'DOGE:mainnet': UNARMED,
+    'BTC:mainnet': 0,
+    'LTC:mainnet': 0,
+    'DOGE:mainnet': 0,
     'BTC:testnet': 156230,
     'LTC:testnet': 4912984,
     'DOGE:testnet': 67989993,
@@ -394,5 +394,5 @@ addGate('bigint_surface_strip_heights.BIGINT_SURFACE_STRIP_ACTIVATION', 'height'
 });
 
 addGate('action_admission_dispatched_only.ACTION_ADMISSION_DISPATCHED_ONLY', 'height', {
-    mainnet: UNARMED, 'BTC:testnet': 156230, 'LTC:testnet': 4912984, 'DOGE:testnet': 67989993, testnet: UNARMED, regtest: 0,
+    mainnet: 0, 'BTC:testnet': 156230, 'LTC:testnet': 4912984, 'DOGE:testnet': 67989993, testnet: UNARMED, regtest: 0,
 });

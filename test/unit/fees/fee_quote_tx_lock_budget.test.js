@@ -57,16 +57,18 @@ function makeQuoteCtx({ dryRunThrows = null, actions = Actions } = {}){
     util.config['GAS']                          = 'XCHAIN';
 
     let calls = { dryRuns: 0, dryRunArgs: null, memoSets: 0 };
+    let db = {
+        getLatestBlockIndex: async () => 100,
+        getBlockTime:        async () => 1000,
+        getLatestPrice:      async () => null
+    };
+    db.apiView = () => db;
     let ctx = {
         config:    util.config,
         util:      util,
         _calls:    calls,
         actionAliases: {},
-        indexerDb: {
-            getLatestBlockIndex: async () => 100,
-            getBlockTime:        async () => 1000,
-            getLatestPrice:      async () => null
-        },
+        indexerDb: db,
         protocolChanges: { isEnabled: async () => true },
         _preflightMemo: {
             key: (...a) => a.join('|'),

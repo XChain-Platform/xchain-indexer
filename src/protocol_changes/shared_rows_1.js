@@ -37,7 +37,7 @@ const { addGate, UNARMED, UNPINNED } = require('./shared_rows.js');
 // SHARED-GATES BEGIN
 // anchor_bundle_order_activation
 addGate('anchor_bundle_order_activation.ANCHOR_BUNDLE_ORDER_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 0,
     'BTC:testnet': 155001,
     'LTC:testnet': 4906040,
     'DOGE:testnet': 67962387,
@@ -304,7 +304,7 @@ addGate('anchor_reward_activation.ANCHOR_ATTEST_ARRIVAL_MARGIN_S', 'constant', 6
 // early-opening node alone in carrying a weaker completeness guarantee, and one map removes
 // that window.
 addGate('anchor_reward_activation.ANCHOR_ATTEST_BARRIER_ACTIVATION', 'height', {
-    mainnet: null,        // INERT under the 2026-08-29 mainnet write hold
+    mainnet: 0,        // ARMED at genesis: the barrier holds on mainnet from block 0
     // SIZED 2026-09-16 20:41Z, RE-SLID 2026-09-19 and 2026-09-23, on the BTC clock because this
     // member is BTC-only: the same instant as the family's BTC CONSUMER height, so the one
     // member that keeps BOTH certificates gains them together rather than carrying a lone extra
@@ -344,7 +344,7 @@ addGate('attest_relay_activation.ATTEST_RELAY_ACTIVATION', 'height', {
 // Per-network activation height (LOCAL COPY, parity-tested). Compared against
 // the ATTEST v0 request's own BTC block_index (the v3's, for a relayed request).
 addGate('attest_response_mirror_activation.ATTEST_RESPONSE_MIRROR_ACTIVATION', 'height', {
-    mainnet: null,        // INERT: operator-owned height, unratified. The legacy on-chain response path runs byte for byte.
+    mainnet: 0,        // ARMED at genesis: mainnet runs the mirror response path from block 0
     testnet: 151324,      // ARMED 2026-09-07 at the chain tip on the operator ruling: exercising the mirror on testnet is the point of this train, so it activates on deploy rather than waiting on a future height.
     regtest: 0,           // ARMED at genesis so the e2e mirror venue exercises the mirror path
 });

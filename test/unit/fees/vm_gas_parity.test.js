@@ -33,6 +33,7 @@ const Utility = require('../../../src/utility.js');
 const Actions = require('../../../src/actions/index.js');
 
 const SRC = path.join(__dirname, '..', '..', '..', 'src');
+const EXECUTE_METER_ENV = 'XC_EXECUTE_NATIVE_METERED_GAS_REGTEST_ACTIVATION';
 
 // Same schedule shape the feeQuote suite uses, so a value pinned in one reads in the other.
 const SCHEDULE = { VM_EXECUTE_BASE: 1000, VM_DEPLOY_BASE: 100000, VM_DEPLOY_PER_BYTE: 10 };
@@ -44,13 +45,18 @@ function makeUtil(){
     return util;
 }
 
-// The static-quote path with the VM engine and the DB absent: staticProtocolFee reads only
-// the schedule, the format version and (for inline DEPLOY) the decoded code bytes.
+// The static-quote path with the VM engine absent: staticProtocolFee reads only the schedule,
+// the format version, (for inline DEPLOY) the decoded code bytes, and the GAS token row, which
+// the stub DB answers as present so the handler's charged branch is the one compared.
 function makeCtx(util, { base64CodeEra = true } = {}){
+    let db = { suppressIndexIdCreation: false, getTokenInfo: async () => ({ TICK_ID: 1 }) };
+    db.apiView = () => db;
     return {
         config:                 util.config,
         util:                   util,
+        indexerDb:              db,
         protocolChanges:        { isEnabled: async (n) => (n === 'DEPLOY_BASE64_CODE' ? base64CodeEra : true) },
+        gasTokenPresent:       Actions.prototype.gasTokenPresent,
         decodeDeployCodeBytes: Actions.prototype.decodeDeployCodeBytes,
         staticProtocolFee:     Actions.prototype.staticProtocolFee
     };
@@ -157,7 +163,17 @@ describe('static fee quote <-> handler acceptance fee parity @regression @tier1'
             it('quote == acceptance fee for ' + f.what, async function () {
                 let util  = makeUtil();
                 let ctx   = makeCtx(util);
-                let quote = await ctx.staticProtocolFee.call(ctx, f.action, f.params, 100);
+                const before = process.env[EXECUTE_METER_ENV];
+                if(f.action === 'EXECUTE') delete process.env[EXECUTE_METER_ENV];
+                let quote;
+                try {
+                    quote = await ctx.staticProtocolFee.call(ctx, f.action, f.params, 100);
+                } finally {
+                    if(f.action === 'EXECUTE'){
+                        if(before === undefined) delete process.env[EXECUTE_METER_ENV];
+                        else process.env[EXECUTE_METER_ENV] = before;
+                    }
+                }
                 assert.ok(quote && !quote.error, 'expected a sized quote, got ' + JSON.stringify(quote));
                 assert.strictEqual(quote.gasCost, f.handler(util),
                     'the quoted gas cost must equal what the handler would charge');

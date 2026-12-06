@@ -21,6 +21,10 @@ const assert = require('assert');
 const sinon  = require('sinon');
 
 const { makeDb } = require('./helpers/db_stub');
+const gateRegistry = require('../../../../src/consensus/gate_registry');
+
+const ADDRESS_IDENTITY_POLICY_KEY =
+    'address_identity_policy_activation.ADDRESS_IDENTITY_POLICY_ACTIVATION';
 
 afterEach(function () {
     sinon.restore();
@@ -29,7 +33,8 @@ afterEach(function () {
 describe('Database.getListType() gated status reads @regression @tier1', function () {
     it('keeps the legacy type-only lookup below activation', async function () {
         const db = makeDb();
-        db.config = Object.assign({}, db.config, { NETWORK: 'mainnet' });
+        // Testnet BTC arms at a nonzero height, so 100 is below it.
+        db.config = Object.assign({}, db.config, { NETWORK: 'testnet', COIN: 'BTC' });
         sinon.stub(db, 'doQuery').resolves([{ type: '2' }]);
 
         assert.strictEqual(await db.getListType(10, 100), 2);
@@ -77,6 +82,9 @@ describe('Database.getList() gated invalid references @regression @tier1', funct
     for(const field of ['ALLOW_LIST', 'BLOCK_LIST']){
         it('treats an invalid-referenced ' + field + ' as absent', async function () {
             const db = makeDb();
+            // Read through getList, the reader public networks use below stored-identity policy.
+            sinon.stub(gateRegistry, 'activeAt').callThrough()
+                .withArgs(ADDRESS_IDENTITY_POLICY_KEY).returns(false);
             sinon.stub(db, 'doQuery').callsFake(async (query) => {
                 if(/index_statuses/.test(query))
                     return [];
@@ -94,6 +102,26 @@ describe('Database.getList() gated invalid references @regression @tier1', funct
                 'the policy check must receive no list from the real reader');
         });
     }
+
+    it('treats an invalid-referenced BLOCK_LIST as absent for stored-identity reads', async function () {
+        const db = makeDb();
+        sinon.stub(db, 'doQuery').callsFake(async (query) => {
+            if(/index_statuses/.test(query))
+                return [];
+            if(/SELECT type FROM lists/.test(query))
+                return [{ type: '2' }];
+            return [{ item_id: 7 }];
+        });
+        sinon.stub(db, 'getTokenInfo').resolves({ BLOCK_LIST: 10 });
+        sinon.stub(db, 'isTickSleeping').resolves(false);
+        sinon.stub(db, 'isAddressSleeping').resolves(false);
+        const getAddressId = sinon.stub(db, 'getAddressId').resolves(7);
+
+        const idRead = sinon.spy(db, 'getListItemIds');
+        assert.strictEqual(await db.isActionAllowed('blocked-address', 'TEST', 0), true);
+        assert.strictEqual(await idRead.firstCall.returnValue, null);
+        sinon.assert.notCalled(getAddressId);
+    });
 
     it('keeps a valid empty allow list attached', async function () {
         const db = makeDb();

@@ -110,6 +110,7 @@ const REPLACED_STEMS = Object.freeze([
 // callers read the row through activeAt() by its literal key from the start.
 // Kept apart from REPLACED_STEMS so that list stays the W4 and W5 census.
 const REGISTRY_ONLY_STEMS = Object.freeze([
+    'stake_key_proof_activation',
     'execute_native_metered_gas_activation',
     'capability_snapshot_proof_activation',
     'anchor_checkpoint_seq_bind_activation',
@@ -205,11 +206,27 @@ const REGISTRY_ONLY_STEMS = Object.freeze([
     'guard_emitted_host_discriminator_activation',
     'archive_v1_reissue_refusal_activation',
     'same_token_offer_refusal_activation',
+    'dispenser_canonical_wire_activation',
+    'deploy_rejected_chunk_storage_cap_activation',
+    'airdrop_leg_cap_activation',
+    'guard_emission_depth_increment_activation',
+    'bridge_tick_hardening_activation',
+    'stake_ownership_consistency_activation',
+    'address_identity_policy_activation',
+    'attest_batch_sig_bound_activation',
+    'attest_mirror_lap_scan_activation',
+    'rejected_holder_scan_activation',
+    'slash_oracle_admission_tail_activation',
+    'revive_discriminator_activation',
+    'slash_revive_historical_exemption_activation',
     'dividend_empty_allow_list_denies_activation',
     'airdrop_zero_legs_omitted_activation',
     'tick_normalize_activation',
     'archive_rollcall_presence_activation',
     'checkpoint_supersede_activation',
+    'vm_token_info_legacy_window',
+    'vm_balance_snapshot_fixed_notation',
+    'stake_snapshot_meter_activation',
 ]);
 
 const REPLACED = new Set(REPLACED_STEMS.concat(REGISTRY_ONLY_STEMS));

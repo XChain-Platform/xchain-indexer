@@ -32,7 +32,7 @@ const { addGate, UNARMED, UNPINNED } = require('./shared_rows.js');
 // Per-network activation, interpreted against the block's consensus timestamp
 // (data['BLOCK_TIME']).
 addGate('amount_representability_activation.AMOUNT_REPRESENTABILITY_ACTIVATION', 'time', {
-    mainnet: UNARMED,       // UNARMED (house sentinel, year 2286): mainnet writes are held
+    mainnet: 0,       // ARMED at genesis (0) on mainnet
     'BTC:testnet': 1791061097,
     'LTC:testnet': 1791061097,
     'DOGE:testnet': 1791061097,
@@ -69,9 +69,9 @@ addGate('anchor_activation.ANCHOR_ACTIVATION', 'height', {
     regtest: 0,
 });
 // Below-activation anchors become 'unverified'; unarmed until the cut sets it with the reindex.
-addGate('anchor_preactivation_status_activation.ANCHOR_PREACTIVATION_STATUS_ACTIVATION', 'height', { mainnet: UNARMED, 'BTC:testnet': 156230, 'LTC:testnet': 4912984, 'DOGE:testnet': 67989993, testnet: 67989993, regtest: 0 });
+addGate('anchor_preactivation_status_activation.ANCHOR_PREACTIVATION_STATUS_ACTIVATION', 'height', { mainnet: 0, 'BTC:testnet': 156230, 'LTC:testnet': 4912984, 'DOGE:testnet': 67989993, testnet: 67989993, regtest: 0 });
 // anchor_archive_fold_term_activation
-addGate('anchor_archive_fold_term_activation.ANCHOR_ARCHIVE_FOLD_TERM_ACTIVATION', 'height', { mainnet: UNARMED, 'BTC:testnet': 156230, 'LTC:testnet': 4912984, 'DOGE:testnet': 67989993, testnet: UNARMED, regtest: 0 });
+addGate('anchor_archive_fold_term_activation.ANCHOR_ARCHIVE_FOLD_TERM_ACTIVATION', 'height', { mainnet: 0, 'BTC:testnet': 156230, 'LTC:testnet': 4912984, 'DOGE:testnet': 67989993, testnet: UNARMED, regtest: 0 });
 
 // attest_admission_activation
 // Per-network activation height (LOCAL COPY of the canonical map in
@@ -188,8 +188,8 @@ addGate('caret_ref_strict_activation.CARET_REF_STRICT_ACTIVATION', 'height', {
     regtest: 0,                 // armed from genesis: fresh regtest stacks exercise the reject end to end
 });
 
-addGate('cross_chain_remote_token_activation.CROSS_CHAIN_REMOTE_TOKEN_ACTIVATION', 'height', { mainnet: UNARMED, 'BTC:testnet': 156230, 'LTC:testnet': 4912984, 'DOGE:testnet': 67989993, testnet: UNARMED, regtest: 0 });
-addGate('send_gated_total_tick_id_activation.SEND_GATED_TOTAL_TICK_ID_ACTIVATION', 'time', { mainnet: UNARMED, testnet: 1791804379, 'BTC:testnet': 1791804379, 'LTC:testnet': 1791804379, 'DOGE:testnet': 1791804379, regtest: 0 });
+addGate('cross_chain_remote_token_activation.CROSS_CHAIN_REMOTE_TOKEN_ACTIVATION', 'height', { mainnet: 0, 'BTC:testnet': 156230, 'LTC:testnet': 4912984, 'DOGE:testnet': 67989993, testnet: UNARMED, regtest: 0 });
+addGate('send_gated_total_tick_id_activation.SEND_GATED_TOTAL_TICK_ID_ACTIVATION', 'time', { mainnet: 0, testnet: 1791804379, 'BTC:testnet': 1791804379, 'LTC:testnet': 1791804379, 'DOGE:testnet': 1791804379, regtest: 0 });
 // dispense_cancelling_match_activation
 // Per-network activation, interpreted against the block's consensus timestamp
 // (data['BLOCK_TIME']). Mainnet flips at the coordinated 2.0.0 contract-era
@@ -243,10 +243,10 @@ addGate('dispenser_freshness_activation.DISPENSER_FRESHNESS_ACTIVATION', 'height
 // block_index. At/after the height a shape-violating non-null get_first_seen
 // result throws; below it the legacy fail-open null is returned.
 addGate('dispenser_freshness_shape_activation.DISPENSER_FRESHNESS_SHAPE_ACTIVATION', 'height', {
-    'BTC:mainnet':  null,   // INERT: operator-owned, sized below 961000 on the arming train
-    'LTC:mainnet':  null,   // INERT: operator-owned, sized below 3154250 on the arming train
-    'DOGE:mainnet': null,   // INERT: operator-owned, sized below 6319000 on the arming train
-    mainnet:        null,   // INERT: a coin with no entry above inherits the inert posture
+    'BTC:mainnet':  0,   // ARMED at genesis (0)
+    'LTC:mainnet':  0,   // ARMED at genesis (0)
+    'DOGE:mainnet': 0,   // ARMED at genesis (0)
+    mainnet:        0,   // ARMED at genesis (0) for a coin with no entry above
     testnet:        0,      // genesis-active: the tracker path is unreachable there, nothing replays differently
     regtest:        0,      // genesis-active so the venue exercises the strict path
 });

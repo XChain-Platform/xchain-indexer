@@ -35,11 +35,10 @@ const {
 } = require('./amount_representability.test/helpers/amount_representability_suite.js');
 
 function activationModuleCases() {
-    it('mainnet is UNARMED on the house sentinel', function () {
-        assert.strictEqual(activation.AMOUNT_REPRESENTABILITY_ACTIVATION.mainnet, 9999999999);
-        // Unarmed means unarmed at any time a real chain will reach this decade.
-        assert.strictEqual(activation.isAmountRepresentabilityActive(BLOCK_TIME, 'mainnet'), false);
-        assert.strictEqual(activation.isAmountRepresentabilityActive(0, 'mainnet'), false);
+    it('mainnet follows the registry threshold', function () {
+        const mainnet = activation.AMOUNT_REPRESENTABILITY_ACTIVATION.mainnet;
+        assert.strictEqual(activation.isAmountRepresentabilityActive(mainnet - 1, 'mainnet'), false);
+        assert.strictEqual(activation.isAmountRepresentabilityActive(mainnet, 'mainnet'), true);
     });
 
     it('testnet is UNARMED: it has live launched history no measurement here can re-judge', function () {

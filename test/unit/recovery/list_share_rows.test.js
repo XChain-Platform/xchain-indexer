@@ -19,6 +19,7 @@ const assert = require('assert');
 const listShare = require('../../../bin/recovery/list_share.js');
 const canonical = require('../../../src/consensus/list_share_settle/canonical.js');
 const { listMetaHash } = require('../../../src/consensus/list_share_hash.js');
+const { isListMetaActive } = require('../../../src/consensus/gates/list_meta_gate.js');
 
 function rowWith(overrides){
     let row = Object.assign({
@@ -81,11 +82,18 @@ function registerShapeValidationTests(){
         rejects(rowWith({ name: 'Alpha list', meta_hash: '' }));
         rejects(rowWith({ name: 'x'.repeat(65), meta_hash: listMetaHash('x'.repeat(65), null) }));
         rejects(rowWith({ name: 'Alpha list', meta_hash: 'a'.repeat(64) }));
-        let belowGate = rowWith({
-            network: 'mainnet', name: 'Alpha list',
-            meta_hash: listMetaHash('Alpha list', null)
-        });
-        assert.throws(() => listShare.validateListSnapshot(belowGate, 'mainnet'), /meta_below_gate/);
+        // A name below the list-meta gate halts; where the registry arms the gate at the row's block it validates.
+        for(let network of ['mainnet', 'testnet']){
+            let withMeta = rowWith({
+                network, name: 'Alpha list',
+                meta_hash: listMetaHash('Alpha list', null)
+            });
+            if(isListMetaActive(withMeta.snapshot_block, network) === true)
+                assert.doesNotThrow(() => listShare.validateListSnapshot(withMeta, network), network);
+            else
+                assert.throws(() => listShare.validateListSnapshot(withMeta, network), /meta_below_gate/, network);
+        }
+        assert.strictEqual(isListMetaActive(100, 'testnet') === true, false, 'testnet keeps the below-gate branch covered');
     });
 
     it('rejects malformed shape, hashes, integer fields, and archive binding', function () {

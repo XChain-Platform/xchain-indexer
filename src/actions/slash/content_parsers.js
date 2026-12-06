@@ -21,15 +21,28 @@
  *
  ********************************************************************/
 
+const { decodeAdmitBlocks } = require('../../consensus/gates/mirror_admission_gate.js');
+
+function parseObject(content){
+    let obj = null;
+    try { obj = JSON.parse(content); } catch(e){ return null; }
+    return obj !== null && typeof obj === 'object' && !Array.isArray(obj) ? obj : null;
+}
+
 // Read the (round, btc_block_height) pair out of an XORACLE signed content.
 // The content is ed25519.buildPriceV0Payload's JSON.stringify output, so a parse failure
 // or a non-integer field means "this content does not declare the value" (null), never a
 // zero: coercing an absent round to 0 would make two absent rounds compare EQUAL and
 // re-open the false-pair hole this exists to close.
-function parseOracleContent(content){
-    let obj = null;
-    try { obj = JSON.parse(String(content)); } catch(e){ return null; }
-    if(obj === null || typeof obj !== 'object' || Array.isArray(obj)) return null;
+function parseOracleContent(content, admissionTailGate = false){
+    let raw = String(content);
+    let obj = parseObject(raw);
+    if(obj === null && admissionTailGate){
+        let cut = raw.lastIndexOf('|');
+        if(cut < 0 || decodeAdmitBlocks(raw.slice(cut + 1)) === null) return null;
+        obj = parseObject(raw.slice(0, cut));
+    }
+    if(obj === null) return null;
     let num = (v) => Number.isInteger(v) ? v : null;
     return { round: num(obj.round), height: num(obj.btc_block_height) };
 }
@@ -41,9 +54,8 @@ function parseOracleContent(content){
 // yields null rather than 0, so two absent windows never compare EQUAL and re-open the
 // false-pair hole.
 function parseBatchContent(content){
-    let obj = null;
-    try { obj = JSON.parse(String(content)); } catch(e){ return null; }
-    if(obj === null || typeof obj !== 'object' || Array.isArray(obj)) return null;
+    let obj = parseObject(String(content));
+    if(obj === null) return null;
     let num = (v) => Number.isInteger(v) ? v : null;
     return { first: num(obj.first_round), last: num(obj.last_round), height: num(obj.btc_block_height) };
 }

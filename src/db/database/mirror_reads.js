@@ -122,10 +122,15 @@ module.exports = {
     // Omitted / null binds the set to the canonical head's author; the ANCHOR handler
     // omits it only when the batch has no canonical head, which leaves the set empty.
     async getAnchorChunks(batchSeq, author, totalChunks, ignoreMismatchedTotal){
+        const seq = Number(batchSeq);
+        // A non-finite number is serialized as a bare SQL identifier and throws inside the
+        // block transaction. It cannot name a stored BIGINT row, so answer with no chunks.
+        if(!Number.isFinite(seq))
+            return dedupeArchiveChunks([], totalChunks, ignoreMismatchedTotal);
         let rows = (author !== undefined && author !== null)
-            ? await this.doQuery(ARCHIVE_CHUNK_SET_BY_AUTHOR_SQL, [batchSeq, String(author)])
+            ? await this.doQuery(ARCHIVE_CHUNK_SET_BY_AUTHOR_SQL, [seq, String(author)])
             : await this.doQuery(ARCHIVE_CHUNK_SET_SQL,
-                [batchSeq, foldArchiveHeadFloor(this.config['NETWORK'], 'DOGE'), batchSeq]);
+                [seq, foldArchiveHeadFloor(this.config['NETWORK'], 'DOGE'), seq]);
         return dedupeArchiveChunks(rows, totalChunks, ignoreMismatchedTotal);
     },
 
@@ -206,6 +211,10 @@ module.exports = {
     // Treat a row-set change (version, status or author filter) as moving both fold and v1
     // head verdicts, requiring a flag day that covers both paths.
     async getArchiveHeadsByAuthorAndSeq(author, batchSeq){
+        const seq = Number(batchSeq);
+        // A non-finite number is serialized as a bare SQL identifier and throws inside the
+        // block transaction. It cannot name a stored BIGINT row, so answer absent instead.
+        if(!Number.isFinite(seq)) return [];
         let rows = await this.doQuery(
             `SELECT a.batch_crc32, a.match_count, s.status
              FROM anchor_actions a
@@ -215,7 +224,7 @@ module.exports = {
              WHERE a.match_batch_seq = ? AND a.version <> 2
                AND s.status IN ('valid', 'unverified')
                AND adr.address = ?`,
-            [Number(batchSeq), String(author)]);
+            [seq, String(author)]);
         return Array.isArray(rows) ? rows : [];
     },
 

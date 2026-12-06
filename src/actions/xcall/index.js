@@ -46,6 +46,7 @@
 const crypto  = require('crypto');
 const swq     = require('../../consensus/stake_weighted_quorum.js');
 const eq      = require('../../consensus/equivocation_header.js');
+const revive  = require('../../consensus/cross_chain/revive_discriminator.js');
 const ah      = require('../../consensus/gates/mirror_admission_gate.js');
 const { collectValidSigners, parseSignatureList } = require('../cross_settle/quorum.js');
 
@@ -199,11 +200,10 @@ class Xcall {
         // armed and the row carries a map, so the legacy bytes are unchanged in every other
         // cell and a mismatched signature fails the quorum check rather than throwing.
         raw += ah.admissionCanonicalField('CrossChainCall', r.network, r.snapshot_block, ah.columnsAdmitBlocks(r));
-        // EQUIV header (the equivocation flag day): TAG=XCALL, ROUND_ID = sha256('XCALLROUND|result|'+call_id)
-        // (distinct from the dispatch key), VIEW = finalizing_view.
+        // Fold phase and the gated reorg generation into the XCALL EQUIV round identifier.
         if(eq.isEquivHeaderActive(r.snapshot_block, r.network))
             return eq.buildEquivCanonical(eq.ENGINE_TAGS.XCALL,
-                crypto.createHash('sha256').update('XCALLROUND|result|' + r.call_id, 'utf8').digest('hex'),
+                revive.callRoundId(r, 'result'),
                 (r.finalizing_view != null ? r.finalizing_view : 0), raw);
         return raw;
     }

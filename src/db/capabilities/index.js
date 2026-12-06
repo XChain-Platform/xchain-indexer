@@ -151,6 +151,10 @@ module.exports = {
     // consensus output from row position; it picks explicitly, as relayFeePayoutAddress does.
     async getCapabilitySnapshotWeights(capability, snapshotBlock){
         this.assertCapabilityProofNotHeld('getCapabilitySnapshotWeights', capability, snapshotBlock);
+        const snapshot = Number(snapshotBlock);
+        // A non-finite number is serialized as a bare SQL identifier and throws inside the
+        // block transaction. It cannot name a stored BIGINT row, so answer absent instead.
+        if(!Number.isFinite(snapshot)) return [];
         let limit = validatorQueryLimit(this.config);
         let query = `SELECT signing_pubkey AS pubkey, source, amount AS weight
                      FROM capability_snapshots FORCE INDEX (uq_cap_snap)
@@ -160,7 +164,7 @@ module.exports = {
         // doQueryStrict (not doQuery): a CONSENSUS input read on the hub mirror, which never
         // holds a transaction, so doQuery turns a transient DB fault into an empty weight set,
         // collapsing the stake-weighted quorum denominator S to 0 on this node alone.
-        let rows = await this.mirrorDb().doQueryStrict(query, [capability, snapshotBlock]);
+        let rows = await this.mirrorDb().doQueryStrict(query, [capability, snapshot]);
         let result = rows.map(r => ({
             pubkey: String(r.pubkey),
             source: r.source == null ? '' : String(r.source),
@@ -191,6 +195,10 @@ module.exports = {
     // rows here, so pubkey alone is not a total order.
     async getCapabilitySnapshotValidators(capability, snapshotBlock){
         this.assertCapabilityProofNotHeld('getCapabilitySnapshotValidators', capability, snapshotBlock);
+        const snapshot = Number(snapshotBlock);
+        // A non-finite number is serialized as a bare SQL identifier and throws inside the
+        // block transaction. It cannot name a stored BIGINT row, so answer absent instead.
+        if(!Number.isFinite(snapshot)) return [];
         let limit = validatorQueryLimit(this.config);
         let query = `SELECT signing_pubkey AS pubkey, amount
                      FROM capability_snapshots FORCE INDEX (uq_cap_snap)
@@ -200,7 +208,7 @@ module.exports = {
         // doQueryStrict (not doQuery): a CONSENSUS input read on the hub mirror, which never
         // holds a transaction, so doQuery turns a transient DB fault into an empty capable set
         // on this node alone, and its quorum verdict stops matching the fleet's.
-        let rows = await this.mirrorDb().doQueryStrict(query, [capability, snapshotBlock]);
+        let rows = await this.mirrorDb().doQueryStrict(query, [capability, snapshot]);
         // Guard a NULL amount to '0' so all three snapshot read methods render it
         // identically: the sibling getCapabilitySnapshotWeights (r.weight == null ?
         // '0') and the BTC local path both coerce NULL to '0'; without this an

@@ -34,3 +34,4 @@ CREATE        INDEX cooldown_end_block    ON contract_unstakes (cooldown_end_blo
 CREATE        INDEX status_id             ON contract_unstakes (status_id);
 -- Composite for the per-block cooldown sweep (status_id filter + cooldown_end_block range).
 CREATE        INDEX status_cooldown       ON contract_unstakes (status_id, cooldown_end_block);
+CREATE        INDEX contract_unstake_slot_status ON contract_unstakes (target_contract_index, source_id, tick_id, status_id);

@@ -17,5 +17,9 @@
 'use strict';
 
 const MOVABLE_GATES = Object.freeze([]);
+const HISTORY_PRESERVING_GATES = Object.freeze([
+    'vm_token_info_legacy_window.VM_TOKEN_INFO_LEGACY_WINDOW_END',
+    'vm_balance_snapshot_fixed_notation.VM_BALANCE_SNAPSHOT_FIXED_NOTATION',
+]);
 
-module.exports = { MOVABLE_GATES };
+module.exports = { MOVABLE_GATES, HISTORY_PRESERVING_GATES };

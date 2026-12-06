@@ -108,10 +108,12 @@ function assertEmitterPosition(action, position){
 
 // Host-side re-validation of the call bounds the VM enforces at emit time, plus the
 // depth/hop/gas context the callee's own parse runs against.
-// EMISSION_DEPTH_EXECUTE_ONLY (unarmed gate): with it on, only an EXECUTE emission stamps the
-// incremented CALL_DEPTH; every other emission keeps the emitter's depth. Off, every emission
-// is stamped depth + 1 (the pre-gate behaviour).
+// EMISSION_DEPTH_EXECUTE_ONLY makes only an EXECUTE emission stamp the incremented CALL_DEPTH;
+// every other emission keeps the emitter's depth. The guard correction below restores depth + 1
+// for emissions created by controller guards without changing ordinary non-EXECUTE emissions.
 const EMISSION_DEPTH_EXECUTE_ONLY = 'EMISSION_DEPTH_EXECUTE_ONLY';
+const GUARD_EMISSION_DEPTH_INCREMENT =
+    'guard_emission_depth_increment_activation.GUARD_EMISSION_DEPTH_INCREMENT_ACTIVATION';
 
 function validateEmissionBounds(action, params, executionData, limits, depthExecuteOnly){
     // Cross-contract call emissions: re-validate depth + gasLimit HOST-side
@@ -307,6 +309,10 @@ async function processEmission(emission, executionData, position, limits){
     // EXECUTE is stamped depth + 1 either way, so the gate is only read for the other emissions.
     let depthExecuteOnly = action !== 'EXECUTE' && await this.actions.protocolChanges.isEnabled(
         EMISSION_DEPTH_EXECUTE_ONLY, executionData['BLOCK_INDEX']);
+    if(depthExecuteOnly && executionData['IS_GUARD_EMISSION'] &&
+        gateRegistry.activeAt(GUARD_EMISSION_DEPTH_INCREMENT, this.config['NETWORK'],
+            this.config['COIN'], Number(executionData['BLOCK_INDEX']), null))
+        depthExecuteOnly = false;
     let bounds  = validateEmissionBounds(action, params, executionData, limits, depthExecuteOnly);
     let routing = await deriveEmissionRouting.call(this, executionData, position);
 

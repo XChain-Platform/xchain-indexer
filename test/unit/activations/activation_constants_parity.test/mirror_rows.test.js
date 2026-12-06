@@ -28,6 +28,20 @@ const MIRRORED = [
     'STATE_COMMITMENT_ACTIVATION',
 ];
 
+const REQUIRED_ROWS = new Map([
+    ['stateHash.ATTEST_BATCH_HEAD_STATE_HASH_ACTIVATION', {
+        // Mainnet arms per chain above its genesis dump block, with no bare fallback.
+        'BTC:mainnet': 961000,
+        'LTC:mainnet': 3154250,
+        'DOGE:mainnet': 6319000,
+        'BTC:testnet': 156230,
+        'LTC:testnet': 4912984,
+        'DOGE:testnet': 67989993,
+        testnet: 9999999999,
+        regtest: 0,
+    }],
+]);
+
 /** Registry keys grouped by export name, keeping only the names declared under two or more stems. */
 function duplicatedNames() {
     const byName = new Map();
@@ -63,6 +77,13 @@ describe('activation-gate constant parity to canonical constants.js @regression'
             assert.strictEqual(live.length, 1, name + ' must have exactly one row outside protocol/constants, found ' + live.join(', '));
             assert.deepStrictEqual(constants[name], registry.get(live[0]),
                 'src/protocol/constants.js ' + name + ' no longer matches ' + live[0]);
+        }
+    });
+
+    it('carries every required activation row value-identical to its independent parity copy', function () {
+        for (const [key, expected] of REQUIRED_ROWS) {
+            assert.deepStrictEqual(registry.get(key), expected,
+                key + ' has drifted from the activation parity test');
         }
     });
 });

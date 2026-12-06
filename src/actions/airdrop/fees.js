@@ -79,6 +79,13 @@ module.exports = {
         }
         if(!error && this.util.bcgt(fees['AMOUNT'], 0)){
             let paymentMode = this.util.detectFeePaymentMode(data, this.decoderDb, data['TX_OUTPUTS']);
+            // Record the leg a native output would owe when this read-only run takes BTC's
+            // XCHAIN-balance fallback and therefore has no native tally to collect it.
+            if(data['DRY_RUN'] === true && !tally && paymentMode === 'xchain' &&
+               this.airdropNativeFeeTallyEligible(data)){
+                if(!Array.isArray(data['PROBE_NATIVE_FEE_LEGS'])) data['PROBE_NATIVE_FEE_LEGS'] = [];
+                data['PROBE_NATIVE_FEE_LEGS'].push(this.util.bcformat(fees['AMOUNT'], 8));
+            }
             if(paymentMode === 'native'){
                 let validation = await this.util.validateNativeCoinFee(data, fees, this.indexerDb, data['TX_OUTPUTS']);
                 if(!validation.valid){

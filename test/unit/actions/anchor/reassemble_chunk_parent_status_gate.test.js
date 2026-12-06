@@ -65,8 +65,10 @@ async function run(parentStatus, parentGate, data = chunkData(), parent = parent
 describe('ANCHOR chunk-side reassembly parent-status gate @regression @tier1', function () {
     afterEach(function () { sinon.restore(); });
 
-    it('is unarmed on mainnet, armed on testnet at its v0.25.0 heights, and opt-in on regtest', function () {
-        assert.strictEqual(gateRegistry.activeAt(PARENT_STATUS_GATE, 'mainnet', 'BTC', 1e9, null), false);
+    it('reads mainnet, is boundary-exact on testnet, and is opt-in on regtest', function () {
+        const mainnet = gateRegistry.get(PARENT_STATUS_GATE).mainnet;
+        assert.strictEqual(gateRegistry.activeAt(PARENT_STATUS_GATE, 'mainnet', 'BTC', 1e9, null),
+            1e9 >= mainnet);
         // The v0.25.0 cut arms BTC:testnet at 157073 and DOGE:testnet (and the bare testnet key) at 68009330.
         assert.strictEqual(gateRegistry.activeAt(PARENT_STATUS_GATE, 'testnet', 'BTC', 157072, null), false);
         assert.strictEqual(gateRegistry.activeAt(PARENT_STATUS_GATE, 'testnet', 'BTC', 157073, null), true);

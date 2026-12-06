@@ -145,8 +145,12 @@ describe('_dryRunAction (shared dry-run engine)', () => {
         const fs   = require('fs');
         const path = require('path');
         const src  = fs.readFileSync(path.resolve(__dirname, '../../../src/actions/actions_class/quote_surfaces.js'), 'utf8');
-        for (const label of ['feequote', 'preflight']) {
-            const at = src.indexOf(`label: '${label} ' + action`);
+        const callSites = {
+            feequote: "label: (exact === true ? 'feequoteexact ' : 'feequote ') + action",
+            preflight: "label: 'preflight ' + action"
+        };
+        for (const [label, callSite] of Object.entries(callSites)) {
+            const at = src.indexOf(callSite);
             assert.ok(at > 0, `the ${label} dry-run call site must exist`);
             assert.ok(/feeProbe:\s*true/.test(src.slice(at - 400, at + 400)),
                 `the ${label} dry-run must set feeProbe`);
@@ -223,11 +227,15 @@ describe('_dryRunAction (shared dry-run engine)', () => {
 
     it('bounds a hung handler with the caller timeout and releases the lock', async () => {
         let { ctx, calls } = makeCtx({ processHangs: true });
+        ctx.dryRunVm = { shutdown: async () => { calls.order.push('shutdown:dryRunVm'); } };
         let r = await ctx.dryRunAction.call(ctx, { action: 'ISSUE', params: ['0', 'NEWTOK'], source: 'src1', timeoutMs: 50, label: 'feequote ISSUE' });
         assert.ok(/timeout|exceeded/i.test(r.error), 'error reports the watchdog timeout: ' + r.error);
         assert.strictEqual(r.status, null);
         assert.strictEqual(calls.begin, 1);
         assert.strictEqual(calls.rollback, 1, 'lock released via rollback once the watchdog fires (no indefinite wedge)');
+        assert.ok(calls.order.indexOf('shutdown:dryRunVm') < calls.order.indexOf('rollback'),
+            'the abandoned VM worker is killed before rollback releases the transaction lock');
+        assert.strictEqual(ctx.dryRunVm, null, 'the next dry-run cannot reuse the killed worker');
     });
 
     it('handler throws: rollback still runs in finally (no lock leak)', async () => {

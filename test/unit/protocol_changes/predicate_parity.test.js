@@ -29,6 +29,10 @@ const AIRDROP_NATIVE_FEE_TALLY_ROLLBACK = 'airdrop_native_fee_tally_rollback_act
 const GUARD_EMITTED_HOST_DISCRIMINATOR = 'guard_emitted_host_discriminator_activation.GUARD_EMITTED_HOST_DISCRIMINATOR_ACTIVATION';
 const ARCHIVE_V1_REISSUE_REFUSAL = 'archive_v1_reissue_refusal_activation.ARCHIVE_V1_REISSUE_REFUSAL_ACTIVATION';
 const SAME_TOKEN_OFFER_REFUSAL = 'same_token_offer_refusal_activation.SAME_TOKEN_OFFER_REFUSAL_ACTIVATION';
+const REJECTED_HOLDER_SCAN = 'rejected_holder_scan_activation.REJECTED_HOLDER_SCAN_ACTIVATION';
+const REVIVE_DISCRIMINATOR = 'revive_discriminator_activation.REVIVE_DISCRIMINATOR_ACTIVATION';
+const SLASH_REVIVE_HISTORICAL_EXEMPTION =
+    'slash_revive_historical_exemption_activation.SLASH_REVIVE_HISTORICAL_EXEMPTION_ACTIVATION';
 
 // The rows whose predicate W4 (row 18) and W5 (row 21) replaced with activeAt()
 // itself: the callers spell the key at the call site, so there is no predicate
@@ -88,7 +92,12 @@ describe('protocol_changes/predicate_parity: every gate predicate against active
 
     it('every replaced row is still a registry row and has no module left in src/ to read it through', function () {
         assert.strictEqual(REPLACED.size, 30, 'the W4 census of 20 predicate-only shims plus the 11 predicate-only twins of W5');
-        assert.strictEqual(REGISTRY_ONLY.size, 100, 'the registry-only gate census moved');
+        assert.strictEqual(REGISTRY_ONLY.size, 117,
+            'the registry-only gate census moved after stake_key_proof_activation');
+        assert.ok(REGISTRY_ONLY.has('stake_key_proof_activation.STAKE_KEY_PROOF_ACTIVATION'),
+            'the signing-key proof gate is registry-only');
+        assert.ok(REGISTRY_ONLY.has('attest_mirror_lap_scan_activation.ATTEST_MIRROR_LAP_SCAN_ACTIVATION'),
+            'the ATTEST mirror lap-scan gate is registry-only');
         assert.ok(REGISTRY_ONLY.has('tick_normalize_activation.TICK_NORMALIZE_ACTIVATION'),
             'the TICK normalization gate is registry-only');
         assert.ok(REGISTRY_ONLY.has(BATCH_AIRDROP_LEG_WEIGHT), 'the batch-airdrop leg-weight gate is registry-only');
@@ -98,6 +107,10 @@ describe('protocol_changes/predicate_parity: every gate predicate against active
         assert.ok(REGISTRY_ONLY.has(GUARD_EMITTED_HOST_DISCRIMINATOR), 'the guard emitted-host discriminator gate is registry-only');
         assert.ok(REGISTRY_ONLY.has(ARCHIVE_V1_REISSUE_REFUSAL), 'the archive v1 reissue refusal gate is registry-only');
         assert.ok(REGISTRY_ONLY.has(SAME_TOKEN_OFFER_REFUSAL), 'the same-token offer refusal gate is registry-only');
+        assert.ok(REGISTRY_ONLY.has(REJECTED_HOLDER_SCAN), 'the rejected holder-scan gate is registry-only');
+        assert.ok(REGISTRY_ONLY.has(REVIVE_DISCRIMINATOR), 'the revive discriminator gate is registry-only');
+        assert.ok(REGISTRY_ONLY.has(SLASH_REVIVE_HISTORICAL_EXEMPTION),
+            'the slash revive historical-exemption gate is registry-only');
         assert.ok(REGISTRY_ONLY.has('cross_chain_remote_token_activation.CROSS_CHAIN_REMOTE_TOKEN_ACTIVATION'),
             'the cross-chain remote-token gate is registry-only');
         assert.ok(REGISTRY_ONLY.has('vm_lint_destructure_heights.VM_LINT_DESTRUCTURE_ACTIVATION'),
@@ -128,7 +141,7 @@ describe('protocol_changes/predicate_parity: every gate predicate against active
         assert.throws(() => ProtocolChanges.activeAt('train_activation.TRAIN_ACTIVATION', 'mainnet', null, 0, 0), /unsupported unit ruleset/);
     });
 
-    it('keeps anchor archive folding inactive on mainnet, armed on each testnet chain at its height and active at regtest genesis', function () {
+    it('keeps anchor archive folding active from mainnet genesis, armed on each testnet chain at its height and active at regtest genesis', function () {
         // The v0.23.0 cut armed the fold term on each testnet chain: dark at 1 and one block
         // short of the chain's own height (read from the registry), live from it.
         const row = ProtocolChanges.get(ANCHOR_ARCHIVE_FOLD_TERM);
@@ -139,7 +152,7 @@ describe('protocol_changes/predicate_parity: every gate predicate against active
             assert.strictEqual(ProtocolChanges.activeAt(ANCHOR_ARCHIVE_FOLD_TERM, 'testnet', coin, h - 1, null), false);
             assert.strictEqual(ProtocolChanges.activeAt(ANCHOR_ARCHIVE_FOLD_TERM, 'testnet', coin, h, null), true);
         }
-        assert.strictEqual(ProtocolChanges.activeAt(ANCHOR_ARCHIVE_FOLD_TERM, 'mainnet', 'BTC', 9999999998, null), false);
+        assert.strictEqual(ProtocolChanges.activeAt(ANCHOR_ARCHIVE_FOLD_TERM, 'mainnet', 'BTC', 0, null), true);
         assert.strictEqual(ProtocolChanges.activeAt(ANCHOR_ARCHIVE_FOLD_TERM, 'regtest', 'BTC', 0, null), true);
     });
 });

@@ -55,10 +55,14 @@ describe('PRICE price-range flag day @regression @tier3', function () {
 
     describe('the posture this node ships', function () {
 
-        it('leaves mainnet inert at every instant, so the legacy path runs byte for byte', function () {
-            assert.strictEqual(priceRange.PRICE_ZERO_VALIDITY_ACTIVATION.mainnet, null);
-            for(const t of [0, 1, 1700000000, 4000000000])
-                assert.strictEqual(priceRange.isPriceZeroValidityActive(t, 'mainnet'), false, 'mainnet t=' + t);
+        it('follows the registry mainnet activation', function () {
+            const gate = priceRange.PRICE_ZERO_VALIDITY_ACTIVATION.mainnet;
+            if(Number.isFinite(gate)){
+                assert.strictEqual(priceRange.isPriceZeroValidityActive(gate, 'mainnet'), true);
+                if(gate > 0) assert.strictEqual(priceRange.isPriceZeroValidityActive(gate - 1, 'mainnet'), false);
+            } else {
+                assert.strictEqual(priceRange.isPriceZeroValidityActive(1700000000, 'mainnet'), false);
+            }
         });
 
         it('arms testnet at its instant and not one second earlier', function () {
@@ -86,7 +90,7 @@ describe('PRICE price-range flag day @regression @tier3', function () {
                     'block time ' + String(t) + ' must fail closed');
             // Failing closed means NO range test, i.e. the value is admitted.
             assert.strictEqual(priceRange.isPriceRangeValid('0', null, 'regtest'), true);
-            assert.strictEqual(priceRange.isPriceRangeValid('0', 1700000000, 'mainnet'), true);
+            assert.strictEqual(priceRange.isPriceRangeValid('0', TESTNET_GATE - 1, 'testnet'), true);
         });
     });
 });

@@ -33,3 +33,5 @@ CREATE        INDEX tick_id               ON contract_delegations (tick_id);
 CREATE        INDEX status_id             ON contract_delegations (status_id);
 CREATE        INDEX activation_block      ON contract_delegations (activation_block);
 CREATE        INDEX deactivation_block    ON contract_delegations (deactivation_block);
+CREATE        INDEX delegation_slot_status ON contract_delegations (target_contract_index, source_id, tick_id, status_id, activation_block, action_index);
+CREATE        INDEX delegation_active_window ON contract_delegations (status_id, deactivation_block, activation_block);

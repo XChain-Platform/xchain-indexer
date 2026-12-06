@@ -39,28 +39,30 @@ function makeCtx({ record, feeAmount = '0.40000000', balance = '0.50000000' } = 
     util.config['GAS']     = 'XCHAIN';
     util.config['ADDRESS'] = Object.assign({}, util.config['ADDRESS'] || {}, { FEE_DESTINATION: FEE_DEST });
     let calls = { feeReads: [], priced: 0 };
+    let db = {
+        getLatestBlockIndex: async () => 100,
+        getBlockTime:        async () => 1000,
+        beginTransaction:    async () => {},
+        rollbackTransaction: async () => {},
+        currentTxEpoch:      () => 0,
+        runInTxEpoch:        (epoch, fn) => fn(),
+        runInDryRunEpoch:    (epoch, fn) => fn(),
+        getFeeRecord:        async (ai) => {
+            calls.feeReads.push(ai);
+            return (feeAmount == null) ? null : { amount: feeAmount, payment_mode: 1 };
+        },
+        getAddressId:        async () => 7,
+        getTickerId:         async () => 1,
+        getAddressBalances:  async () => ({ 1: balance })
+    };
+    db.apiView = () => db;
     let ctx = {
         util,
         config: util.config,
         actionAliases: {},
         _preflightMemo: new PreflightMemo(8),
         _feeQuotePending: 0,
-        indexerDb: {
-            getLatestBlockIndex: async () => 100,
-            getBlockTime:        async () => 1000,
-            beginTransaction:    async () => {},
-            rollbackTransaction: async () => {},
-            currentTxEpoch:      () => 0,
-            runInTxEpoch:        (epoch, fn) => fn(),
-            runInDryRunEpoch:    (epoch, fn) => fn(),
-            getFeeRecord:        async (ai) => {
-                calls.feeReads.push(ai);
-                return (feeAmount == null) ? null : { amount: feeAmount, payment_mode: 1 };
-            },
-            getAddressId:        async () => 7,
-            getTickerId:         async () => 1,
-            getAddressBalances:  async () => ({ 1: balance })
-        },
+        indexerDb: db,
         processTransaction: async () => Object.assign({}, record),
         priceFeeQuote: async (base) => { calls.priced++; return Object.assign(base, { valid: true, requiredFeeSats: 1 }); },
         dryRunAction:          Actions.prototype.dryRunAction,
@@ -89,6 +91,18 @@ describe('a BATCH dry-run withholds the single fee figure @regression @tier1', f
         let { ctx } = makeCtx({ record: batchRecord(), feeAmount: null });
         let r = await ctx.dryRunAction.call(ctx, RUN);
         assert.strictEqual(r.xchainFee, null, '"0" would tell a confirm screen the batch is free');
+    });
+
+    it('returns the sequential fee collector without inventing one batch fee row', async function () {
+        let record = Object.assign(batchRecord(), { PROBE_BATCH_FEES: [
+            { action: 'DEPOSIT', xchainFee: '1.00000000' },
+            { action: 'EXECUTE', xchainFee: '2.00000000' }
+        ] });
+        let { ctx, calls } = makeCtx({ record });
+        let r = await ctx.dryRunAction.call(ctx, RUN);
+        assert.deepStrictEqual(r.batchFees, record.PROBE_BATCH_FEES);
+        assert.strictEqual(r.xchainFee, null);
+        assert.deepStrictEqual(calls.feeReads, []);
     });
 
     it('still reads the fee row of a non-batch action', async function () {

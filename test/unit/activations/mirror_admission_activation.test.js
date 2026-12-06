@@ -57,21 +57,18 @@ function loadWith(envValue) {
 }
 
 describe('mirror_admission_activation: the arming seam @regression', function () {
-    // THE `0 >= null` TRAP. Every live network key is null today, so a predicate with no
-    // Number.isFinite guard on the threshold reports every one of them ARMED at height 0
-    // and the whole fleet silently switches binding rules the moment this ships.
-    it('holds an INERT (null) key inert at height 0 and at a huge height', function () {
-        const inert = [
+    it('arms every mainnet chain from genesis', function () {
+        const armed = [
             ['BTC', 'mainnet'], ['LTC', 'mainnet'], ['DOGE', 'mainnet'],
         ];
-        for (const [coin, net] of inert) {
-            assert.strictEqual(mirror.MIRROR_ADMISSION_ACTIVATION[coin + ':' + net], null,
-                'not vacuous: ' + coin + ':' + net + ' must still be the inert null this case is about');
+        for (const [coin, net] of armed) {
+            assert.strictEqual(mirror.MIRROR_ADMISSION_ACTIVATION[coin + ':' + net], 0);
+            assert.strictEqual(mirror.MIRROR_ADMISSION_CONSUMER_ACTIVATION[coin + ':' + net], 0);
             for (const h of [0, 1, 999999999, Number.MAX_SAFE_INTEGER]) {
-                assert.strictEqual(mirror.isMirrorAdmissionProducerActive(coin, net, h), false,
-                    'producer armed an INERT key ' + coin + ':' + net + ' at height ' + h);
-                assert.strictEqual(mirror.isMirrorAdmissionConsumerActive(coin, net, h), false,
-                    'consumer armed an INERT key ' + coin + ':' + net + ' at height ' + h);
+                assert.strictEqual(mirror.isMirrorAdmissionProducerActive(coin, net, h), true,
+                    'producer did not arm ' + coin + ':' + net + ' at height ' + h);
+                assert.strictEqual(mirror.isMirrorAdmissionConsumerActive(coin, net, h), true,
+                    'consumer did not arm ' + coin + ':' + net + ' at height ' + h);
             }
         }
     });

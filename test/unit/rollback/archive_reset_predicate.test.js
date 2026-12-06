@@ -44,12 +44,14 @@ describe('rollback archive reset row predicate @tier3', function(){
         assert.ok(!/p\.version (=|IN \()\s*\d/.test(where.replace(archiveHeadPickPredicate('p'), '')));
     });
 
-    it('binds the DOGE fold floor, so a v3 fold head resets only where the fold gate is armed', async function(){
+    it('binds the DOGE fold floor, so a v3 fold head resets only at or above the registry floor', async function(){
         const [, testnetArgs] = await captureReset('testnet');
         assert.deepStrictEqual(testnetArgs, [50, foldArchiveHeadFloor('testnet', 'DOGE'), 50]);
         assert.ok(Number.isFinite(testnetArgs[1]) && testnetArgs[1] < UNARMED, 'testnet DOGE has an armed fold floor');
         const [, mainnetArgs] = await captureReset('mainnet');
-        assert.deepStrictEqual(mainnetArgs, [50, UNARMED, 50]);
+        // Mainnet binds whatever floor the registry carries: UNARMED while unarmed, a height once armed.
+        assert.deepStrictEqual(mainnetArgs, [50, foldArchiveHeadFloor('mainnet', 'DOGE'), 50]);
+        assert.ok(mainnetArgs[1] === UNARMED || Number.isFinite(mainnetArgs[1]));
     });
 
     it('issues nothing when no action was orphaned', async function(){

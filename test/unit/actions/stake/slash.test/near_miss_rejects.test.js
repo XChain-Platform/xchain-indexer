@@ -79,6 +79,34 @@ describe('SLASH action handler: equivocation verifier @regression', function () 
 
         assert.ok(/not in capability snapshot/.test(d['STATUS']), 'got ' + d['STATUS']);
         assert.ok(indexer.indexerDb.slashCapabilityStake.notCalled);
+
+        const huge = '9'.repeat(310);
+        const configA = eq.buildEquivCanonical(eq.ENGINE_TAGS.CONFIG, '5', 0, huge + '|digestA');
+        const configB = eq.buildEquivCanonical(eq.ENGINE_TAGS.CONFIG, '5', 0, huge + '|digestB');
+        const configData = data();
+        await handler.parse(params('config', offender.pubHex, configA, offender.privateKey,
+            configB, offender.privateKey), configData, null);
+        assert.strictEqual(configData['STATUS'],
+            'invalid: snapshot_block (must be a past or current safe integer)');
+        assert.ok(indexer.indexerDb.getActiveValidators.notCalled);
+
+        const dexA = eq.buildEquivCanonical(eq.ENGINE_TAGS.DEX, 'm_42', 0, dexContent(huge, '10'));
+        const dexB = eq.buildEquivCanonical(eq.ENGINE_TAGS.DEX, 'm_42', 0, dexContent(huge, '20'));
+        const dexData = data();
+        await handler.parse(params('cross_chain', offender.pubHex, dexA, offender.privateKey,
+            dexB, offender.privateKey), dexData, null);
+        assert.strictEqual(dexData['STATUS'],
+            'invalid: snapshot_block (must be a past or current safe integer)');
+        assert.strictEqual(indexer.indexerDb.getValidatorsByCapability.callCount, 1,
+            'the non-finite field-engine proof must not issue another membership read');
+
+        const finite = '99999999999999999999';
+        const finiteA = eq.buildEquivCanonical(eq.ENGINE_TAGS.DEX, 'm_42', 0, dexContent(finite, '10'));
+        const finiteB = eq.buildEquivCanonical(eq.ENGINE_TAGS.DEX, 'm_42', 0, dexContent(finite, '20'));
+        await handler.parse(params('cross_chain', offender.pubHex, finiteA, offender.privateKey,
+            finiteB, offender.privateKey), data(), null);
+        assert.strictEqual(indexer.indexerDb.getValidatorsByCapability.callCount, 1,
+            'an unsafe or future snapshot must never reach a membership query');
     });
 
     it('REJECTS a replay once already slashed (idempotent)', async function () {

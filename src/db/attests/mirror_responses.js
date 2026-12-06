@@ -83,6 +83,19 @@ module.exports = {
         return await this.doQuery(query, params);
     },
 
+    // How many requests the read above would return unpaged at `blockIndex`: the same
+    // predicate, local state only. The lap scan sizes a lap's per-block budget from it
+    // (utility/attest_mirror/attest_mirror_lap.js), so it is a consensus input.
+    async countAttestationRequestsAwaitingMirrorResponse(blockIndex){
+        let rows = await this.doQuery(
+            `SELECT COUNT(*) AS pending
+               FROM attests ar
+              WHERE ar.version = 0
+                AND ar.request_status = 'pending'
+                AND ar.deadline_block >= ?`, [Number(blockIndex)]);
+        return (rows && rows.length) ? Number(rows[0].pending) : 0;
+    },
+
     // The hub-mirrored finalized responses for a given set of request ids whose SIGNED
     // effective_time has been reached at `blockTime`. The mirror half of the applier's
     // applicability read (§4.1).

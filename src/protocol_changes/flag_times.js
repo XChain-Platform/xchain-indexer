@@ -57,7 +57,7 @@ const NATIVE_FEE_PRICE_TIME_GATE_MAINNET_TIME = 1786060800;
 // carry (124,158 of BTC's 124,160 and all 43,934 of DOGE's, measured 2026-09-09), so a
 // genesis arm would reinterpret every one of them. The instant is T, the mainnet launch
 // instant, and only the operator names it.
-const UNCAPPED_MAX_SUPPLY_ZERO_MAINNET_TIME = UNARMED;
+const UNCAPPED_MAX_SUPPLY_ZERO_MAINNET_TIME = 0;
 
 // Mainnet arm for CROSS_SETTLE_PER_BLOCK_CAP. ARMED AT GENESIS (0) by the operator's
 // 2026-09-09 ruling. The cap can only move a verdict where the CROSS_SETTLE pass has a
@@ -204,13 +204,13 @@ const CONTRACT_META_REQUIRED_MAINNET_TIME = 0;
 const CONTRACT_META_REQUIRED_TESTNET_TIME = 1789257600;
 
 // BROADCAST_FEE_LENGTH mainnet stays inert until the operator arms it.
-const BROADCAST_FEE_LENGTH_MAINNET_TIME = UNARMED;
+const BROADCAST_FEE_LENGTH_MAINNET_TIME = 0;
 // BROADCAST_FEE_LENGTH testnet: ARMED by the v0.21.3 cut at 1791061097 = 2026-10-03T20:58:17Z.
 const BROADCAST_FEE_LENGTH_TESTNET_TIME = 1791061097;
 
 // D1: mainnet ships inert under the write hold and joins the genesis-arm set
 // only when that hold lifts after a fresh history count.
-const CONTROLLER_CUSTODY_GUARD_MAINNET_TIME = UNARMED;
+const CONTROLLER_CUSTODY_GUARD_MAINNET_TIME = 0;
 // D2: testnet ARMED by the v0.21.3 cut at 1791061097 = 2026-10-03T20:58:17Z, the
 // fleet-wide instant that cut pinned.
 const CONTROLLER_CUSTODY_GUARD_TESTNET_TIME = 1791061097;
@@ -223,7 +223,7 @@ const CONTROLLER_CUSTODY_GUARD_TESTNET_TIME = 1791061097;
 // accounting (an AMM's state reserves) above what it really holds.
 //
 // Mainnet ships inert, as CONTROLLER_CUSTODY_GUARD does under the mainnet write hold.
-const OWNER_WITHDRAW_OPT_IN_MAINNET_TIME = UNARMED;
+const OWNER_WITHDRAW_OPT_IN_MAINNET_TIME = 0;
 
 // Testnet: ARMED 2026-09-27 at 1790492400 = 2026-09-27T07:00:00Z, the tip at the cut
 // with no forward margin (testnet activations arm at the tip). The rule keys on the
@@ -238,60 +238,60 @@ const OWNER_WITHDRAW_OPT_IN_TESTNET_TIME = 1790492400;
 // and these mirror it per network, so both repos judge a block alike.
 //
 // Mainnet ships inert so history replays unchanged.
-const READONLY_ACCESSOR_OWN_KEY_MAINNET_TIME = UNARMED;
+const READONLY_ACCESSOR_OWN_KEY_MAINNET_TIME = 0;
 
 // Testnet is active from genesis in the VM table, so the mirror is 0.
 const READONLY_ACCESSOR_OWN_KEY_TESTNET_TIME = 0;
 // Mirrors the VM table: mainnet stays inert, testnet is armed at the instant below
 // (2026-10-12T11:26:19Z, the v0.23.0 cut), and regtest is set on the row.
-const APPLY_LENGTH_METER_MAINNET_TIME = UNARMED;
+const APPLY_LENGTH_METER_MAINNET_TIME = 0;
 const APPLY_LENGTH_METER_TESTNET_TIME = 1791804379;
-const GAS_CEILING_SUCCESS_MAINNET_TIME = UNARMED;
+const GAS_CEILING_SUCCESS_MAINNET_TIME = 0;
 const GAS_CEILING_SUCCESS_TESTNET_TIME = 1791804379;
-const STAKE_SNAPSHOT_DECIMAL_STRINGS_MAINNET_TIME = UNARMED;
+const STAKE_SNAPSHOT_DECIMAL_STRINGS_MAINNET_TIME = 0;
 const STAKE_SNAPSHOT_DECIMAL_STRINGS_TESTNET_TIME = 1791804379;
-const ITER_SET_METER_MAINNET_TIME = UNARMED;
+const ITER_SET_METER_MAINNET_TIME = 0;
 const ITER_SET_METER_TESTNET_TIME = 1791804379;
 // Mirrors xchain-vm LINT_REGEX_GROUP_DEPTH_ACTIVATION. Mainnet stays inert,
 // testnet arms at 2026-11-17T00:00:00Z, and the row sets regtest from genesis.
-const LINT_REGEX_GROUP_DEPTH_MAINNET_TIME = UNARMED;
+const LINT_REGEX_GROUP_DEPTH_MAINNET_TIME = 0;
 const LINT_REGEX_GROUP_DEPTH_TESTNET_TIME = 1794873600;
 // DISPENSER_REFILL: a refill that adds escrow to a dispenser consults the token's trade
 // controller (actions/dispenser/controller_guard.js). Mainnet stays UNARMED until the
 // operator arms it; testnet is armed at the instant below.
-const DISPENSER_REFILL_MAINNET_TIME = UNARMED;
+const DISPENSER_REFILL_MAINNET_TIME = 0;
 const DISPENSER_REFILL_TESTNET_TIME = 1791804379;
-const STAKE_DELEGATED_SIGNING_KEY_MAINNET_TIME = UNARMED;
+const STAKE_DELEGATED_SIGNING_KEY_MAINNET_TIME = 0;
 const STAKE_DELEGATED_SIGNING_KEY_TESTNET_TIME = 1791804379;
 
 // Five changes_5 rows armed on testnet at one instant; mainnet stays inert.
-const EXACT_INTEGER_WIRE_FIELDS_MAINNET_TIME = UNARMED;
+const EXACT_INTEGER_WIRE_FIELDS_MAINNET_TIME = 0;
 const EXACT_INTEGER_WIRE_FIELDS_TESTNET_TIME = 1791804379;
-const SLASH_XANCPUB_PUBLISHER_PAIR_MAINNET_TIME = UNARMED;
+const SLASH_XANCPUB_PUBLISHER_PAIR_MAINNET_TIME = 0;
 const SLASH_XANCPUB_PUBLISHER_PAIR_TESTNET_TIME = 1791804379;
-const STAKE_SNAPSHOT_SLASH_WINDOW_MAINNET_TIME = UNARMED;
+const STAKE_SNAPSHOT_SLASH_WINDOW_MAINNET_TIME = 0;
 const STAKE_SNAPSHOT_SLASH_WINDOW_TESTNET_TIME = 1791804379;
-const DELEGATION_ROTATE_IN_WINDOW_MAINNET_TIME = UNARMED;
+const DELEGATION_ROTATE_IN_WINDOW_MAINNET_TIME = 0;
 const DELEGATION_ROTATE_IN_WINDOW_TESTNET_TIME = 1791804379;
-const SLASH_ATTEST_MULTIROUND_EXEMPT_MAINNET_TIME = UNARMED;
+const SLASH_ATTEST_MULTIROUND_EXEMPT_MAINNET_TIME = 0;
 const SLASH_ATTEST_MULTIROUND_EXEMPT_TESTNET_TIME = 1791804379;
 // Mirrors xchain-vm HOST_CALL_BOUNDS_ACTIVATION, whose null is UNARMED here: mainnet stays
 // inert, testnet is armed at 2026-10-18T06:00Z (the v0.24.0 cut), and regtest is set on the row.
-const HOST_CALL_BOUNDS_MAINNET_TIME = UNARMED;
+const HOST_CALL_BOUNDS_MAINNET_TIME = 0;
 const HOST_CALL_BOUNDS_TESTNET_TIME = 1792303200;
 // Mirrors xchain-vm PER_ELEMENT_METER_ACTIVATION, whose null is UNARMED here: mainnet stays
 // inert, testnet is armed at 2026-10-18T06:00Z (the v0.24.0 cut), and regtest is set on the row.
-const PER_ELEMENT_METER_MAINNET_TIME = UNARMED;
+const PER_ELEMENT_METER_MAINNET_TIME = 0;
 const PER_ELEMENT_METER_TESTNET_TIME = 1792303200;
 // Mirrors xchain-vm STRING_RESULT_METER_ACTIVATION.
-const STRING_RESULT_METER_MAINNET_TIME = UNARMED;
+const STRING_RESULT_METER_MAINNET_TIME = 0;
 const STRING_RESULT_METER_TESTNET_TIME = 1792454400;
 // Mirrors xchain-vm STRING_RECEIVER_METER_ACTIVATION, whose null is UNARMED here: mainnet
 // stays inert, testnet is armed at 2026-10-20T00:00Z (the v0.25.0 cut), and regtest is set on the row.
-const STRING_RECEIVER_METER_MAINNET_TIME = UNARMED;
+const STRING_RECEIVER_METER_MAINNET_TIME = 0;
 const STRING_RECEIVER_METER_TESTNET_TIME = 1792454400;
 // Mirrors xchain-vm TOSTRING_SIZE_METER_ACTIVATION.
-const TOSTRING_SIZE_METER_MAINNET_TIME = UNARMED;
+const TOSTRING_SIZE_METER_MAINNET_TIME = 0;
 const TOSTRING_SIZE_METER_TESTNET_TIME = 1792454400;
 // Arm testnet at 2026-11-16T00:00Z, already past, so multi-part FILEs work from boot.
 // A past instant is safe only while no testnet FILE of version 1 or 2 lands before the roll:
@@ -302,14 +302,14 @@ const FILE_MULTIPART_TESTNET_TIME = 1794787200;
 // A past instant is safe only while no testnet execution between it and the roll set such a key
 // without halting: one that deleted it again in the same run, or failed after the set, would be
 // judged differently by a replay. A committed write never got that far, since its INSERT failed.
-const STATE_KEY_STORABLE_MAINNET_TIME = UNARMED;
+const STATE_KEY_STORABLE_MAINNET_TIME = 0;
 const STATE_KEY_STORABLE_TESTNET_TIME = 1794873600;
 // A cross-chain ORDER's GET_ADDRESS is checked against GET_COIN's address format, as SWAP's
 // is. Mainnet stays unarmed until the mainnet activation work names an instant. Testnet is
 // armed at 2026-11-17T00:00Z, already past. A past instant is safe only while no testnet
 // cross-chain ORDER lands between it and the roll: the row's 'change' unit is outside the
 // boot gate record, so no boot replay re-judges one, and none had landed when it was set.
-const ORDER_GET_ADDRESS_COIN_MAINNET_TIME = UNARMED;
+const ORDER_GET_ADDRESS_COIN_MAINNET_TIME = 0;
 const ORDER_GET_ADDRESS_COIN_TESTNET_TIME = 1794873600;
 // Arm testnet at 2026-11-17T00:00Z. Before it a contract state value holding a character
 // above U+FFFF halts the block (utf8mb3 state_value, errno 1366), so no stored row holds one

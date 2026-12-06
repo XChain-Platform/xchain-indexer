@@ -38,6 +38,9 @@ describe('ATTEST hub-mirror response applier @regression @tier3', function () {
             util = new Utility();
             db = {
                 config: { NETWORK: 'regtest' },
+                getAttestationMirrorLapCursor: sinon.stub().resolves(null),
+                countAttestationRequestsAwaitingMirrorResponse: sinon.stub().resolves(1),
+                stageAttestationMirrorLapCursor: sinon.stub(),
                 getAttestationRequestsAwaitingMirrorResponse: sinon.stub().resolves([requestRow()]),
                 getMirroredAttestationResponses: sinon.stub().resolves([mirrorRow()]),
             };
@@ -92,6 +95,9 @@ describe('ATTEST hub-mirror response applier @regression @tier3', function () {
             util = new Utility();
             db = {
                 config: { NETWORK: 'regtest' },
+                getAttestationMirrorLapCursor: sinon.stub().resolves(null),
+                countAttestationRequestsAwaitingMirrorResponse: sinon.stub().resolves(1),
+                stageAttestationMirrorLapCursor: sinon.stub(),
                 getAttestationRequestsAwaitingMirrorResponse: sinon.stub().resolves([requestRow()]),
                 getMirroredAttestationResponses: sinon.stub().resolves([mirrorRow()]),
             };

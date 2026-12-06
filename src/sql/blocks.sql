@@ -20,7 +20,11 @@ CREATE TABLE blocks (
     ledger_hash_id    BIGINT UNSIGNED,  -- id of record in index_transactions table (sha256 hash of credits/debits/escrow/balances data)
     actions_hash_id   BIGINT UNSIGNED,  -- id of record in index_transactions table (sha256 hash of actions data)
     contract_hash_id  BIGINT UNSIGNED,  -- id of record in index_transactions table (sha256 hash of contract data)
-    state_hash_id     BIGINT UNSIGNED   -- id of record in index_transactions table (sha256 of in-place mutations + backdated credits; replication-integrity only, see stateHash.js)
+    state_hash_id     BIGINT UNSIGNED,  -- id of record in index_transactions table (sha256 of in-place mutations + backdated credits; replication-integrity only, see stateHash.js)
+    attest_mirror_lap_start        BIGINT UNSIGNED,  -- armed ATTEST mirror lap scan: block the open lap started at (NULL = open a new lap)
+    attest_mirror_lap_rows         INT UNSIGNED,     -- that lap's per-block row budget
+    attest_mirror_lap_after_block  BIGINT UNSIGNED,  -- block_index of the last request this block examined
+    attest_mirror_lap_after_action BIGINT UNSIGNED   -- action_index of the last request this block examined
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_general_ci;
 
 CREATE INDEX block_index       ON blocks (block_index);

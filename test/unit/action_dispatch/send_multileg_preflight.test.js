@@ -82,6 +82,9 @@ function useMultiSendHarness(){
         actionsCtx = makeActionsCtx(indexer);
         indexer.indexerDb.getTokenInfo.resolves(makeToken({ BLOCK_LIST: BLOCK_LIST_ID }));
         indexer.indexerDb.getList = sinon.stub().callsFake(async (id) => (id === BLOCK_LIST_ID ? [DEST2] : []));
+        // Regtest arms stored-identity policy: the block list holds DEST2's row id.
+        indexer.indexerDb.getListItemIds = sinon.stub().callsFake(async (id) => (id === BLOCK_LIST_ID ? [2] : []));
+        indexer.indexerDb.getAddressId = sinon.stub().callsFake(async (address) => (address === DEST2 ? 2 : 1));
         indexer.indexerDb.isActionAllowed.resolves(true);
         indexer.indexerDb.getAddressPreferences.resolves({ FEE_PREFERENCE: 0, REQUIRE_MEMO: 0 });
         indexer.indexerDb.getAddressBalances.resolves(makeBalances(1, 1000));
@@ -155,6 +158,7 @@ describe('SEND pre-flight answers for every leg of a multi-send @regression @tie
 
     it('an all-valid multi-send still answers valid, with every leg listed', async function () {
         indexer.indexerDb.getList = sinon.stub().resolves([]);
+        indexer.indexerDb.getListItemIds = sinon.stub().resolves([]);
         const { run, answer } = await preflight(['1', 'TEST', '1', DEST2, '1', DESTINATION, '']);
         assert.strictEqual(run.status, 'valid');
         assert.strictEqual(answer.valid, true);

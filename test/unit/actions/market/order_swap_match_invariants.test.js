@@ -151,7 +151,9 @@ describe('ORDER and SWAP matching invariants @regression @tier1', function () {
 
     it('selects equal-price ORDER makers by oldest action index for every seeded permutation when armed', async function () {
         process.env[EQUAL_PRICE_ENV] = 'armed';
-        assert.strictEqual(gateRegistry.activeAt(EQUAL_PRICE_GATE, 'mainnet', 'BTC', 99999999, null), false);
+        const mainnet = gateRegistry.get(EQUAL_PRICE_GATE).mainnet;
+        assert.strictEqual(gateRegistry.activeAt(EQUAL_PRICE_GATE, 'mainnet', 'BTC', mainnet - 1, null), false);
+        assert.strictEqual(gateRegistry.activeAt(EQUAL_PRICE_GATE, 'mainnet', 'BTC', mainnet, null), true);
         // The v0.27.0 cut armed BTC:testnet; the regtest lever moves neither public network.
         const testnetHeight = gateRegistry.get(EQUAL_PRICE_GATE)['BTC:testnet'];
         assert.strictEqual(gateRegistry.activeAt(EQUAL_PRICE_GATE, 'testnet', 'BTC', testnetHeight - 1, null), false);

@@ -29,7 +29,9 @@ process.env.INDEXER_NETWORK = process.env.INDEXER_NETWORK || 'regtest';
 const assert  = require('assert');
 const settle  = require('../../../../src/actions/execute/settle.js');
 const Utility = require('../../../../src/utility.js');
+const gateRegistry = require('../../../../src/consensus/gate_registry');
 
+const GATE = 'execute_fee_cap_activation.EXECUTE_FEE_CAP_ACTIVATION';
 const ENV = 'XC_EXECUTE_FEE_CAP_REGTEST_ACTIVATION';
 const TICK_ID = 7;
 
@@ -139,10 +141,11 @@ describe('EXECUTE fee cap gate: armed edges @regression @tier1', function(){
         assert.strictEqual((await debitFor({ [TICK_ID]: '0.02' }, { data: { SOURCE: 'caller', ACTION_INDEX: 5, BLOCK_INDEX: 4 } })).debit, '0.02');
     });
 
-    it('inactive (mainnet unarmed, testnet below its armed height): the full metered fee is debited', async function(){
+    it('inactive (testnet below its armed height, mainnet where its row is not yet reached): the full metered fee is debited', async function(){
         process.env[ENV] = 'armed';
-        for(const net of ['mainnet', 'testnet'])
-            assert.strictEqual((await debitFor({ [TICK_ID]: '0.02' }, null, net)).debit, '10', net);
+        assert.strictEqual((await debitFor({ [TICK_ID]: '0.02' }, null, 'testnet')).debit, '10', 'testnet');
+        const live = gateRegistry.activeAt(GATE, 'mainnet', 'BTC', 3, null);
+        assert.strictEqual((await debitFor({ [TICK_ID]: '0.02' }, null, 'mainnet')).debit, live ? '0.02' : '10', 'mainnet');
     });
 
     it('native-coin payment, a system-injected run and a refused EXECUTE never read or debit GAS', async function(){

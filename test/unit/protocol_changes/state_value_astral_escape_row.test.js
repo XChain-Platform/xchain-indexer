@@ -27,14 +27,15 @@ function build(network, time) {
 }
 
 describe('protocol_changes STATE_VALUE_ASTRAL_ESCAPE row @regression @tier1', function () {
-    it('is a part 5 time row: unarmed on mainnet, 2026-11-17T00:00Z on testnet, genesis on regtest', function () {
+    it('is a part 5 time row with registry mainnet, dated testnet, and genesis regtest activation', function () {
         const entry = changes.find((row) => row[0] === 'STATE_VALUE_ASTRAL_ESCAPE');
         const table = new ProtocolChanges({ config: {}, util: {} }).changes.STATE_VALUE_ASTRAL_ESCAPE;
+        const row = ProtocolChanges.get(KEY);
 
         assert.ok(entry, 'row missing from changes_5.js');
         assert.strictEqual(entry[0], STATE_VALUE_ASTRAL_ESCAPE, 'the writers gate on the registered name');
         assert.strictEqual(entry[1], '0.2.0');
-        assert.strictEqual(entry[2], ProtocolChanges.UNARMED);
+        assert.strictEqual(entry[2], row.mainnet_time);
         assert.strictEqual(entry[3], 1794873600);
         assert.deepStrictEqual(entry.slice(4), [0, 0, 0, 0]);
         assert.strictEqual(STATE_VALUE_ASTRAL_ESCAPE_TESTNET_TIME, 1794873600);
@@ -42,8 +43,10 @@ describe('protocol_changes STATE_VALUE_ASTRAL_ESCAPE row @regression @tier1', fu
         assert.deepStrictEqual(table, ProtocolChanges.get(KEY));
     });
 
-    it('is dark on mainnet, activates at the testnet instant, and is active at regtest genesis', async function () {
-        assert.strictEqual(await build('mainnet', ProtocolChanges.UNARMED - 1).isEnabled('STATE_VALUE_ASTRAL_ESCAPE', 0), false);
+    it('follows the mainnet registry time, activates at the testnet instant, and is active at regtest genesis', async function () {
+        const mainnet = ProtocolChanges.get(KEY).mainnet_time;
+        assert.strictEqual(await build('mainnet', ProtocolChanges.UNARMED - 1).isEnabled('STATE_VALUE_ASTRAL_ESCAPE', 0),
+            ProtocolChanges.UNARMED - 1 >= mainnet);
         assert.strictEqual(await build('testnet', STATE_VALUE_ASTRAL_ESCAPE_TESTNET_TIME - 1).isEnabled('STATE_VALUE_ASTRAL_ESCAPE', 0), false);
         assert.strictEqual(await build('testnet', STATE_VALUE_ASTRAL_ESCAPE_TESTNET_TIME).isEnabled('STATE_VALUE_ASTRAL_ESCAPE', 0), true);
         assert.strictEqual(await build('regtest', 0).isEnabled('STATE_VALUE_ASTRAL_ESCAPE', 0), true);

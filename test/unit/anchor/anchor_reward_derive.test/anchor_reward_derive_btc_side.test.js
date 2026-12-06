@@ -28,6 +28,13 @@ const crypto = require('crypto');
 const derive = require('../../../../src/consensus/anchor_reward_derive.js');
 const swq    = require('../../../../src/consensus/stake_weighted_quorum.js');
 const ar     = require('../../../../src/consensus/gates/anchor_reward_gate.js');
+const { stubActiveAt } = require('../../../helpers/gate_modules.js');
+
+const COPY_SELECTION_GATE =
+    'anchor_reward_copy_selection_activation.ANCHOR_REWARD_COPY_SELECTION_ACTIVATION';
+const ARCHIVE_FOLD_TERM_GATE =
+    'anchor_archive_fold_term_activation.ANCHOR_ARCHIVE_FOLD_TERM_ACTIVATION';
+const ARCHIVE_FOLD_GATE = 'anchor_fold_activation.ANCHOR_FOLD_ACTIVATION';
 
 
 function makeKey() {
@@ -75,6 +82,7 @@ function stubDb(validators, pending) {
         getValidatorsByCapability:  sinon.stub().resolves(validators.map(v => ({ pubkey: v.pubkey, amount: '1' }))),
         getStakeWeightsByCapability: sinon.stub().resolves(validators.map(v => ({ pubkey: v.pubkey, source: v.pubkey, weight: '1' }))),
         getPendingAnchorRewardAttestations: sinon.stub().resolves(pending || []),
+        getPendingAnchorRewardAttestationCopies: sinon.stub().resolves(pending || []),
         createValidatorReward:       sinon.stub().resolves(true),
         reconcileAnchorRewardWinner: sinon.stub().resolves(0),
     };
@@ -90,6 +98,11 @@ describe('anchor_reward_derive (BTC-side derivation) @regression @tier2', () => 
     const cfg = { COIN: 'BTC', NETWORK: 'regtest' };
 
     describe('reward-family flag-days', function () {
+    beforeEach(function () {
+    stubActiveAt(sinon, COPY_SELECTION_GATE, false);
+    stubActiveAt(sinon, ARCHIVE_FOLD_TERM_GATE, false);
+    stubActiveAt(sinon, ARCHIVE_FOLD_GATE, false);
+    });
 
     // Threshold-exact on both sides, because a gate that is only ever driven from
     // below is how an over-broad predicate suppresses legitimate pay with nothing

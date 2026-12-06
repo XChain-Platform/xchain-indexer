@@ -10,7 +10,8 @@
 //
 // DISPENSER Format 2 refill: the controller guard runs on a refill of a
 // controller-bound token only once the DISPENSER_REFILL protocol change is
-// active; the row is unarmed on mainnet and armed on testnet by the release cut.
+// active; the suite derives the mainnet posture from the registry and uses the
+// nonzero testnet boundary for replay coverage.
 // Part of the Dispenser suite; see ../dispenser.test.js.
 
 process.env.INDEXER_COIN = 'BTC';
@@ -97,14 +98,17 @@ describe('Dispenser refill controller guard @regression @tier2', function () {
         assert.strictEqual(guardUtil.controllerActionClass('DISPENSER_REFILL'), 'trade');
     });
 
-    it('DISPENSER_REFILL is unarmed on mainnet and active on testnet from its armed time', async function () {
+    it('DISPENSER_REFILL follows its mainnet registry time and testnet armed time', async function () {
         const enabledAt = async (network, blockTime) => {
             const pc = new ProtocolChanges({ config: { NETWORK: network }, util: {}, decoderDb: { getBlockTime: async () => blockTime }, indexerDb: {} });
             assert.strictEqual(pc.isDefined('DISPENSER_REFILL'), true, network);
             return pc.isEnabled('DISPENSER_REFILL', 1);
         };
-        assert.strictEqual(ProtocolChanges.DISPENSER_REFILL_MAINNET_TIME, ProtocolChanges.UNARMED);
-        assert.strictEqual(await enabledAt('mainnet', 4102444800), false, 'mainnet');
+        const mainnet = ProtocolChanges.get('protocol_changes.changes.DISPENSER_REFILL').mainnet_time;
+        assert.strictEqual(ProtocolChanges.DISPENSER_REFILL_MAINNET_TIME, mainnet);
+        if(mainnet > 0)
+            assert.strictEqual(await enabledAt('mainnet', mainnet - 1), false, 'mainnet below the registered time');
+        assert.strictEqual(await enabledAt('mainnet', mainnet), true, 'mainnet at the registered time');
         const armed = ProtocolChanges.get('protocol_changes.changes.DISPENSER_REFILL').testnet_time;
         assert.ok(Number.isFinite(armed) && armed > 1 && armed !== ProtocolChanges.UNARMED, 'testnet is armed');
         assert.strictEqual(await enabledAt('testnet', armed), true, 'testnet at the armed time');

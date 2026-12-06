@@ -185,6 +185,9 @@ describe('remote-token pin barrier, HubDbSync height wait @regression @tier1', f
         // The v0.24.0 cut arms LTC:testnet at 4927400.
         assert.strictEqual(gateRegistry.activeAt(REMOTE_TOKEN_ADMISSION_KEY, 'testnet', 'LTC', 4927399, null), false);
         assert.strictEqual(gateRegistry.activeAt(REMOTE_TOKEN_ADMISSION_KEY, 'testnet', 'LTC', 4927400, null), true);
-        assert.strictEqual(gateRegistry.activeAt(REMOTE_TOKEN_ADMISSION_KEY, 'mainnet', 'LTC', 9999999998, null), false);
+        const mainnet = gateRegistry.get(REMOTE_TOKEN_ADMISSION_KEY).mainnet;
+        assert.strictEqual(gateRegistry.activeAt(
+            REMOTE_TOKEN_ADMISSION_KEY, 'mainnet', 'LTC', 9999999998, null),
+        9999999998 >= mainnet);
     });
 });

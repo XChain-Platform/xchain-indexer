@@ -27,6 +27,7 @@ const assert = require('assert');
 const sinon  = require('sinon');
 
 const { createBaseData } = require('../../../../fixtures/mocks');
+const gateRegistry = require('../../../../../src/consensus/gate_registry.js');
 const { stubGate } = require('../../../../helpers/gate_modules.js');
 const { freshVote } = require('./helpers/vote_fixtures.js');
 
@@ -141,25 +142,27 @@ function registerArmedBallotCases() {
     });
 }
 
-// Unarmed cases on one network's committed row: every input is accepted as before the row.
+// One network's committed row, read from the registry: before its height every input is
+// accepted as before the row, from its height the armed rules apply.
 function registerUnarmedCases(network) {
+    const activeAt = (height) => gateRegistry.activeAt(KEY, network, 'BTC', height, null);
     beforeEach(function () { indexer.config.NETWORK = network; });
 
-    it('accepts a 9-dp DEPOSIT and locks it at 8 dp, as before the row', async function () {
+    it('applies the row to a 9-dp DEPOSIT as the registry dictates', async function () {
         const data = await runCreate(createParams({ deposit: '0.123456789' }));
-        assert.strictEqual(data.STATUS, 'valid');
-        assert.strictEqual(String(lockedAmount()), '0.12345679');
+        assert.strictEqual(data.STATUS, activeAt(100) ? 'invalid: DEPOSIT (more than 8 decimal places)' : 'valid');
+        assert.strictEqual(lockedAmount() === null ? null : String(lockedAmount()), activeAt(100) ? null : '0.12345679');
     });
 
-    it('accepts a 9-dp GAS_ESCROW on a binding poll, as before the row', async function () {
+    it('applies the row to a 9-dp GAS_ESCROW on a binding poll as the registry dictates', async function () {
         const data = await runCreate(createParams({ gasEscrow: '0.123456789' }));
-        assert.strictEqual(data.STATUS, 'valid');
+        assert.strictEqual(data.STATUS, activeAt(100) ? 'invalid: GAS_ESCROW (more than 8 decimal places)' : 'valid');
     });
 
-    it('accepts a ballot on a poll finalized early, as before the row', async function () {
+    it('applies the row to a ballot on a poll finalized early as the registry dictates', async function () {
         const data = await runBallot(openPoll({ poll_status: 'finalized' }));
-        assert.strictEqual(data.STATUS, 'valid');
-        assert.ok(indexer.indexerDb.createBallot.calledOnce);
+        assert.strictEqual(data.STATUS, activeAt(150) ? 'invalid: poll closed' : 'valid');
+        assert.strictEqual(indexer.indexerDb.createBallot.calledOnce, !activeAt(150));
     });
 }
 
@@ -191,6 +194,6 @@ describe('VOTE settlement exact activation: create and ballot @regression @tier1
         registerArmedBallotCases();
     });
     for (const network of ['mainnet', 'testnet'])
-        describe('unarmed (' + network + ' committed row)', function () { registerUnarmedCases(network); });
+        describe('committed row (' + network + ')', function () { registerUnarmedCases(network); });
     describe('activation height', registerHeightCases);
 });

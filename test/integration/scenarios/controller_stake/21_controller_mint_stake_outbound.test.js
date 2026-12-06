@@ -41,12 +41,13 @@ const { createDatabases, createDecoderSchema, decoderQuery, indexerQuery,
 const DecoderSeeder = require('../../setup/decoder-seeder');
 const { initIndexer, processBlocks, destroyIndexer, destroyFileIndexers } = require('../../setup/indexer-launcher');
 const { seedGas } = require('../../setup/gas-seeder');
+const { keyProofKey, stakeV3Wire } = require('../../../helpers/key_proof_signer.js');
 
 const OWNER  = 'msK1rsgNVFPM4cR3X5rngczTKa6EtT4WKD'; // issues tokens, binds, mints/stakes
 const OWNERA = 'mjifPngDYQ6HHPNQdGk1kQuFkJWEiQksQp'; // outbound DENY self-gate
 const OWNERB = 'mn2YrLgFdvZ9MUK64a7TBn3ZVDKFo13b86'; // outbound ALLOW self-gate
 const RECIP  = 'mgash6jYSKAR3Q5HPpDgNX2BYr18q9N6GQ'; // plain recipient (no controller)
-const PUBKEY = 'a'.repeat(64);                        // 64-hex staking pubkey (format-valid)
+const STAKE_KEY = keyProofKey(0xa1);                   // Ed25519 staking key with a real proof
 
 const GATED1 = 'CPC1';  // mint->DENY, stake->DENY
 const GATED2 = 'CPC2';  // mint->ALLOW, stake->ALLOW
@@ -190,7 +191,7 @@ function registerControllerStakeTests() {
 
         const before = await balanceOf(OWNER, GATED1);
         await seeder.seedBlock(121, T0 + 2100, [
-            { source: OWNER, data: `STAKE|3|100|${PUBKEY}|${targetIdx}|${GATED1}` },
+            { source: OWNER, data: stakeV3Wire(STAKE_KEY, OWNER, 100, targetIdx, GATED1) },
         ]);
         await processBlocks(indexer);
         assert.strictEqual(await balanceOf(OWNER, GATED1), before,
@@ -207,7 +208,7 @@ function registerControllerStakeTests() {
 
         const before = Number(await balanceOf(OWNER, GATED2));
         await seeder.seedBlock(123, T0 + 2300, [
-            { source: OWNER, data: `STAKE|3|100|${PUBKEY}|${targetIdx}|${GATED2}` },
+            { source: OWNER, data: stakeV3Wire(STAKE_KEY, OWNER, 100, targetIdx, GATED2) },
         ]);
         await processBlocks(indexer); // throws on SanityError if the guard-fee GAS burn desyncs supply
         assert.strictEqual(before - Number(await balanceOf(OWNER, GATED2)), 100,

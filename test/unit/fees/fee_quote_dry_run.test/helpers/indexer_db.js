@@ -13,7 +13,7 @@
 // Builds the transaction and fee-read surface used by the dry-run context.
 
 function makeIndexerDb({ feeAmount, prices, addressId, tickId, addressBalances, balanceThrows }, calls){
-    return {
+    let db = {
         getLatestBlockIndex: async () => 100,
         getBlockTime:        async () => 1000,
         // The block-loop height field: null at boot, as the real Database starts it.
@@ -59,6 +59,8 @@ function makeIndexerDb({ feeAmount, prices, addressId, tickId, addressBalances, 
             return { price: prices[pair], roundNumber: 7, block_timestamp: 1000 };
         }
     };
+    db.apiView = () => db;
+    return db;
 }
 
 module.exports = { makeIndexerDb };

@@ -26,7 +26,7 @@ const { assert, crd, stubRegistryRow } = require('./helpers/consensus_rules_dige
 describe('consensus_rules_digest: knownGateKeys() and activeGatesAt() (D88)', function () {
     it('is sorted, has 49 entries, and contains the gates the last trains append', function () {
         const keys = crd.knownGateKeys();
-        assert.strictEqual(keys.length, 49, 'SHARED_GATES total entry count moved; re-derive this floor before changing it');
+        assert.strictEqual(keys.length, 50, 'SHARED_GATES total entry count moved; re-derive this floor before changing it');
         assert.deepStrictEqual(keys, [...keys].sort());
         for (const k of [
             'attest_zero_conf_activation.ATTEST_ZERO_CONF_ACTIVATION',
@@ -66,7 +66,8 @@ describe('consensus_rules_digest: knownGateKeys() and activeGatesAt() (D88)', fu
             'order_match_price_cross_activation.ORDER_MATCH_PRICE_CROSS_ACTIVATION',
             'remote_token_admission_activation.REMOTE_TOKEN_ADMISSION_ACTIVATION',
             'archive_rollcall_presence_activation.ARCHIVE_ROLLCALL_PRESENCE_ACTIVATION',
-            'checkpoint_supersede_activation.CHECKPOINT_SUPERSEDE_ACTIVATION'
+            'checkpoint_supersede_activation.CHECKPOINT_SUPERSEDE_ACTIVATION',
+            'revive_discriminator_activation.REVIVE_DISCRIMINATOR_ACTIVATION'
         ]) assert.ok(keys.includes(k), 'missing ' + k);
     });
 });
@@ -107,7 +108,7 @@ describe('consensus_rules_digest: knownGateKeys() and activeGatesAt() (D88)', fu
             for (const [p] of saved) delete require.cache[p];
             const fresh = require('../../../../../src/consensus_rules_digest.js');
             assert.strictEqual(fresh.computeConsensusRulesDigest().digest,
-                '12b5e800eb989e2d02e25475775c2ffa8a904c7acbb1719894a2bab7bc09d393',
+                '25282a23d7db93f7bbadd54f1c28bde17a116bfa5b9995290e5610ef556846e3',
                 'the consensus rules digest moved; a gate was added, removed, reordered or re-armed');
         } finally {
             for (const [p, mod] of saved) { if (mod === undefined) delete require.cache[p]; else require.cache[p] = mod; }
@@ -145,7 +146,8 @@ describe('consensus_rules_digest: knownGateKeys() and activeGatesAt() (D88)', fu
                 'oracle_hourly_window_activation', 'oracle_round_time_activation', 'price_scale_activation',
                 'list_share_producer_activation', 'list_meta_activation', 'mirror_admission_margin_activation',
                 'order_match_price_cross_activation', 'remote_token_admission_activation',
-                'archive_rollcall_presence_activation', 'checkpoint_supersede_activation'],
+                'archive_rollcall_presence_activation', 'checkpoint_supersede_activation',
+                'revive_discriminator_activation'],
             'the family must follow the bridge gate, then the later shared gates must remain appended');
     });
 
@@ -181,9 +183,9 @@ describe('consensus_rules_digest: knownGateKeys() and activeGatesAt() (D88)', fu
         ]) assert.ok(crd.activeGatesAt(0, 'mainnet').includes(k), k + ' must be active at mainnet block 0');
     });
 
-    it('excludes a null (unratified) entry at any height', function () {
+    it('includes the formerly unratified zero-conf gate from mainnet genesis', function () {
         for (const h of [0, 1000000, crd.FAR_FUTURE_HEIGHT_SENTINEL - 1]) {
-            assert.ok(!crd.activeGatesAt(h, 'mainnet').includes('attest_zero_conf_activation.ATTEST_ZERO_CONF_ACTIVATION'));
+            assert.ok(crd.activeGatesAt(h, 'mainnet').includes('attest_zero_conf_activation.ATTEST_ZERO_CONF_ACTIVATION'));
         }
     });
 

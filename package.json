@@ -1,9 +1,9 @@
 {
   "name": "xchain-indexer",
   "description": "xchain-indexer is a free open source token platform indexer for the XChain platform",
-  "version": "0.28.1",
+  "version": "1.0.0",
   "private": true,
-  "xchainRequiresHub": "0.28.0",
+  "xchainRequiresHub": "1.0.0",
   "license": "AGPL-3.0-or-later",
   "repository": {
     "type": "git",
@@ -54,6 +54,7 @@
     "test:perf:fastchain": "mocha --no-config --timeout 0 --exit 'test/perf/scenarios/08_fast_chain.test.js'",
     "test:perf:feespike": "mocha --no-config --timeout 0 --exit 'test/perf/scenarios/09_fee_spike.test.js'",
     "test:perf:regimes": "mocha --no-config --timeout 0 --exit 'test/perf/scenarios/08_fast_chain.test.js' 'test/perf/scenarios/09_fee_spike.test.js'",
+    "test:perf:contract-state-scale": "PERF_CONTRACT_STATE_SCALE=1 mocha --no-config --timeout 0 --exit 'test/perf/scenarios/10_contract_state_scale.test.js'",
     "test:fuzz": "mocha --no-config --timeout 0 --exit 'test/fuzz/suites/*.fuzz.js'",
     "test:fuzz:quick": "FUZZ_RUNS=1000 mocha --no-config --timeout 60000 --exit --grep @tier1 'test/fuzz/suites/*.fuzz.js'",
     "test:fuzz:full": "FUZZ_RUNS=10000 mocha --no-config --timeout 0 --exit 'test/fuzz/suites/*.fuzz.js'",

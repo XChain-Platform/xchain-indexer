@@ -88,7 +88,7 @@ function orderCounterparty() {
 async function driveOrder(activated) {
     stubGate(sinon, KEY, activated);
     const indexer = createMockIndexer();
-    indexer.config.NETWORK = 'mainnet';
+    indexer.config.NETWORK = 'testnet';
     useRealListLookup(indexer);
     indexer.indexerDb.getTokenInfo.callsFake(async (tick) =>
         createTokenInfo({ TICK: tick, DECIMALS: 0, ALLOW_LIST: null, BLOCK_LIST: null }));
@@ -126,7 +126,7 @@ function swapCounterparty() {
 async function driveSwap(activated) {
     stubGate(sinon, KEY, activated);
     const indexer = createMockIndexer();
-    indexer.config.NETWORK = 'mainnet';
+    indexer.config.NETWORK = 'testnet';
     useRealListLookup(indexer);
     indexer.indexerDb.getTokenInfo.callsFake(async (tick) =>
         createTokenInfo({ TICK: tick, DECIMALS: 0, ALLOW_LIST: null, BLOCK_LIST: null }));
@@ -141,9 +141,9 @@ async function driveSwap(activated) {
 describe('market list SOURCE activation @regression @tier2', function () {
     afterEach(function () { sinon.restore(); });
 
-    it('is armed from genesis on regtest, unarmed on mainnet and on the bare testnet entry, and armed on each testnet chain at its height', function () {
+    it('is armed from genesis on mainnet and regtest, unarmed on the bare testnet entry, and armed on each testnet chain at its height', function () {
         assert.strictEqual(gateRegistry.activeAt(KEY, 'regtest', 'BTC', 0, null), true);
-        assert.strictEqual(gateRegistry.activeAt(KEY, 'mainnet', 'BTC', 1_000_000_000, null), false);
+        assert.strictEqual(gateRegistry.activeAt(KEY, 'mainnet', 'BTC', 0, null), true);
         assert.strictEqual(gateRegistry.activeAt(KEY, 'testnet', null, 1_000_000_000, null), false);
         for (const [coin, armedAt] of Object.entries({ BTC: 154777, LTC: 4905004, DOGE: 67956922 })) {
             assert.strictEqual(gateRegistry.activeAt(KEY, 'testnet', coin, armedAt - 1, null), false);

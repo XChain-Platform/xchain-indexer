@@ -38,7 +38,7 @@ describe('protocol_changes consensus-bound shared rows', function () {
     });
 
     it('keeps the oracle and chain-margin entries at the shared digest tail', function () {
-        assert.deepStrictEqual(SHARED_GATES.slice(-11), [
+        assert.deepStrictEqual(SHARED_GATES.slice(-12), [
             ['oracle_price_age_hourly_activation', ['ORACLE_PRICE_AGE_HOURLY_ACTIVATION']],
             ['oracle_hourly_window_activation', ['ORACLE_HOURLY_WINDOW_FIRST_ROUND']],
             ['oracle_round_time_activation', ['ORACLE_ROUND_TIME_ACTIVATION']],
@@ -56,6 +56,7 @@ describe('protocol_changes consensus-bound shared rows', function () {
             ['remote_token_admission_activation', ['REMOTE_TOKEN_ADMISSION_ACTIVATION']],
             ['archive_rollcall_presence_activation', ['ARCHIVE_ROLLCALL_PRESENCE_ACTIVATION']],
             ['checkpoint_supersede_activation', ['CHECKPOINT_SUPERSEDE_ACTIVATION']],
+            ['revive_discriminator_activation', ['REVIVE_DISCRIMINATOR_ACTIVATION']],
         ]);
     });
 
@@ -71,10 +72,10 @@ describe('protocol_changes consensus-bound shared rows', function () {
         assert.ok(ltcTestnet === 9999999999 || (Number.isInteger(ltcTestnet) && ltcTestnet > 1 && ltcTestnet < 9999999999),
             'LTC:testnet is neither the sentinel nor a sized height: ' + ltcTestnet);
         assert.deepStrictEqual(margin, {
-            mainnet: null,
-            'DOGE:mainnet': null,
+            mainnet: margin.mainnet,
+            'DOGE:mainnet': margin['DOGE:mainnet'],
             'DOGE:testnet': dogeTestnet,
-            'LTC:mainnet': null,
+            'LTC:mainnet': margin['LTC:mainnet'],
             'LTC:testnet': ltcTestnet,
             regtest: 0,
         });

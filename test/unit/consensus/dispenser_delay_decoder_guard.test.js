@@ -51,18 +51,22 @@ function dbFor(rows, protocolTimeFor) {
         },
         doQuery: sinon.stub().resolves(rows),
         protocolTimeForStoredBlock: sinon.stub().callsFake(async index => protocolTimeFor(index)),
+        protocolTimesForStoredBlocks: sinon.stub().callsFake(async indexes => new Map(
+            indexes.map(index => [Number(index), protocolTimeFor(index)])
+                .filter(([, value]) => value !== null && value !== undefined))),
     };
 }
 
 describe('dispenser delay decoder coupling guard @regression @tier1', function () {
 
-    it('arms testnet per chain and leaves mainnet inert', function () {
+    it('arms testnet per chain and reads mainnet from the registry', function () {
         for (const [key, height] of Object.entries(COIN_ARM)) {
             const [coin, network] = key.split(':');
             assert.strictEqual(gateRegistry.activeAt(GATE, network, coin, height - 1, null), false, key + ' before');
             assert.strictEqual(gateRegistry.activeAt(GATE, network, coin, height, null), true, key + ' at');
         }
-        assert.strictEqual(gateRegistry.activeAt(GATE, 'mainnet', 'BTC', 99999999, null), false);
+        const mainnetSlot = gateRegistry.get(GATE).mainnet;
+        assert.strictEqual(gateRegistry.activeAt(GATE, 'mainnet', 'BTC', 99999999, null), 99999999 >= mainnetSlot);
         assert.strictEqual(gateRegistry.activeAt(GATE, 'regtest', 'BTC', 0, null), true);
     });
 
@@ -74,7 +78,9 @@ describe('dispenser delay decoder coupling guard @regression @tier1', function (
         const edit = await dispensers.getDispenserEdits.call(db, 1, 700, 20);
 
         assert.strictEqual(edit.allow_list, 5);
-        sinon.assert.calledOnceWithExactly(db.protocolTimeForStoredBlock, 7);
+        sinon.assert.calledOnceWithExactly(
+            db.protocolTimesForStoredBlocks, [7], { strict: true });
+        sinon.assert.notCalled(db.protocolTimeForStoredBlock);
     });
 
     it('measures the close delay from protocol time, not the decoder raw stamp', async function () {
@@ -102,12 +108,13 @@ describe('dispenser delay decoder coupling guard @regression @tier1', function (
     it('keeps the decoder raw stamp when the gate is not active at the height', async function () {
         const rows = [{ expiration: null, allow_list: 5, block_list: null, block_time: RAW_STAMP, block_index: 7 }];
         const db = dbFor(rows, () => PROTOCOL_STAMP);
-        db.config.NETWORK = 'mainnet';
+        db.config.NETWORK = 'testnet';
 
         const edit = await dispensers.getDispenserEdits.call(db, 1, 700, 20);
 
         assert.strictEqual(edit.allow_list, false);
         sinon.assert.notCalled(db.protocolTimeForStoredBlock);
+        sinon.assert.notCalled(db.protocolTimesForStoredBlocks);
     });
 
     it('stamps decoder rows with the resolved protocol time at the one entry seam', function () {

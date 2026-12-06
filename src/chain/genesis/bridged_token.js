@@ -21,6 +21,8 @@
  *
  ********************************************************************/
 
+const { bridgeTickHardeningActive } = require('../../consensus/bridge_settle/copy_tick.js');
+
 // Every lock a bridged row carries, fixed at creation. The copy is keyless
 // by design, so these are set once at creation and can never be changed afterwards: nobody
 // can mint it, rename it, sleep it or attach a callback to it. LOCK_MAX_SUPPLY is NOT in the
@@ -139,6 +141,18 @@ module.exports = {
                 description:    'Bridged from ' + origin,
                 locks:          BRIDGE_ROW_LOCKS
             }, Object.assign({}, ctx, { txHashFamily: 'BRIDGE' }));
+            const gateCtx = {
+                network: ctx.network || this.config['NETWORK'],
+                coin: ctx.coin || this.config['COIN'],
+                blockIndex: ctx.blockIndex ?? ctx.block_index
+            };
+            if(bridgeTickHardeningActive(gateCtx) && !await this.tokenRow(child))
+                return {
+                    ok: false,
+                    reason: 'child row ' + child + ' could not be created',
+                    childCreated: false,
+                    reparameterized: false
+                };
             return { ok: true, reason: null, childCreated: res.created, reparameterized: false };
         }
 

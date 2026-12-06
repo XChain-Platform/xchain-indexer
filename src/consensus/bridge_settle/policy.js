@@ -37,6 +37,7 @@ const { isSettled, recordSettlement } = require('./settlements.js');
 const { injectBridgedToken } = require('./leg_effects.js');
 const createPolicyLegs = require('./policy_legs.js');
 const { applyOrderActive, orderVerdict, lockInLegDecimals } = require('./policy_order.js');
+const { bridgeTickHardeningActive, bridgeCopyTickStorable } = require('./copy_tick.js');
 
 /**
  * The refusals that read the ROW and the block alone.
@@ -208,6 +209,13 @@ async function guardQuorumAndCopy(deps, row, ctx, f){
         warnOnce('XPOLICY', f.id, SETTLE_REASON.QUORUM,
                   SETTLE_REASON.QUORUM + ' (' + quorum.valid + '/' + quorum.total + ') : terminal');
         return { reason: SETTLE_REASON.QUORUM, terminal: true };
+    }
+
+    if(bridgeTickHardeningActive(ctx) &&
+       !bridgeCopyTickStorable(f.origin, f.name, ctx.config['MAX_TICK_LENGTH'])){
+        warnOnce('XPOLICY', f.id, SETTLE_REASON.POLICY_NO_COPY,
+                 SETTLE_REASON.POLICY_NO_COPY + ': destination tick cannot be represented : terminal');
+        return { reason: SETTLE_REASON.POLICY_NO_COPY, terminal: true };
     }
 
     const copyTick = f.origin + '.' + f.name;

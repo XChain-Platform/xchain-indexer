@@ -36,15 +36,20 @@ function createTickCache(handler, data){
 // handler, exactly as the class method it was.
 module.exports = {
 
-    // A non-BATCH native-fee AIRDROP gets one action-local tally after the flag day.
-    // BATCH keeps using its transaction ledger, and XCHAIN-balance fees keep the legacy path.
-    createAirdropNativeFeeTally(data){
+    // Return whether this action would use the post-activation native tally if it paid natively.
+    airdropNativeFeeTallyEligible(data){
         let inBatch = Object.prototype.hasOwnProperty.call(data, 'BATCH_POSITION') ||
             (data['BATCH_VALUE_LEDGER'] && typeof data['BATCH_VALUE_LEDGER'] === 'object');
         let active = gateRegistry.activeAt(NATIVE_FEE_TALLY_GATE, this.config['NETWORK'],
             this.config['COIN'], Number(data['BLOCK_INDEX']), null);
+        return !inBatch && active;
+    },
+
+    // A non-BATCH native-fee AIRDROP gets one action-local tally after the flag day.
+    // BATCH keeps using its transaction ledger, and XCHAIN-balance fees keep the legacy path.
+    createAirdropNativeFeeTally(data){
         let native = this.util.detectFeePaymentMode(data, this.decoderDb, data['TX_OUTPUTS']) === 'native';
-        return (!inBatch && active && native)
+        return (this.airdropNativeFeeTallyEligible(data) && native)
             ? { nativeFeeConsumed: '0', xchainFee: '0', gasCost: '0' }
             : null;
     },

@@ -272,6 +272,11 @@ function reserveGiveAmount(handler, st){
     let error    = st.error;
     let balances = st.balances;
 
+    // Refuse only wire amounts that the raw ledger arithmetic cannot parse. All earlier
+    // swap verdicts have already run, and the debit below is the first throwing use.
+    if(!error && format==0 && !isOwnershipGive && !handler.util.bcparses(data['GIVE_AMOUNT']))
+        error = 'invalid: GIVE_AMOUNT (format)';
+
     // Verify SOURCE has enough balances to cover GIVE_AMOUNT (skip for ownership; no balance to escrow)
     if(!error && format==0 && !isOwnershipGive && !handler.util.hasBalance(balances, giveTokenInfo['TICK_ID'], data['GIVE_AMOUNT']))
         error = 'invalid: insufficient funds (GIVE_AMOUNT)';

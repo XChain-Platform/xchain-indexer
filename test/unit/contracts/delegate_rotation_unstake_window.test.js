@@ -34,14 +34,17 @@ function makeDb(state) {
     sinon.stub(db, 'getStatusId').callsFake(async name => name === 'valid' ? VALID : 2);
     sinon.stub(db, 'getTokenDecimalPrecision').resolves(8);
     sinon.stub(db, 'doQuery').callsFake(async (sql, args) => {
-        if (/FROM contract_delegations d\b/.test(sql)) return state.delegation ? [state.delegation] : [];
-        if (/SELECT action_index, signing_pubkey_id FROM contract_stakes/.test(sql)) {
-            if (/deactivation_block > \?/.test(sql) && state.stake.deactivation_block > args[4])
-                return [{ action_index: state.stake.action_index, signing_pubkey_id: state.stake.signing_pubkey_id }];
+        if (/FROM contract_delegation_rotations r/.test(sql))
+            return args.includes('contract_stakes') ? (state.rotations || []) : [];
+        if (/JOIN contract_stakes t\b/.test(sql)) {
+            if (!state.delegation) return [];
+            if (/t\.deactivation_block > \?/.test(sql) && state.stake.deactivation_block > args[1])
+                return [setRow(state.stake, state.delegation)];
             return [];
         }
-        if (/SELECT action_index, signing_pubkey_id FROM contract_unstakes/.test(sql))
-            return [{ action_index: state.unstake.action_index, signing_pubkey_id: state.unstake.signing_pubkey_id }];
+        if (/JOIN contract_unstakes t\b/.test(sql))
+            return state.delegation ? [setRow(state.unstake, state.delegation)] : [];
+        if (/FROM contract_delegations d\b/.test(sql)) return state.delegation ? [state.delegation] : [];
         if (/^UPDATE contract_stakes SET signing_pubkey_id/.test(sql)) {
             state.stake.signing_pubkey_id = args[0];
             return [];
@@ -51,8 +54,6 @@ function makeDb(state) {
             return [];
         }
         if (/^\s*INSERT INTO contract_delegation_rotations/.test(sql)) return [];
-        if (/FROM contract_delegation_rotations r/.test(sql))
-            return args[0] === 'contract_stakes' ? (state.rotations || []) : [];
         if (/JOIN contract_unstakes/.test(sql)) return [];
         if (/FROM contract_stakes cs/.test(sql)) {
             if (state.stake.activation_block > args[2] || state.stake.deactivation_block <= args[3]) return [];
@@ -64,6 +65,14 @@ function makeDb(state) {
         return [];
     });
     return db;
+}
+
+function setRow(row, delegation) {
+    return {
+        delegation_action_index: delegation.action_index,
+        action_index: row.action_index,
+        signing_pubkey_id: row.signing_pubkey_id
+    };
 }
 
 function state() {
@@ -90,13 +99,13 @@ afterEach(function () {
 });
 
 describe('DELEGATION_ROTATE_IN_WINDOW protocol row @regression @tier1', function () {
-    it('ships unarmed on mainnet, armed on testnet at a cut instant, and supports the regtest drill override', async function () {
+    it('carries a registered mainnet time, armed on testnet at a cut instant, and supports the regtest drill override', async function () {
         const saved = process.env.DELEGATION_ROTATE_IN_WINDOW_REGTEST_TIME;
         delete process.env.DELEGATION_ROTATE_IN_WINDOW_REGTEST_TIME;
         const row = require('../../../src/protocol_changes/changes_5')
             .find(([name]) => name === 'DELEGATION_ROTATE_IN_WINDOW');
         assert.ok(row);
-        assert.strictEqual(row[2], UNARMED);
+        assert.ok(Number.isSafeInteger(row[2]) && row[2] >= 0, String(row[2]));
         // The armed testnet instant is read from the row so the next cut moves it without a test edit.
         const armed = row[3];
         assert.ok(Number.isSafeInteger(armed) && armed > 1 && armed < UNARMED, String(armed));

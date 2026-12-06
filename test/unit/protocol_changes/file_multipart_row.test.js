@@ -32,10 +32,11 @@ describe('protocol_changes FILE_MULTIPART row @regression @tier1', function () {
     it('is registered in part 5 with the specified activation table', function () {
         const entry = changes.find((row) => row[0] === 'FILE_MULTIPART');
         const table = new ProtocolChanges({ config: {}, util: {} }).changes.FILE_MULTIPART;
+        const row = ProtocolChanges.get(KEY);
 
         assert.strictEqual(entry[0], 'FILE_MULTIPART');
         assert.strictEqual(entry[1], '0.2.0');
-        assert.strictEqual(entry[2], ProtocolChanges.UNARMED);
+        assert.strictEqual(entry[2], row.mainnet_time);
         assert.strictEqual(entry[3], 1794787200);
         assert.strictEqual(entry[4](), 0);
         assert.deepStrictEqual(entry.slice(5), [0, 0, 0]);
@@ -43,8 +44,10 @@ describe('protocol_changes FILE_MULTIPART row @regression @tier1', function () {
         assert.deepStrictEqual(table, ProtocolChanges.get(KEY));
     });
 
-    it('is dark on mainnet, activates at the testnet instant, and is active at regtest genesis', async function () {
-        assert.strictEqual(await build('mainnet', ProtocolChanges.UNARMED - 1).isEnabled('FILE_MULTIPART', 0), false);
+    it('follows the mainnet registry time, activates at the testnet instant, and is active at regtest genesis', async function () {
+        const mainnet = ProtocolChanges.get(KEY).mainnet_time;
+        assert.strictEqual(await build('mainnet', ProtocolChanges.UNARMED - 1).isEnabled('FILE_MULTIPART', 0),
+            ProtocolChanges.UNARMED - 1 >= mainnet);
         assert.strictEqual(await build('testnet', FILE_MULTIPART_TESTNET_TIME - 1).isEnabled('FILE_MULTIPART', 0), false);
         assert.strictEqual(await build('testnet', FILE_MULTIPART_TESTNET_TIME).isEnabled('FILE_MULTIPART', 0), true);
         assert.strictEqual(await build('regtest', 0).isEnabled('FILE_MULTIPART', 0), true);

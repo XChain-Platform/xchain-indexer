@@ -23,6 +23,7 @@ const {
 
 const DETACH_GATE = 'bridge_policy_detach_activation.BRIDGE_POLICY_DETACH';
 const APPLY_ORDER_GATE = 'bridge_policy_apply_order_activation.BRIDGE_POLICY_APPLY_ORDER_ACTIVATION';
+const TICK_HARDENING_GATE = 'bridge_tick_hardening_activation.BRIDGE_TICK_HARDENING_ACTIVATION';
 const ALLOW_LIST_INDEX = 4242;
 const BLOCK_LIST_INDEX = 4343;
 
@@ -111,9 +112,10 @@ describe('policy apply: detach gate boundaries', function(){
         const res = await BS.applyPolicySnapshot(row, ctx);
         assert.strictEqual(res.applied, true, res.reason || '');
         assert.deepStrictEqual(state.injected, []);
-        // Two reads at this block: the apply-order gate in the order guard, then the detach gate.
+        // Read the apply-order and tick-hardening guards before the detach gate.
         assert.deepStrictEqual(gateRegistry.activeAt.getCalls().map(c => c.args), [
             [APPLY_ORDER_GATE, 'regtest', 'DOGE', 900, null],
+            [TICK_HARDENING_GATE, 'regtest', 'DOGE', 900, null],
             [DETACH_GATE, 'regtest', 'DOGE', 900, null],
         ]);
     });

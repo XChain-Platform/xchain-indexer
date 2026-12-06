@@ -32,6 +32,7 @@ function describeMeterTwinParity({
     predicateExport,
     mainnetTime = null,
     testnetTime = null,
+    unknownNetworkActiveAtGenesis = false,
     registrationTitle = 'registers the time-table row in part 5, unarmed on mainnet and testnet, live on regtest',
 }) {
     const key = 'protocol_changes.changes.' + name;
@@ -97,7 +98,7 @@ function describeMeterTwinParity({
             }
             assert.strictEqual(await indexerEnabledAt('regtest', 0), true);
             assert.strictEqual(vmActivationAt('regtest', 0), true);
-            assert.strictEqual(vmActivationAt('unknown', 0), false);
+            assert.strictEqual(vmActivationAt('unknown', 0), unknownNetworkActiveAtGenesis);
         });
 
         it('mirrors the VM value in the armed map and pins every row in the consensus identity', function () {

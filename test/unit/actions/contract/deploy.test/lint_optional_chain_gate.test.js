@@ -16,6 +16,9 @@ const sinon  = require('sinon');
 const { VALID_CODE_B64, makeVm, deployData, freshDeploySuite } = require('./helpers/deploy_suite.js');
 
 const Deploy = require('../../../../../src/actions/deploy/index.js');
+const gateRegistry = require('../../../../../src/consensus/gate_registry');
+
+const OPTIONAL_CHAIN_GATE = 'vm_lint_optional_chain_heights.VM_LINT_OPTIONAL_CHAIN_ACTIVATION';
 
 let actionsCtx, handler;
 function freshSuite() {
@@ -48,9 +51,10 @@ describe('Deploy (DEPLOY) @regression @tier2', function () {
             assert.strictEqual((await optsFor('testnet', 'BTC', 155001)).enforceLintOptionalChain, true);
         });
 
-        it('stays OFF for BTC mainnet at height 10000000', async function () {
+        it('follows the registry mainnet row for BTC at height 10000000', async function () {
             const opts = await optsFor('mainnet', 'BTC', 10000000);
-            assert.strictEqual(opts.enforceLintOptionalChain, false);
+            assert.strictEqual(opts.enforceLintOptionalChain,
+                gateRegistry.activeAt(OPTIONAL_CHAIN_GATE, 'mainnet', 'BTC', 10000000, null));
         });
     });
 });

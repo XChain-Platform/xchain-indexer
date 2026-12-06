@@ -134,6 +134,23 @@ function registerPushStarvationTests2() {
         const rows = await db.getPendingHubPushes(50, { baseBackoffMs: 30000, maxBackoffMs: 600000 });
         assert.strictEqual(rows.length, 0, 'a row still inside its backoff window must not be fetched');
     });
+
+    it('evaluates negative deferred stamps against the real due predicate', async function () {
+        const due = await db.poolQuery(
+            `INSERT INTO pending_hub_pushes (push_type, action_index, payload, attempts, status)
+             VALUES (?, ?, ?, 0, 'pending')`,
+            ['price_round', 1, JSON.stringify({ round: 1 })]);
+        const held = await db.poolQuery(
+            `INSERT INTO pending_hub_pushes (push_type, action_index, payload, attempts, status)
+             VALUES (?, ?, ?, 0, 'pending')`,
+            ['price_round', 2, JSON.stringify({ round: 2 })]);
+
+        await db.deferHubPush(Number(due.insertId), -35);
+        await db.deferHubPush(Number(held.insertId), -20);
+        const rows = await db.getPendingHubPushes(50, { baseBackoffMs: 30000, maxBackoffMs: 600000 });
+
+        assert.deepStrictEqual(rows.map(row => Number(row.id)), [Number(due.insertId)]);
+    });
 }
 
 // Durable rows retry without a cap, so attempts can pass the point where 2^(attempts-1)

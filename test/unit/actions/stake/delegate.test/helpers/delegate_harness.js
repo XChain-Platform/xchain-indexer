@@ -18,6 +18,8 @@ const sinon  = require('sinon');
 const { createMockIndexer, createBaseData } = require('../../../../../fixtures/mocks');
 
 const Delegate = require('../../../../../../src/actions/delegate/index.js');
+const { KEY_PROOF_GATE } = require('../../../../../../src/consensus/key_proof/index.js');
+const { stubActiveAt } = require('../../../../../helpers/gate_modules.js');
 
 const VALID_PUBKEY  = 'a'.repeat(64);   // 64 lowercase hex chars (Ed25519)
 const VALID_PUBKEY2 = 'b'.repeat(64);
@@ -56,6 +58,7 @@ function delegateData(overrides = {}) {
 // One fresh harness, built the way every Delegate test starts.
 function createDelegateHarness() {
     const indexer = createMockIndexer();
+    stubActiveAt(sinon, KEY_PROOF_GATE, false);
     addDelegateStubs(indexer.indexerDb);
     indexer.indexerDb.isActionAllowed.resolves(true);
 

@@ -45,15 +45,15 @@ function indexerEnabledAt(network, time) {
 }
 
 describe('protocol_changes/vm_twin/string_result_meter_matches_vm: activation parity @regression @tier1', function () {
-    it('registers the part 5 row unarmed on mainnet, armed on testnet at its v0.25.0 instant, and live on regtest', function () {
+    it('registers the part 5 row active from mainnet and regtest genesis and armed on testnet at its v0.25.0 instant', function () {
         const row = ProtocolChanges.get(KEY);
         assert.deepStrictEqual(new ProtocolChanges({ config: {}, util: {} }).changes[NAME], row);
         assert.deepStrictEqual(table.find((entry) => entry[0] === NAME), [
-            NAME, '0.2.0', ProtocolChanges.UNARMED, TESTNET_TIME, 0, 0, 0, 0,
+            NAME, '0.2.0', 0, TESTNET_TIME, 0, 0, 0, 0,
         ]);
-        assert.strictEqual(ProtocolChanges.STRING_RESULT_METER_MAINNET_TIME, ProtocolChanges.UNARMED);
+        assert.strictEqual(ProtocolChanges.STRING_RESULT_METER_MAINNET_TIME, 0);
         assert.strictEqual(ProtocolChanges.STRING_RESULT_METER_TESTNET_TIME, TESTNET_TIME);
-        assert.strictEqual(ProtocolChanges.get('protocol_changes.STRING_RESULT_METER_MAINNET_TIME'), ProtocolChanges.UNARMED);
+        assert.strictEqual(ProtocolChanges.get('protocol_changes.STRING_RESULT_METER_MAINNET_TIME'), 0);
         assert.strictEqual(ProtocolChanges.get('protocol_changes.STRING_RESULT_METER_TESTNET_TIME'), TESTNET_TIME);
     });
 
@@ -65,9 +65,9 @@ describe('protocol_changes/vm_twin/string_result_meter_matches_vm: activation pa
         }
     });
 
-    it('agrees with the VM predicate at the mainnet sentinel, the testnet instant and regtest genesis', async function () {
-        assert.strictEqual(await indexerEnabledAt('mainnet', ProtocolChanges.UNARMED - 1), false, 'mainnet');
-        assert.strictEqual(vmActivationAt('mainnet', ProtocolChanges.UNARMED - 1), false, 'mainnet');
+    it('agrees with the VM predicate at mainnet genesis, the testnet instant and regtest genesis', async function () {
+        assert.strictEqual(await indexerEnabledAt('mainnet', 0), true, 'mainnet');
+        assert.strictEqual(vmActivationAt('mainnet', 0), true, 'mainnet');
         for (const time of [TESTNET_TIME - 1, TESTNET_TIME]) {
             assert.strictEqual(await indexerEnabledAt('testnet', time), time >= TESTNET_TIME, 'testnet ' + time);
             assert.strictEqual(vmActivationAt('testnet', time), time >= TESTNET_TIME, 'testnet ' + time);

@@ -223,6 +223,15 @@ describe('native fee batch ledger @regression @tier1', function () {
                 assert.strictEqual(data['BATCH_VALUE_LEDGER'].nativeFeeConsumed, '0',
                     'the public quote API must never mutate consensus state');
             }
+
+            let batchData = makeData({ BATCH_VALUE_LEDGER: seedLedger(), FEE_PROBE: true,
+                BATCH_FEE_QUOTE: true, BATCH_POSITION: 1 });
+            let capped = await util.validateNativeCoinFee(batchData, FEES, db, outputs('15.00000000'));
+            assert.strictEqual(capped.valid, true);
+            assert.strictEqual(capped.nativeCoinAmount, EXPECTED,
+                'a batch quote must credit the same one-command share as the chain ledger');
+            assert.strictEqual(batchData['BATCH_VALUE_LEDGER'].nativeFeeConsumed, '0',
+                'the batch quote cap must not mutate consensus state');
         });
 
         it('a zero-fee command (xchainAmount 0) consumes nothing from the pool', async function () {

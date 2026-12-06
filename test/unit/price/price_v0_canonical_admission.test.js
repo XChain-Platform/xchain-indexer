@@ -130,14 +130,16 @@ describe('PRICE v0 canonical: the admission field on the indexer verifier', func
     it('is ARMED for this suite, so neither era case is vacuous', function () {
         assert.strictEqual(armed.act.isMirrorAdmissionProducerActive('BTC', NETWORK, ADMIT_AT), true);
         assert.strictEqual(armed.act.isMirrorAdmissionProducerActive('BTC', NETWORK, LEGACY_AT), false);
-        assert.strictEqual(armed.act.isMirrorAdmissionProducerActive('BTC', 'mainnet', ADMIT_AT + 1000000), false);
+        // Mainnet is armed from genesis by its own BTC:mainnet row, independent of the regtest lever.
+        assert.strictEqual(armed.act.isMirrorAdmissionProducerActive('BTC', 'mainnet', 0), true);
+        assert.strictEqual(armed.act.isMirrorAdmissionProducerActive('BTC', 'mainnet', ADMIT_AT + 1000000), true);
     });
 
     it('rebuilds a legacy round byte for byte as it did before the field existed', function () {
         const canonical = build(LEGACY_AT, undefined);
         assert.ok(canonical.endsWith('}'), 'a legacy round ends at its JSON body: ' + canonical.slice(-40));
         assert.ok(!/BTC:799004/.test(canonical));
-        // An unarmed network is legacy at every height, which is the from-genesis replay case.
+        // A round with no admission map keeps the legacy bytes even on an armed network.
         assert.ok(build(ADMIT_AT + 1000000, undefined, 'mainnet').endsWith('}'));
     });
 
@@ -152,6 +154,9 @@ describe('PRICE v0 canonical: the admission field on the indexer verifier', func
             'the round body must be unchanged: the admission field is APPENDED, never interleaved');
         assert.deepStrictEqual(armed.act.decodeAdmitBlocks(canonical.slice(cut + 1)),
             { BTC: 799004, DOGE: 5000004, LTC: 2400004 });
+        // Mainnet is armed from genesis, so a mainnet round handed a map carries the same field.
+        assert.strictEqual(build(ADMIT_AT + 1000000, admitMap(), 'mainnet'),
+            build(ADMIT_AT + 1000000, undefined, 'mainnet') + '|' + ADMIT_FIELD);
     });
 
     it('is insensitive to the map\'s insertion order and sensitive to its heights', function () {
@@ -164,8 +169,6 @@ describe('PRICE v0 canonical: the admission field on the indexer verifier', func
     it('uses legacy bytes in BOTH directions of the version seam', function () {
         assert.strictEqual(build(ADMIT_AT, null), build(ADMIT_AT, undefined));
         assert.strictEqual(build(LEGACY_AT, admitMap()), build(LEGACY_AT, undefined));
-        assert.strictEqual(build(ADMIT_AT + 1000000, admitMap(), 'mainnet'),
-            build(ADMIT_AT + 1000000, undefined, 'mainnet'));
     });
 
     it('refuses a map the encoding cannot spell injectively', function () {

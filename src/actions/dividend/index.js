@@ -39,6 +39,7 @@ const settlePart          = require('./settle.js');
 const gateRegistry        = require('../../consensus/gate_registry');
 
 const DIVIDEND_EMPTY_ALLOW_LIST_DENIES_KEY = 'dividend_empty_allow_list_denies_activation.DIVIDEND_EMPTY_ALLOW_LIST_DENIES_ACTIVATION';
+const REJECTED_HOLDER_SCAN_KEY = 'rejected_holder_scan_activation.REJECTED_HOLDER_SCAN_ACTIVATION';
 
 class Dividend {
 
@@ -75,15 +76,19 @@ class Dividend {
         if(!error)
             data = this.util.setNumberFormats(data);
 
+        let rejectBeforeHolders = gateRegistry.activeAt(REJECTED_HOLDER_SCAN_KEY,
+            this.config['NETWORK'], this.config['COIN'], data['BLOCK_INDEX'], null);
+
         // SOURCE balances and preferences, the TICK holders and three tokens' info (loadDividendContext)
-        let ctx = await this.loadDividendContext(data);
+        let ctx = await this.loadDividendContext(data, rejectBeforeHolders);
 
         // Create the fees object
         let fees = await this.util.createFeesObject(this.indexerDb, data, ctx.preferences);
 
         // The eligible recipients and the total DEBIT (buildDividendRecipients), then the validations
-        let recipients = await this.buildDividendRecipients(data, ctx.holders, ctx.dividendTokenInfo, dividend);
-        error = await this.validateDividend(data, ctx.tokenInfo, ctx.dividendTokenInfo, error);
+        let prepared = await this.prepareDividendRecipients(data, dividend, ctx, error, rejectBeforeHolders);
+        let recipients = prepared.recipients;
+        error = prepared.error;
 
         // Price the per-tx FEE (priceDividend), then take the DEBIT out of balances (stageDividendDebit)
         await this.priceDividend(recipients, fees, data);
@@ -104,11 +109,12 @@ class Dividend {
 
     // The reads every later step shares: SOURCE balances and preferences, the TICK holders, and
     // token info for TICK, DIVIDEND_TICK and the GAS token
-    async loadDividendContext(data){
+    async loadDividendContext(data, rejectBeforeHolders){
         // Get source address balances and preferences, as well as TICK holders list
         let balances    = await this.indexerDb.getAddressBalances(data['SOURCE'], null, data['BLOCK_INDEX'], data['ACTION_INDEX']);
         let preferences = await this.indexerDb.getAddressPreferences(data['SOURCE'], data['BLOCK_INDEX'], data['ACTION_INDEX']);
-        let holders     = await this.indexerDb.getHolders(data['TICK'], data['BLOCK_INDEX'], data['ACTION_INDEX']);
+        let holders     = rejectBeforeHolders ? {} :
+            await this.indexerDb.getHolders(data['TICK'], data['BLOCK_INDEX'], data['ACTION_INDEX']);
 
         // Get token information on TICK and DIVIDEND_TICK
         let tokenInfo         = await this.indexerDb.getTokenInfo(data['TICK'], data['BLOCK_INDEX'], data['ACTION_INDEX']);
@@ -123,6 +129,26 @@ class Dividend {
         let gasInfo = await this.indexerDb.getTokenInfo(gasTick, data['BLOCK_INDEX'], data['ACTION_INDEX']);
 
         return { balances, preferences, holders, tokenInfo, dividendTokenInfo, gasTick, gasInfo };
+    }
+
+    // Reject holder-independent failures before loading the full holder history.
+    async prepareDividendRecipients(data, dividend, ctx, error, rejectBeforeHolders){
+        if(!rejectBeforeHolders){
+            let recipients = await this.buildDividendRecipients(data, ctx.holders, ctx.dividendTokenInfo, dividend);
+            error = await this.validateDividend(data, ctx.tokenInfo, ctx.dividendTokenInfo, error);
+            return { error, recipients };
+        }
+        error = await this.validateDividend(data, ctx.tokenInfo, ctx.dividendTokenInfo, error);
+        let balance = ctx.dividendTokenInfo ? ctx.balances[ctx.dividendTokenInfo['TICK_ID']] : 0;
+        if(!error && !this.util.bcgt(balance || 0, 0))
+            error = 'invalid: insufficient funds (TICK)';
+        if(error){
+            dividend['DEBIT'] = 0;
+            return { error, recipients: {} };
+        }
+        ctx.holders = await this.indexerDb.getHolders(data['TICK'], data['BLOCK_INDEX'], data['ACTION_INDEX']);
+        let recipients = await this.buildDividendRecipients(data, ctx.holders, ctx.dividendTokenInfo, dividend);
+        return { error, recipients };
     }
 
     // The holders that receive this DIVIDEND and each one's share, with the total DEBIT set on the

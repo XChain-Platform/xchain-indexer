@@ -44,7 +44,8 @@ describe('dispatched-only ACTION admission @regression @tier1', function(){
     });
 
     it('is unarmed on mainnet, armed per testnet coin, and active from regtest genesis', function(){
-        assert.strictEqual(gateRegistry.activeAt(GATE, 'mainnet', 'BTC', 9999999998, null), false);
+        const mainnet = gateRegistry.get(GATE).mainnet;
+        assert.strictEqual(gateRegistry.activeAt(GATE, 'mainnet', 'BTC', 9999999998, null), 9999999998 >= mainnet);
         // The callers read with the indexer's own coin, so each coin key is the live threshold.
         const row = gateRegistry.get(GATE);
         for(const coin of ['BTC', 'LTC', 'DOGE']){
@@ -69,7 +70,7 @@ describe('dispatched-only ACTION admission @regression @tier1', function(){
 
     it('preserves top-level admission below the gate', async function(){
         const { actions, stubs, indexer } = buildActions({ defined: true, enabled: true });
-        actions.config.NETWORK = 'mainnet';
+        actions.config.NETWORK = 'testnet';
         await actions.processTransaction(makeTx({ data: 'VM_ACTIONS|0', block_index: 1 }));
         assert.strictEqual(stubs.actionUnknown.callCount, 0);
         assert.strictEqual(indexer.protocolChanges.isEnabled.calledWith('VM_ACTIONS', 1), true);
@@ -104,7 +105,7 @@ describe('dispatched-only ACTION admission @regression @tier1', function(){
 
     it('preserves BATCH admission below the gate', async function(){
         const { indexer, actionsCtx, handler } = createBatchHarness();
-        handler.config.NETWORK = 'mainnet';
+        handler.config.NETWORK = 'testnet';
         const data = createBaseData({
             ACTION: 'BATCH', FORMAT: 0, SOURCE,
             BLOCK_INDEX: 1, TX_DATA: 'BATCH|0|VM_ACTIONS|0',

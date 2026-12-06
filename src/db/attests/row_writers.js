@@ -22,7 +22,7 @@
  ********************************************************************/
 
 const { getLogger } = require('../../observability/index.js');
-const { fitColumnText } = require('../column_text.js');
+const { exceedsText, fitColumnText } = require('../column_text.js');
 const { refusedResponseColumns, refusedBatchWindow } = require('./refused_rows.js');
 
 // attests.redundancy is TINYINT UNSIGNED and attests.deadline_block BIGINT UNSIGNED. A valid
@@ -53,15 +53,6 @@ const REQUEST_ID_CHARS      = 64;
 const PROVIDER_ID_CHARS     = 32;
 const CALLBACK_METHOD_CHARS = 64;
 const FEE_AMOUNT_CHARS      = 60;
-const TEXT_MAX_BYTES        = 65535;
-
-// TEXT capacity measured as the server measures a bind: excess trailing spaces are cut with a
-// warning, so a value past the column only by them stored truncated and still binds unchanged.
-function exceedsText(value){
-    return value !== null && value !== undefined &&
-           Buffer.byteLength(String(value).replace(/ +$/, ''), 'utf8') > TEXT_MAX_BYTES;
-}
-
 function refusedRequestText(cols){
     let params = cols.callback_params;
     return {

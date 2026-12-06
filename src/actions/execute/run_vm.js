@@ -25,7 +25,10 @@
 'use strict';
 
 const crypto = require('crypto');
+const { executionVm } = require('../actions_class/dry_run_vm.js');
+const gateRegistry = require('../../consensus/gate_registry.js');
 const { boundedAt, bankUnusedGas } = require('./nested_gas_sum.js');
+const { meterStakeSnapshot } = require('./stake_snapshot_meter.js');
 const { stateValueTexts } = require('./state_value_text.js');
 
 // Per-root discriminator for the ATTEST request_id / XCALL call_id preimages. One
@@ -36,6 +39,37 @@ const { resolveRootDiscriminator } = require('../../consensus/batch_root_discrim
 
 const { rethrowIfInfraFault } = require('../../consensus/fault_guard.js');
 const { maxPriceAgeSecondsAt } = require('../../utility/price_age/oracle_price_age.js');
+
+const VM_BALANCE_SNAPSHOT_FIXED_NOTATION =
+    'vm_balance_snapshot_fixed_notation.VM_BALANCE_SNAPSHOT_FIXED_NOTATION';
+
+function renderVmBalances(util, balances){
+    for(let address of Object.keys(balances)){
+        for(let tick of Object.keys(balances[address]))
+            balances[address][tick] = util.bcstr(balances[address][tick]);
+    }
+}
+
+async function loadContractStakeSnapshot(ctx, snapshot){
+    let data = ctx.data;
+    // Pre-load contract-stake snapshot scoped to THIS contract. Backs the
+    // xchain.contract.{getStake,getTotalStaked,getStakers,slash} APIs synchronously.
+    let slashWindowActive = await this.actions.protocolChanges.isEnabled(
+        'STAKE_SNAPSHOT_SLASH_WINDOW', data['BLOCK_INDEX']);
+    let decimalStringsActive = await this.actions.protocolChanges.isEnabled(
+        'STAKE_SNAPSHOT_DECIMAL_STRINGS', data['BLOCK_INDEX']);
+    let meter = await meterStakeSnapshot.call(this, data['CONTRACT_ACTION_INDEX'],
+        data['BLOCK_INDEX'], slashWindowActive, ctx.execCeiling);
+    ctx.stakeSnapshotGasCost = meter.gasCost;
+    ctx.vmCeiling = meter.vmCeiling;
+    if(meter.exhausted){
+        ctx.stakeSnapshotExhausted = true;
+        return false;
+    }
+    snapshot.contractStakeData = await this.indexerDb.getContractStakeDataForVM(
+        data['CONTRACT_ACTION_INDEX'], data['BLOCK_INDEX'], slashWindowActive, decimalStringsActive);
+    return true;
+}
 
 // Read-only data the gateway sees. Every member is loaded at the host block, and
 // each flag-day gated member stays null below its activation so a heterogeneous
@@ -68,15 +102,7 @@ async function loadVmSnapshot(ctx){
     if(await this.actions.protocolChanges.isEnabled('VM_ATTESTATION_GETRESPONSE', data['BLOCK_INDEX']))
         snapshot.attestationData = await this.indexerDb.getAttestationDataForVM(data['CONTRACT_ACTION_INDEX'], data['BLOCK_INDEX']);
 
-    // Pre-load contract-stake snapshot scoped to THIS contract. Backs the
-    // xchain.contract.{getStake,getTotalStaked,getStakers,slash} APIs synchronously.
-    // Implicit slash authorization: the accessor only knows this contract's stakes.
-    // Both gates are decided here, on the decoder's time for this block.
-    let slashWindowActive = await this.actions.protocolChanges.isEnabled('STAKE_SNAPSHOT_SLASH_WINDOW', data['BLOCK_INDEX']);
-    let decimalStringsActive = await this.actions.protocolChanges.isEnabled('STAKE_SNAPSHOT_DECIMAL_STRINGS', data['BLOCK_INDEX']);
-    snapshot.contractStakeData = await this.indexerDb.getContractStakeDataForVM(
-        data['CONTRACT_ACTION_INDEX'], data['BLOCK_INDEX'], slashWindowActive, decimalStringsActive
-    );
+    if(!await loadContractStakeSnapshot.call(this, ctx, snapshot)) return null;
 
     // Balance + token-info snapshot backing xchain.getBalance / getTokenInfo.
     // Scoped to SOURCE + this contract's derived address (pre-action state);
@@ -91,6 +117,10 @@ async function loadVmSnapshot(ctx){
         snapshot.vmLedger = await this.indexerDb.buildVmBalancesAndTokenInfo(
             [data['SOURCE'], contractAddr], data['BLOCK_INDEX'], data['ACTION_INDEX']
         );
+        let fixedNotation = gateRegistry.activeAt(VM_BALANCE_SNAPSHOT_FIXED_NOTATION,
+            this.config['NETWORK'], this.config['COIN'], Number(data['BLOCK_INDEX']), null);
+        if(fixedNotation)
+            renderVmBalances(this.util, snapshot.vmLedger.balances);
     }
     return snapshot;
 }
@@ -121,7 +151,7 @@ function buildVmOptions(ctx, snapshot, blockHash, rootDiscrim){
         // preimages so two nested runs of the same contract in one tx cannot
         // collide, and unlike action_index it is content-derived so it
         // stays byte-stable across nodes/reorgs. Root on-chain EXECUTE = ''.
-        gasCeiling:        ctx.execCeiling,
+        gasCeiling:        ctx.vmCeiling,
         callDepth:         Number(data['CALL_DEPTH']) || 0,
         actionIndex:       data['ACTION_INDEX'],
         callPath:          data['CALL_PATH'] || '',
@@ -173,7 +203,8 @@ async function executeContractVm(ctx, snapshot){
         : await resolveRootDiscriminator(this.actions.protocolChanges, data['BLOCK_INDEX'], data['TX_VOUT'], data['BATCH_POSITION']);
 
     // Execute contract in VM
-    return this.actions.vm.execute(buildVmOptions.call(this, ctx, snapshot, blockHash, rootDiscrim));
+    return executionVm(this.actions).execute(
+        buildVmOptions.call(this, ctx, snapshot, blockHash, rootDiscrim));
 }
 
 // State writes for a successful run, applied inside the savepoint below.
@@ -274,9 +305,8 @@ async function commitVmEffects(ctx, vmResult){
  * VM Execution
  ****************************************************************/
 
-async function runVmExecution(ctx, limits){
+function initializeVmRun(ctx, limits){
     let data = ctx.data;
-
     ctx.gasUsed = ctx.gasCost;
     ctx.emittedCount = 0;
     ctx.vmError = null;
@@ -296,6 +326,13 @@ async function runVmExecution(ctx, limits){
     // Refunded at the fee settlement below; zeroed if the emission savepoint
     // rolls back (no refunds on a failed tree).
     ctx.nestedGasUnused = 0;
+    ctx.stakeSnapshotGasCost = 0;
+    ctx.stakeSnapshotExhausted = false;
+    ctx.vmCeiling = ctx.execCeiling;
+}
+
+async function runVmExecution(ctx, limits){
+    initializeVmRun(ctx, limits);
 
     // Fail CLOSED when the VM executor is unavailable, exactly as DEPLOY
     // (deploy.js: EXECUTOR_UNAVAILABLE) and the controller guard below
@@ -318,9 +355,15 @@ async function runVmExecution(ctx, limits){
 
     if(!ctx.error && this.actions.vm && ctx.contractInfo){
         let snapshot = await loadVmSnapshot.call(this, ctx);
+        if(ctx.stakeSnapshotExhausted){
+            ctx.gasUsed = ctx.execCeiling;
+            ctx.vmError = 'out_of_gas: stake snapshot row charge exhausted the execution ceiling';
+            return;
+        }
         let vmResult = await executeContractVm.call(this, ctx, snapshot);
 
-        ctx.gasUsed = vmResult.gasUsed;
+        ctx.gasUsed = ctx.stakeSnapshotGasCost === 0
+            ? vmResult.gasUsed : ctx.stakeSnapshotGasCost + Number(vmResult.gasUsed);
         ctx.emittedCount = vmResult.emittedActions.length;
         ctx.vmReturnValue = vmResult.success ? vmResult.returnValue : null;
 

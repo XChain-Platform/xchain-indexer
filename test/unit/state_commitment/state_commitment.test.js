@@ -238,11 +238,11 @@ describe('stateCommitment: missing prior root falls back to full recompute (item
 
     it('full-recomputes balances_root (not EMPTY) when the prior block row is absent', async function(){
         const { db, persisted } = makeRootsMockDb({ priorRows: [], balances });
-        const out = await SC.computeAndStoreRoots(db, 'LTC', 'mainnet', 500, false);
+        const out = await SC.computeAndStoreRoots(db, 'LTC', 'regtest', 500, false);
 
         // Ground truth: a full build over the same net-balance set.
         const { db: refDb } = makeRootsMockDb({ priorRows: [], balances });
-        const expected = await SC.buildFullBalancesRoot(refDb, 'LTC', 'mainnet');
+        const expected = await SC.buildFullBalancesRoot(refDb, 'LTC', 'regtest');
 
         assert.strictEqual(out.balances_root, expected);
         assert.strictEqual(persisted.balances_root, expected);
@@ -254,7 +254,7 @@ describe('stateCommitment: missing prior root falls back to full recompute (item
         // Prior root present + no touched keys -> incremental path returns the
         // prior root verbatim (EMPTY here), distinct from the non-empty full build.
         const { db } = makeRootsMockDb({ priorRows: [{ balances_root: SC.EMPTY_ROOT_HEX }], balances });
-        const out = await SC.computeAndStoreRoots(db, 'LTC', 'mainnet', 500, false);
+        const out = await SC.computeAndStoreRoots(db, 'LTC', 'regtest', 500, false);
         assert.strictEqual(out.balances_root, SC.EMPTY_ROOT_HEX);
     });
 });

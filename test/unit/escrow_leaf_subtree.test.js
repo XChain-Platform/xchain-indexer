@@ -47,6 +47,9 @@ const M   = require('../../src/consensus/merkle.js');
 const SC  = require('../../src/state_commitment/index.js');
 const SUB = require('../../src/consensus/gates/state_subtree_gate.js');
 const ESC = require('../../src/consensus/escrow_leaf_subtree.js');
+const gateRegistry = require('../../src/consensus/gate_registry.js');
+
+const ESCROW_GATE = 'state_subtree_activation.ESCROW_LOCKED_LEAF_ACTIVATION';
 
 const CHAIN = 'BTC', NETWORK = 'regtest';
 const ADDR  = '1LockerAaaaaaaaaaaaaaaaaaaaaaaaaaa';
@@ -139,23 +142,25 @@ describe('XCHAIN_ESC locked leaf: inertness @regression', function(){
 
     it('is inert on every chain, network and height EXCEPT the armed one', function(){
         // Was "ships inert everywhere", correct while the map was empty and replaced
-        // rather than deleted the moment BTC:regtest armed. The mainnet half is the
-        // assertion that must never be relaxed.
-        assert.deepStrictEqual(SUB.ESCROW_LOCKED_LEAF_ACTIVATION,
+        // rather than deleted the moment BTC:regtest armed, and pinned exactly so an
+        // arming anywhere outside the set still fails.
+        const expected =
             // All three testnet chains armed at genesis 2026-08-18 (pre-launch ruling:
-            // every feature live on testnet). Pinned exactly, so an arming anywhere else
-            // - mainnet above all - still fails here.
-            { 'BTC:regtest': 11200, 'BTC:testnet': 0, 'LTC:testnet': 0, 'DOGE:testnet': 0 });
-        for(const key of Object.keys(SUB.ESCROW_LOCKED_LEAF_ACTIVATION))
-            assert.ok(!/mainnet/.test(key), 'the escrow leaf is armed on mainnet (' + key + ')');
+            // every feature live on testnet), and all three mainnet chains at their key
+            // collation heights (MR-61), each under its own <COIN>:mainnet key (the gate
+            // reads no bare network key, so a bare one would be silently inert).
+            { 'BTC:mainnet': 962500, 'LTC:mainnet': 3160000, 'DOGE:mainnet': 6335000,
+              'BTC:regtest': 11200, 'BTC:testnet': 0, 'LTC:testnet': 0, 'DOGE:testnet': 0 };
+        assert.deepStrictEqual(SUB.ESCROW_LOCKED_LEAF_ACTIVATION, expected);
+        assert.deepStrictEqual(gateRegistry.get(ESCROW_GATE), expected);
         for(const coin of ['BTC', 'LTC', 'DOGE'])
             for(const network of ['mainnet', 'testnet', 'regtest'])
                 for(const h of [0, 1, 958500, 962500, 6335000, 999999999]){
-                    // Armed set as of 2026-08-18: BTC:regtest from 11200, plus ALL THREE
-                    // testnet chains from genesis. Mainnet remains the half that must never
-                    // relax, and the sweep still proves it.
+                    // Armed set: BTC:regtest from 11200, ALL THREE testnet chains from
+                    // genesis and ALL THREE mainnet chains from their key collation heights.
+                    // LTC and DOGE regtest stay off, and the sweep proves it.
                     const armed = (coin === 'BTC' && network === 'regtest' && h >= 11200)
-                                  || network === 'testnet';
+                                  || network === 'testnet' || (network === 'mainnet' && h >= expected[coin + ':mainnet']);
                     assert.strictEqual(SUB.isEscrowLockedLeafActive(h, network, coin), armed,
                         coin + '/' + network + '@' + h);
                 }

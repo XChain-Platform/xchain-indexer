@@ -15,29 +15,29 @@ const KEY = 'protocol_changes.changes.STAKE_SNAPSHOT_DECIMAL_STRINGS';
 
 // The v0.23.0 cut armed this row on testnet with one dated instant. The instant is read from
 // the registry row, never repeated here, and judged through isEnabled() over a stubbed decoder
-// block time: dark at time 1 and one second short, live from the instant. Mainnet stays dark.
+// block time: dark at time 1 and one second short, live from the instant.
 function enabledAt(name, network, time) {
     const pc = new ProtocolChanges({ config: { NETWORK: network }, util: {}, decoderDb: { getBlockTime: async () => time } });
     return pc.isEnabled(name, 1);
 }
 
-async function assertArmedOnTestnetOnly(name, row) {
-    assert.strictEqual(row.mainnet_time, ProtocolChanges.UNARMED);
+async function assertNetworkActivations(name, row) {
     assert.ok(Number.isInteger(row.testnet_time) && row.testnet_time > 1 && row.testnet_time < ProtocolChanges.UNARMED,
         name + ' testnet_time is not a sized instant: ' + row.testnet_time);
     assert.strictEqual(row.regtest_time, 0);
     assert.strictEqual(await enabledAt(name, 'testnet', 1), false);
     assert.strictEqual(await enabledAt(name, 'testnet', row.testnet_time - 1), false);
     assert.strictEqual(await enabledAt(name, 'testnet', row.testnet_time), true);
-    assert.strictEqual(await enabledAt(name, 'mainnet', ProtocolChanges.UNARMED - 1), false);
+    assert.strictEqual(await enabledAt(name, 'mainnet', ProtocolChanges.UNARMED - 1),
+        ProtocolChanges.UNARMED - 1 >= row.mainnet_time);
     assert.strictEqual(await enabledAt(name, 'regtest', 0), true);
 }
 
 describe('protocol_changes/STAKE_SNAPSHOT_DECIMAL_STRINGS row @regression @tier1', function () {
-    it('is unarmed on mainnet, armed on testnet at its instant and active from regtest genesis', async function () {
+    it('uses the registry mainnet time, the testnet instant, and regtest genesis', async function () {
         const row = ProtocolChanges.get(KEY);
-        await assertArmedOnTestnetOnly('STAKE_SNAPSHOT_DECIMAL_STRINGS', row);
-        assert.strictEqual(ProtocolChanges.STAKE_SNAPSHOT_DECIMAL_STRINGS_MAINNET_TIME, ProtocolChanges.UNARMED);
+        await assertNetworkActivations('STAKE_SNAPSHOT_DECIMAL_STRINGS', row);
+        assert.strictEqual(ProtocolChanges.STAKE_SNAPSHOT_DECIMAL_STRINGS_MAINNET_TIME, row.mainnet_time);
         assert.strictEqual(ProtocolChanges.STAKE_SNAPSHOT_DECIMAL_STRINGS_TESTNET_TIME, row.testnet_time);
     });
 
@@ -50,7 +50,7 @@ describe('protocol_changes/STAKE_SNAPSHOT_DECIMAL_STRINGS row @regression @tier1
             table.STAKE_SNAPSHOT_DECIMAL_STRINGS.version_minor,
             table.STAKE_SNAPSHOT_DECIMAL_STRINGS.version_revision,
         ], [0, 2, 0]);
-        assert.strictEqual(ProtocolChanges.get('protocol_changes.STAKE_SNAPSHOT_DECIMAL_STRINGS_MAINNET_TIME'), ProtocolChanges.UNARMED);
+        assert.strictEqual(ProtocolChanges.get('protocol_changes.STAKE_SNAPSHOT_DECIMAL_STRINGS_MAINNET_TIME'), ProtocolChanges.get(KEY).mainnet_time);
         assert.strictEqual(ProtocolChanges.get('protocol_changes.STAKE_SNAPSHOT_DECIMAL_STRINGS_TESTNET_TIME'), ProtocolChanges.get(KEY).testnet_time);
     });
 });

@@ -34,7 +34,7 @@ describe('protocol_changes/EXACT_INTEGER_WIRE_FIELDS regtest switch @regression 
     it('ships genesis-active on regtest when the variable is unset', function () {
         const row = build();
         assert.strictEqual(row.regtest_time, 0);
-        assert.strictEqual(row.mainnet_time, ProtocolChanges.UNARMED);
+        assert.strictEqual(row.mainnet_time, ProtocolChanges.EXACT_INTEGER_WIRE_FIELDS_MAINNET_TIME);
         assert.strictEqual(row.testnet_time, 1791804379);
     });
 
@@ -42,7 +42,7 @@ describe('protocol_changes/EXACT_INTEGER_WIRE_FIELDS regtest switch @regression 
         process.env[ENV] = '1234567890';
         const row = build();
         assert.strictEqual(row.regtest_time, 1234567890);
-        assert.strictEqual(row.mainnet_time, ProtocolChanges.UNARMED);
+        assert.strictEqual(row.mainnet_time, ProtocolChanges.EXACT_INTEGER_WIRE_FIELDS_MAINNET_TIME);
         assert.strictEqual(row.testnet_time, 1791804379);
     });
 

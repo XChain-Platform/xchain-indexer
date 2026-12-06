@@ -190,9 +190,51 @@ describe('stateCommitment: cached SMT node reads @regression', function(){
         const smt    = new SC.PersistentSMT(capped, { nodeCacheMax: 64 });
         const root   = await smt.buildFull(entries);
 
-        assert.ok(smt._nodeCache.size <= 64, 'the cache must not exceed its cap (' + smt._nodeCache.size + ')');
+        const cacheSize = smt._nodeCache.size + smt._nodeCacheOld.size;
+        assert.ok(cacheSize <= 64, 'the cache must not exceed its cap (' + cacheSize + ')');
         const ref = new M.SparseMerkleTree();
         for(const [keyHex, leafHex] of entries) ref.set(M.toBuf(keyHex), M.toBuf(leafHex));
         assert.strictEqual(root, ref.rootHex(), 'evicting entries must never move the root');
+    });
+
+    it('rotates whole cache generations and promotes an old-generation hit', function(){
+        const smt = new SC.PersistentSMT(new ReadCountingStore(), { nodeCacheMax: 4 });
+        smt.cachePut('a', 'al', 'ar');
+        smt.cachePut('b', 'bl', 'br');
+        smt.cachePut('c', 'cl', 'cr');
+
+        assert.deepStrictEqual([...smt._nodeCache.keys()], ['c']);
+        assert.deepStrictEqual([...smt._nodeCacheOld.keys()], ['a', 'b']);
+        assert.deepStrictEqual(smt.cacheGet('a'), { left_hash: 'al', right_hash: 'ar' });
+        assert.ok(smt._nodeCache.has('a'));
+        assert.ok(!smt._nodeCacheOld.has('a'));
+    });
+});
+
+describe('stateCommitment: batched SMT node reads @regression', function(){
+    it('DbNodeStore.getMany reads IN-list chunks of at most 500 hashes', async function(){
+        const calls = [];
+        const db = {
+            doQueryStrict: async (sql, args) => {
+                calls.push({ sql, args });
+                return args.slice(0, 1).map(hash => ({
+                    node_hash: hash,
+                    left_hash: hash + 'l',
+                    right_hash: hash + 'r'
+                }));
+            }
+        };
+        const hashes = Array.from({ length: 1201 }, (_, i) => 'h' + i);
+        const found = await new SC.DbNodeStore(db).getMany(hashes);
+
+        assert.deepStrictEqual(calls.map(call => call.args.length), [500, 500, 201]);
+        for(const call of calls){
+            assert.match(call.sql,
+                /^SELECT node_hash, left_hash, right_hash FROM state_tree_nodes WHERE node_hash IN \(/);
+            assert.strictEqual((call.sql.match(/\?/g) || []).length, call.args.length);
+        }
+        assert.deepStrictEqual(found.get('h0'), { left_hash: 'h0l', right_hash: 'h0r' });
+        assert.deepStrictEqual(found.get('h500'), { left_hash: 'h500l', right_hash: 'h500r' });
+        assert.deepStrictEqual(found.get('h1000'), { left_hash: 'h1000l', right_hash: 'h1000r' });
     });
 });

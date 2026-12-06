@@ -213,13 +213,24 @@ module.exports = {
         let args  = [action_index, 'valid'];
         let results = await this.doQuery(query, args);
         let useProtocolTime = delayUsesProtocolTime(this, block_index);
+        let listRows = results.filter(row =>
+            (!this.util.isNull(row.allow_list) && this.util.isNumeric(row.allow_list)) ||
+            (!this.util.isNull(row.block_list) && this.util.isNumeric(row.block_list)));
+        let listRowSet = new Set(listRows);
+        let protocolTimes = useProtocolTime && listRows.length
+            ? await this.protocolTimesForStoredBlocks(
+                listRows.map(row => row.block_index), { strict: true }) : null;
         if(results.length > 0){
             for(let row of results){
                 // updating expiration is immediately active
                 if(!this.util.isNull(row.expiration) && this.util.isNumeric(row.expiration))
                     edit.expiration  = exactU64(row.expiration);
+                if(!listRowSet.has(row)) continue;
                 // Determine if the list edits are active or not
-                let delayStart = await dispenserDelayStart(this, row, useProtocolTime);
+                let delayStart = useProtocolTime
+                    ? protocolTimes.get(Number(row.block_index))
+                    : row.block_time;
+                if(useProtocolTime && this.util.isNull(delayStart)) delayStart = false;
                 let active = delayStart !== false && this.util.bcgt(block_time, this.util.bcadd(delayStart, this.config['DISPENSER_LIST_DELAY'], 0));
                 if(active){
                     if(!this.util.isNull(row.allow_list) && this.util.isNumeric(row.allow_list))   

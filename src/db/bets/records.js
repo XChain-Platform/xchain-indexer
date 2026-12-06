@@ -32,6 +32,15 @@ function feedText(data, field){
     return (data['STATUS'] === 'valid') ? data[field] : fitColumnText(data[field], REFUSED_FEED_TEXT[field], false);
 }
 
+// DETAILS as bet_feeds.details (TEXT) can hold it. A valid feed's DETAILS is capped far
+// below TEXT capacity, so only a refused feed reaches the limit, and the strict session
+// refuses that bind inside the block transaction; such a row stores no DETAILS instead.
+function feedDetails(data){
+    let details = data['DETAILS'];
+    if(details === null || details === undefined) return details;
+    return Buffer.byteLength(String(details).replace(/ +$/, ''), 'utf8') > 65535 ? null : details;
+}
+
 // The integer wire fields each bet row binds; a refused row fits them to their columns
 // (see fitRefusedIntegerFields). Settlement, the passes and the effective-list overlay read
 // open feeds and bets and valid edits only, and the state hash reads only block stamps a
@@ -60,7 +69,7 @@ module.exports = {
         let min_amount     = data['MIN_AMOUNT'];
         let allow_list     = data['ALLOW_LIST'];
         let block_list     = data['BLOCK_LIST'];
-        let details        = data['DETAILS'];
+        let details        = feedDetails(data);
         // Check if record already exists for this feed
         let query  = `SELECT
                             action_index

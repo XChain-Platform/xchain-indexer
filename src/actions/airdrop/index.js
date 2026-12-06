@@ -42,6 +42,10 @@ const recipientsPart      = require('./recipients.js');
 const feesPart            = require('./fees.js');
 const controllerGuardPart = require('./controller_guard.js');
 const settlePart          = require('./settle.js');
+const gateRegistry        = require('../../consensus/gate_registry');
+
+const AIRDROP_LEG_CAP_GATE = 'airdrop_leg_cap_activation.AIRDROP_LEG_CAP_ACTIVATION';
+const AIRDROP_MAX_LEGS = gateRegistry.get('airdrop_leg_cap_activation.AIRDROP_MAX_LEGS');
 
 class Airdrop {
 
@@ -80,6 +84,14 @@ class Airdrop {
 
         // One leg per wire group, and the token info of every TICK they name (airdrop/legs.js)
         let airdrops = this.readAirdropLegs(params, format);
+        let capLegs = gateRegistry.activeAt(AIRDROP_LEG_CAP_GATE, this.config['NETWORK'],
+            this.config['COIN'], Number(data['BLOCK_INDEX']), null);
+        if(capLegs && airdrops.length > AIRDROP_MAX_LEGS){
+            if(!error) error = 'invalid: AIRDROP (too many legs)';
+            // Record one refused leg through the normal settlement path. Do not expand or
+            // fetch every leg from an over-limit wire.
+            airdrops = airdrops.slice(0, 1);
+        }
         let ticks    = await this.fetchAirdropTicks(airdrops, data);
 
         // Get source address balances and preferences
@@ -97,8 +109,11 @@ class Airdrop {
 
         // Store original error value
         // Array of credits and debits
+        // Charge every TICK LIST leg one unit per listed tick from the AIRDROP_MAX_LEGS allowance
+        // under the cap, so the whole action runs at most that many holder lookups
         let ctx = { ticks, balances, gasTick, gasInfo, fees, nativeFeeTally,
-            origError: error, credits: [], debits: [] };
+            origError: error, credits: [], debits: [],
+            lookupBudget: capLegs ? { left: AIRDROP_MAX_LEGS } : null };
 
         // Loop through airdrops and process each
         for(let idx in airdrops){
@@ -139,7 +154,7 @@ class Airdrop {
             data = this.util.setNumberFormats(data);
 
         // TICK, FORMAT, general and LIST validations (airdrop/validate.js)
-        let leg = await this.validateAirdropLeg(airdrop, tokenInfo, data, error);
+        let leg = await this.validateAirdropLeg(airdrop, tokenInfo, data, error, ctx.lookupBudget);
         error = leg.error;
 
         // Who the LIST reaches (airdrop/recipients.js), then the SOURCE checks (airdrop/validate.js)

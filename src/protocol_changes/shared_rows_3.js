@@ -103,7 +103,7 @@ addGate('rollcall_activation.ROLLCALL_REWARD_AMOUNT', 'constant', '10.00000000')
 // Per-network EPOCH height at/above which ROLLCALL is published as v1 with the
 // GATES field and the epoch close records each signer's list.
 addGate('rollcall_gates_activation.ROLLCALL_GATES_ACTIVATION', 'epoch', {
-    mainnet: null,        // INERT placeholder: the operator owns this height
+    mainnet: 0,        // ARMED at genesis: every mainnet epoch publishes ROLLCALL v1 with GATES
     testnet: 152208,      // SIZED 2026-09-08: the first epoch boundary (151200 + 1008) after the v0.16.0 roll, which lands between the 151200 and 152208 closes
     regtest: UNPINNED,   // ARMS AT 0 when the venue sets XC_ROLLCALL_GATES_REGTEST_ACTIVATION
 });

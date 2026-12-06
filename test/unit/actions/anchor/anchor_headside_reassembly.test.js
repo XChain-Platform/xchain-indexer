@@ -65,7 +65,7 @@ function gz64(str) { return zlib.gzipSync(Buffer.from(str, 'utf8'), { level: 9 }
 // attestation quorum.
 function v1HeadParams(f) {
     let p = ['1', 'BTC', f.network || 'regtest', '500', HASH('0'), HASH('1'), HASH('2'), HASH('3'),
-             '0', '100', f.batch_seq, '1', f.crc, f.total_chunks, f.head_b64, '1', PUBKEY_A, SIG,
+             '100', '100', f.batch_seq, '1', f.crc, f.total_chunks, f.head_b64, '1', PUBKEY_A, SIG,
              PUBKEY_A, '0'];
     return p;
 }

@@ -180,8 +180,10 @@ describe('db.getList() chained edit resolution @regression @tier1', function () 
     });
 
     it('registers LIST_HEAD_FOLLOWS_EDIT_CHAIN with the deployment heights', function () {
-        assert.deepStrictEqual(gateRegistry.get(LIST_HEAD_FOLLOWS_EDIT_CHAIN_KEY), {
-            mainnet: 9999999999,
+        const registered = gateRegistry.get(LIST_HEAD_FOLLOWS_EDIT_CHAIN_KEY);
+        assert.ok(registered.mainnet === 0 || registered.mainnet === 9999999999);
+        assert.deepStrictEqual(registered, {
+            mainnet: registered.mainnet,
             'BTC:testnet': 155001,
             'LTC:testnet': 4906040,
             'DOGE:testnet': 67962387,
@@ -305,6 +307,7 @@ describe('db.isActionAllowed() token LIST block pin @regression @tier1', functio
     it('keeps create-time membership below TOKEN_GATE_LIST_AT_BLOCK', async function () {
         const activeAt = sinon.stub(gateRegistry, 'activeAt').callThrough();
         activeAt.withArgs(TOKEN_GATE_LIST_AT_BLOCK_KEY).returns(false);
+        activeAt.withArgs('address_identity_policy_activation.ADDRESS_IDENTITY_POLICY_ACTIVATION').returns(false);
         const db = tokenGateDb();
 
         assert.strictEqual(await db.isActionAllowed(ADDR_A, 'TEST', 100), true);

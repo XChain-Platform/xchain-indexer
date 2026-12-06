@@ -20,10 +20,12 @@ const PARAMS = ['2', 'TEST', '10', '1', 'TEST', '10', '1', null];
 
 async function statusesFor(nativeFeeValue) {
     const { indexer, handler, data } = nativeFeeAirdrop({ nativeFeeValue });
+    indexer.config['NETWORK'] = 'testnet';
+    data['BLOCK_INDEX'] = 157072;
     const statuses = [];
     indexer.indexerDb.createAirdrop.callsFake(async airdrop => statuses.push(airdrop['STATUS']));
 
-    assert.strictEqual(indexer.config['NETWORK'], 'mainnet');
+    assert.strictEqual(indexer.config['NETWORK'], 'testnet');
     assert.strictEqual(indexer.util.validateNativeCoinFee, Utility.prototype.validateNativeCoinFee);
     await handler.parse(PARAMS, data, null);
     return statuses;

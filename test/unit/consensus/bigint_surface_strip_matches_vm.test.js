@@ -91,12 +91,13 @@ function executionContext(network, vm) {
         getOracleDataForVM: async () => ({}),
         getCrossChainDataForVM: async () => ({}),
         getPollResultsForVM: async () => ({}),
+        getContractStakeRowCountForVM: async () => 0,
         getContractStakeDataForVM: async () => ({}),
         createSavepoint: async (name) => name,
         releaseSavepoint: async () => {},
     };
     return {
-        config: { NETWORK: network, CHAIN: 'LTC', COIN: 'LTC' },
+        config: { NETWORK: network, CHAIN: 'LTC', COIN: 'LTC', GAS_SCHEDULE },
         actions: {
             vm,
             protocolChanges: { isEnabled: async () => false },
@@ -190,14 +191,14 @@ describe('consensus/bigint_surface_strip_matches_vm: activation parity @regressi
                 vmActivationAt(network, coin, vmHeight));
         }
         // The v0.23.0 cut armed testnet: both sides are dark at height 1 and live from the
-        // armed DOGE height, read from the registry. Mainnet stays dark below the sentinel.
+        // armed DOGE height, read from the registry. Mainnet is live from genesis.
         const dogeTestnet = indexer['DOGE:testnet'];
         assert.ok(Number.isInteger(dogeTestnet) && dogeTestnet > 1 && dogeTestnet < ProtocolChanges.UNARMED);
         for (const at of [indexerActivationAt, vmActivationAt]) {
             assert.strictEqual(at('testnet', 'DOGE', 1), false);
             assert.strictEqual(at('testnet', 'DOGE', dogeTestnet - 1), false);
             assert.strictEqual(at('testnet', 'DOGE', dogeTestnet), true);
-            assert.strictEqual(at('mainnet', 'DOGE', ProtocolChanges.UNARMED - 1), false);
+            assert.strictEqual(at('mainnet', 'DOGE', 0), true);
         }
         assert.strictEqual(indexerActivationAt('regtest', 'LTC', -1), false);
         assert.strictEqual(vmActivationAt('regtest', 'LTC', -1), true);
@@ -259,7 +260,7 @@ describe('consensus/bigint_surface_strip_matches_vm: activation parity @regressi
         assert.strictEqual(regtest.vmError, null);
         assert.strictEqual(regtest.vmReturnValue, '"undefined"');
         assert.strictEqual(mainnet.vmError, null);
-        assert.strictEqual(mainnet.vmReturnValue, '"function"');
+        assert.strictEqual(mainnet.vmReturnValue, '"undefined"');
         assert.strictEqual(
             indexerActivationAt('regtest', 'LTC', 73),
             vmActivationAt('regtest', 'LTC', 73),

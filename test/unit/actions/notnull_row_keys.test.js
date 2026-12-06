@@ -42,11 +42,26 @@ const Stake       = require('../../../src/actions/stake/index.js');
 const Vote        = require('../../../src/actions/vote/index.js');
 const sendLegs    = require('../../../src/actions/send/legs.js');
 const destroyLegs = require('../../../src/actions/destroy/legs.js');
+const { buildKeyProofMessage } = require('../../../src/consensus/key_proof/index.js');
 
 const SOURCE = 'mr9be3iRkfcWj9onyGFzyDSpfRwga2WtxH';
 const SQL_DIR = path.join(__dirname, '../../../src/sql');
 const U32_MAX = '4294967295';
 const U64_MAX = '18446744073709551615';
+const PKCS8_SEED_PREFIX = Buffer.from('302e020100300506032b657004220420', 'hex');
+const STAKE_KEY = crypto.createPrivateKey({
+    key: Buffer.concat([PKCS8_SEED_PREFIX, Buffer.alloc(32, 1)]),
+    format: 'der',
+    type: 'pkcs8',
+});
+const STAKE_PUBKEY = crypto.createPublicKey(STAKE_KEY)
+    .export({ format: 'der', type: 'spki' }).subarray(-32).toString('hex');
+
+function stakeProof(version, targetContractIndex, tick){
+    const message = buildKeyProofMessage('regtest', 'BTC', SOURCE, 'STAKE', version,
+        targetContractIndex, tick);
+    return crypto.sign(null, Buffer.from(message, 'utf8'), STAKE_KEY).toString('hex');
+}
 
 // Values that store as NULL in a BIGINT UNSIGNED action-index column, each of which halted
 // the block before the fix: not numeric, empty, past the u64 bound, and negative.
@@ -496,7 +511,7 @@ describe('NOT NULL row keys refuse instead of halting @regression @tier2', funct
 
             assertColumnAccepts('stakes', 'amount', amount);
 
-            await handler.parse(['1', amount, 'a'.repeat(64)], data, null);
+            await handler.parse(['1', amount, STAKE_PUBKEY, stakeProof(1)], data, null);
 
             assert.strictEqual(data['STATUS'], 'invalid: insufficient funds (STAKE)');
             assert.deepStrictEqual(column('amount'), [amount]);
@@ -538,7 +553,8 @@ describe('NOT NULL row keys refuse instead of halting @regression @tier2', funct
 
             assertColumnRejects('contract_stakes', 'amount', amount);
 
-            await handler.parse(['3', amount, 'a'.repeat(64), '7', 'TEST'], data, null);
+            await handler.parse(['3', amount, STAKE_PUBKEY, '7', 'TEST',
+                stakeProof(3, '7', 'TEST')], data, null);
 
             assert.strictEqual(data['STATUS'], 'invalid: AMOUNT (format)');
             assert.deepStrictEqual(column('amount'), ['0']);
@@ -552,7 +568,8 @@ describe('NOT NULL row keys refuse instead of halting @regression @tier2', funct
 
             assertColumnAccepts('contract_stakes', 'amount', amount);
 
-            await handler.parse(['3', amount, 'a'.repeat(64), '7', 'TEST'], data, null);
+            await handler.parse(['3', amount, STAKE_PUBKEY, '7', 'TEST',
+                stakeProof(3, '7', 'TEST')], data, null);
 
             assert.strictEqual(data['STATUS'], 'invalid: insufficient funds (TICK)');
             assert.deepStrictEqual(column('amount'), [amount]);
@@ -656,7 +673,7 @@ describe('NOT NULL row keys refuse instead of halting @regression @tier2', funct
     describe('VOTE escrow amount storage', function () {
         function makeVote(){
             const { indexer, ctx } = makeHandlerContext();
-            indexer.config.NETWORK = 'mainnet';
+            indexer.config.NETWORK = 'testnet';
             indexer.indexerDb.getTokenInfo.resolves(createTokenInfo({ TICK: 'TEST', TICK_ID: 1, DECIMALS: 8 }));
             indexer.indexerDb.getAddressBalances.resolves({ 1: '100' });
             indexer.indexerDb.getContract = sinon.stub().resolves({ action_index: 5, status_id: 1 });

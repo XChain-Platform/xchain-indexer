@@ -100,9 +100,17 @@ function wireRotation(db, state) {
         calls.push({ sql: String(sql), args });
         if (/^\s*UPDATE contract_(?:un)?stakes SET signing_pubkey_id/i.test(sql)) return [];
         if (/^\s*INSERT INTO contract_delegation_rotations/i.test(sql)) return [];
-        if (/FROM contract_delegations d\b/i.test(sql)) return state.governing || [];
-        if (/SELECT 1 FROM \(/i.test(sql)) return state.claims || [];
         if (/FROM contract_delegation_rotations r\b/i.test(sql)) return [];
+        if (/JOIN contract_stakes t\b/i.test(sql))
+            return (state.stakeRows || []).map(row =>
+                Object.assign({ delegation_action_index: state.governing[0].action_index }, row));
+        if (/JOIN contract_unstakes t\b/i.test(sql))
+            return (state.unstakeRows || []).map(row =>
+                Object.assign({ delegation_action_index: state.governing[0].action_index }, row));
+        if (/FROM contract_delegations d\b/i.test(sql))
+            return (state.governing || []).map(row => Object.assign({
+                foreign_claim_count: (state.claims || []).length
+            }, row));
         if (/FROM contract_stakes\b[\s\S]*target_contract_index=\?\s*AND source_id/i.test(sql))
             return state.stakeRows || [];
         if (/FROM contract_unstakes\b[\s\S]*target_contract_index=\?\s*AND source_id/i.test(sql))
@@ -138,7 +146,7 @@ describe('Delegated signing key materialization slot @regression @tier2', functi
         assert.strictEqual(calls.filter(c => /UPDATE contract_stakes SET signing_pubkey_id/i.test(c.sql)).length, 0);
     });
 
-    it('rotates when the merged claim query finds no key holder outside the governed slot', async function () {
+    it('rotates when the governing set read finds no key holder outside the slot', async function () {
         const { db } = makeDb(false);
         const calls = wireRotation(db, {
             governing: GOVERNING,
@@ -149,11 +157,13 @@ describe('Delegated signing key materialization slot @regression @tier2', functi
         const applied = await db.materializeContractDelegations(306, true);
 
         assert.strictEqual(applied.length, 1);
-        const claim = calls.find(c => /SELECT 1 FROM \(/i.test(c.sql));
+        const claim = calls.find(c => /AS foreign_claim_count/i.test(c.sql) &&
+            /FROM contract_delegations d\b/i.test(c.sql));
         assert.ok(claim);
-        assert.ok(/FROM contract_stakes[\s\S]*UNION ALL[\s\S]*FROM contract_delegations/.test(claim.sql));
-        assert.ok(/WHERE NOT \(target_contract_index=\? AND source_id=\? AND tick_id=\?\)/.test(claim.sql));
-        assert.deepStrictEqual(claim.args, [77, VALID, 77, VALID, 306, 42, 5, 20]);
+        assert.ok(/SELECT COUNT\(\*\) FROM contract_stakes/.test(claim.sql));
+        assert.ok(/SELECT COUNT\(\*\) FROM contract_delegations/.test(claim.sql));
+        assert.ok(/NOT \(cs\.target_contract_index=d\.target_contract_index/.test(claim.sql));
+        assert.deepStrictEqual(claim.args.slice(0, 3), [VALID, VALID, 306]);
         assert.deepStrictEqual(calls.filter(c => /UPDATE contract_stakes SET signing_pubkey_id/i.test(c.sql))
             .map(c => c.args), [[77, 100]]);
     });

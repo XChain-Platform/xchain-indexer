@@ -2,6 +2,7 @@ const { getLogger } = require('../../observability/index.js');
 const gateRegistry = require('../../consensus/gate_registry');
 
 const EMPTY_ALLOW_LIST_KEY = 'empty_allow_list_denies_activation.EMPTY_ALLOW_LIST_DENIES';
+const REJECTED_HOLDER_SCAN_KEY = 'rejected_holder_scan_activation.REJECTED_HOLDER_SCAN_ACTIVATION';
 /*********************************************************************
  *
  * Copyright © 2025–2026 Dankest, LLC
@@ -62,12 +63,18 @@ class Callback {
         if(!error)
             data = this.util.setActionParams(data, params, this.formats, format);
 
-        let s = await this.loadCallbackState(data);
+        let rejectBeforeHolders = gateRegistry.activeAt(REJECTED_HOLDER_SCAN_KEY,
+            this.config['NETWORK'], this.config['COIN'], data['BLOCK_INDEX'], null);
+        let s = await this.loadCallbackState(data, rejectBeforeHolders);
         let callback = s.callback;
+        if(rejectBeforeHolders)
+            error = await this.validateCallbackBeforeHolders(data, s, error);
         let totals = this.buildCallbackTotals(data, s.tokenInfo, s.callbackTokenInfo, s.holders, s.allowList, s.blockList, s.hasAllowList, s.recipients);
         await this.chargeCallbackFee(data, s.fees, s.recipients);
-        error = await validate.validateCallbackToken.call(this, data, s.tokenInfo, s.callbackTokenInfo, error);
-        error = await validate.validateCallbackState.call(this, data, s.tokenInfo, error);
+        if(!rejectBeforeHolders){
+            error = await validate.validateCallbackToken.call(this, data, s.tokenInfo, s.callbackTokenInfo, error);
+            error = await validate.validateCallbackState.call(this, data, s.tokenInfo, error);
+        }
         error = validate.validateCallbackCompensation.call(this, data, s.holders, s.recipients, error);
         error = await validate.validateCallbackFunding.call(this, data, s, error, totals.totalCallbackTickAmount);
         // Determine final status
@@ -95,7 +102,7 @@ class Callback {
     }
     // Everything the phases below read: the callback row, both tokens, the SOURCE's balances
     // and preferences, the holders, the CALLBACK_TICK lists, the fees object and recipients.
-    async loadCallbackState(data){
+    async loadCallbackState(data, rejectBeforeHolders){
         // Clone the raw data for storage in callbacks table
         let callback = Object.assign({}, data);
 
@@ -106,7 +113,8 @@ class Callback {
         // Get source address balances and preferences, as well as TICK holders list
         let balances    = await this.indexerDb.getAddressBalances(data['SOURCE'], null, data['BLOCK_INDEX'], data['ACTION_INDEX']);
         let preferences = await this.indexerDb.getAddressPreferences(data['SOURCE'], data['BLOCK_INDEX'], data['ACTION_INDEX']);
-        let holders     = await this.indexerDb.getHolders(data['TICK'], data['BLOCK_INDEX'], data['ACTION_INDEX']);
+        let holders     = rejectBeforeHolders ? {} :
+            await this.indexerDb.getHolders(data['TICK'], data['BLOCK_INDEX'], data['ACTION_INDEX']);
 
         // List of addresses allowed or blocked from holding CALLBACK_TICK
         // Held as Sets: the holder loop below probes membership once per holder, so an O(1)
@@ -136,6 +144,15 @@ class Callback {
         return { callback: callback, tokenInfo: tokenInfo, callbackTokenInfo: callbackTokenInfo, balances: balances,
                  preferences: preferences, holders: holders, allowList: allowList, blockList: blockList, hasAllowList: hasAllowList,
                  fees: fees, recipients: recipients };
+    }
+
+    // Reject holder-independent failures before loading the full holder history.
+    async validateCallbackBeforeHolders(data, state, error){
+        error = await validate.validateCallbackToken.call(this, data, state.tokenInfo, state.callbackTokenInfo, error);
+        error = await validate.validateCallbackState.call(this, data, state.tokenInfo, error);
+        if(!error)
+            state.holders = await this.indexerDb.getHolders(data['TICK'], data['BLOCK_INDEX'], data['ACTION_INDEX']);
+        return error;
     }
 
     // The per-holder tally: who is owed CALLBACK_TICK, and the TICK and CALLBACK_TICK totals.

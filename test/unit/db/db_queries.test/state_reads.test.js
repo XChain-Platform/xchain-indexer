@@ -250,6 +250,19 @@ describe('Database.getList() @regression @tier1', function () {
     });
 });
 
+describe('Database.getListItemIds() @regression @tier1', function () {
+    it('returns the resolved membership as numeric stored ids', async function () {
+        const db = makeDb();
+        sinon.stub(db, 'getListType').resolves(2);
+        sinon.stub(db, 'getListHeadIndex').resolves(12);
+        sinon.stub(db, 'doQuery').resolves([{ item_id: '7' }, { item_id: '11' }]);
+
+        assert.deepStrictEqual(await db.getListItemIds(10, 20), [7, 11]);
+        assert.match(db.doQuery.firstCall.args[0], /SELECT item_id/);
+        assert.deepStrictEqual(db.doQuery.firstCall.args[1], [12]);
+    });
+});
+
 // ---------------------------------------------------------------------------
 // isValidList: delegates to getListType
 // ---------------------------------------------------------------------------

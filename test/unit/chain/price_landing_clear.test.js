@@ -83,10 +83,22 @@ describe('price_landing_clear @regression @tier1', function () {
             assert.strictEqual(await db.getFirstPriceBlockAfter(100, 110), 102);
         });
         it('pages past a full page of non-PRICE candidates', async function () {
-            const full = Array.from({ length: 200 }, () => ({ block_index: 101, data: 'SEND|reprice' }));
-            const db = dbWith([full, [{ block_index: 101, data: 'price|1' }]]);
+            const full = Array.from({ length: 200 }, (_, tx_index) => ({
+                block_index: 101, tx_index: tx_index + 1, data: 'SEND|reprice'
+            }));
+            const db = dbWith([full, [{ block_index: 101, tx_index: 201, data: 'price|1' }]]);
             assert.strictEqual(await db.getFirstPriceBlockAfter(100, 110), 101);
-            assert.deepStrictEqual(db.calls.map(c => c[2]), [0, 200]);
+            assert.deepStrictEqual(db.calls, [[100, 110], [110, 101, 101, 200]]);
+        });
+        it('advances every decoy page from its last transaction', async function () {
+            const page = (first) => Array.from({ length: 200 }, (_, offset) => ({
+                block_index: 101, tx_index: first + offset, data: 'SEND|reprice'
+            }));
+            const db = dbWith([page(1), page(201), []]);
+            assert.strictEqual(await db.getFirstPriceBlockAfter(100, 110), null);
+            assert.deepStrictEqual(db.calls, [
+                [100, 110], [110, 101, 101, 200], [110, 101, 101, 400]
+            ]);
         });
         it('does not query an empty range', async function () {
             const db = dbWith([]);

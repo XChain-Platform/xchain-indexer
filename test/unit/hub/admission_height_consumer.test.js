@@ -16,7 +16,7 @@
 // that sentence or at the fail-closed rules that make it safe.
 //
 // BOTH ARMS RUN, in one default `npm test` invocation and with nothing pending. That is not a
-// stylistic choice: B is below every pinned testnet activation and regtest is unarmed by
+// stylistic choice: B=1000 is below every pinned testnet activation and regtest is unarmed by
 // default, so a default run drives only the legacy branch. The armed branch changes what a
 // node commits, would ship undriven. The arming seam is the established one: the activation
 // resolver freezes at REQUIRE time (setting process.env afterwards arms nothing, measured),
@@ -91,6 +91,18 @@ function heights(sync, map) {
 
 let armed = null;
 
+// Whether the registry arms the consumer on BTC mainnet at height h (null or UNPINNED stays inert).
+function mainnetConsumerActive(h) {
+    const t = require('../../../src/consensus/gate_registry')
+        .get('mirror_admission_activation.MIRROR_ADMISSION_CONSUMER_ACTIVATION')['BTC:mainnet'];
+    return Number.isFinite(t) && h >= t;
+}
+function mainnetProducerActive(h) {
+    const t = require('../../../src/consensus/gate_registry')
+        .get('mirror_admission_activation.MIRROR_ADMISSION_ACTIVATION')['BTC:mainnet'];
+    return Number.isFinite(t) && h >= t;
+}
+
 function setupArmedModules() { armed = armModules(); }
 function restoreArmedModules() { if (armed) armed.restore(); armed = null; }
 const ARMED_TITLE = 'mirror-admission height barriers: ARMED @regression @tier1';
@@ -102,10 +114,10 @@ describeArmed(function () {
     it('the arming seam actually arms (otherwise every case below is vacuous)', function () {
         assert.strictEqual(armed.act.isMirrorAdmissionConsumerActive('BTC', 'regtest', B), true);
         assert.strictEqual(armed.act.isMirrorAdmissionProducerActive('BTC', 'regtest', B), true);
-        // At B, testnet is below its pinned activation and mainnet has no activation, so both
-        // still use the legacy rule.
+        // At B=1000 testnet is below its pinned activation, so it uses the legacy rule; mainnet follows its row.
         assert.strictEqual(armed.act.isMirrorAdmissionConsumerActive('BTC', 'testnet', B), false);
-        assert.strictEqual(armed.act.isMirrorAdmissionConsumerActive('BTC', 'mainnet', B), false);
+        assert.strictEqual(armed.act.isMirrorAdmissionConsumerActive('BTC', 'mainnet', B), mainnetConsumerActive(B));
+        assert.strictEqual(armed.act.isMirrorAdmissionProducerActive('BTC', 'mainnet', B), mainnetProducerActive(B));
     });
 
     // THE HEADLINE. This is the whole spec in one assertion: a block stamped two hours into
@@ -333,8 +345,11 @@ describeArmed(function () {
         assert.strictEqual(idx.barrierClearsAtHeightAware(1000, 'matchWatermarkGraceS', B), null);
         assert.strictEqual(idx.anchorBarrierClearsAt(1000, 900, B, 'anchorAttestWatermarkGraceS'), null);
         // On a chain the map does not arm, the clock instant is reported exactly as before.
-        idx.config = { COIN: 'BTC', NETWORK: 'mainnet' };
+        idx.config = { COIN: 'BTC', NETWORK: 'testnet' };
         assert.strictEqual(idx.barrierClearsAtHeightAware(1000, 'matchWatermarkGraceS', B), 1120000);
+        idx.config = { COIN: 'BTC', NETWORK: 'mainnet' };
+        assert.strictEqual(idx.barrierClearsAtHeightAware(1000, 'matchWatermarkGraceS', B),
+            mainnetConsumerActive(B) ? null : 1120000);
     });
 
     it('mirrorStatus reports the height watermark beside the seconds one', function () {
@@ -351,12 +366,15 @@ describeArmed(function () {
 describe('mirror-admission height barriers: UNARMED (today\'s rule, byte for byte) @regression @tier1', function () {
     const HubDbSync = require('../../../src/hub/hub_db_sync.js');
 
-    // The pinned title's "every network" is scoped to B: testnet is below its pin, mainnet has
+    // The pinned title's "every network" is scoped to B=1000: testnet is below its pin, mainnet has
     // no activation, and the regtest lever is unset.
-    it('is INERT on every network in this train, so nothing below the cut changes', function () {
+    it('is INERT at B=1000 wherever the registry row is unarmed, so nothing below the cut changes', function () {
         const act = require('../../../src/consensus/gates/mirror_admission_gate.js');
+        const reg = require('../../../src/consensus/gate_registry');
         for (const net of ['mainnet', 'testnet', 'regtest']) {
-            assert.strictEqual(act.isMirrorAdmissionConsumerActive('BTC', net, B), false, net);
+            const row = reg.get('mirror_admission_activation.MIRROR_ADMISSION_CONSUMER_ACTIVATION')['BTC:' + net];
+            assert.strictEqual(act.isMirrorAdmissionConsumerActive('BTC', net, B),
+                Number.isFinite(row) && B >= row, net);
         }
     });
 

@@ -10,9 +10,9 @@
 //
 // DISPENSER Format 2 refill: from the dispenser_refill_policy_activation height a
 // refill is refused while the give token sleeps or while its allow and block
-// lists exclude the refilling SOURCE, as a create is. Below the height, and on
-// mainnet where the row is unarmed, the refill settles as it always did and the
-// two policy reads are never made.
+// lists exclude the refilling SOURCE, as a create is. Below the height the refill
+// settles as it always did and the two policy reads are never made; the mainnet
+// expectation follows the registry value.
 // Part of the Dispenser suite; see ../dispenser.test.js.
 
 process.env.INDEXER_COIN = 'BTC';
@@ -27,8 +27,6 @@ const { stubGate } = require('../../../../helpers/gate_modules.js');
 const gateRegistry = require('../../../../../src/consensus/gate_registry');
 
 const KEY = 'dispenser_refill_policy_activation.DISPENSER_REFILL_POLICY_ACTIVATION';
-// Above any height a chain reaches, below the unarmed sentinel.
-const FAR_HEIGHT = 500000000;
 const REFILL = `2|50|20|${EXPIRATION + 86400}|||`;
 
 let indexer, actionsCtx, dispenser;
@@ -150,10 +148,11 @@ function registerBelowHeightTests() {
 
 function registerRowTests() {
     describe('the row', function () {
-        it('is unarmed on mainnet, armed per testnet coin, and active from regtest genesis', function () {
+        it('follows mainnet, arms per testnet coin, and is active from regtest genesis', function () {
             const row = gateRegistry.get(KEY);
             for (const coin of ['BTC', 'LTC', 'DOGE']) {
-                assert.strictEqual(gateRegistry.activeAt(KEY, 'mainnet', coin, FAR_HEIGHT, null), false, coin + ':mainnet');
+                assert.strictEqual(gateRegistry.activeAt(KEY, 'mainnet', coin, row.mainnet - 1, null), false, coin + ':mainnet below');
+                assert.strictEqual(gateRegistry.activeAt(KEY, 'mainnet', coin, row.mainnet, null), true, coin + ':mainnet at');
                 const armed = row[coin + ':testnet'];
                 assert.ok(Number.isFinite(armed) && armed > 1 && armed !== gateRegistry.UNARMED, coin + ':testnet is armed');
                 assert.strictEqual(gateRegistry.activeAt(KEY, 'testnet', coin, armed, null), true, coin + ':testnet at the armed height');

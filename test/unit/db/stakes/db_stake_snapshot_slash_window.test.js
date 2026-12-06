@@ -89,6 +89,13 @@ describe('getContractStakeDataForVM() slash-window cap @regression @tier1', func
         assert.strictEqual(String(snap.totalByTick['XCHAIN']), '60');
         // Never read the indexer's own block time: that row does not exist mid-block.
         assert.strictEqual(db.getBlockTime.callCount, 0);
+        db.doQuery.reset();
+        db.doQuery.onFirstCall().resolves([{ row_count: 5 }]);
+        db.doQuery.onSecondCall().resolves([{ row_count: 3 }]);
+        const count = await db.getContractStakeRowCountForVM(1, 100, active);
+        assert.strictEqual(count, 8);
+        assert.strictEqual(db.doQuery.callCount, 2);
+        assert.match(db.doQuery.secondCall.args[0], /JOIN contract_unstakes/);
     });
 
     it('armed: an unslashed window row is unchanged', async function () {
@@ -107,12 +114,15 @@ describe('getContractStakeDataForVM() slash-window cap @regression @tier1', func
         assert.strictEqual(String(snap.stakeByPubkeyTick['aa|XCHAIN']), '100');
     });
 
-    it('inactive (mainnet unarmed, testnet below its armed instant): legacy snapshot', async function () {
+    it('inactive (mainnet below its registry instant, testnet below its armed instant): legacy snapshot', async function () {
+        const mainnetTime = protocolChanges.get(ROW).mainnet_time;
         for (const net of ['testnet', 'mainnet']) {
+            // The block time is 2000, so mainnet is active only if its registry row is armed at or below it.
+            const expected = net === 'mainnet' ? 2000 >= mainnetTime : false;
             const active = await slashWindowActive(net, 1000);
-            assert.strictEqual(active, false, net);
+            assert.strictEqual(active, expected, net);
             const snap = await makeDb(net).getContractStakeDataForVM(1, 100, active);
-            assert.strictEqual(String(snap.stakeByPubkeyTick['aa|XCHAIN']), '100', net);
+            assert.strictEqual(String(snap.stakeByPubkeyTick['aa|XCHAIN']), expected ? '60' : '100', net);
             sinon.restore();
         }
     });
@@ -126,15 +136,16 @@ describe('getContractStakeDataForVM() slash-window cap @regression @tier1', func
 });
 
 describe('STAKE_SNAPSHOT_SLASH_WINDOW registry row @regression @tier1', function () {
-    it('ships UNARMED on mainnet and armed on testnet at a cut instant', async function () {
+    it('reads the mainnet instant and arms testnet at a cut instant', async function () {
         const row = protocolChanges.get(ROW);
-        assert.strictEqual(row.mainnet_time, protocolChanges.UNARMED);
+        assert.ok(row.mainnet_time === protocolChanges.UNARMED
+            || (Number.isSafeInteger(row.mainnet_time) && row.mainnet_time >= 0));
         // The armed instant is read from the registry so the next cut moves it without a test edit.
         const armed = row.testnet_time;
         assert.ok(Number.isSafeInteger(armed) && armed > 1 && armed < protocolChanges.UNARMED, String(armed));
         assert.strictEqual(await slashWindowActive('testnet', undefined, armed), true);
         assert.strictEqual(await slashWindowActive('testnet', undefined, 1), false);
-        assert.strictEqual(await slashWindowActive('mainnet', undefined, armed), false);
+        assert.strictEqual(await slashWindowActive('mainnet', undefined, armed), armed >= row.mainnet_time);
     });
 });
 

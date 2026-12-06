@@ -89,6 +89,8 @@ async function runMint({ network, source, amount, tick, mintStartBlock = 0, bloc
         config: {
             GAS: 'XCHAIN',
             NETWORK: network,
+            COIN: 'BTC',
+            MAX_TOKEN_SUPPLY: '100000000',
             ADDRESS: { GAS: GAS_ADDR },
             MAX_MEMO_LENGTH: 255
         },

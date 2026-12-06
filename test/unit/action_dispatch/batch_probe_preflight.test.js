@@ -39,10 +39,12 @@ function makeUtil(){
 function makeCtx({ dryRun } = {}){
     let util  = makeUtil();
     let calls = { dryRuns: 0, lastArgs: null };
+    let db = { getLatestBlockIndex: async () => 100, getBlockTime: async () => 1000 };
+    db.apiView = () => db;
     let ctx = {
         config:    util.config,
         util:      util,
-        indexerDb: { getLatestBlockIndex: async () => 100, getBlockTime: async () => 1000 },
+        indexerDb: db,
         actionAliases: { TRANSFER: 'SEND', ADDR: 'ADDRESS', DROP: 'AIRDROP', CAST: 'BROADCAST', MSG: 'MESSAGE' },
         _preflightMemo: new PreflightMemo(4),
         _feeQuotePending: 0,
@@ -204,7 +206,7 @@ describe('BATCH sub-command pre-flight (spec row 46) @regression @tier1', functi
             }
         });
 
-        it('computeFeeQuote still refuses BATCH: this door answers validity, never pricing', async function () {
+        it('BTC computeFeeQuote still refuses BATCH because native payment is optional', async function () {
             // The fee-quote refusal has its own reason - a batch's native fee is the SUM of its
             // sub-actions' state-dependent fees, and a partial quote UNDER-SIZES the output.
             // Opening the validity door must not open the funds-burning one.

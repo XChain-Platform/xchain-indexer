@@ -124,7 +124,9 @@ module.exports = {
             // Carry blockTime: it is what priceFeeQuote anchors the whole price read on (round
             // selection, staleness, flag-day gate). Without it this raw surface would silently
             // fall back to wall clock and quote off a different price set than the chain.
-            let priced = await this.priceFeeQuote({ blockIndex: run.blockIndex, blockTime: run.blockTime }, run.xchainFee, undefined);
+            let priced = await this.priceFeeQuote(
+                { blockIndex: run.blockIndex, blockTime: run.blockTime },
+                run.xchainFee, undefined, run.nativeFeeLegs);
             if(priced.valid !== false){
                 result.feeSupported      = true;
                 result.oracleRound       = priced.oracleRound;
@@ -152,10 +154,11 @@ module.exports = {
         let coin           = this.config['COIN'];
         let feeDestination = this.config['ADDRESS'] ? this.config['ADDRESS']['FEE_DESTINATION'] : null;
         let enabled        = isUsableFeeDestination(feeDestination);
-        let blockIndex     = await this.indexerDb.getLatestBlockIndex();
+        let quoteDb        = this.indexerDb.apiView();
+        let blockIndex     = await quoteDb.getLatestBlockIndex();
         let maxPriceAgeSeconds = maxPriceAgeSecondsAt(
             this.config, this.config['NETWORK'], coin, blockIndex);
-        let blockTime      = await this.indexerDb.getBlockTime(blockIndex);
+        let blockTime      = await quoteDb.getBlockTime(blockIndex);
 
         // Current oracle prices (best-effort; a missing/stale feed doesn't fail the schedule call;
         // prices.available=false tells the client native fees can't be priced right now).
@@ -164,7 +167,7 @@ module.exports = {
         // chain reads, not the ones the operator's clock happens to agree with.
         let chainTime = Number(blockTime);
         let refTime   = Number.isFinite(chainTime) ? chainTime : Math.floor(Date.now() / 1000);
-        let prices    = await this.util.getFeeOraclePrices(this.indexerDb, coin, blockIndex, refTime, maxPriceAgeSeconds);
+        let prices    = await this.util.getFeeOraclePrices(quoteDb, coin, blockIndex, refTime, maxPriceAgeSeconds);
         let priceSource = feePriceSource(this);
 
         let priceInfo = prices.error

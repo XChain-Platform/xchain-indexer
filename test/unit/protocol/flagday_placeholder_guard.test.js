@@ -74,7 +74,7 @@ const registry = require(path.join(SRC, 'consensus', 'gate_registry'));
 
 const RATIFIED_ANCHOR_TS  = 1786060800;   // 2026-08-07 00:00:00 UTC
 const RATIFIED_BTC_HEIGHT = 963000;       // re-pin: the pre-freeze train boundary
-const ROYALTY_CREATE_SIDE = 1798761600;   // 2027-01-01, CONFIRMED (deny window)
+const ROYALTY_CREATE_SIDE = 1798761600;   // 2027-01-01, the retired deny-window instant
 
 const XC104_TS_GATES = [
     'MINT_SELF_MINTED_ONLY',
@@ -102,32 +102,27 @@ describe('flag-day placeholder guard @regression @tier1', function () {
         }
     });
 
-    it('only the two RATIFIED occupants of 1798761600 sit there, and nothing drifts back', function () {
-        // 1798761600 has two lives in this tree and the difference is the whole point of
-        // this guard. It was the PLACEHOLDER the 2026-07-15 hardening gates were evacuated
-        // from (see the file header), and it is ALSO a real scheduled instant: the
-        // CROSS_CHAIN_ROYALTY create-side deny window.
+    it('nothing sits at 1798761600, and its two former occupants carry no mainnet time gate', function () {
+        // 1798761600 had two lives in this tree. It was the PLACEHOLDER the 2026-07-15
+        // hardening gates were evacuated from (see the file header), and it was ALSO the
+        // scheduled 2027-01-01 instant shared by the CROSS_CHAIN_ROYALTY create-side deny
+        // window and REST_PATTERN_METER (ruling 2026-09-09, one coordination event).
         //
-        // REST_PATTERN_METER is admitted here by ruling 2026-09-09, as a deliberate second
-        // occupant rather than a drift-back. Its VM twin
-        // (xchain-vm REST_PATTERN_METER_GATE_BLOCK_TIME) documents the reason: the
-        // contract-era instant is in the PAST, so reusing it would retroactively re-price
-        // every rest destructure already executed, and it shares the royalty instant so the
-        // fleet gets ONE coordination event instead of two.
-        //
-        // The allow-list is by NAME and the count is exact, so a THIRD entry, or either of
-        // these two silently becoming something else, still reddens exactly as before. Do
-        // not widen this to a bare count.
-        const RATIFIED_OCCUPANTS = ['CROSS_CHAIN_ROYALTY', 'REST_PATTERN_METER'];
+        // The MR-61 mainnet arming retired that instant: REST_PATTERN_METER is live from
+        // mainnet genesis, and CROSS_CHAIN_ROYALTY opens at mainnet block 961000 with its
+        // canonical partner. Neither carries a mainnet time gate, so the instant has no
+        // occupant at all. Any entry at 1798761600 is therefore a drift-back onto the old
+        // placeholder, and the two former occupants are pinned at mainnet_time 0 by NAME
+        // so neither can quietly return to the deferred instant.
+        const FORMER_OCCUPANTS = ['CROSS_CHAIN_ROYALTY', 'REST_PATTERN_METER'];
         const lines = Object.entries(pcTable)
             .filter(([, row]) => Object.values(row).includes(ROYALTY_CREATE_SIDE))
             .map(([name]) => "'" + name + "'");
-        assert.strictEqual(lines.length, RATIFIED_OCCUPANTS.length,
-            'exactly ' + RATIFIED_OCCUPANTS.length + ' addChange entries may sit at 1798761600 (' +
-            RATIFIED_OCCUPANTS.join(' + ') + '); got: ' + lines.join(' | '));
-        for (const name of RATIFIED_OCCUPANTS) {
-            assert.ok(lines.some(l => l.includes("'" + name + "'")),
-                name + ' must be one of the 1798761600 entries; a rename or a repin must move it deliberately');
+        assert.deepStrictEqual(lines, [],
+            'no addChange entry may sit at 1798761600; got: ' + lines.join(' | '));
+        for (const name of FORMER_OCCUPANTS) {
+            assert.ok(is020(pcTable[name]), name + ' must be registered as a 0.2.0 time-gated change');
+            assert.strictEqual(pcTable[name].mainnet_time, 0, name + ' must carry no mainnet time gate');
         }
     });
 

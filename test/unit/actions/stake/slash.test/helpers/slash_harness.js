@@ -62,7 +62,16 @@ function useSlashHarness(bind) {
         // Stub the DB surface the verifier touches (default = a clean, slashable offender).
         const db = indexer.indexerDb;
         db.getValidatorsByCapability = sinon.stub().resolves([{ pubkey: offender.pubHex, amount: '1000' }]);
+        db.getStakeWeightsByCapability = sinon.stub().callsFake(async (capability, block) => {
+            const rows = await db.getValidatorsByCapability(capability, block);
+            return rows.map(row => Object.assign({}, row, {
+                source: row.source || 'staker1', weight: row.weight || row.amount,
+            }));
+        });
         db.getActiveValidators       = sinon.stub().resolves([{ pubkey: offender.pubHex, amount: '1000' }]);  // whole-federation set (XCONFIG membership)
+        db.getActiveStakeWeights     = sinon.stub().resolves([
+            { pubkey: offender.pubHex, source: 'staker1', weight: '1000' },
+        ]);
         db.getOrCreatePubkeyId       = sinon.stub().resolves(7);
         db.hasCapabilitySlashEvent   = sinon.stub().resolves(false);
         // { total, releases }: the burn reports WHOSE escrow it reduced, because the handler

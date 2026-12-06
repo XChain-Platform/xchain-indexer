@@ -100,6 +100,12 @@ const CUT_RECORD = {
     },
 };
 
+const MAINNET_GENESIS_HEIGHTS = {
+    BTC: 950000,
+    LTC: 3120000,
+    DOGE: 6240000,
+};
+
 // Resolve the height a chain identified by COIN:NETWORK actually reads out of a
 // XCHAIN_BRIDGE_ACTIVATION-shaped map: the coin-specific key when present, else the bare
 // network fallback. Mirrors xchain_bridge_activation._activationThreshold exactly, restated
@@ -194,7 +200,7 @@ describe('activation ladder fork-avoiding constraints (the bridge train cut)', f
 describe('activation ladder fork-avoiding constraints (the bridge train cut)', function () {
     describe('C3: comparison logic falsified on a local fixture (never the shipped maps)', function () {
         it('holds on a synthetic post-cut fixture built from a worked bridge ladder', function () {
-            const fixtureTrain = { mainnet: 9999999999, testnet: 152162, regtest: 0 };
+            const fixtureTrain = { mainnet: 0, testnet: 152162, regtest: 0 };
             const fixtureBridge = Object.assign({}, BRIDGE, {
                 'BTC:testnet': 152202, 'LTC:testnet': 4884304, 'DOGE:testnet': 67891080
             });
@@ -202,7 +208,7 @@ describe('activation ladder fork-avoiding constraints (the bridge train cut)', f
         });
 
         it('goes red, naming both heights, when the fixture is perturbed so the train boundary lands AT the bridge height', function () {
-            const fixtureTrain = { mainnet: 9999999999, testnet: 152202, regtest: 0 };
+            const fixtureTrain = { mainnet: 0, testnet: 152202, regtest: 0 };
             const fixtureBridge = Object.assign({}, BRIDGE, { 'BTC:testnet': 152202 });
             const violations = c3Violations(fixtureTrain, fixtureBridge);
             assert.strictEqual(violations.length, 1);
@@ -211,7 +217,7 @@ describe('activation ladder fork-avoiding constraints (the bridge train cut)', f
         });
 
         it('goes red, naming both heights, when the fixture is perturbed so the train boundary lands ABOVE the bridge height', function () {
-            const fixtureTrain = { mainnet: 9999999999, testnet: 152210, regtest: 0 };
+            const fixtureTrain = { mainnet: 0, testnet: 152210, regtest: 0 };
             const fixtureBridge = Object.assign({}, BRIDGE, { 'BTC:testnet': 152202 });
             const violations = c3Violations(fixtureTrain, fixtureBridge);
             assert.strictEqual(violations.length, 1);
@@ -223,12 +229,10 @@ describe('activation ladder fork-avoiding constraints (the bridge train cut)', f
 
 describe('activation ladder fork-avoiding constraints (the bridge train cut)', function () {
     describe('C4: destination bridge height at or before the BTC origin\'s, same network (against the shipped maps)', function () {
-        it('mainnet: every slot is still the sentinel, so C4 degenerates to sentinel === sentinel there', function () {
-            const originHeight = resolveBridgeHeight(BRIDGE, 'BTC', 'mainnet');
-            assert.strictEqual(originHeight, BRIDGE_SENTINEL, 'BTC:mainnet has moved off the sentinel; a mainnet arm needs its own CUT_RECORD');
-            for (const coin of DEST_COINS)
-                assert.strictEqual(resolveBridgeHeight(BRIDGE, coin, 'mainnet'), BRIDGE_SENTINEL,
-                    coin + ':mainnet has moved off the sentinel; a mainnet arm needs its own CUT_RECORD');
+        it('mainnet: every chain is armed at its XChain genesis height', function () {
+            for (const coin of ALL_COINS)
+                assert.strictEqual(resolveBridgeHeight(BRIDGE, coin, 'mainnet'), MAINNET_GENESIS_HEIGHTS[coin],
+                    coin + ':mainnet must arm at its XChain genesis height');
         });
 
         it('testnet: each destination arms no later in wall clock than the BTC origin, from the shipped heights and the cut record', function () {

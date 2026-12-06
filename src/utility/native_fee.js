@@ -55,7 +55,7 @@ function nativeFeeLedger(data, fees){
 // Judge what is left of the fee output against the band and draw this command or leg's
 // share when a ledger is present. The tail of validateNativeCoinFee calls it once the
 // output, oracle prices and band are all in hand; returns that method's verdict.
-function drawNativeFeeOutput(util, ledger, available, paidAmount, band, prices, coin){
+function drawNativeFeeOutput(util, ledger, available, paidAmount, band, prices, coin, capProbeShare){
     // `available` is `paidAmount` verbatim when no ledger is in play, so the error text
     // is unchanged without a ledger; mid-tally it reports what is actually left rather
     // than the full output, which no longer belongs to this command alone.
@@ -70,8 +70,10 @@ function drawNativeFeeOutput(util, ledger, available, paidAmount, band, prices, 
     // commands. Draining at expectedNative makes N commands' worth cover exactly N.
     // Ledger values stay decimal STRINGS at 8dp, accumulated with bcadd, never JS numbers.
     let attributed = paidAmount;
-    if(ledger){
+    if(ledger || capProbeShare){
         attributed = util.bclt(available, band.expectedNative) ? available : band.expectedNative;
+    }
+    if(ledger){
         ledger['nativeFeeConsumed'] = util.bcformat(util.bcadd(ledger['nativeFeeConsumed'], attributed, 8), 8);
     }
 
@@ -93,11 +95,12 @@ function addProbeNativeFee(data, amount){
             this.bcadd(disclosure.nativeFeeOwed, amount, 8), 8);
 }
 
-// A probe reads no AIRDROP tally, so it lists each tallied leg's own XCHAIN fee for the quote
-// to replay the in-order draw against a proposed output (actions_class/fee_pricing.js).
-// Runs with `this` bound to the Utility instance; writes nothing outside a probe.
+// Record each tallied AIRDROP leg's own XCHAIN fee on a dry run so the quote can replay the
+// in-order draw against a proposed output (actions_class/fee_pricing.js). Decoded transactions
+// never carry DRY_RUN, so the collector cannot change consensus state.
+// Run with `this` bound to the Utility instance.
 function addProbeLegFee(data, fees, xchainAmount){
-    if(data['FEE_PROBE'] !== true || !fees['NATIVE_FEE_LEDGER'] || typeof fees['NATIVE_FEE_LEDGER'] !== 'object')
+    if(data['DRY_RUN'] !== true || !fees['NATIVE_FEE_LEDGER'] || typeof fees['NATIVE_FEE_LEDGER'] !== 'object')
         return;
     if(!Array.isArray(data['PROBE_NATIVE_FEE_LEGS'])) data['PROBE_NATIVE_FEE_LEGS'] = [];
     data['PROBE_NATIVE_FEE_LEGS'].push(this.bcformat(xchainAmount, 8));
@@ -273,6 +276,8 @@ module.exports = {
         let band = this.computeNativeFeeBand(xchainAmount, prices.xchainUsdPrice, prices.coinUsdPrice, toleranceMin, toleranceMax);
         addProbeNativeFee.call(this, data, band.expectedNative);
         addProbeLegFee.call(this, data, fees, xchainAmount);
-        return drawNativeFeeOutput(this, ledger, available, paidAmount, band, prices, coin);
+        let capProbeShare = data['FEE_PROBE'] === true && data['BATCH_FEE_QUOTE'] === true &&
+            Object.prototype.hasOwnProperty.call(data, 'BATCH_POSITION');
+        return drawNativeFeeOutput(this, ledger, available, paidAmount, band, prices, coin, capProbeShare);
     }
 };

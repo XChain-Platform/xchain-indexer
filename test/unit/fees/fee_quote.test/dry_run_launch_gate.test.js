@@ -32,21 +32,23 @@ const FEE_DESTINATION = '1CounterpartyXXXXXXXXXXXXXXXUWLpVr';
 function makeCtx(network, tipTime){
     let util  = new Utility();
     let calls = { handler: 0, begin: 0, rollback: 0, latestBlock: 0, blockTime: 0 };
+    let db = {
+        getLatestBlockIndex: async () => { calls.latestBlock++; return 100; },
+        getBlockTime:        async () => { calls.blockTime++; return tipTime; },
+        beginTransaction:    async () => { calls.begin++; },
+        rollbackTransaction: async () => { calls.rollback++; },
+        currentTxEpoch:      () => 0,
+        runInDryRunEpoch:    (epoch, fn) => fn(),
+        getFeeRecord:        async () => null
+    };
+    db.apiView = () => db;
     let ctx = {
         util,
         config: Object.assign({}, util.config, { NETWORK: network, COIN: 'BTC',
             ADDRESS: { FEE_DESTINATION: FEE_DESTINATION }, BLOCK_PROCESS_TIMEOUT: 300000 }),
         actionAliases: {},
         calls,
-        indexerDb: {
-            getLatestBlockIndex: async () => { calls.latestBlock++; return 100; },
-            getBlockTime:        async () => { calls.blockTime++; return tipTime; },
-            beginTransaction:    async () => { calls.begin++; },
-            rollbackTransaction: async () => { calls.rollback++; },
-            currentTxEpoch:      () => 0,
-            runInDryRunEpoch:    (epoch, fn) => fn(),
-            getFeeRecord:        async () => null
-        },
+        indexerDb: db,
         processTransaction: async () => { calls.handler++; return { STATUS: 'valid', ACTION_INDEX: 7 }; }
     };
     return ctx;

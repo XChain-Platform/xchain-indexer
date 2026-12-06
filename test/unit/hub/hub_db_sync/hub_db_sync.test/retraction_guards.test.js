@@ -49,6 +49,29 @@ function registerRetractionGuardGroup3(makeApply) { it('bounded delete for oracl
         await sync.applyRetraction({ table: 'oracle_prices', source_chain: 'LTC', from_action_index: 1, to_action_index: 9 });
         assert.match(calls[0].sql, /action_index >= \? AND action_index <= \?/);
         assert.deepStrictEqual(calls[0].args, ['LTC', 1, 9]);
+
+        const numeric = makeApply();
+        await numeric.sync.applyRetraction({ table: 'oracle_prices', source_chain: 'LTC',
+            from_action_index: '10', to_action_index: '20', retraction_generation: '3' });
+        assert.deepStrictEqual(numeric.calls[0].args, ['LTC', 10, 20, 3]);
+
+        const malformed = [
+            { from_action_index: 10, to_action_index: 20, retraction_generation: 'bad' },
+            { from_action_index: 10, to_action_index: 'bad', retraction_generation: 3 },
+            { from_action_index: 20, to_action_index: 10, retraction_generation: 3 },
+            { from_action_index: 10, to_action_index: 20, retraction_generation: -1 },
+            { from_action_index: '' },
+            { from_action_index: true },
+            { from_action_index: '12abc' },
+            { from_action_index: 10, to_action_index: 1.5 },
+            { from_action_index: 10, to_action_index: Number.MAX_SAFE_INTEGER + 1 }
+        ];
+        for (const bounds of malformed) {
+            const refused = makeApply();
+            await refused.sync.applyRetraction(Object.assign(
+                { table: 'oracle_prices', source_chain: 'LTC' }, bounds));
+            assert.strictEqual(refused.calls.length, 0, JSON.stringify(bounds));
+        }
     }); }
 
 function registerRetractionGuardGroup4(makeApply) { it('REFUSES an unfenced delete for cross_chain_calls', async function () {

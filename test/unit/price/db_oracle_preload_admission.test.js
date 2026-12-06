@@ -25,7 +25,10 @@ const { getTestConfig } = require('../../fixtures/config');
 const Utility           = require('../../../src/utility');
 const Database          = require('../../../src/db');
 const pca               = require('../../../src/db/prices/oracle_preload_causality_gate.js');
-const { isMirrorAdmissionConsumerActive } = require('../../../src/consensus/gates/mirror_admission_gate.js');
+const {
+    MIRROR_ADMISSION_CONSUMER_ACTIVATION,
+    isMirrorAdmissionConsumerActive,
+} = require('../../../src/consensus/gates/mirror_admission_gate.js');
 
 // Block B is stamped EARLIER than its parent. Round 2 is stamped after B's own time but
 // carries a signed admission height at or below B, so by height it is already readable.
@@ -139,7 +142,7 @@ describe('VM oracle preload binds on the signed admission height @regression @ti
         });
     });
 
-    describe('flag off: legacy before the activation, null on mainnet, BTC carved out', function(){
+    describe('flag off: legacy before the activation and BTC carved out', function(){
         it('below the consumer activation the preload binds on block_timestamp alone', async function(){
             assert.strictEqual(isMirrorAdmissionConsumerActive('LTC', 'testnet', 4903290), false);
             const db  = dbFor('testnet', 'LTC');
@@ -152,11 +155,11 @@ describe('VM oracle preload binds on the signed admission height @regression @ti
             }
         });
 
-        it('mainnet is null: the legacy time bound holds at any height', async function(){
-            assert.strictEqual(pca.isOraclePreloadAdmissionActive(999999999, 'mainnet', 'LTC'), false);
-            assert.strictEqual(pca.isOraclePreloadAdmissionActive(999999999, 'mainnet', 'DOGE'), false);
-            const db = dbFor('mainnet', 'LTC');
-            await db.getOracleDataForVM(3154250, BLOCK_TIME, 0);
+        it('testnet DOGE keeps the legacy time bound below its activation', async function(){
+            const below = MIRROR_ADMISSION_CONSUMER_ACTIVATION['DOGE:testnet'] - 1;
+            assert.strictEqual(pca.isOraclePreloadAdmissionActive(below, 'testnet', 'DOGE'), false);
+            const db = dbFor('testnet', 'DOGE');
+            await db.getOracleDataForVM(below, BLOCK_TIME, 0);
             for(const c of db._calls) assert.doesNotMatch(c.query, /admit_block/);
         });
 

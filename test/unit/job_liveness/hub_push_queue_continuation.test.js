@@ -118,6 +118,22 @@ describe('HubPushQueue backlog continuation', function () {
         assert.strictEqual(await q.drain(), undefined);
     });
 
+    it('recognizes only the explicit deferred result as handled', async function () {
+        const indexer = makeIndexer();
+        indexer.indexerDb.getPendingHubPushes.resolves([
+            makeRow({ id: 1 }), makeRow({ id: 2 })
+        ]);
+        const q = new HubPushQueue(indexer, { batchSize: 2, failedRetentionSec: 0 });
+        sinon.stub(q, 'attempt');
+        q.attempt.onCall(0).resolves(HubPushDeliveryStore.DEFERRED);
+        q.attempt.onCall(1).resolves(HubPushDeliveryStore.DEFERRED);
+        q.attempt.onCall(2).resolves('unexpected-truthy-result');
+
+        assert.deepStrictEqual(await q.drain(), { more: true });
+        assert.strictEqual(await q.drain(), undefined);
+        assert.strictEqual(q.attempt.callCount, 4, 'the current batch still reaches its later row');
+    });
+
     it('does not continue when a due-row recheck skips a row', async function () {
         const indexer = makeIndexer();
         indexer.indexerDb.getPendingHubPushes.resolves([
@@ -147,6 +163,8 @@ describe('HubPushQueue backlog continuation', function () {
             indexer: {},
             parseHubPushPayload: async () => ({ payload: {} }),
             deliverHubPush: async () => true,
+            hubAddressHeldUntil: () => 0,
+            holdHubAddress: sinon.stub().returns(Date.now() + 60000),
             recordHubPushFailure: async () => {}
         };
         const store = new HubPushDeliveryStore(queue, { status: () => ({ candidates: ['a'] }) });
@@ -159,11 +177,13 @@ describe('HubPushQueue backlog continuation', function () {
         queue.deliverHubPush = sinon.stub();
         queue.deliverHubPush.onFirstCall().rejects(refusal);
         queue.deliverHubPush.onSecondCall().rejects(limited);
+        queue.deliverHubPush.onThirdCall().resolves(true);
         queue.recordHubPushFailure = sinon.stub().resolves();
         const held = new HubPushDeliveryStore(queue, { status: () => ({ candidates: ['a', 'b', 'c'] }) });
-        assert.strictEqual(await held.attempt(makeRow(), ['a', 'b', 'c']), false);
-        assert.strictEqual(queue.deliverHubPush.callCount, 2, 'fan-out stops at the rate-limited hub');
-        assert.strictEqual(queue.recordHubPushFailure.firstCall.args[1], limited,
-            'the rate limit reaches the queue even after an earlier refusal');
+        assert.strictEqual(await held.attempt(makeRow(), ['a', 'b', 'c']), HubPushDeliveryStore.BACKED_OFF);
+        assert.strictEqual(queue.deliverHubPush.callCount, 3, 'fan-out continues past the rate-limited hub');
+        assert.strictEqual(queue.holdHubAddress.calledWith('b', sinon.match.object, limited), true);
+        assert.strictEqual(queue.recordHubPushFailure.firstCall.args[1], refusal,
+            'the ordinary failure remains chargeable after isolating the rate limit');
     });
 });

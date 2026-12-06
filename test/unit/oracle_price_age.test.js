@@ -130,6 +130,7 @@ function registerFeePricing(){
         let priceRead = sinon.stub(util, 'getFeeOraclePrices').callsFake(
             (db, coin, blockIndex, blockTime, maxPriceAgeSeconds) => feeOracleResult(maxPriceAgeSeconds));
         let indexerDb = {};
+        indexerDb.apiView = () => indexerDb;
         let context = {
             config: config,
             indexerDb: indexerDb,
@@ -164,6 +165,7 @@ function registerFeeSchedule(){
             getLatestBlockIndex: async () => blockIndex,
             getBlockTime: async () => BLOCK_TIME
         };
+        indexerDb.apiView = () => indexerDb;
         let context = {
             config: config,
             indexerDb: indexerDb,

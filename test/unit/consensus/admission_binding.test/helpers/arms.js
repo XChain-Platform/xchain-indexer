@@ -130,7 +130,7 @@ function load(activation) {
 
 // The three arms every describe below runs under. `legacyBlock` is a regtest height that
 // is BELOW the activation in that arm (none exists when armed at 0, so those cases use
-// mainnet, which is inert at every height in this train); `modernBlock` is at/above it.
+// testnet block 5, below its activation at 154234); `modernBlock` is at/above it.
 const ARMS = [
     { name: 'INERT (no env)',           activation: null,     modernBlock: null,     legacyBlock: LEGACY_AT },
     { name: 'ARMED at height 0',        activation: 0,        modernBlock: 0,        legacyBlock: null },

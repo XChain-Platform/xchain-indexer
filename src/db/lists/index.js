@@ -25,7 +25,7 @@ const path    = require('path');
 const gateRegistry = require('../../consensus/gate_registry');
 const { getListHeadIndex } = require('./head_resolution');
 const { listItemId } = require('./membership');
-const { getUnionResolution, readUnionMembers } = require('./union');
+const { getUnionResolution, readUnionMembers, readListItemIds } = require('./union');
 const LIST_EDIT_RESOLUTION_KEY = 'list_edit_resolution_activation.LIST_EDIT_RESOLUTION_ACTIVATION';
 const LIST_REFERENCE_VALIDITY_KEY = 'list_reference_validity_activation.LIST_REFERENCE_REQUIRES_VALID_LIST';
 // Rows per multi-row INSERT, so a large membership never builds an unbounded statement.
@@ -240,6 +240,10 @@ module.exports = {
         if(resolution.union)
             return readUnionMembers(this, resolved, block_index, false);
         return queryListMembers(this, type, resolved);
+    },
+
+    async getListItemIds(action_index, block_index){
+        return readListItemIds(this, action_index, block_index, isRejectedListReference, resolveListReadIndex);
     },
 
     // "As of a block" variant of getList (the token bridge policy spec

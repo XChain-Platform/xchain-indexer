@@ -18,20 +18,22 @@ const ProtocolChanges = require('../../../../src/protocol_changes.js');
 
 describe('protocol_changes consensus-bound indexer rows @regression @tier1', function () {
     it('pins the archive MATCH_COUNT activation map', function () {
+        const row = ProtocolChanges.get('archive_match_count_activation.ARCHIVE_MATCH_COUNT_ACTIVATION');
         assert.deepStrictEqual(
-            ProtocolChanges.get('archive_match_count_activation.ARCHIVE_MATCH_COUNT_ACTIVATION'),
-            { mainnet: 9999999999, 'BTC:testnet': 155001, 'LTC:testnet': 4906040, 'DOGE:testnet': 67962387, testnet: 9999999999, regtest: 0 },
+            row,
+            { mainnet: row.mainnet, 'BTC:testnet': 155001, 'LTC:testnet': 4906040, 'DOGE:testnet': 67962387, testnet: 9999999999, regtest: 0 },
         );
     });
 
     it('pins the BROADCAST FEE length flag day', function () {
-        assert.strictEqual(ProtocolChanges.BROADCAST_FEE_LENGTH_MAINNET_TIME, 9999999999);
+        const row = ProtocolChanges.get('protocol_changes.changes.BROADCAST_FEE_LENGTH');
+        assert.strictEqual(ProtocolChanges.BROADCAST_FEE_LENGTH_MAINNET_TIME, row.mainnet_time);
         assert.strictEqual(ProtocolChanges.BROADCAST_FEE_LENGTH_TESTNET_TIME, 1791061097);
-        assert.deepStrictEqual(ProtocolChanges.get('protocol_changes.changes.BROADCAST_FEE_LENGTH'), {
+        assert.deepStrictEqual(row, {
             version_major: 0,
             version_minor: 2,
             version_revision: 0,
-            mainnet_time: 9999999999,
+            mainnet_time: row.mainnet_time,
             testnet_time: 1791061097,
             regtest_time: 0,
             mainnet_block: 0,

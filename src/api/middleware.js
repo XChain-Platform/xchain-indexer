@@ -14,9 +14,9 @@
  *
  * XChain Indexer - the HTTP middleware stack.
  *
- * Mounts, in this order: Helmet, CORS, the per-IP rate limit, the JSON body
- * parser, the default-off observability layer with the poll-freshness gauge, and
- * the API-key gate. Everything read from the environment arrives through the
+ * Mounts, in this order: Helmet, CORS, the caller rate limit, the JSON body
+ * parser, the per-element batch surcharge, the default-off observability layer
+ * with the poll-freshness gauge, and the API-key gate. Everything read from the environment arrives through the
  * apiContext() object src/api.js builds at boot.
  *
  ********************************************************************/
@@ -24,18 +24,20 @@
 const bodyParser    = require('body-parser');
 const helmet        = require('helmet');
 const cors          = require('cors');
-// Note: express-rate-limit is mounted per-IP below (INDEXER_RATE_LIMIT_RPM,
-// default 600). The indexer API is intended to be internal-only (hub +
+// Note: express-rate-limit is mounted per authenticated key or client IP below.
+// The indexer API is intended to be internal-only (hub +
 // xchain-node managed deployments), but the stock xchain-node topology can
 // publish the port on all host interfaces, so a generous limiter keeps an
 // anonymous loop off GET /status and the ungated JSON-RPC reads (each of which
 // costs pooled DB round-trips) without affecting the handful of legitimate
 // hub/explorer callers (see sibling services: decoder, encoder, explorer, hub).
-const rateLimit     = require('express-rate-limit');
+const crypto        = require('crypto');
+const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
 const { installObservability, getLogger } = require('../observability'); // default-off /metrics + structured log shim
 const { installIndexerMetrics } = require('./indexer_metrics');  // poll-freshness heartbeat gauge
 const { parseCorsOrigin } = require('./cors_origin.js');
-const { apiKeyGate } = require('./auth_gate');
+const { apiKeyGate, apiKeyMatches } = require('./auth_gate');
+const FixedWindowStore = require('./rate_limit_store.js');
 
 const JSON_RPC_MAX_BATCH = 100;
 
@@ -84,6 +86,60 @@ function jsonRpcBatchGuard(req, res, next){
     });
 }
 
+function rewriteRemaining(res, extra){
+    for(const name of ['RateLimit-Remaining', 'X-RateLimit-Remaining']){
+        const current = res.getHeader(name);
+        if(current === undefined) continue;
+        const left = parseInt(String(current));
+        if(Number.isFinite(left)) res.setHeader(name, String(Math.max(0, left - extra)));
+    }
+    const combined = res.getHeader('RateLimit');
+    if(typeof combined === 'string')
+        res.setHeader('RateLimit', combined.replace(/remaining=(\d+)/, (match, left) =>
+            'remaining=' + Math.max(0, parseInt(left) - extra)));
+}
+
+function batchSurcharge(options){
+    return function chargeBatchElements(req, res, next){
+        const extra = Array.isArray(req.body) ? req.body.length - 1 : 0;
+        if(extra <= 0) return next();
+        const result = options.store.incrementBy(options.keyGenerator(req), extra);
+        const limit = typeof options.limit === 'function' ? options.limit(req) : options.limit;
+        rewriteRemaining(res, extra);
+        if(result.totalHits > limit)
+            return options.handler(req, res, next, { statusCode: 429 });
+        return next();
+    };
+}
+
+function rateLimitRefusal(req, res, next, options){
+    return res.status(options.statusCode).json({
+        jsonrpc: '2.0',
+        error: { code: -32600, message: 'Too many requests, please try again later.' },
+        id: null
+    });
+}
+
+function buildRateLimitOptions(CONFIG_ENV, INDEXER_API_KEY){
+    const ipLimit = parseInt(CONFIG_ENV.INDEXER_RATE_LIMIT_RPM) || 600;
+    const keyedLimit = parseInt(CONFIG_ENV.INDEXER_RATE_LIMIT_KEYED_RPM) || ipLimit;
+    const validKey = req => apiKeyMatches(req.headers['x-api-key'] || '', INDEXER_API_KEY);
+    return {
+        windowMs: 60 * 1000,
+        limit: req => validKey(req) ? keyedLimit : ipLimit,
+        keyGenerator: req => {
+            const provided = req.headers['x-api-key'] || '';
+            if(!validKey(req)) return ipKeyGenerator(req.ip);
+            const digest = crypto.createHash('sha256').update(String(provided)).digest('hex').slice(0, 32);
+            return 'key:' + digest;
+        },
+        standardHeaders: true,
+        legacyHeaders: false,
+        store: new FixedWindowStore(),
+        handler: rateLimitRefusal
+    };
+}
+
 // The whole stack, in mount order. The gate goes last so a gated call is refused
 // only after the security headers, the rate limit and the body parse have run.
 function installMiddleware(app, ctx){
@@ -119,7 +175,7 @@ function rpcErrorHandler(err, req, res, next){
     });
 }
 
-function installSecurityLayers(app, { CONFIG_ENV }){
+function installSecurityLayers(app, { CONFIG_ENV, INDEXER_API_KEY }){
     // Use Helmet to increase security
     app.use(helmet());
 
@@ -133,26 +189,20 @@ function installSecurityLayers(app, { CONFIG_ENV }){
         methods: ['POST']
     }));
 
-    // Per-IP rate limit, mounted ahead of the body parser so a malformed (400) or
+    // Keyed or per-IP rate limit, mounted ahead of the body parser so a malformed (400) or
     // oversize (413) POST is counted and eventually refused like any other request,
     // generous by default (the real callers are a handful of
-    // hub/explorer processes). Bounds an anonymous flood against GET /status and
-    // the ungated JSON-RPC read methods, both of which cost pooled DB round-trips
-    // per hit, so the perimeter assumption is no longer the only guard.
-    app.use(rateLimit({
-        windowMs: 60 * 1000,
-        limit: parseInt(CONFIG_ENV.INDEXER_RATE_LIMIT_RPM) || 600,
-        standardHeaders: true,
-        legacyHeaders: false,
-        // The default refusal is a text/html string. Answer with the same JSON-RPC
-        // envelope as every other refusal; the limiter has already set the
-        // Retry-After and RateLimit-* headers before calling the handler.
-        handler: (req, res, next, options) => res.status(options.statusCode).json({
-            jsonrpc: '2.0',
-            error: { code: -32600, message: 'Too many requests, please try again later.' },
-            id: null
-        })
-    }));
+    // hub/explorer processes). Authenticated callers receive independent budgets,
+    // while an invalid or missing key stays in the client IP bucket. This bounds
+    // an anonymous flood against GET /status and
+    // the ungated JSON-RPC read methods, both of which cost pooled DB round-trips.
+    // A JSON-RPC batch is charged once per element after parsing, so this budget
+    // counts dispatched calls rather than HTTP envelopes.
+    // The default refusal is a text/html string. Answer with the same JSON-RPC
+    // envelope as every other refusal; the limiter sets the Retry-After and
+    // RateLimit headers before calling the handler.
+    const rateLimitOptions = buildRateLimitOptions(CONFIG_ENV, INDEXER_API_KEY);
+    app.use(rateLimit(rateLimitOptions));
 
     // Allow JSON requests. inflate: false makes body-parser answer 415 to any
     // Content-Encoding body without running a decompressor, so the Brotli and gzip
@@ -165,6 +215,7 @@ function installSecurityLayers(app, { CONFIG_ENV }){
     // See JSON_BODY_LIMIT_BYTES. Anything larger is still refused with 413.
     app.use(bodyParser.json({ inflate: false, limit: JSON_BODY_LIMIT_BYTES }));
     app.use(jsonRpcBatchGuard);
+    app.use(batchSurcharge(rateLimitOptions));
 }
 
 function installObservabilityLayers(app, { indexer, CONFIG_ENV, INDEXER_NETWORK }){

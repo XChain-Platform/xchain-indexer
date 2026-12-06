@@ -77,7 +77,9 @@ describe('admission binding: the verify-side canonical twins byte-match the hub 
                 const armed = arm.activation !== null;
                 assert.strictEqual(h.act.isMirrorAdmissionProducerActive('BTC', NETWORK, ADMIT_AT), armed);
                 assert.strictEqual(h.act.isMirrorAdmissionProducerActive('BTC', NETWORK, 0), arm.activation === 0);
-                assert.strictEqual(h.act.isMirrorAdmissionProducerActive('BTC', 'mainnet', ADMIT_AT + 1000000), false);
+                // Mainnet is armed from genesis by its own BTC:mainnet row, untouched by the regtest arming lever.
+                assert.strictEqual(h.act.isMirrorAdmissionProducerActive('BTC', 'mainnet', 0), true);
+                assert.strictEqual(h.act.isMirrorAdmissionProducerActive('BTC', 'mainnet', ADMIT_AT + 1000000), true);
                 if (h.hub) assert.strictEqual(h.hub.act.isMirrorAdmissionProducerActive('BTC', NETWORK, ADMIT_AT), armed,
                     'the hub twin must be armed identically or the parity below compares two eras');
             });
@@ -85,7 +87,7 @@ describe('admission binding: the verify-side canonical twins byte-match the hub 
             for (const [rail, rowOf, legacyBytes] of RAILS) {
 
                 it(rail + ': a legacy row below the activation rebuilds the pre-train bytes, equal to the hub', function () {
-                    const row = (arm.legacyBlock !== null) ? rowOf(arm.legacyBlock) : rowOf(5, { network: 'mainnet' });
+                    const row = (arm.legacyBlock !== null) ? rowOf(arm.legacyBlock) : rowOf(5, { network: 'testnet' });
                     const got = twins[rail](row);
                     assert.strictEqual(got, legacyBytes(row), 'the legacy bytes must be the pre-train format exactly');
                     assert.ok(!/\|[A-Z]+:\d+(,[A-Z]+:\d+)*$/.test(got), 'no admission field on a legacy row: ' + got.slice(-40));
@@ -139,9 +141,15 @@ describe('admission binding: the verify-side canonical twins byte-match the hub 
                 }
 
                 it(rail + ': a legacy-era row handed columns keeps the legacy bytes in the other direction', function () {
-                    const row = (arm.legacyBlock !== null) ? rowOf(arm.legacyBlock, COLS) : rowOf(5, Object.assign({ network: 'mainnet' }, COLS));
+                    const row = (arm.legacyBlock !== null) ? rowOf(arm.legacyBlock, COLS) : rowOf(5, Object.assign({ network: 'testnet' }, COLS));
                     assert.strictEqual(twins[rail](row), legacyBytes(row));
                     if (hub) assert.strictEqual(hub[rail](row), legacyBytes(row));
+                    if (arm.legacyBlock === null) {
+                        const armedRow = rowOf(5, Object.assign({ network: 'mainnet' }, COLS));
+                        const armedGot = twins[rail](armedRow);
+                        assert.strictEqual(armedGot, legacyBytes(armedRow) + '|' + FIELD);
+                        if (hub) assert.strictEqual(hub[rail](armedRow), armedGot);
+                    }
                 });
             }
         });

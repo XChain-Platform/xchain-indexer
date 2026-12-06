@@ -19,6 +19,7 @@ const { armAnchor, disarmAnchor, v0Params } = require('./anchor.test/helpers/anc
 const protocolChanges = require('../../../../src/protocol_changes.js');
 
 const anchorActivation = protocolChanges.copy('anchor_activation.ANCHOR_ACTIVATION');
+const BIND_GATE = 'anchor_checkpoint_seq_bind_activation.ANCHOR_CHECKPOINT_SEQ_BIND_ACTIVATION';
 
 describe('ANCHOR v0 checkpoint sequence binding below gate @regression @tier3', function () {
     for(const network of ['mainnet', 'testnet']){
@@ -39,13 +40,18 @@ describe('ANCHOR v0 checkpoint sequence binding below gate @regression @tier3', 
                     sections: [{ chain: 'BTC', seq: '901', snapshot: '100' }],
                 }), data, null);
 
-                assert.strictEqual(data.STATUS, 'valid');
+                const bindingActive = protocolChanges.activeAt(
+                    BIND_GATE, network, 'DOGE', data.BLOCK_INDEX, null);
+                if(bindingActive) assert.match(data.STATUS, /^invalid: SECTION 0 CHECKPOINT_SEQ \(/);
+                else assert.strictEqual(data.STATUS, 'valid');
                 assert.strictEqual(db.createAnchorAction.callCount, 1);
-                assert.strictEqual(db.getMaxAnchorCheckpointSeq.callCount, 1);
-                const watermarkRead = db.getMaxAnchorCheckpointSeq.firstCall;
-                assert.strictEqual(watermarkRead.args[0], 'BTC');
-                assert.strictEqual(watermarkRead.args[1], network);
-                assert.ok(!watermarkRead.args[2]);
+                assert.strictEqual(db.getMaxAnchorCheckpointSeq.callCount, bindingActive ? 0 : 1);
+                if(!bindingActive){
+                    const watermarkRead = db.getMaxAnchorCheckpointSeq.firstCall;
+                    assert.strictEqual(watermarkRead.args[0], 'BTC');
+                    assert.strictEqual(watermarkRead.args[1], network);
+                    assert.ok(!watermarkRead.args[2]);
+                }
             } finally {
                 disarmAnchor(armed);
             }

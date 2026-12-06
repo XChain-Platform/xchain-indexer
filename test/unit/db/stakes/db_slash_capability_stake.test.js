@@ -195,4 +195,10 @@ describe('getStakeSourceForDelegatedPubkey (#3163) @regression @tier1', function
         assert.strictEqual(await db.getStakeSourceForDelegatedPubkey(7, undefined), null);
         assert.strictEqual(db._calls.length, 0, 'no query should run on unusable input');
     });
+
+    it('strict mode refuses an unsafe integer without truncating it into a query', async function () {
+        const db = makeResolver([{ source_id: 42 }]);
+        assert.strictEqual(await db.getStakeSourceForDelegatedPubkey(7, 1e21, true), null);
+        assert.strictEqual(db._calls.length, 0);
+    });
 });

@@ -37,3 +37,4 @@ CREATE        INDEX activation_block      ON contract_stakes (activation_block);
 CREATE        INDEX deactivation_block    ON contract_stakes (deactivation_block);
 CREATE        INDEX version               ON contract_stakes (version);
 CREATE        INDEX contract_tick         ON contract_stakes (target_contract_index, tick_id);
+CREATE        INDEX contract_stake_slot_status ON contract_stakes (target_contract_index, source_id, tick_id, status_id);

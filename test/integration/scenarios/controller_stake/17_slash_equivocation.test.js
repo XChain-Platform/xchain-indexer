@@ -37,6 +37,7 @@ const DecoderSeeder = require('../../setup/decoder-seeder');
 const { initIndexer, processBlocks, destroyIndexer, destroyFileIndexers } = require('../../setup/indexer-launcher');
 const eq = require('../../../../src/consensus/equivocation_header.js');
 const srb = require('../../../../src/consensus/snapshot_reorg_buffer.js');
+const { stakeV1Wire } = require('../../../helpers/key_proof_signer.js');
 
 // The regtest gas funder (configs/BTC.js ADDRESS.GAS) holds the full bootstrap supply,
 // so it can fund a >MIN_STAKE bond (the per-address seedGas MINT caps at 1000).
@@ -91,7 +92,7 @@ function buildCorpus() {
                    b64(msgA), sign(offender.privateKey, msgA),
                    b64(msgB), sign(offender.privateKey, msgB)].join('|');
     return [
-        { block: STAKE_BLOCK, time: T,       txs: [{ source: A1, data: 'STAKE|1|' + STAKE_AMT + '|' + offender.pubHex }] },
+        { block: STAKE_BLOCK, time: T,       txs: [{ source: A1, data: stakeV1Wire(offender, A1, STAKE_AMT) }] },
         { block: SLASH_BLOCK, time: T + 600, txs: [{ source: A1, data: slash }] },
     ];
 }
@@ -149,7 +150,7 @@ async function testResolvedSnapshotQualification() {
     await resetIndexerDb();
     const seeder = new DecoderSeeder(decoderQuery);
     await seedGasRich(seeder);
-    await seeder.seedBlock(STAKE_BLOCK, T, [{ source: A1, data: 'STAKE|1|' + STAKE_AMT + '|' + offender.pubHex }]);
+    await seeder.seedBlock(STAKE_BLOCK, T, [{ source: A1, data: stakeV1Wire(offender, A1, STAKE_AMT) }]);
     const indexer = await initIndexer();
     try {
         await processBlocks(indexer);
@@ -208,9 +209,9 @@ async function testPermanentDisqualification() {
         { source: A1,     data: 'MINT|0|XCHAIN|10000',                              txHash: 'c'.repeat(56) + '00000002' },
         { source: A2,     data: 'MINT|0|XCHAIN|10000',                              txHash: 'c'.repeat(56) + '00000003' },
     ]);
-    await seeder.seedBlock(STAKE_BLOCK,   T,        [{ source: A1, data: 'STAKE|1|' + STAKE_AMT + '|' + offender.pubHex }]);
+    await seeder.seedBlock(STAKE_BLOCK,   T,        [{ source: A1, data: stakeV1Wire(offender, A1, STAKE_AMT) }]);
     await seeder.seedBlock(SLASH_BLOCK,   T + 600,  [{ source: A1, data: slash }]);
-    await seeder.seedBlock(RESTAKE_BLOCK, T + 1200, [{ source: A2, data: 'STAKE|1|' + STAKE_AMT + '|' + offender.pubHex }]);
+    await seeder.seedBlock(RESTAKE_BLOCK, T + 1200, [{ source: A2, data: stakeV1Wire(offender, A2, STAKE_AMT) }]);
 
     const indexer = await initIndexer();
     try {
@@ -264,7 +265,7 @@ async function testConfigEquivocation() {
     await seedGasRich(seeder);
     // A modest stake is enough; the federation set has NO MIN_STAKE floor, so any active
     // staker is a config signer. (6000 also keeps the offender a cross_chain member, fine.)
-    await seeder.seedBlock(STAKE_BLOCK, T,       [{ source: A1, data: 'STAKE|1|' + STAKE_AMT + '|' + offender.pubHex }]);
+    await seeder.seedBlock(STAKE_BLOCK, T,       [{ source: A1, data: stakeV1Wire(offender, A1, STAKE_AMT) }]);
     await seeder.seedBlock(SLASH_BLOCK, T + 600, [{ source: A1, data: slash }]);
 
     const indexer = await initIndexer();

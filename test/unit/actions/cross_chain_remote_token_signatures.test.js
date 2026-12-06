@@ -48,11 +48,16 @@ describe('Pinned remote token signature re-verify @regression @tier2', function 
         const id = 'f90fc14ebe1f32e4140547e40be3f12e739fca4f8bcdfaf6534cdf33566d9682';
         // Regtest is below it too unless the venue sets XC_REMOTE_TOKEN_ADMISSION_REGTEST_ACTIVATION.
         for (const network of ['mainnet', 'testnet', 'regtest']) {
-            assert.strictEqual(remoteTokenCanonical({
+            const row = {
                 snapshot_id: id, network, coin: 'btc', tick: 'XTOKEN', decimals: 8,
                 owner: 'bcrt1qowner', source_action_index: 42, snapshot_block: 1200, finalizing_view: 2,
                 admit_block_btc: 7, admit_block_ltc: 8, admit_block_doge: 9,
-            }), `XREMOTE|${id}|2|${network}|BTC|XTOKEN|8|bcrt1qowner|42|1200`);
+            };
+            const suffix = gateRegistry.activeAt(
+                'remote_token_admission_activation.REMOTE_TOKEN_ADMISSION_ACTIVATION',
+                network, null, row.snapshot_block, null) ? '|BTC:7,DOGE:9,LTC:8' : '';
+            assert.strictEqual(remoteTokenCanonical(row),
+                `XREMOTE|${id}|2|${network}|BTC|XTOKEN|8|bcrt1qowner|42|1200${suffix}`);
         }
     });
 });
