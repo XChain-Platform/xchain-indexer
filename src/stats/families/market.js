@@ -43,6 +43,16 @@ function uniqueIds(values){
     });
 }
 
+function applyKeys(keys){
+    if(Array.isArray(keys)) return { ids: uniqueIds(keys), absent: new Set() };
+    const present = keys && Array.isArray(keys.present) ? keys.present : [];
+    const absent = uniqueIds(keys && Array.isArray(keys.absent) ? keys.absent : []);
+    return {
+        ids: uniqueIds(present.concat(absent)),
+        absent: new Set(absent.map(String))
+    };
+}
+
 function fixed(value){
     return decimal.toFixed18(value === null || value === undefined || String(value).trim() === '' ? '0' : value);
 }
@@ -217,12 +227,16 @@ async function keysFromDump(table, rows, ctx){
     }
     const localIds = new Set(local.map(row => String(row.id)));
     const prior = await db.doQueryStrict('SELECT market_id FROM stats_market ORDER BY market_id ASC', []);
-    return uniqueIds(local.map(row => row.id).concat(
-        prior.filter(row => !localIds.has(String(row.market_id))).map(row => row.market_id)));
+    return {
+        present: uniqueIds(local.map(row => row.id)),
+        absent: uniqueIds(prior.filter(row => !localIds.has(String(row.market_id)))
+            .map(row => row.market_id))
+    };
 }
 
 async function apply(db, ids, ctx){
-    const list = uniqueIds(ids);
+    const keys = applyKeys(ids);
+    const list = keys.ids;
     if(list.length === 0) return { changed: 0 };
     const source = await readRows(db, list);
     const replacements = [];
@@ -230,7 +244,8 @@ async function apply(db, ids, ctx){
     const deltas = [];
     for(const row of source){
         const before = priorRow(row);
-        const after = row.market_id === null || row.market_id === undefined ? null : normalizedRow(row);
+        const after = keys.absent.has(String(row.prior_market_id)) ||
+            row.market_id === null || row.market_id === undefined ? null : normalizedRow(row);
         if(sameRow(before, after)) continue;
         const marketId = after ? after.marketId : before.marketId;
         if(after) replacements.push(after);

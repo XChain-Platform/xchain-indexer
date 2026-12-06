@@ -57,6 +57,22 @@ function insertMarket(venue, id, values){
     venue.sql.insert('markets', sourceRow(id, values));
 }
 
+function upsertMarketDump(venue, rows){
+    const update = venue.sql.db.prepare(
+        `UPDATE markets
+         SET tick1_24hr_volume=?, tick2_price=?, tick2_24hr_change=?, tick2_24hr_volume=?
+         WHERE tick1_id=? AND tick2_id=?`
+    );
+    for(const values of rows){
+        const row = sourceRow(0, values);
+        const result = update.run(
+            row.tick1_24hr_volume, row.tick2_price, row.tick2_24hr_change,
+            row.tick2_24hr_volume, row.tick1_id, row.tick2_id
+        );
+        if(result.changes === 0) insertMarket(venue, values.id, values);
+    }
+}
+
 function statsRows(venue){
     return venue.sql.rows('SELECT * FROM stats_market ORDER BY market_id');
 }
@@ -140,14 +156,18 @@ describe('market stats family @regression @tier1', function(){
             insertMarket(venue, 30, { tick1_id: 5, tick2_id: 6, tick2_price: '3' });
             await market.apply(venue.db, [10, 20, 30], { asOfBlock: 20 });
 
-            venue.sql.db.prepare('UPDATE markets SET tick2_price=? WHERE id=?').run('1.5', 10);
-            venue.sql.db.prepare('DELETE FROM markets WHERE id=?').run(30);
+            upsertMarketDump(venue, [
+                { id: 100, tick1_id: 1, tick2_id: 2, tick2_price: '1.5' },
+                { id: 200, tick1_id: 3, tick2_id: 4, tick2_price: '2' }
+            ]);
+            assert.deepStrictEqual(venue.sql.rows('SELECT id FROM markets ORDER BY id').map(row => row.id),
+                [10, 20, 30]);
             venue.reset();
             const keys = await market.keysFromDump('markets', [
                 { tick1_id: 1, tick2_id: 2 },
                 { tick1_id: 3, tick2_id: 4 }
             ], { db: venue.db });
-            assert.deepStrictEqual(keys, [10, 20, 30]);
+            assert.deepStrictEqual(keys, { present: [10, 20], absent: [30] });
 
             venue.reset();
             const result = await market.apply(venue.db, keys, { asOfBlock: 21 });
@@ -162,6 +182,9 @@ describe('market stats family @regression @tier1', function(){
             assert.deepStrictEqual(written.sort((a, b) => a - b), [10, 30]);
             assert.deepStrictEqual(statsRows(venue).map(row => row.market_id), [10, 20]);
             assert.strictEqual(decimal.toFixed18(statsRows(venue)[0].price_num), '1.500000000000000000');
+            const totals = counts(venue);
+            assert.strictEqual(totals.get('markets'), '2.000000000000000000');
+            assert.strictEqual(totals.get('markets_priced'), '2.000000000000000000');
         } finally {
             venue.close();
         }
