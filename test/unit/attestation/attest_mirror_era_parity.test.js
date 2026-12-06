@@ -28,16 +28,18 @@ const Utility = require('../../../src/utility.js');
 const response = require('../../../src/actions/attest/response.js');
 const gateRegistry = require('../../../src/consensus/gate_registry');
 const RESPONSE_MIRROR_KEY = 'attest_response_mirror_activation.ATTEST_RESPONSE_MIRROR_ACTIVATION';
+const CHAIN_RESPONSE_KEY = 'attest_chain_response_activation.ATTEST_CHAIN_RESPONSE_ACTIVATION';
 
 const REQ_ID = 'e'.repeat(64);
 const BODY   = 'hello';
 
 // The heights the selector and the handler are compared at, per network.
 const CASES = {
-    testnet: { height: 151324, blocks: [151323, 151324, 151325, null] },
-    regtest: { height: 0,      blocks: [0, 1, null] },
-    mainnet: { height: gateRegistry.get(RESPONSE_MIRROR_KEY).mainnet,
-        blocks: [0, 1, 900000, null] },
+    testnet: { mirror: 151324, chain: 166000,
+        blocks: [151323, 151324, 165999, 166000, 166001, null] },
+    regtest: { mirror: 0, chain: 0, blocks: [0, 1, null] },
+    mainnet: { mirror: gateRegistry.get(RESPONSE_MIRROR_KEY).mainnet, chain: 985000,
+        blocks: [0, 1, 984999, 985000, null] },
 };
 
 function requestRow(blockIndex) {
@@ -68,7 +70,11 @@ function mirrorRow() {
 
 // The handler's verdict: the seam method, called the way the ATTEST mixin calls it.
 function handlerVerdict(network, blockIndex) {
-    return response.isMirrorEraRequest.call({ config: { NETWORK: network } }, requestRow(blockIndex));
+    return response.isMirrorEraRequest.call({ config: { NETWORK: network, COIN: 'BTC' } }, requestRow(blockIndex));
+}
+
+function chainVerdict(network, blockIndex) {
+    return response.chainEra.call({ config: { NETWORK: network, COIN: 'BTC' } }, requestRow(blockIndex));
 }
 
 // The selector's verdict: does the applier pass pick this request at a block far above it?
@@ -85,8 +91,17 @@ describe('ATTEST mirror-era seam: selector and handler agree on every network', 
     it('reads the activation heights this file was written against', function () {
         // If the operator re-arms a network these cases would silently test something else.
         let row = gateRegistry.get(RESPONSE_MIRROR_KEY);
+        let chain = gateRegistry.get(CHAIN_RESPONSE_KEY);
         for (let [network, c] of Object.entries(CASES))
-            assert.strictEqual(row[network], c.height, network + ' mirror height moved; update CASES');
+            assert.strictEqual(row[network], c.mirror, network + ' mirror height moved; update CASES');
+        assert.strictEqual(chain['BTC:testnet'], CASES.testnet.chain);
+        assert.strictEqual(chain.regtest, CASES.regtest.chain);
+        assert.strictEqual(chain['BTC:mainnet'], CASES.mainnet.chain);
+    });
+
+    it('never treats an off-BTC local request height as a BTC era height', function () {
+        assert.strictEqual(response.chainEra.call(
+            { config: { NETWORK: 'testnet', COIN: 'LTC' } }, requestRow(5000000)), false);
     });
 
     for (let [network, c] of Object.entries(CASES)) {
@@ -95,13 +110,16 @@ describe('ATTEST mirror-era seam: selector and handler agree on every network', 
             for (let blockIndex of c.blocks) {
                 let h = handlerVerdict(network, blockIndex);
                 let s = selectorVerdict(util, network, blockIndex);
+                let cEra = chainVerdict(network, blockIndex);
                 assert.strictEqual(s, h, network + ' block ' + JSON.stringify(blockIndex) +
                     ': selector ' + s + ' but isMirrorEraRequest ' + h);
+                assert.strictEqual(h && cEra, false, 'mirror and chain eras must not overlap');
                 seen.push(h);
             }
-            // Each armed network must exercise BOTH verdicts, so agreement is not two falses.
-            if (c.height !== null) assert.deepStrictEqual([...new Set(seen)].sort(), [false, true]);
-            else assert.deepStrictEqual([...new Set(seen)], [false]);
+            if (c.mirror < c.chain)
+                assert.deepStrictEqual([...new Set(seen)].sort(), [false, true]);
+            else
+                assert.deepStrictEqual([...new Set(seen)], [false]);
         });
     }
 });

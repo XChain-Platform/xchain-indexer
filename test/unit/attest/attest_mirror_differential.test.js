@@ -20,10 +20,12 @@
 
 process.env.INDEXER_COIN = 'BTC';
 process.env.INDEXER_NETWORK = 'regtest';
-process.env.XC_MIRROR_ADMISSION_ACTIVATION = 'armed';
 
 const assert = require('assert');
+const sinon = require('sinon');
 const Utility = require('../../../src/utility.js');
+const { stubGate } = require('../../helpers/gate_modules.js');
+const CHAIN_RESPONSE_KEY = 'attest_chain_response_activation.ATTEST_CHAIN_RESPONSE_ACTIVATION';
 const {
     EXPECTED_DEVELOP_DIVERGENCES,
     FIXTURES,
@@ -51,7 +53,15 @@ function run(name) {
     return { result, comparison: compareResult(result) };
 }
 
+function runChainEra(name) {
+    stubGate(sinon, CHAIN_RESPONSE_KEY, true);
+    const result = runFixture(name, productionSelector(), { chainEra: true });
+    return { result, comparison: compareResult(result) };
+}
+
 describe('ATTEST_RESULT mirror binding differential harness @security @regression', function () {
+    beforeEach(function(){ stubGate(sinon, CHAIN_RESPONSE_KEY, false); });
+    afterEach(function(){ sinon.restore(); });
     it('detects selective delivery as the documented develop divergence', function () {
         const { result, comparison } = run('selective-delivery');
         assert.strictEqual(comparison.agree, false, EXPECTED_DEVELOP_DIVERGENCES['selective-delivery']);
@@ -110,4 +120,16 @@ describe('ATTEST_RESULT mirror binding differential harness @security @regressio
         ]);
         assert.strictEqual(Object.keys(FIXTURES).length, 6);
     });
+
+    for(const name of ['selective-delivery', 'late-release',
+        'redundancy-1-self-signed-competing-body']){
+        it('converges above the chain-response gate for ' + name, function () {
+            const { result, comparison } = runChainEra(name);
+            assert.strictEqual(comparison.agree, true, JSON.stringify(comparison.differences));
+            assert.strictEqual(outcome(result, 'live', 'N1').block, 102);
+            assert.strictEqual(outcome(result, 'live', 'N2').body, 'honest response');
+            assert.ok(result.trace.chainActions.some(action =>
+                action.format === 7 && action.block === 102 && action.valid));
+        });
+    }
 });

@@ -22,6 +22,7 @@
  *   v4: Relay response (cross_chain-federation-broadcast, origin chain only)
  *   v5: Response BATCH head         (publisher-broadcast, DOGE only)
  *   v6: Response BATCH continuation (publisher-broadcast, DOGE only)
+ *   v7: Chain response (validator-broadcast, BTC only)
  *
  * v5/v6 are the periodic on-chain carrier for responses that reached indexers
  * through the hub mirror instead of on a per-response transaction. They exist so
@@ -60,6 +61,7 @@
  *   v4 - VERSION|REQUEST_ID|HOME_RESPONSE_ACTION_INDEX|RESPONSE_PAYLOAD|STATUS|META|SNAPSHOT_BLOCK|SIG_COUNT|PUBKEY|SIG|...
  *   v5 - VERSION|BATCH_KEY|NETWORK|WINDOW_START|WINDOW_END|ROW_COUNT|BTC_BLOCK_HEIGHT|BATCH_CRC32|TOTAL_CHUNKS|BODY_B64
  *   v6 - VERSION|BATCH_KEY|CHUNK_INDEX|TOTAL_CHUNKS|BATCH_CRC32|BODY_B64_CHUNK
+ *   v7 - VERSION|REQUEST_ID|PROVIDER_ID|RESPONSE_PAYLOAD|STATUS|META|EFFECTIVE_TIME|ADMIT_BLOCKS|SIG_COUNT|PUBKEY|SIG|...
  *
  ********************************************************************/
 
@@ -71,7 +73,7 @@ const crypto  = require('crypto');
 const abw     = require('./attest_batch_wire.js');
 const ProviderRegistry = require('../../attestation/provider_registry.js');
 const { ATTEST_BATCH_COMPLETION_STAMP, ATTEST_MAX_MIRROR_APPLIES_PER_BLOCK,
-        REQUEST_ID_PREIMAGE_FIELDS } = require('./constants.js');
+        REQUEST_ID_PREIMAGE_FIELDS, ATTEST_CHAIN_RESPONSE_VERSION } = require('./constants.js');
 
 // THE HANDLER'S PARTS. One file per protocol leg or shared concern, each exporting the
 // methods it owns. They are installed onto Attest.prototype below the class, so every call
@@ -81,6 +83,7 @@ const { ATTEST_BATCH_COMPLETION_STAMP, ATTEST_MAX_MIRROR_APPLIES_PER_BLOCK,
 const requestPart        = require('./request.js');
 const feesPart           = require('./fees.js');
 const responsePart       = require('./response.js');
+const chainResponsePart  = require('./chain_response.js');
 const mirrorApplyPart    = require('./mirror_apply.js');
 const expirePart         = require('./expire.js');
 const batchPart          = require('./batch.js');
@@ -142,6 +145,8 @@ class Attest {
         // and this parser cannot drift by hand-copy.
         this.formats[abw.ATTEST_BATCH_HEAD_VERSION]         = abw.ATTEST_BATCH_HEAD_FORMAT;
         this.formats[abw.ATTEST_BATCH_CONTINUATION_VERSION] = abw.ATTEST_BATCH_CONTINUATION_FORMAT;
+        this.formats[ATTEST_CHAIN_RESPONSE_VERSION] =
+            'VERSION|REQUEST_ID|PROVIDER_ID|RESPONSE_PAYLOAD|STATUS|META|EFFECTIVE_TIME|ADMIT_BLOCKS|SIG_COUNT|PUBKEY|SIG|...';
     }
 
     // Stringified request_id preimage values, in REQUEST_ID_PREIMAGE_FIELDS order.
@@ -198,8 +203,14 @@ class Attest {
     async parse(params, data, error){
 
         let format = data['FORMAT'];
-        if(!error && (format === null || this.formats[format] === undefined))
+        let chainWireActive = format !== ATTEST_CHAIN_RESPONSE_VERSION ||
+            this.chainEra({ block_index: data['BLOCK_INDEX'] });
+        if(!error && (format === null || this.formats[format] === undefined || !chainWireActive))
             error = 'invalid: VERSION (unknown)';
+
+        // Before the activation block v7 is indistinguishable from every unknown
+        // version: no handler runs and no response audit row is written.
+        if(format === ATTEST_CHAIN_RESPONSE_VERSION && !chainWireActive) return;
 
         if(format === 0) return await this.parseRequest(params, data, error);
         // A hub-mirror-applied response is a v1 too: same version, same row shape, same
@@ -217,6 +228,7 @@ class Attest {
         if(format === 4) return await this.parseRelayResponse(params, data, error);
         if(format === abw.ATTEST_BATCH_HEAD_VERSION)         return await this.parseBatchHead(params, data, error);
         if(format === abw.ATTEST_BATCH_CONTINUATION_VERSION) return await this.parseBatchContinuation(params, data, error);
+        if(format === ATTEST_CHAIN_RESPONSE_VERSION) return await this.parseChainResponse(params, data, error);
     }
 }
 
@@ -224,7 +236,7 @@ class Attest {
 // rather than read from the directory, so a file dropped into actions/attest/ cannot
 // silently add a method to the handler.
 const PARTS = [
-    requestPart, feesPart, responsePart, mirrorApplyPart, expirePart, batchPart,
+    requestPart, feesPart, responsePart, chainResponsePart, mirrorApplyPart, expirePart, batchPart,
     batchAbsorbPart, responsibleSetPart, relayPart, relayFeeCarvePart, relayRequestPart,
     relayResponsePart, settlePart, callbacksPart
 ];

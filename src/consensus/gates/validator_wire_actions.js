@@ -42,7 +42,7 @@ const VALIDATOR_WIRE_FORMATS = Object.freeze({
     PRICE: Object.freeze([0]),
     NODEPROOF: Object.freeze([0]),
     ROLLCALL: Object.freeze([0, 1]),
-    ATTEST: Object.freeze([1, 3, 4, ATTEST_BATCH_HEAD_VERSION, ATTEST_BATCH_CONTINUATION_VERSION])
+    ATTEST: Object.freeze([1, 3, 4, 7, ATTEST_BATCH_HEAD_VERSION, ATTEST_BATCH_CONTINUATION_VERSION])
 });
 
 /** Format of the second field, or null when it names no format. */

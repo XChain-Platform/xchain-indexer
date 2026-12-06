@@ -55,7 +55,7 @@ function response(name, body, overrides) {
         response_payload: body,
         response_hash: hash(body),
         meta: '200',
-        effective_time: T0 + 600,
+        effective_time: T0 + 1200,
         admit_block_btc: 102,
         certificate_valid: true,
         signer_pubkeys: JSON.stringify(['a'.repeat(64)]),
@@ -84,6 +84,7 @@ const FIXTURES = Object.freeze({
         events: [
             { before: 101, op: 'publish', hub: 'A', row: 'honest', mode: 'gossip' },
         ],
+        chain: [{ block: 102, format: 7, row: 'honest' }],
     },
     'late-release': {
         description: 'hub B releases a valid row after its signed admission height',
@@ -93,6 +94,7 @@ const FIXTURES = Object.freeze({
             { before: 101, op: 'publish', hub: 'A', row: 'honest', mode: 'gossip' },
             { before: 104, op: 'publish', hub: 'B', row: 'honest', mode: 'gossip' },
         ],
+        chain: [{ block: 102, format: 7, row: 'honest' }],
     },
     'peer-catchup': {
         description: 'one node learns the row through catchup instead of gossip',
@@ -131,6 +133,10 @@ const FIXTURES = Object.freeze({
             { before: 101, op: 'publish', hub: 'A', row: 'honest', mode: 'gossip' },
             { before: 101, op: 'publish', hub: 'B', row: 'honest', mode: 'gossip' },
             { before: 101, op: 'publish', hub: 'B', row: 'competing', mode: 'gossip' },
+        ],
+        chain: [
+            { block: 102, format: 7, row: 'honest' },
+            { block: 102, format: 7, row: 'competing' },
         ],
     },
 });
@@ -205,7 +211,23 @@ function selectedResponse(items) {
     return null;
 }
 
-function evaluateNode(node, block, selector, phase, trace) {
+function evaluateNode(node, block, selector, phase, trace, chainEra) {
+    if(chainEra){
+        for(const action of (block.actions || [])){
+            const row = action.row;
+            const req = node.requests.find(item => item.request_id === row.request_id);
+            const valid = action.format === 7 && req && req.request_status === 'pending' &&
+                row.certificate_valid !== false && row.status === 'ok' &&
+                row.provider_id === req.provider_id && block.height <= Number(req.deadline_block);
+            trace.chainActions.push({ phase, node: node.name, block: block.height,
+                format: action.format, row: row.fixture_row, valid });
+            if(!valid) continue;
+            req.request_status = 'fulfilled';
+            node.outcomes.set(req.request_id, { type: 'bind', block: block.height,
+                body: row.response_payload, hash: row.response_hash });
+        }
+    }
+
     for (const req of node.requests) {
         if (req.request_status !== 'pending') continue;
         const context = {
@@ -263,7 +285,7 @@ function validateFixture(name, fixture) {
     }
 }
 
-function runFixture(name, selector) {
+function runFixture(name, selector, options = {}) {
     if (typeof selector !== 'function') throw new TypeError('selector adapter is required');
     const fixture = copy(FIXTURES[name]);
     validateFixture(name, fixture);
@@ -273,12 +295,18 @@ function runFixture(name, selector) {
     const hubs = Object.fromEntries([...hubNames].map(hub => [hub, new Map()]));
     const nodes = Object.fromEntries(Object.entries(fixture.nodes)
         .map(([node, hub]) => [node, makeNode(node, hub, requests)]));
-    const trace = { deliveries: [], switches: [], evaluations: [] };
+    const trace = { deliveries: [], switches: [], evaluations: [], chainActions: [] };
     const world = { fixture, hubs, nodes, trace };
+    const blocks = BLOCKS.map(block => Object.assign(copy(block), {
+        actions: options.chainEra ? (fixture.chain || [])
+            .filter(action => action.block === block.height)
+            .map(action => ({ format: action.format, row: copy(fixture.rows[action.row]) })) : [],
+    }));
 
-    for (const block of BLOCKS) {
+    for (const block of blocks) {
         for (const event of fixture.events.filter(item => item.before === block.height)) applyEvent(world, event);
-        for (const node of Object.values(nodes)) evaluateNode(node, block, selector, 'live', trace);
+        for (const node of Object.values(nodes))
+            evaluateNode(node, block, selector, 'live', trace, options.chainEra === true);
     }
 
     const live = Object.fromEntries(Object.entries(nodes).map(([name, node]) => [name, outcomesOf(node)]));
@@ -286,7 +314,8 @@ function runFixture(name, selector) {
     for (const [name, liveNode] of Object.entries(nodes)) {
         const replayNode = makeNode(name, liveNode.hub, requests);
         for (const row of hubs[liveNode.hub].values()) replayNode.rows.set(rowKey(row), copy(row));
-        for (const block of BLOCKS) evaluateNode(replayNode, block, selector, 'replay', trace);
+        for (const block of blocks)
+            evaluateNode(replayNode, block, selector, 'replay', trace, options.chainEra === true);
         replay[name] = outcomesOf(replayNode);
     }
     return { name, description: fixture.description, live, replay, trace };

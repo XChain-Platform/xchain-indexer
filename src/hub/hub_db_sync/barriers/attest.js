@@ -23,6 +23,25 @@
  *
  ********************************************************************/
 
+const gateRegistry = require('../../../consensus/gate_registry');
+const ProviderRegistry = require('../../../attestation/provider_registry.js');
+
+const CHAIN_RESPONSE_KEY = 'attest_chain_response_activation.ATTEST_CHAIN_RESPONSE_ACTIVATION';
+const MAX_PROVIDER_DEADLINE_WINDOW = Math.max(...Object.values(ProviderRegistry.PROVIDERS)
+    .map(provider => Number(provider.deadline_window_blocks)));
+
+function chainResponseBarrierRetired(network, blockHeight){
+    if(blockHeight === null || blockHeight === undefined) return false;
+    let block = Number(blockHeight);
+    if(!Number.isFinite(block)) return false;
+    let row = gateRegistry.get(CHAIN_RESPONSE_KEY);
+    let raw = row['BTC:' + network];
+    if(raw === undefined) raw = row[network];
+    if(raw === null || raw === undefined) return false;
+    let activation = Number(raw);
+    return Number.isFinite(activation) &&
+        block >= activation + MAX_PROVIDER_DEADLINE_WINDOW;
+}
 
 module.exports = {
 
@@ -192,6 +211,7 @@ module.exports = {
     // has, now under the height rule instead of the clock.
     attestResponseSyncSatisfied(blockTime, blockHeight = null) {
         if (!this.enabled) return true;
+        if (chainResponseBarrierRetired(this.network, blockHeight)) return true;
         if (this.admissionActiveAt(blockHeight))
             return this.heightSatisfied('attestation_responses', blockHeight);
         blockTime = Number(blockTime);
@@ -220,6 +240,8 @@ module.exports = {
     waitForAttestationResponseSync(blockTime, timeoutMs, blockHeight = null) {
         blockTime = Number(blockTime);
         if (!this.enabled) return Promise.resolve(this.streamWatermark);
+        if (chainResponseBarrierRetired(this.network, blockHeight))
+            return Promise.resolve(this.streamWatermark);
         if (!Number.isFinite(blockTime) && !this.admissionActiveAt(blockHeight))
             return Promise.resolve(this.streamWatermark);
         if (this.attestResponseSyncSatisfied(blockTime, blockHeight)) return Promise.resolve(this.streamWatermark);

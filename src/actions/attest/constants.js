@@ -77,6 +77,13 @@ const ATTEST_BATCH_COMPLETION_STAMP = ' (stamped on batch completion)';
 // row, same arithmetic on every node), so it is inert rather than a fork.
 const ATTEST_RESPONSE_BODY_MAX_BYTES = 8189;
 
+// Decoded response-body ceiling for an ATTEST v7 carried on BTC. The effective
+// time, admission map and responsible-set certificate must fit beside the body
+// in the existing 8189-byte action wire.
+const ATTEST_CHAIN_BODY_MAX_BYTES = 5120;
+
+const ATTEST_CHAIN_RESPONSE_VERSION = 7;
+
 // Deterministic per-block ceiling on the hub-mirror response applier, the sibling of
 // ATTEST_MAX_EXPIRIES_PER_BLOCK and XCALL_MAX_CALLS_PER_BLOCK and hashed state for the
 // same reason they are: each apply synthesizes an ATTEST v1 action and injects a contract
@@ -131,6 +138,8 @@ module.exports = {
     BATCH_CHAIN,
     ATTEST_BATCH_COMPLETION_STAMP,
     ATTEST_RESPONSE_BODY_MAX_BYTES,
+    ATTEST_CHAIN_BODY_MAX_BYTES,
+    ATTEST_CHAIN_RESPONSE_VERSION,
     ATTEST_MAX_MIRROR_APPLIES_PER_BLOCK,
     MIRROR_TERMINAL_STATUSES,
     REQUEST_ID_PREIMAGE_FIELDS,

@@ -40,6 +40,8 @@ const wid     = require('../../consensus/gates/attest_responsible_widening_gate.
 function mirrorRowSkipReason(row, request){
     if(!request || String(request.request_status) !== 'pending')
         return 'local request not pending';
+    if(this.chainEra(request))
+        return 'request is chain-era, response must arrive on chain';
     if(!this.isMirrorEraRequest(request))
         return 'request is legacy-era, response must arrive on chain';
     if(String(request.provider_id) !== String(row.provider_id))
