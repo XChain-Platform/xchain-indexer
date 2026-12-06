@@ -13403,15 +13403,6 @@
       "findSettlementPriceGap agrees with the DISPENSE matchers @regression @tier2 Mode B: validator after oracle",
       "findSettlementPriceGap agrees with the DISPENSE matchers @regression @tier2 Mode B: validator too old"
     ],
-    "9285123ca93a7891": [
-      "market stats family @regression @tier1 collects only markets whose first valid order is in the range",
-      "market stats family @regression @tier1 refreshes the market family once with every market update id",
-      "market stats family @regression @tier1 resolves dump natural keys and writes only one changed and one dropped key",
-      "market stats family @regression @tier1 stores the explorer orientation, exact exponent price, and native-side volumes",
-      "market stats family @regression @tier1 sweeps a deleted market row and subtracts every total exactly",
-      "market stats family @regression @tier1 uses the same statement count for three and three hundred markets",
-      "market stats family @regression @tier1 walks market ids in bounded backfill batches"
-    ],
     "928982f9f1c0aeb4": [
       "Cross-chain royalty create-side gate @regression @tier1 CROSS_CHAIN_ROYALTY protocol change registration is defined, opens on mainnet at the canonical gate's mainnet height, regtest/testnet genesis",
       "Cross-chain royalty create-side gate @regression @tier1 CROSS_CHAIN_ROYALTY protocol change registration regtest activation honors the CROSS_CHAIN_ROYALTY_REGTEST_TIME drill override",
@@ -21326,6 +21317,15 @@
       "rollback block-key coverage @regression the roll-call tables declare the close_block key those deletes use",
       "rollback block-key coverage @regression the roll-call unwind exists exactly once, inside the schema-gap guard"
     ],
+    "f852404aa7d33685": [
+      "market stats family @regression @tier1 collects only markets whose first valid order is in the range",
+      "market stats family @regression @tier1 refreshes the market family once with every market update id",
+      "market stats family @regression @tier1 resolves dump natural keys and writes only one changed and one dropped key",
+      "market stats family @regression @tier1 stores the explorer orientation, exact exponent price, and native-side volumes",
+      "market stats family @regression @tier1 sweeps a deleted market row and subtracts every total exactly",
+      "market stats family @regression @tier1 uses exactly six statements for mixed batches of three and three hundred markets",
+      "market stats family @regression @tier1 walks market ids in bounded backfill batches"
+    ],
     "f8aba0f29edf15ac": [
       "Database createTickerExact @unit @regression assigns the next dense id to a case variant and stamps the block",
       "Database createTickerExact @unit @regression inserts nothing and returns null in the rollback refresh phase",
@@ -23663,7 +23663,7 @@
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_armed_set.test.js": "8e78b69ca3426aa3",
         "test/unit/state_tree_metric_interval/resolve.test.js": "9d44e5b93c3ff96b",
         "test/unit/state_tree_metric_interval/timer_binding.test.js": "4cdb3917487598cd",
-        "test/unit/stats/family_market.test.js": "9285123ca93a7891",
+        "test/unit/stats/family_market.test.js": "f852404aa7d33685",
         "test/unit/stats/stats_block_hook.test.js": "1db8ed3595529741",
         "test/unit/stats/stats_engine.test.js": "ff25a36febbf0f15",
         "test/unit/stats/stats_schema.test.js": "4012742c2d50c900",
@@ -25427,7 +25427,7 @@
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees.test.js": "d623f47649b38518",
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_2.test.js": "ee22ef37c7d06c2b",
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_armed_set.test.js": "8e78b69ca3426aa3",
-        "test/unit/stats/family_market.test.js": "9285123ca93a7891",
+        "test/unit/stats/family_market.test.js": "f852404aa7d33685",
         "test/unit/stats/stats_block_hook.test.js": "1db8ed3595529741",
         "test/unit/stats/stats_engine.test.js": "ff25a36febbf0f15",
         "test/unit/stats/stats_schema.test.js": "4012742c2d50c900",
@@ -26181,7 +26181,7 @@
         "test/unit/state_commitment/batched_net_balance.test.js": "83bbad471905a8ed",
         "test/unit/state_commitment/db_state_key_collation.test.js": "69f2a0c873378615",
         "test/unit/state_commitment/ledger_keys_block_filter.test.js": "161f7fb283a9bea4",
-        "test/unit/stats/family_market.test.js": "9285123ca93a7891",
+        "test/unit/stats/family_market.test.js": "f852404aa7d33685",
         "test/unit/stats/stats_block_hook.test.js": "1db8ed3595529741",
         "test/unit/stats/stats_engine.test.js": "ff25a36febbf0f15",
         "test/unit/stats/stats_schema.test.js": "4012742c2d50c900",
@@ -27531,7 +27531,7 @@
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees.test.js": "d623f47649b38518",
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_2.test.js": "ee22ef37c7d06c2b",
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_armed_set.test.js": "8e78b69ca3426aa3",
-        "test/unit/stats/family_market.test.js": "9285123ca93a7891",
+        "test/unit/stats/family_market.test.js": "f852404aa7d33685",
         "test/unit/stats/stats_block_hook.test.js": "1db8ed3595529741",
         "test/unit/stats/stats_engine.test.js": "ff25a36febbf0f15",
         "test/unit/stats/stats_schema.test.js": "4012742c2d50c900",

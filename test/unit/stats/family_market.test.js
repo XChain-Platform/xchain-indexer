@@ -190,22 +190,43 @@ describe('market stats family @regression @tier1', function(){
         }
     });
 
-    it('uses the same statement count for three and three hundred markets', async function(){
+    it('uses exactly six statements for mixed batches of three and three hundred markets', async function(){
         async function statements(size){
             const venue = makeVenue();
             try {
                 for(let id = 1; id <= size; id++) insertMarket(venue, id, {
                     tick2_price: String(id), tick1_24hr_volume: '1'
                 });
+                const ids = Array.from({ length: size }, (_, index) => index + 1);
+                await market.apply(venue.db, ids, { asOfBlock: 29 });
+                venue.sql.db.prepare('DELETE FROM markets WHERE id=?').run(size);
+                venue.sql.db.prepare('UPDATE markets SET tick2_price=tick2_price+1 WHERE id<>?').run(size);
                 venue.reset();
-                await market.apply(venue.db, Array.from({ length: size }, (_, index) => index + 1),
-                    { asOfBlock: 30 });
-                return venue.calls.length;
+                await market.apply(venue.db, ids, { asOfBlock: 30 });
+                return {
+                    total: venue.calls.length,
+                    marketReads: venue.calls.filter(call => /^\s*SELECT[\s\S]+FROM markets m\b/i.test(call.statement)).length,
+                    marketDeletes: venue.calls.filter(call => /^\s*DELETE FROM stats_market\b/i.test(call.statement)).length,
+                    marketReplaces: venue.calls.filter(call => /^\s*REPLACE INTO stats_market\b/i.test(call.statement)).length,
+                    countReads: venue.calls.filter(call => /^\s*SELECT bucket[\s\S]+FROM stats_counts\b/i.test(call.statement)).length,
+                    countDeletes: venue.calls.filter(call => /^\s*DELETE FROM stats_counts\b/i.test(call.statement)).length,
+                    countInserts: venue.calls.filter(call => /^\s*INSERT INTO stats_counts\b/i.test(call.statement)).length
+                };
             } finally {
                 venue.close();
             }
         }
-        assert.strictEqual(await statements(3), await statements(300));
+        const expected = {
+            total: 6,
+            marketReads: 1,
+            marketDeletes: 1,
+            marketReplaces: 1,
+            countReads: 1,
+            countDeletes: 1,
+            countInserts: 1
+        };
+        assert.deepStrictEqual(await statements(3), expected);
+        assert.deepStrictEqual(await statements(300), expected);
     });
 
     it('walks market ids in bounded backfill batches', async function(){

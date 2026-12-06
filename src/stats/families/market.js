@@ -252,6 +252,7 @@ async function apply(db, ids, ctx){
         else deletions.push(marketId);
         deltas.push(...countDeltas(before, after, marketId));
     }
+    // Each batch makes at most one deleteStatsMarkets call and one replaceRows call, plus fixed counts writes.
     await deleteStatsMarkets(db, deletions);
     await replaceRows(db, replacements, ctx && ctx.asOfBlock);
     if(deltas.length > 0) await addCounts(db, COUNT_SCOPE, deltas, ctx && ctx.asOfBlock);
