@@ -18420,6 +18420,14 @@
       "consensus parameters are frozen (track 8 guard) @regression the indexer NATIVE_FEE_PRICE_TIME_GATE flag-day matches the coordinated 2.0.0 timestamp",
       "consensus parameters are frozen (track 8 guard) @regression vmFailureStatus maps every VM error into the frozen closed token set"
     ],
+    "d47351ce7aa06e0a": [
+      "swap stats family @regression @tier1 counts a match joined to its action and block when its transaction row is missing",
+      "swap stats family @regression @tier1 does not count a match whose action row is missing",
+      "swap stats family @regression @tier1 keeps the bulk refresh statement count fixed from 3 to 300 swaps",
+      "swap stats family @regression @tier1 makes block refresh equal backfill and folds both pair directions",
+      "swap stats family @regression @tier1 maps every supported state plus invalid and unknown and excludes unjoined swaps",
+      "swap stats family @regression @tier1 recomputes a three-block rollback and restores the prior pair last index"
+    ],
     "d4807309ef63e46d": [
       "Airdrop @regression @tier2 recipient allow/block list membership ALLOW_LIST and BLOCK_LIST together: the block list still wins",
       "Airdrop @regression @tier2 recipient allow/block list membership ALLOW_LIST credits only listed recipients",
