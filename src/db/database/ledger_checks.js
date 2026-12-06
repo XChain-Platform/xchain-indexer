@@ -254,13 +254,16 @@ module.exports = {
         if(block_time === false || block_time === null)
             return;
         markets = await this.withMarketsRefreshedAfter(markets, block_time);
-        await Promise.all(markets.map(async (pair) => {
+        const refreshed = await Promise.all(markets.map(async (pair) => {
             let market_id = await this.getMarketId(pair.tick1_id, pair.tick2_id);
             if(market_id){
                 let data = await this.getMarketInfo(market_id, block_time);
                 await this.updateMarketInfo(data);
+                return market_id;
             }
+            return null;
         }));
+        await this.refreshStatsFamily('market', refreshed.filter(id => id !== null), block_index);
     },
 
     // Create record in `delegations` table with 'revoked' status
