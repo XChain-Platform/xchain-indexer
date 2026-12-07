@@ -25,6 +25,7 @@ const expiredItems = require('../../../../src/db/index_tables/expired_items.js')
 const gateRegistry = require('../../../../src/consensus/gate_registry.js');
 const passes = require('../../../../src/utility/block_passes.js');
 const protocol = require('../../../../src/protocol/constants.js');
+const { createBook } = require('./helpers/expiry_book');
 
 const CAP = protocol.ORDER_EXPIRY_MAX_PER_BLOCK;
 const GATE = 'order_expiry_cap_activation.ORDER_EXPIRY_CAP_ACTIVATION';
@@ -61,6 +62,46 @@ async function runNode(count, network = 'mainnet', blockIndexes = [100, 101]){
         await passes.processExpirations.call(context, actions, db, blockIndex, 1000 + blockIndex);
     }
     return { blocks, limits, remaining };
+}
+
+async function runSqlBook(reverse = false){
+    const book = createBook();
+    // Reverse unordered reads in the second book so an unordered sweep diverges.
+    if(reverse) book.sql.exec('PRAGMA reverse_unordered_selects = ON');
+    const types = ['order', 'swap', 'dispenser'];
+    try {
+        const inputs = Array.from({ length: 58 }, (_, i) => ({
+            type: types[i % types.length], index: i + 1, expiration: i === 57 ? 5000 : 1000,
+        }));
+        for(const row of reverse ? inputs.slice().reverse() : inputs)
+            book.seed(row.type, row.index, row.expiration);
+        book.sql.exec(`CREATE TABLE expiry_actions (
+            action_index INTEGER PRIMARY KEY AUTOINCREMENT, action TEXT,
+            item_index INTEGER, block_index INTEGER, block_time INTEGER)`);
+        const actions = {
+            async processAction(name, payload, data){
+                const type = name.replace('_EXPIRE', '').toLowerCase();
+                assert.ok(types.includes(type));
+                assert.strictEqual(payload, null);
+                const result = book.sql.prepare('INSERT INTO expiry_actions (action, item_index, block_index, block_time) VALUES (?, ?, ?, ?)')
+                    .run(name, data.ACTION_INDEX, data.BLOCK_INDEX, data.BLOCK_TIME);
+                book.sql.prepare(`INSERT INTO ${type}_statuses VALUES (?, ?, 3)`)
+                    .run(1000 + Number(result.lastInsertRowid), data.ACTION_INDEX);
+            },
+        };
+        const snapshots = [];
+        for(const blockIndex of [100, 101, 102, 103]){
+            const blockTime = 901 + blockIndex;
+            await passes.processExpirations.call({ config: book.db.config }, actions, book.db, blockIndex, blockTime);
+            const rows = {};
+            for(const table of ['actions', 'expiry_actions', ...types.flatMap(type => [type + 's', type + '_statuses', type + '_edits'])])
+                rows[table] = book.sql.prepare(`SELECT * FROM ${table} ORDER BY action_index`).all();
+            snapshots.push({ rows, remaining: await book.db.getExpiredItems(blockTime) });
+        }
+        return snapshots;
+    } finally {
+        book.close();
+    }
 }
 
 describe('order expiry per-block cap @regression @tier1', function(){
@@ -108,5 +149,34 @@ describe('order expiry per-block cap @regression @tier1', function(){
         assert.deepStrictEqual(result.limits, [undefined]);
         assert.strictEqual(result.blocks[0].length, CAP + 2);
         assert.deepStrictEqual(result.remaining, []);
+    });
+
+    it('SQL book processes 25 of 57 due items per block and carries every remaining row', async function(){
+        const snapshots = await runSqlBook();
+        for(const [tick, processed] of [25, 50, 57, 57].entries()){
+            const { rows, remaining } = snapshots[tick];
+            assert.strictEqual(rows.expiry_actions.length, processed, `processed count after tick ${tick}`);
+            assert.deepStrictEqual(rows.expiry_actions.map(row => row.item_index),
+                Array.from({ length: processed }, (_, i) => i + 1));
+            assert.deepStrictEqual(remaining.map(row => row.action_index),
+                Array.from({ length: 57 - processed }, (_, i) => processed + i + 1));
+            for(const row of rows.expiry_actions){
+                assert.strictEqual(row.block_index, 100 + Math.floor((row.item_index - 1) / 25));
+                assert.strictEqual(row.block_time, 901 + row.block_index);
+            }
+            const statuses = ['order', 'swap', 'dispenser'].flatMap(type => rows[type + '_statuses']);
+            assert.strictEqual(statuses.filter(row => row.status_id === 3).length, processed);
+            assert.deepStrictEqual(rows.order_statuses.filter(row => row.order_action_index === 58)
+                .map(row => row.status_id), [2], 'future item stays open');
+        }
+    });
+
+    it('independent SQL books reach identical rows at every block despite reversed insertion order', async function(){
+        const first = await runSqlBook();
+        const second = await runSqlBook(true);
+        assert.deepStrictEqual(first, second);
+        assert.strictEqual(first[0].remaining.length, 32);
+        assert.strictEqual(first[2].rows.expiry_actions.length, 57);
+        assert.deepStrictEqual(first[2], first[3], 'a drained backlog creates no further state changes');
     });
 });

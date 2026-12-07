@@ -9112,6 +9112,15 @@
       "refused-action rows bind integer values their columns store @regression @tier1 xcalls.gas_limit binds a storable value for GAS_LIMIT='99999999999'",
       "refused-action rows bind integer values their columns store @regression @tier1 xcalls.gas_limit binds a storable value for GAS_LIMIT='abc'"
     ],
+    "6397c93ee68a89a2": [
+      "order expiry per-block cap @regression @tier1 SQL book processes 25 of 57 due items per block and carries every remaining row",
+      "order expiry per-block cap @regression @tier1 arms the cap at genesis on mainnet and regtest",
+      "order expiry per-block cap @regression @tier1 independent SQL books reach identical rows at every block despite reversed insertion order",
+      "order expiry per-block cap @regression @tier1 keeps the legacy full-drain behavior below activation",
+      "order expiry per-block cap @regression @tier1 limits the globally ordered database query",
+      "order expiry per-block cap @regression @tier1 processes one exact prefix and carries the remainder to the next block",
+      "order expiry per-block cap @regression @tier1 publishes a positive protocol cap"
+    ],
     "63cd3cc2b8b75cb9": [
       "ANCHOR archive section verdict integration keeps consumed checkpoint sections valid after a late folded archive failure",
       "ANCHOR archive section verdict integration preserves the action-wide verdict before the section verdict activation"
@@ -12371,13 +12380,6 @@
       "Database.normalizeDataValues() @regression @tier1 sets LOCK_MAX_SUPPLY to null when it is null",
       "Database.normalizeDataValues() @regression @tier1 sets MAX_SUPPLY to null when it is empty string",
       "Database.normalizeDataValues() @regression @tier1 still numeric-normalizes TYPE for LIST actions"
-    ],
-    "89d75ea7f7e4e11f": [
-      "order expiry per-block cap @regression @tier1 arms the cap at genesis on mainnet and regtest",
-      "order expiry per-block cap @regression @tier1 keeps the legacy full-drain behavior below activation",
-      "order expiry per-block cap @regression @tier1 limits the globally ordered database query",
-      "order expiry per-block cap @regression @tier1 processes one exact prefix and carries the remainder to the next block",
-      "order expiry per-block cap @regression @tier1 publishes a positive protocol cap"
     ],
     "8a07660fe3068e2e": [
       "escrow journal writer: attribution exhaustiveness @regression a row whose refs do not survive the joins throws instead of vanishing",
@@ -22158,7 +22160,7 @@
   "scripts": {
     "test": {
       "fileCount": 1781,
-      "titleCount": 17110,
+      "titleCount": 17112,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -23268,7 +23270,7 @@
         "test/unit/db/markets/market_day_change_precision.test.js": "3c7c11ca01ad82ad",
         "test/unit/db/markets/market_refresh/touched_and_aged_pairs.test.js": "01eb6f06411f95bc",
         "test/unit/db/markets/markets_native_coin_pairs.test.js": "738a4f471563c941",
-        "test/unit/db/markets/order_expiry_cap.test.js": "89d75ea7f7e4e11f",
+        "test/unit/db/markets/order_expiry_cap.test.js": "6397c93ee68a89a2",
         "test/unit/db/markets/order_expiry_late_access.test.js": "aab0a18e09225d82",
         "test/unit/db/markets/order_info_batch.test.js": "32d28eacf6d12ab7",
         "test/unit/db/markets/order_swap_info_coin_filter.test.js": "59ea96fc8c6b91fe",
@@ -24340,7 +24342,7 @@
     },
     "test:regression": {
       "fileCount": 1358,
-      "titleCount": 13482,
+      "titleCount": 13484,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -25205,7 +25207,7 @@
         "test/unit/db/markets/dispenser_value_accounting.test/send_triggered.test.js": "d27a6904c05061c1",
         "test/unit/db/markets/market_refresh/touched_and_aged_pairs.test.js": "01eb6f06411f95bc",
         "test/unit/db/markets/markets_native_coin_pairs.test.js": "7176d07530da2fe0",
-        "test/unit/db/markets/order_expiry_cap.test.js": "89d75ea7f7e4e11f",
+        "test/unit/db/markets/order_expiry_cap.test.js": "6397c93ee68a89a2",
         "test/unit/db/markets/order_expiry_late_access.test.js": "aab0a18e09225d82",
         "test/unit/db/markets/order_info_batch.test.js": "32d28eacf6d12ab7",
         "test/unit/db/markets/order_swap_info_coin_filter.test.js": "59ea96fc8c6b91fe",
@@ -25704,7 +25706,7 @@
     },
     "test:regression:fast": {
       "fileCount": 746,
-      "titleCount": 7589,
+      "titleCount": 7591,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -26120,7 +26122,7 @@
         "test/unit/db/markets/dispenser_value_accounting.test/send_triggered.test.js": "d27a6904c05061c1",
         "test/unit/db/markets/market_refresh/touched_and_aged_pairs.test.js": "01eb6f06411f95bc",
         "test/unit/db/markets/markets_native_coin_pairs.test.js": "7176d07530da2fe0",
-        "test/unit/db/markets/order_expiry_cap.test.js": "89d75ea7f7e4e11f",
+        "test/unit/db/markets/order_expiry_cap.test.js": "6397c93ee68a89a2",
         "test/unit/db/markets/order_expiry_late_access.test.js": "aab0a18e09225d82",
         "test/unit/db/markets/order_info_batch.test.js": "32d28eacf6d12ab7",
         "test/unit/db/markets/order_swap_info_coin_filter.test.js": "59ea96fc8c6b91fe",
@@ -26456,7 +26458,7 @@
     },
     "test:regression:full": {
       "fileCount": 1358,
-      "titleCount": 13482,
+      "titleCount": 13484,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -27321,7 +27323,7 @@
         "test/unit/db/markets/dispenser_value_accounting.test/send_triggered.test.js": "d27a6904c05061c1",
         "test/unit/db/markets/market_refresh/touched_and_aged_pairs.test.js": "01eb6f06411f95bc",
         "test/unit/db/markets/markets_native_coin_pairs.test.js": "7176d07530da2fe0",
-        "test/unit/db/markets/order_expiry_cap.test.js": "89d75ea7f7e4e11f",
+        "test/unit/db/markets/order_expiry_cap.test.js": "6397c93ee68a89a2",
         "test/unit/db/markets/order_expiry_late_access.test.js": "aab0a18e09225d82",
         "test/unit/db/markets/order_info_batch.test.js": "32d28eacf6d12ab7",
         "test/unit/db/markets/order_swap_info_coin_filter.test.js": "59ea96fc8c6b91fe",
