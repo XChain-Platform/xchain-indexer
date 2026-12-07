@@ -112,9 +112,9 @@ describe('address stats family @regression @tier1', function(){
         seedChain(rebuilt, 6);
 
         await blockRefresh(refreshed, 6);
-        const cursor = JSON.parse(await backfill(rebuilt, 6));
+        const cursor = await backfill(rebuilt, 6);
 
-        assert.deepStrictEqual(cursor, { sourceId: '4', registrationActionIndex: '105' });
+        assert.strictEqual(cursor, '6100');
         assert.deepStrictEqual(snapshot(refreshed), snapshot(rebuilt));
         assert.deepStrictEqual(snapshot(refreshed).totals, [
             { bucket: 'addresses_registered', value: '3' },
@@ -162,6 +162,50 @@ describe('address stats family @regression @tier1', function(){
         assert.deepStrictEqual(keys.sourceIds, []);
         await family.apply(venue.db, keys, { asOfBlock: 3 });
         assert.deepStrictEqual(snapshot(venue).addresses, []);
+        venue.sql.close();
+    });
+
+    it('applies over two blocks without family errors and preserves shared total counters', async function(){
+        const venue = makeVenue();
+        seedChain(venue, 2);
+        venue.sql.insert('stats_counts', {
+            scope: 'total', bucket: 'other_family', value: 9, last_index: 1, updated_block: 1
+        });
+        const messages = [];
+        const address = Object.assign({ name: 'address' }, family);
+
+        await engine.refreshForBlock(venue.db, 1, { families: [address], log: message => messages.push(message) });
+        await engine.refreshForBlock(venue.db, 2, { families: [address], log: message => messages.push(message) });
+
+        assert.deepStrictEqual(messages, []);
+        assert.deepStrictEqual(snapshot(venue).totals, [
+            { bucket: 'addresses_registered', value: '1' },
+            { bucket: 'addresses_used', value: '2' },
+            { bucket: 'other_family', value: '9' }
+        ]);
+        assert.deepStrictEqual(venue.sql.rows(
+            "SELECT bucket, value FROM stats_counts WHERE scope='meta' AND bucket='address.cursor'"), [{
+            bucket: 'address.cursor', value: 5666
+        }]);
+        venue.sql.close();
+    });
+
+    it('does not clear shared total counters when the family resets after an error', async function(){
+        const venue = makeVenue();
+        venue.sql.insert('stats_counts', {
+            scope: 'total', bucket: 'other_family', value: 9, last_index: 1, updated_block: 1
+        });
+        const messages = [];
+        const broken = Object.assign({}, family, {
+            name: 'address',
+            async collect(){ throw new Error('forced address failure'); }
+        });
+
+        await engine.refreshForBlock(venue.db, 1, { families: [broken], log: message => messages.push(message) });
+
+        assert.strictEqual(messages.length, 1);
+        assert.match(messages[0], /stats family address failed/);
+        assert.deepStrictEqual(snapshot(venue).totals, [{ bucket: 'other_family', value: '9' }]);
         venue.sql.close();
     });
 

@@ -167,18 +167,37 @@ async function apply(db, keys, ctx){
     await applyRegistrations(db, wanted.registrationActionIndexes, block);
 }
 
+function integerSquareRoot(value){
+    if(value < 2n) return value;
+    let current = value;
+    let next = (current + 1n) / 2n;
+    while(next < current){
+        current = next;
+        next = (current + value / current) / 2n;
+    }
+    return current;
+}
+
 function readCursor(cursor){
-    if(cursor == null || String(cursor) === '' || String(cursor) === '0')
-        return { sourceId: '0', registrationActionIndex: '0' };
     try {
-        const value = JSON.parse(String(cursor));
+        const paired = BigInt(String(cursor || 0));
+        if(paired < 0n) throw new RangeError('Negative address cursor');
+        const diagonal = (integerSquareRoot(8n * paired + 1n) - 1n) / 2n;
+        const registrationActionIndex = paired - diagonal * (diagonal + 1n) / 2n;
         return {
-            sourceId: String(value.sourceId || 0),
-            registrationActionIndex: String(value.registrationActionIndex || 0)
+            sourceId: String(diagonal - registrationActionIndex),
+            registrationActionIndex: String(registrationActionIndex)
         };
     } catch(error){
         return { sourceId: '0', registrationActionIndex: '0' };
     }
+}
+
+function writeCursor(state){
+    const sourceId = BigInt(state.sourceId);
+    const registrationActionIndex = BigInt(state.registrationActionIndex);
+    const diagonal = sourceId + registrationActionIndex;
+    return String(diagonal * (diagonal + 1n) / 2n + registrationActionIndex);
 }
 
 async function backfillBatch(db, cursor, limit){
@@ -198,7 +217,7 @@ async function backfillBatch(db, cursor, limit){
             sourceIds: sources.map(row => row.id),
             registrationActionIndexes: registrations.map(row => row.action_index)
         }),
-        nextCursor: JSON.stringify(state),
+        nextCursor: writeCursor(state),
         done: sources.length < size && registrations.length < size
     };
 }
@@ -206,7 +225,7 @@ async function backfillBatch(db, cursor, limit){
 module.exports = {
     mode: 'recompute',
     tables: ['actions', 'addresses', 'index_addresses', 'transactions', 'blocks'],
-    scopes: ['address_reg', 'total'],
+    scopes: ['address_reg'],
     statsTables: ['stats_address'],
     collect,
     apply,
