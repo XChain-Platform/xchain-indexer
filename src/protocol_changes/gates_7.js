@@ -52,3 +52,13 @@ addGate('archive_body_digest_activation.ARCHIVE_BODY_DIGEST_ACTIVATION', 'height
     testnet: UNARMED,
     regtest: 0,
 });
+
+// Bound synthetic order, swap and dispenser expiries processed in one block.
+addGate('protocol/constants.ORDER_EXPIRY_MAX_PER_BLOCK', 'constant', 25);
+
+// Activate the deterministic expiry prefix on mainnet and regtest.
+addGate('order_expiry_cap_activation.ORDER_EXPIRY_CAP_ACTIVATION', 'height', {
+    mainnet: 0,
+    testnet: UNARMED,
+    regtest: 0,
+});

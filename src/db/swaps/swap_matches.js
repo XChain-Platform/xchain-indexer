@@ -21,6 +21,8 @@
  *
  ********************************************************************/
 
+const marketExpiration = require('../market_expiration');
+
 module.exports = {
 
     // Handle looking up potential swap matches
@@ -32,6 +34,12 @@ module.exports = {
         // Lookup any matching swaps from different addresses (not SOURCE)
         let query = swapMatchesSql();
         let args = [action_index, source_id];
+        if(marketExpiration.active(this.config, data)){
+            query = query.replace("s4.status='open'", "s4.status='open' AND " +
+                marketExpiration.effectiveExpirationSql('swap', 's2') + ' >= ? AND ' +
+                marketExpiration.effectiveExpirationSql('swap', 's1') + ' >= ?');
+            args.push(data['BLOCK_TIME'], data['BLOCK_TIME']);
+        }
         let results = await this.doQuery(query, args);
         if(results.length > 0){
             // Loop through possible matches and get full information on the swap match

@@ -23,6 +23,7 @@
 // The fill-amount arithmetic stays in this file, below parse().
 const matchPart  = require('./match.js');
 const settlePart = require('./settle.js');
+const marketExpiration = require('../../db/market_expiration');
 const gateRegistry = require('../../consensus/gate_registry');
 
 const MATCH_ORIGIN_OPEN_KEY = 'match_origin_open_activation.MATCH_ORIGIN_OPEN_ACTIVATION';
@@ -71,9 +72,12 @@ class Order_Match {
         // newest-first candidate order below activation.
         let oldestEqualPriceFirst = gateRegistry.activeAt(EQUAL_PRICE_OLDEST_FIRST_KEY,
             this.config['NETWORK'], this.config['COIN'], data['BLOCK_INDEX'], null);
+        let matchOrder = marketExpiration.active(this.config, data)
+            ? { ...orderInfo, BLOCK_INDEX: data['BLOCK_INDEX'], BLOCK_TIME: data['BLOCK_TIME'] }
+            : orderInfo;
         let matches = oldestEqualPriceFirst
-            ? await this.indexerDb.findOrderMatches(orderInfo, true)
-            : await this.indexerDb.findOrderMatches(orderInfo);
+            ? await this.indexerDb.findOrderMatches(matchOrder, true)
+            : await this.indexerDb.findOrderMatches(matchOrder);
 
         // Filter for ownership compatibility: an ownership-side and a balance-side
         // never match; both sides' GIVE_OWNERSHIP / GET_OWNERSHIP must mirror.

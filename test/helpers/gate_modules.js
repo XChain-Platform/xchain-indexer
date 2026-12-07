@@ -114,6 +114,7 @@ const REGISTRY_ONLY_STEMS = Object.freeze([
     'deploy_chunk_group_activation',
     'dispatch_quorum',
     'stake_key_proof_activation',
+    'order_expiry_cap_activation',
     'execute_native_metered_gas_activation',
     'capability_snapshot_proof_activation',
     'anchor_checkpoint_seq_bind_activation',

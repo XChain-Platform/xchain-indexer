@@ -127,7 +127,7 @@
     },
     "protocol/constants": {
       "path": "src/protocol/constants.js",
-      "hash": "0dbef708b8fa6018bc54801aa23f40bf48ed8b4ac266c4401cfcbce7b6edc29c",
+      "hash": "8ea27257cc49ea2dfc27548022e06aa686ad953367029a0af2b8e1ae3fdf91c0",
       "twins": []
     },
     "protocol_changes": {
@@ -2310,6 +2310,13 @@
       "to": "dc2188a33784d020048d24909b596c722565dae273c19fba2d8f65533b9bfdbd",
       "reason": "load the gates_7 registry part file that holds the stake key-proof row",
       "date": "2026-12-05"
+    },
+    {
+      "id": "protocol/constants",
+      "from": "0dbef708b8fa6018bc54801aa23f40bf48ed8b4ac266c4401cfcbce7b6edc29c",
+      "to": "8ea27257cc49ea2dfc27548022e06aa686ad953367029a0af2b8e1ae3fdf91c0",
+      "reason": "add ORDER_EXPIRY_MAX_PER_BLOCK for the order expiry cap",
+      "date": "2026-12-07"
     }
   ]
 }

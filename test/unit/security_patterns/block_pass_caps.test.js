@@ -38,7 +38,7 @@ const BUDGET = 60000;
 // Passes whose work still grows with the due set, each with its reason. Capping one changes
 // which actions complete in a block, so it ships behind a new activation gate.
 const UNCAPPED = {
-    processExpirations:   'order, swap and dispenser expiry needs an activated per-block cap',
+    processExpirations:   'COINPAY obligation expiry still needs an activated per-block cap',
     processCancellations: 'cancelled-dispenser closes need an activated per-block cap',
     processVoteFinalizations: 'deferred: due poll finalizations need a gated per-block budget',
     processCooldownCompletions: 'deferred: matured contract unstakes need a gated per-block budget',

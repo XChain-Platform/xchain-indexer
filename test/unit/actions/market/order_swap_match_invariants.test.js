@@ -110,6 +110,7 @@ describe('ORDER and SWAP matching invariants @regression @tier1', function () {
         const seeds = [0x1, 0xC0FFEE, 0x5EED1234, 0xFFFFFFFF];
         let input = [];
         const db = {
+            config: indexer.config,
             createAddress: sinon.stub().resolves(77),
             doQuery: sinon.stub().resolves([{ coin: 'BTC', action_index: 1 }]),
             getOrderInfoBatch: sinon.stub().callsFake(async () => input),

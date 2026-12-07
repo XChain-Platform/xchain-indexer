@@ -46,6 +46,7 @@ function restingSwap() {
 
 function setup() {
     const indexer = createMockIndexer();
+    indexer.indexerDb.config = indexer.config;
     indexer.indexerDb.findSwapMatches = Database.prototype.findSwapMatches;
     indexer.indexerDb.getSwapInfo.resolves(restingSwap());
     indexer.indexerDb.createAddress.resolves(7);
@@ -88,7 +89,7 @@ describe('SWAP edit rematch activation @regression @tier2', function () {
 
             sinon.assert.calledWith(indexer.indexerDb.getSwapInfo, 'BTC', RESTING_ACTION_INDEX);
             sinon.assert.calledOnce(indexer.indexerDb.doQuery);
-            assert.deepStrictEqual(indexer.indexerDb.doQuery.firstCall.args[1], [expectedActionIndex, 7]);
+            assert.deepStrictEqual(indexer.indexerDb.doQuery.firstCall.args[1], [expectedActionIndex, 7, edit.BLOCK_TIME, edit.BLOCK_TIME]);
         });
     }
 });

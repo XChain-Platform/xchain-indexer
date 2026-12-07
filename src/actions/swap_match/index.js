@@ -21,6 +21,7 @@
 // The handler's phases, grouped by concern and installed onto Swap_Match.prototype below
 const matchPart  = require('./match.js');
 const settlePart = require('./settle.js');
+const marketExpiration = require('../../db/market_expiration');
 const gateRegistry = require('../../consensus/gate_registry');
 
 const SWAP_EDIT_REMATCH_KEY = 'swap_edit_rematch_activation.SWAP_EDIT_REMATCH_ACTIVATION';
@@ -64,6 +65,8 @@ class Swap_Match {
         // Get a list of any matching open swaps
         let matchSwap = gateRegistry.activeAt(SWAP_EDIT_REMATCH_KEY, this.config['NETWORK'],
             this.config['COIN'], data['BLOCK_INDEX'], null) ? swapInfo : data;
+        if(marketExpiration.active(this.config, data))
+            matchSwap = { ...matchSwap, BLOCK_INDEX: data['BLOCK_INDEX'], BLOCK_TIME: data['BLOCK_TIME'] };
         let matches = await this.indexerDb.findSwapMatches(matchSwap);
 
         // Filter for ownership compatibility: an ownership-side and a balance-side
