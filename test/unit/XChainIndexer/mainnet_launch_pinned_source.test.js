@@ -17,7 +17,7 @@ const { openingPassesContext } = require('./opening_passes.test/helpers/opening_
 const BLOCK = 9;
 const PRELAUNCH = 1700000000;
 const LAUNCH = 1798761600;
-const PINNED = '1XChain3M4uRwcHqt4XuhVBUQ8cL4qQsA';
+const PINNED = '1FeesxM9LTEjBYVTkynK6jfDBgvksuh2WL';
 const UNLISTED_SEND = '1UnlistedSend';
 const UNLISTED_PRICE = '1UnlistedPrice';
 
