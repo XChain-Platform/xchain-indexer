@@ -2413,7 +2413,7 @@
       "coverage ratchet floors coverage:check loads the shared Mocha bootstrap",
       "coverage ratchet floors enforces every declared floor, at the declared value",
       "coverage ratchet floors fails the job on a shortfall rather than only reporting it",
-      "coverage ratchet floors ships the coverage:check script the CI coverage job invokes"
+      "coverage ratchet floors ships the coverage:check script the local full venue invokes"
     ],
     "1ef3d061fbdfa9cd": [
       "Rollback capability slash-restore order @regression @tier3 issues a restore for both capability stake-ledger tables",
