@@ -112,13 +112,13 @@ function countValues(row){
     };
 }
 
-function countDeltas(before, after, marketId){
+function countDeltas(before, after, block){
     const oldValues = countValues(before);
     const newValues = countValues(after);
     return Object.keys(newValues).map(bucket => ({
         bucket,
         value: decimal.sub(newValues[bucket], oldValues[bucket]),
-        lastIndex: marketId
+        lastIndex: block
     })).filter(row => decimal.cmp(row.value, '0') !== 0);
 }
 
@@ -250,9 +250,8 @@ async function apply(db, ids, ctx){
         const marketId = after ? after.marketId : before.marketId;
         if(after) replacements.push(after);
         else deletions.push(marketId);
-        deltas.push(...countDeltas(before, after, marketId));
+        deltas.push(...countDeltas(before, after, ctx && ctx.asOfBlock));
     }
-    // Each batch makes at most one deleteStatsMarkets call and one replaceRows call, plus fixed counts writes.
     await deleteStatsMarkets(db, deletions);
     await replaceRows(db, replacements, ctx && ctx.asOfBlock);
     if(deltas.length > 0) await addCounts(db, COUNT_SCOPE, deltas, ctx && ctx.asOfBlock);

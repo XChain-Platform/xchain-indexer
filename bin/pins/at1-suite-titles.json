@@ -10011,6 +10011,10 @@
       "Callback @regression @tier3 native-coin fee payment rejects an invalid native-coin fee (validation.valid=false)",
       "Callback @regression @tier3 native-coin fee payment rejects when native-coin output is required but absent (rejected)"
     ],
+    "6bb304b679384b30": [
+      "equivalence oracle: stats_market @regression @tier1 rejects a stats row attached to a different market pair",
+      "equivalence oracle: stats_market @regression @tier1 resolves node-local market ids through the tick pair in content mode"
+    ],
     "6bcd0a7ad37149c4": [
       "ATTEST v0 admission: the rules-aware REDUNDANCY literal @regression @tier2 a filter that dropped somebody but left the set servable does NOT reject",
       "ATTEST v0 admission: the rules-aware REDUNDANCY literal @regression @tier2 fires the GENERIC literal when the set was simply too small",
@@ -21950,8 +21954,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1771,
-      "titleCount": 16964,
+      "fileCount": 1772,
+      "titleCount": 16966,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -23624,6 +23628,7 @@
         "test/unit/security_patterns/strict_binder_targets.test.js": "d2a07f57a941cb89",
         "test/unit/setup/equivalence_schema_migrations.test.js": "ed1bf127f12c7630",
         "test/unit/setup/equivalence_state_tree.test.js": "e1beee0e6aee2508",
+        "test/unit/setup/equivalence_stats_market.test.js": "6bb304b679384b30",
         "test/unit/setup/indexer_launcher_production_passes.test.js": "90617fbb668986fc",
         "test/unit/setup/perf_instrumented_processor.test.js": "4517543dc8d46e2a",
         "test/unit/state_commitment/batched_net_balance.test.js": "83bbad471905a8ed",
@@ -24112,8 +24117,8 @@
       }
     },
     "test:regression": {
-      "fileCount": 1351,
-      "titleCount": 13389,
+      "fileCount": 1352,
+      "titleCount": 13391,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -25394,6 +25399,7 @@
         "test/unit/security_patterns/dispenser_version_agreement.test.js": "475b1fdd19c3ea74",
         "test/unit/security_patterns/strict_binder_targets.test.js": "d2a07f57a941cb89",
         "test/unit/setup/equivalence_schema_migrations.test.js": "ed1bf127f12c7630",
+        "test/unit/setup/equivalence_stats_market.test.js": "6bb304b679384b30",
         "test/unit/state_commitment/batched_net_balance.test.js": "83bbad471905a8ed",
         "test/unit/state_commitment/db_smt_resolver_cache_abort.test.js": "9e1105f82b6bc9c9",
         "test/unit/state_commitment/db_state_key_collation.test.js": "69f2a0c873378615",
@@ -25469,8 +25475,8 @@
       }
     },
     "test:regression:fast": {
-      "fileCount": 741,
-      "titleCount": 7565,
+      "fileCount": 742,
+      "titleCount": 7567,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -26178,6 +26184,7 @@
         "test/unit/security_patterns/block_halt_every_action.test.js": "5d8341aa0eac712f",
         "test/unit/security_patterns/block_pass_caps.test.js": "8e5f71bcdccff973",
         "test/unit/setup/equivalence_schema_migrations.test.js": "ed1bf127f12c7630",
+        "test/unit/setup/equivalence_stats_market.test.js": "6bb304b679384b30",
         "test/unit/state_commitment/batched_net_balance.test.js": "83bbad471905a8ed",
         "test/unit/state_commitment/db_state_key_collation.test.js": "69f2a0c873378615",
         "test/unit/state_commitment/ledger_keys_block_filter.test.js": "161f7fb283a9bea4",
@@ -26216,8 +26223,8 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 1351,
-      "titleCount": 13389,
+      "fileCount": 1352,
+      "titleCount": 13391,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -27498,6 +27505,7 @@
         "test/unit/security_patterns/dispenser_version_agreement.test.js": "475b1fdd19c3ea74",
         "test/unit/security_patterns/strict_binder_targets.test.js": "d2a07f57a941cb89",
         "test/unit/setup/equivalence_schema_migrations.test.js": "ed1bf127f12c7630",
+        "test/unit/setup/equivalence_stats_market.test.js": "6bb304b679384b30",
         "test/unit/state_commitment/batched_net_balance.test.js": "83bbad471905a8ed",
         "test/unit/state_commitment/db_smt_resolver_cache_abort.test.js": "9e1105f82b6bc9c9",
         "test/unit/state_commitment/db_state_key_collation.test.js": "69f2a0c873378615",

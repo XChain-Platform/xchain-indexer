@@ -123,6 +123,9 @@ describe('market stats family @regression @tier1', function(){
             assert.strictEqual(totals.get('markets_priced'), '2.000000000000000000');
             assert.strictEqual(totals.get('markets_active'), '3.000000000000000000');
             assert.strictEqual(totals.get('markets_native_volume_24h'), '11.000000000000000000');
+            assert.deepStrictEqual(venue.sql.rows(
+                "SELECT DISTINCT last_index FROM stats_counts WHERE scope='total'"
+            ).map(row => row.last_index), [50]);
         } finally {
             venue.close();
         }
