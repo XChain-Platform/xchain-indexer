@@ -156,12 +156,18 @@ async function tableCanon(queryFn, table, excluded, mode) {
         const rows = await queryFn('SELECT * FROM `' + table + '`');
         return rows.map(r => canonicalRow(r, excluded)).sort();
     }
+    const resolutionColumn = `${pointer.prefix}_resolved_id`;
     const resolved = pointer.natural.map(column =>
         `p.\`${column}\` AS \`${pointer.prefix}_${column}\``).join(', ');
     const rows = await queryFn(
-        `SELECT t.*, ${resolved} FROM \`${table}\` t ` +
+        `SELECT t.*, p.\`id\` AS \`${resolutionColumn}\`, ${resolved} FROM \`${table}\` t ` +
         `LEFT JOIN \`${pointer.table}\` p ON p.\`id\` = t.\`${pointer.column}\``);
-    return rows.map(r => canonicalRow(r, excluded.concat(pointer.column))).sort();
+    for (const row of rows) {
+        assert.ok(row[resolutionColumn] !== null && row[resolutionColumn] !== undefined,
+            `${table}.${pointer.column} ${row[pointer.column]} does not resolve in ${pointer.table}`);
+    }
+    return rows.map(r => canonicalRow(r,
+        excluded.concat(pointer.column, resolutionColumn))).sort();
 }
 
 async function listTables(queryFn) {

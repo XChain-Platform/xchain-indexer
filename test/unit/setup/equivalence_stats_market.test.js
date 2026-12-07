@@ -29,6 +29,7 @@ function fakeDb(markets, stats){
             return stats.map(row => {
                 const market = markets.find(candidate => String(candidate.id) === String(row.market_id));
                 return Object.assign({}, row, {
+                    market_resolved_id: market ? market.id : null,
                     market_tick1_id: market ? market.tick1_id : null,
                     market_tick2_id: market ? market.tick2_id : null
                 });
@@ -80,5 +81,13 @@ describe('equivalence oracle: stats_market @regression @tier1', function(){
 
         await assert.rejects(eq.assertIndexerDbsEquivalent(survivor, fresh, content),
             /NOT content-equivalent in stats_market/);
+    });
+
+    it('rejects dangling market pointers on both sides', async function(){
+        const survivor = fakeDb([], [stats(91)]);
+        const fresh = fakeDb([], [stats(92)]);
+
+        await assert.rejects(eq.assertIndexerDbsEquivalent(survivor, fresh, content),
+            /stats_market\.market_id 91 does not resolve in markets/);
     });
 });
