@@ -15,7 +15,7 @@
       "LTC": "16dd43ca2299880704e076e5f7c262eae6b5e32823ad49c9748c33f014f44c36",
       "DOGE": "d7bd53f527d961f1cf0cfc7de725d61e625975f7086532976c777a04c08988f6"
     },
-    "armed_map_fingerprint": "73dd1d054e0d86ae98996b5639607644af1489e4093737b67e69e6cf9820a625",
+    "armed_map_fingerprint": "7dff51b358e9ad3764745796d9d65707499a834a79902525e3ba6b47a4f92339",
     "armed_map_fingerprint_version": 2,
     "armed_map_rows": {
       "action_admission_dispatched_only.ACTION_ADMISSION_DISPATCHED_ONLY": "ffea5e49d395bd7abf31736701e946c07fdc26b40d22dbe60d5491edefffcaff",
@@ -90,7 +90,9 @@
       "cross_chain_offer_list_export_activation.CROSS_CHAIN_OFFER_LIST_EXPORT": "ffea5e49d395bd7abf31736701e946c07fdc26b40d22dbe60d5491edefffcaff",
       "cross_chain_remote_token_activation.CROSS_CHAIN_REMOTE_TOKEN_ACTIVATION": "ffea5e49d395bd7abf31736701e946c07fdc26b40d22dbe60d5491edefffcaff",
       "cross_chain_royalty_activation.CROSS_CHAIN_ROYALTY_ACTIVATION": "b64d8f1cbe12e895958c6fb75ae01b793a75112ed7789d8d483ce2affd49ea35",
+      "deploy_chunk_group_activation.DEPLOY_CHUNK_GROUP_ACTIVATION": "f6b71113e68eedb0ebc197b04d0cb9abec91f5c68caa347ade343037d8df891d",
       "deploy_rejected_chunk_storage_cap_activation.DEPLOY_REJECTED_CHUNK_STORAGE_CAP_ACTIVATION": "3198d71e92659e1920d4b925d2666935a76046fb03024741f5fb1a865d18fc8e",
+      "dispatch_quorum.DISPATCH_SNAPSHOT_BURIAL_ACTIVATION": "f6b71113e68eedb0ebc197b04d0cb9abec91f5c68caa347ade343037d8df891d",
       "dispense_cancelling_match_activation.DISPENSE_CANCELLING_MATCH_ACTIVATION": "d83d71dc16ffc89b5716db2fa4accebe04762e2b82b5ae78c300e40695de9ba0",
       "dispense_payment_tally_scale_activation.DISPENSE_TALLY_EXACT_SCALE": "4ec9599fc203d176a301536c2e091a19bc852759b255bd6818810a42c5fed14a",
       "dispense_payment_tally_scale_activation.DISPENSE_TALLY_LEGACY_SCALE": "2c624232cdd221771294dfbb310aca000a0df6ac8b66b696d90ef06fdefb64a3",
@@ -160,6 +162,7 @@
       "oracle_snapshot_age_causality_activation.ORACLE_SNAPSHOT_AGE_CAUSALITY_ACTIVATION": "fb8f989f24dd5fda0b50767684e33d4e0c5a41adb8d0cfb7130fc93bf3a46207",
       "oracle_snapshot_age_seconds_activation.ORACLE_SNAPSHOT_AGE_SECONDS_ACTIVATION": "ffea5e49d395bd7abf31736701e946c07fdc26b40d22dbe60d5491edefffcaff",
       "oracle_stale_round_visibility_activation.ORACLE_STALE_ROUND_VISIBILITY_ACTIVATION": "4a9cc3b533925547be70700d1b017d73789cdbab3189ed46deb4345c5bd655b4",
+      "order_expiry_cap_activation.ORDER_EXPIRY_CAP_ACTIVATION": "f6b71113e68eedb0ebc197b04d0cb9abec91f5c68caa347ade343037d8df891d",
       "order_match_price_cross_activation.ORDER_MATCH_PRICE_CROSS_ACTIVATION": "9d65b7407063eab9901924af8b057d21871f0f178cea5859836152e6ff5a6877",
       "order_swap_maker_policy_admission.ORDER_SWAP_MAKER_POLICY_ADMISSION": "fcc08a9502c12cda2dbd29452342101310d6f2c7c947e596315eb73b1bf7be11",
       "order_swap_payout_policy_activation.ORDER_SWAP_PAYOUT_POLICY_PER_TOKEN": "fcc08a9502c12cda2dbd29452342101310d6f2c7c947e596315eb73b1bf7be11",
@@ -208,6 +211,7 @@
       "protocol/constants.ORACLE_DEVIATION_THRESHOLD": "0602d7c813c1f6e7351a5832730f29daf739674976caba8d9dd955be838d46ea",
       "protocol/constants.ORACLE_VM_MAX_ROWS": "60734f174b2035e5b2ba85fef8c648cc0cb18c5995b419d3cd1c025c5b09d0c7",
       "protocol/constants.ORACLE_VM_ROUND_WINDOW": "15197cf7214b58e67cae565e573ffd9aa44bcb81f8ee5d7185dfe8da0a16ef43",
+      "protocol/constants.ORDER_EXPIRY_MAX_PER_BLOCK": "b7a56873cd771f2c446d369b649430b65a756ba278ff97ec81bb6f55b2e73569",
       "protocol/constants.PRICE_MAX": "e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
       "protocol/constants.STAKE_WEIGHTED_QUORUM_ACTIVATION": "b64d8f1cbe12e895958c6fb75ae01b793a75112ed7789d8d483ce2affd49ea35",
       "protocol/constants.STATE_COMMITMENT_ACTIVATION": "b001c97f34803ec49e27e693cda0c25884685f3b8772146eff4e5b5d570b7f34",
@@ -537,9 +541,9 @@
       "xchain-vm.VM_LINT_HARDENING_GATE_BLOCK_TIME": "4881c98cf6a1bd69e24e05861fb488a51a4a95dc793e7edb1aed9fa17026147c",
       "xchain_bridge_activation.XCHAIN_BRIDGE_ACTIVATION": "79b771c31da07af0ae3969b10fb4cf53fe3c46cdb936f1ad4217243b30118ede"
     },
-    "armed_map_row_count": 518,
+    "armed_map_row_count": 522,
     "gates_field_hash": "302ffa357b40a843c63db555457bb231de5b51a69920b67871a8247237f5a543",
-    "carrier_logic_digest": "8f2a198838d01bc06613763ee393c73fec9c2d3edfd1f04eb0b23dcfad1e2487",
+    "carrier_logic_digest": "279db6933b3ef96a27bfcd1534aefb0b289454b780fcd3bcf4127404eb42471a",
     "consensus_rules_digest": "25282a23d7db93f7bbadd54f1c28bde17a116bfa5b9995290e5610ef556846e3",
     "gate_key_count": 50,
     "consensus_rules_gates": {
@@ -610,7 +614,7 @@
       "LTC": "16dd43ca2299880704e076e5f7c262eae6b5e32823ad49c9748c33f014f44c36",
       "DOGE": "d7bd53f527d961f1cf0cfc7de725d61e625975f7086532976c777a04c08988f6"
     },
-    "armed_map_fingerprint": "4d2e31f8c2f6ce15222e7026192b4a1c64f656cf346dac86c929afd0d6dff9d0",
+    "armed_map_fingerprint": "e66235bc5c78a2b76e6be419bed6c8788b5948f6c7c0599bc3e8e88be2a9b806",
     "armed_map_fingerprint_version": 2,
     "armed_map_rows": {
       "action_admission_dispatched_only.ACTION_ADMISSION_DISPATCHED_ONLY": "ffea5e49d395bd7abf31736701e946c07fdc26b40d22dbe60d5491edefffcaff",
@@ -685,7 +689,9 @@
       "cross_chain_offer_list_export_activation.CROSS_CHAIN_OFFER_LIST_EXPORT": "ffea5e49d395bd7abf31736701e946c07fdc26b40d22dbe60d5491edefffcaff",
       "cross_chain_remote_token_activation.CROSS_CHAIN_REMOTE_TOKEN_ACTIVATION": "ffea5e49d395bd7abf31736701e946c07fdc26b40d22dbe60d5491edefffcaff",
       "cross_chain_royalty_activation.CROSS_CHAIN_ROYALTY_ACTIVATION": "b64d8f1cbe12e895958c6fb75ae01b793a75112ed7789d8d483ce2affd49ea35",
+      "deploy_chunk_group_activation.DEPLOY_CHUNK_GROUP_ACTIVATION": "f6b71113e68eedb0ebc197b04d0cb9abec91f5c68caa347ade343037d8df891d",
       "deploy_rejected_chunk_storage_cap_activation.DEPLOY_REJECTED_CHUNK_STORAGE_CAP_ACTIVATION": "3198d71e92659e1920d4b925d2666935a76046fb03024741f5fb1a865d18fc8e",
+      "dispatch_quorum.DISPATCH_SNAPSHOT_BURIAL_ACTIVATION": "f6b71113e68eedb0ebc197b04d0cb9abec91f5c68caa347ade343037d8df891d",
       "dispense_cancelling_match_activation.DISPENSE_CANCELLING_MATCH_ACTIVATION": "d83d71dc16ffc89b5716db2fa4accebe04762e2b82b5ae78c300e40695de9ba0",
       "dispense_payment_tally_scale_activation.DISPENSE_TALLY_EXACT_SCALE": "4ec9599fc203d176a301536c2e091a19bc852759b255bd6818810a42c5fed14a",
       "dispense_payment_tally_scale_activation.DISPENSE_TALLY_LEGACY_SCALE": "2c624232cdd221771294dfbb310aca000a0df6ac8b66b696d90ef06fdefb64a3",
@@ -755,6 +761,7 @@
       "oracle_snapshot_age_causality_activation.ORACLE_SNAPSHOT_AGE_CAUSALITY_ACTIVATION": "fb8f989f24dd5fda0b50767684e33d4e0c5a41adb8d0cfb7130fc93bf3a46207",
       "oracle_snapshot_age_seconds_activation.ORACLE_SNAPSHOT_AGE_SECONDS_ACTIVATION": "ffea5e49d395bd7abf31736701e946c07fdc26b40d22dbe60d5491edefffcaff",
       "oracle_stale_round_visibility_activation.ORACLE_STALE_ROUND_VISIBILITY_ACTIVATION": "4a9cc3b533925547be70700d1b017d73789cdbab3189ed46deb4345c5bd655b4",
+      "order_expiry_cap_activation.ORDER_EXPIRY_CAP_ACTIVATION": "f6b71113e68eedb0ebc197b04d0cb9abec91f5c68caa347ade343037d8df891d",
       "order_match_price_cross_activation.ORDER_MATCH_PRICE_CROSS_ACTIVATION": "9d65b7407063eab9901924af8b057d21871f0f178cea5859836152e6ff5a6877",
       "order_swap_maker_policy_admission.ORDER_SWAP_MAKER_POLICY_ADMISSION": "fcc08a9502c12cda2dbd29452342101310d6f2c7c947e596315eb73b1bf7be11",
       "order_swap_payout_policy_activation.ORDER_SWAP_PAYOUT_POLICY_PER_TOKEN": "fcc08a9502c12cda2dbd29452342101310d6f2c7c947e596315eb73b1bf7be11",
@@ -803,6 +810,7 @@
       "protocol/constants.ORACLE_DEVIATION_THRESHOLD": "0602d7c813c1f6e7351a5832730f29daf739674976caba8d9dd955be838d46ea",
       "protocol/constants.ORACLE_VM_MAX_ROWS": "60734f174b2035e5b2ba85fef8c648cc0cb18c5995b419d3cd1c025c5b09d0c7",
       "protocol/constants.ORACLE_VM_ROUND_WINDOW": "15197cf7214b58e67cae565e573ffd9aa44bcb81f8ee5d7185dfe8da0a16ef43",
+      "protocol/constants.ORDER_EXPIRY_MAX_PER_BLOCK": "b7a56873cd771f2c446d369b649430b65a756ba278ff97ec81bb6f55b2e73569",
       "protocol/constants.PRICE_MAX": "e476a1537b03d06db3ffffdbe4ac07a137333c5f6ef58d7375a4238751d7c3d8",
       "protocol/constants.STAKE_WEIGHTED_QUORUM_ACTIVATION": "b64d8f1cbe12e895958c6fb75ae01b793a75112ed7789d8d483ce2affd49ea35",
       "protocol/constants.STATE_COMMITMENT_ACTIVATION": "b001c97f34803ec49e27e693cda0c25884685f3b8772146eff4e5b5d570b7f34",
@@ -1132,9 +1140,9 @@
       "xchain-vm.VM_LINT_HARDENING_GATE_BLOCK_TIME": "4881c98cf6a1bd69e24e05861fb488a51a4a95dc793e7edb1aed9fa17026147c",
       "xchain_bridge_activation.XCHAIN_BRIDGE_ACTIVATION": "79b771c31da07af0ae3969b10fb4cf53fe3c46cdb936f1ad4217243b30118ede"
     },
-    "armed_map_row_count": 518,
+    "armed_map_row_count": 522,
     "gates_field_hash": "302ffa357b40a843c63db555457bb231de5b51a69920b67871a8247237f5a543",
-    "carrier_logic_digest": "8f2a198838d01bc06613763ee393c73fec9c2d3edfd1f04eb0b23dcfad1e2487",
+    "carrier_logic_digest": "279db6933b3ef96a27bfcd1534aefb0b289454b780fcd3bcf4127404eb42471a",
     "consensus_rules_digest": "26b5be104deaa6d8b6ff6fea52bf3b7b5436fe4f45bfc34a654fdaa5bd0c0c45",
     "gate_key_count": 50,
     "consensus_rules_gates": {
