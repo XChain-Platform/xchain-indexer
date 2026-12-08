@@ -2703,6 +2703,32 @@
       "Contract unstake rotation reorg: DELEGATE then in-window UNSTAKE then reorg @regression @tier3 rotates the stake row and the pending cooldown row of a real in-window UNSTAKE onto the delegated key",
       "Contract unstake rotation reorg: DELEGATE then in-window UNSTAKE then reorg @regression @tier3 without in-window rotation the deactivating stake keeps its key"
     ],
+    "229a8e2edd0c92c5": [
+      "bin/verify-batch-limits-replay-equivalence OLD witnesses per mode a gate-aware OLD passes every live check and fails every skipped one",
+      "bin/verify-batch-limits-replay-equivalence OLD witnesses per mode keeps the pre-gate witness labels and their order",
+      "bin/verify-batch-limits-replay-equivalence OLD witnesses per mode passes every witness on a pre-gate OLD and skips none before the gate",
+      "bin/verify-batch-limits-replay-equivalence OLD witnesses per mode skips exactly the pre-gate-only witnesses on a near ref and keeps the rest live",
+      "bin/verify-batch-limits-replay-equivalence deriveOldRef names the parent of the oldest commit that touched the gate",
+      "bin/verify-batch-limits-replay-equivalence deriveOldRef resolves on this clone to the last commit without the gate",
+      "bin/verify-batch-limits-replay-equivalence deriveOldRef returns null when history has no introducing commit or no parent",
+      "bin/verify-batch-limits-replay-equivalence gate state per mode near-ref passes only when OLD registers the gate at the instant ON does",
+      "bin/verify-batch-limits-replay-equivalence gate state per mode pre-gate passes only when OLD does not know the gate",
+      "bin/verify-batch-limits-replay-equivalence harnessParity on a matching tree movedDependencies is empty for equal maps",
+      "bin/verify-batch-limits-replay-equivalence harnessParity on a matching tree overlays a harness file the old tree lacks",
+      "bin/verify-batch-limits-replay-equivalence harnessParity on a matching tree passes when only non-dependency manifest fields differ",
+      "bin/verify-batch-limits-replay-equivalence harnessParity on a matching tree passes when the harness and dependencies are already identical",
+      "bin/verify-batch-limits-replay-equivalence harnessParity on a mismatched tree fails and names each harness require the old src cannot resolve",
+      "bin/verify-batch-limits-replay-equivalence harnessParity on a mismatched tree fails and names each runtime dependency that moved",
+      "bin/verify-batch-limits-replay-equivalence harnessParity on a mismatched tree fails loud when a harness file is missing from the working tree",
+      "bin/verify-batch-limits-replay-equivalence harnessParity on a mismatched tree fails when package.json is missing from the old tree",
+      "bin/verify-batch-limits-replay-equivalence mode choice honours a forced mode in either direction and refuses an unknown one",
+      "bin/verify-batch-limits-replay-equivalence mode choice parses --mode and defaults it to auto",
+      "bin/verify-batch-limits-replay-equivalence mode choice picks near-ref when the OLD side already registers the gate",
+      "bin/verify-batch-limits-replay-equivalence mode choice picks pre-gate when the OLD side does not register the gate",
+      "bin/verify-batch-limits-replay-equivalence pairing selection never pairs a side with itself or uses OLD as a baseline or control",
+      "bin/verify-batch-limits-replay-equivalence pairing selection pairs OLD with OFF and controls with ON before the gate, with the labels it always printed",
+      "bin/verify-batch-limits-replay-equivalence pairing selection pairs OLD with ON and controls with OFF on a near ref"
+    ],
     "22a92029ac9ff86b": [
       "SLASH action handler: equivocation verifier @regression ACCEPTS a bundle-leg XANCPUB equivocation (anchor_bundle scope, ANCHOR v0)",
       "SLASH action handler: equivocation verifier @regression ACCEPTS an XANCPUB equivocation (snapshot_block at index 3)",
@@ -5499,19 +5525,6 @@
       "Airdrop multi-leg native fee batch ledger and probe @regression @tier1 draws one leg fee from a BATCH_VALUE_LEDGER and rejects the unpaid second leg",
       "Airdrop multi-leg native fee batch ledger and probe @regression @tier1 draws two leg fees from a fully funded BATCH_VALUE_LEDGER",
       "Airdrop multi-leg native fee batch ledger and probe @regression @tier1 settles both legs during a FEE_PROBE without drawing from BATCH_VALUE_LEDGER"
-    ],
-    "39ab399cbacea9a8": [
-      "bin/verify-batch-limits-replay-equivalence deriveOldRef names the parent of the oldest commit that touched the gate",
-      "bin/verify-batch-limits-replay-equivalence deriveOldRef resolves on this clone to the last commit without the gate",
-      "bin/verify-batch-limits-replay-equivalence deriveOldRef returns null when history has no introducing commit or no parent",
-      "bin/verify-batch-limits-replay-equivalence harnessParity on a matching tree movedDependencies is empty for equal maps",
-      "bin/verify-batch-limits-replay-equivalence harnessParity on a matching tree overlays a harness file the old tree lacks",
-      "bin/verify-batch-limits-replay-equivalence harnessParity on a matching tree passes when only non-dependency manifest fields differ",
-      "bin/verify-batch-limits-replay-equivalence harnessParity on a matching tree passes when the harness and dependencies are already identical",
-      "bin/verify-batch-limits-replay-equivalence harnessParity on a mismatched tree fails and names each harness require the old src cannot resolve",
-      "bin/verify-batch-limits-replay-equivalence harnessParity on a mismatched tree fails and names each runtime dependency that moved",
-      "bin/verify-batch-limits-replay-equivalence harnessParity on a mismatched tree fails loud when a harness file is missing from the working tree",
-      "bin/verify-batch-limits-replay-equivalence harnessParity on a mismatched tree fails when package.json is missing from the old tree"
     ],
     "39deaa3f8a62287c": [
       "protocol_changes/vm_twin/vm_lint_syntax_depth_matches_vm: VM activation map @regression @tier1 keeps the indexer regtest activation at genesis",
@@ -22328,7 +22341,7 @@
   "scripts": {
     "test": {
       "fileCount": 1796,
-      "titleCount": 17250,
+      "titleCount": 17263,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -23016,7 +23029,7 @@
         "test/unit/bin/expiry_scan_probe.test.js": "8019dff4059b7364",
         "test/unit/bin/measure_vm_snapshot_bytes.test.js": "d6fa40e537d3f44b",
         "test/unit/bin/suite_title_map.test.js": "ab24904df7e00e0b",
-        "test/unit/bin/verify_batch_limits_replay_equivalence.test.js": "39ab399cbacea9a8",
+        "test/unit/bin/verify_batch_limits_replay_equivalence.test.js": "229a8e2edd0c92c5",
         "test/unit/boundary/addresses/validation.test.js": "c4448f6eb0a1fc3a",
         "test/unit/boundary/addresses/validation.test/encoded_destinations.test.js": "f1f4ad4cccc7a65a",
         "test/unit/boundary/amounts/supply_limits.test.js": "a3ff598f6a613223",
