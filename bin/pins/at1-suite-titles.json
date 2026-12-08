@@ -9304,6 +9304,14 @@
       "Deposit (DEPOSIT) @regression @tier2 valid deposit mapper.createMappings called after parse",
       "Deposit (DEPOSIT) @regression @tier2 valid deposit updateBalances and updateTokens called after parse"
     ],
+    "6144f47215c84157": [
+      "resolve-only reads never write the shared flag @regression @tier1 BATCH probeTickerId: a read in flight does not suppress the block loop",
+      "resolve-only reads never write the shared flag @regression @tier1 BATCH probeTickerId: overlapping reads settled out of order leave the shared flag false",
+      "resolve-only reads never write the shared flag @regression @tier1 BATCH probeTokenInfo: a read in flight does not suppress the block loop",
+      "resolve-only reads never write the shared flag @regression @tier1 BATCH probeTokenInfo: overlapping reads settled out of order leave the shared flag false",
+      "resolve-only reads never write the shared flag @regression @tier1 ISSUE resolveOnlyGetTokenInfo: a read in flight does not suppress the block loop",
+      "resolve-only reads never write the shared flag @regression @tier1 ISSUE resolveOnlyGetTokenInfo: overlapping reads settled out of order leave the shared flag false"
+    ],
     "617c4a9b9bb25f3c": [
       "utility.parseBridgedTick: the origin-rooted bridged-tick reader @regression @tier1 folds the root case and returns the canonical upper-case origin",
       "utility.parseBridgedTick: the origin-rooted bridged-tick reader @regression @tier1 refuses a prefix that is not a supported coin",
@@ -12649,6 +12657,11 @@
       "list share canonical metadata canonicalizes absent and null metadata hashes as an empty field",
       "list share canonical metadata preserves every legacy canonical when the reader is false or absent",
       "list share canonical metadata reads metadata activation at the row snapshot block and network"
+    ],
+    "873ab87ddfa5e99e": [
+      "ledger address guard @regression @tier1 opening a block clears a suppression flag left set, so a fresh MINT address is credited",
+      "ledger address guard @regression @tier1 refuses a credit whose non-null address resolved to no id, and writes nothing",
+      "ledger address guard @regression @tier1 still writes a null-address row for a null address and for the strings createAddress never interns"
     ],
     "87976ddf94e91add": [
       "effective lists in open cross-chain orders exports edited list ids at and above the export gate",
@@ -22314,8 +22327,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1795,
-      "titleCount": 17239,
+      "fileCount": 1797,
+      "titleCount": 17248,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -22461,6 +22474,7 @@
         "test/unit/actions/attest_relay.test/relay_response_deadline.test.js": "2d8ca061f5bcdfac",
         "test/unit/actions/attest_responsible_set_vectors.test.js": "6ee9ec17dc5d367c",
         "test/unit/actions/batch/mint_cap.test.js": "1e74889cf67f01b5",
+        "test/unit/actions/batch/resolve_only_overlap.test.js": "6144f47215c84157",
         "test/unit/actions/batch_execute_attest.test.js": "56d2189dafc1f3bf",
         "test/unit/actions/batch_execute_attest.test/attest_acceptance.test.js": "7fa560403cb6fc95",
         "test/unit/actions/batch_native_fee_quote.test.js": "a515fbb42e5c7b15",
@@ -23388,6 +23402,7 @@
         "test/unit/db/ledger/issue_caret_dot_and_intern.test.js": "51b18424f3d44a94",
         "test/unit/db/ledger/issue_caret_dot_and_intern.test/parent_lookup.test.js": "662f4b652a7fa471",
         "test/unit/db/ledger/issues_backfill_transfer_supply_id.test.js": "1da74f76ac51fa9c",
+        "test/unit/db/ledger/ledger_address_guard.test.js": "873ab87ddfa5e99e",
         "test/unit/db/ledger/lock_null_prior_unset.test.js": "6dcc6a046f0abfb6",
         "test/unit/db/ledger/number_fields_exclude_address_fields.test.js": "baeb9cd7d8ae2bdc",
         "test/unit/db/ledger/sends_leg_ordinal.test.js": "79b5d66e48d44704",
@@ -24510,8 +24525,8 @@
       }
     },
     "test:regression": {
-      "fileCount": 1369,
-      "titleCount": 13597,
+      "fileCount": 1371,
+      "titleCount": 13606,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -24671,6 +24686,7 @@
         "test/unit/actions/attest_relay.test/relay_response.test.js": "a3b18fb1d683293a",
         "test/unit/actions/attest_relay.test/relay_response_deadline.test.js": "2d8ca061f5bcdfac",
         "test/unit/actions/attest_responsible_set_vectors.test.js": "6ee9ec17dc5d367c",
+        "test/unit/actions/batch/resolve_only_overlap.test.js": "6144f47215c84157",
         "test/unit/actions/batch_execute_attest.test.js": "56d2189dafc1f3bf",
         "test/unit/actions/batch_execute_attest.test/attest_acceptance.test.js": "7fa560403cb6fc95",
         "test/unit/actions/batch_native_fee_quote.test.js": "a515fbb42e5c7b15",
@@ -25345,6 +25361,7 @@
         "test/unit/db/ledger/issue_caret_dot_and_intern.test.js": "51b18424f3d44a94",
         "test/unit/db/ledger/issue_caret_dot_and_intern.test/parent_lookup.test.js": "662f4b652a7fa471",
         "test/unit/db/ledger/issues_backfill_transfer_supply_id.test.js": "1da74f76ac51fa9c",
+        "test/unit/db/ledger/ledger_address_guard.test.js": "873ab87ddfa5e99e",
         "test/unit/db/ledger/lock_null_prior_unset.test.js": "6dcc6a046f0abfb6",
         "test/unit/db/ledger/number_fields_exclude_address_fields.test.js": "baeb9cd7d8ae2bdc",
         "test/unit/db/ledger/sends_leg_ordinal.test.js": "79b5d66e48d44704",
@@ -25885,8 +25902,8 @@
       }
     },
     "test:regression:fast": {
-      "fileCount": 756,
-      "titleCount": 7681,
+      "fileCount": 758,
+      "titleCount": 7690,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -25935,6 +25952,7 @@
         "test/unit/actions/attest/attest_response_verify_vectors.test/widening_step.test.js": "a2ef223856b71964",
         "test/unit/actions/attest_relay.test/relay_response_deadline.test.js": "2d8ca061f5bcdfac",
         "test/unit/actions/attest_responsible_set_vectors.test.js": "6ee9ec17dc5d367c",
+        "test/unit/actions/batch/resolve_only_overlap.test.js": "6144f47215c84157",
         "test/unit/actions/batch_execute_attest.test.js": "56d2189dafc1f3bf",
         "test/unit/actions/batch_execute_attest.test/attest_acceptance.test.js": "7fa560403cb6fc95",
         "test/unit/actions/batch_native_fee_quote.test.js": "a515fbb42e5c7b15",
@@ -26276,6 +26294,7 @@
         "test/unit/db/ledger/issue_caret_dot_and_intern.test.js": "51b18424f3d44a94",
         "test/unit/db/ledger/issue_caret_dot_and_intern.test/parent_lookup.test.js": "662f4b652a7fa471",
         "test/unit/db/ledger/issues_backfill_transfer_supply_id.test.js": "1da74f76ac51fa9c",
+        "test/unit/db/ledger/ledger_address_guard.test.js": "873ab87ddfa5e99e",
         "test/unit/db/ledger/lock_null_prior_unset.test.js": "6dcc6a046f0abfb6",
         "test/unit/db/ledger/tick_list_policy_address_identity.test.js": "cb180dbb6c2ac42d",
         "test/unit/db/ledger/token_gate_sleep_scope.test.js": "adebc0c0961d4826",
@@ -26647,8 +26666,8 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 1369,
-      "titleCount": 13597,
+      "fileCount": 1371,
+      "titleCount": 13606,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -26808,6 +26827,7 @@
         "test/unit/actions/attest_relay.test/relay_response.test.js": "a3b18fb1d683293a",
         "test/unit/actions/attest_relay.test/relay_response_deadline.test.js": "2d8ca061f5bcdfac",
         "test/unit/actions/attest_responsible_set_vectors.test.js": "6ee9ec17dc5d367c",
+        "test/unit/actions/batch/resolve_only_overlap.test.js": "6144f47215c84157",
         "test/unit/actions/batch_execute_attest.test.js": "56d2189dafc1f3bf",
         "test/unit/actions/batch_execute_attest.test/attest_acceptance.test.js": "7fa560403cb6fc95",
         "test/unit/actions/batch_native_fee_quote.test.js": "a515fbb42e5c7b15",
@@ -27482,6 +27502,7 @@
         "test/unit/db/ledger/issue_caret_dot_and_intern.test.js": "51b18424f3d44a94",
         "test/unit/db/ledger/issue_caret_dot_and_intern.test/parent_lookup.test.js": "662f4b652a7fa471",
         "test/unit/db/ledger/issues_backfill_transfer_supply_id.test.js": "1da74f76ac51fa9c",
+        "test/unit/db/ledger/ledger_address_guard.test.js": "873ab87ddfa5e99e",
         "test/unit/db/ledger/lock_null_prior_unset.test.js": "6dcc6a046f0abfb6",
         "test/unit/db/ledger/number_fields_exclude_address_fields.test.js": "baeb9cd7d8ae2bdc",
         "test/unit/db/ledger/sends_leg_ordinal.test.js": "79b5d66e48d44704",
