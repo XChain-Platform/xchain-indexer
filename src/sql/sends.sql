@@ -29,5 +29,6 @@ CREATE TABLE sends (
 CREATE        INDEX action_index   ON sends (action_index);
 CREATE        INDEX action_leg     ON sends (action_index, leg_ordinal);
 CREATE        INDEX tick_id        ON sends (tick_id);
+CREATE        INDEX tick_action    ON sends (tick_id, action_index);
 CREATE        INDEX destination_id ON sends (destination_id);
 CREATE        INDEX status_id      ON sends (status_id);

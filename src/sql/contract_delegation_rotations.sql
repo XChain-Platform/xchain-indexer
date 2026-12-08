@@ -26,3 +26,5 @@ CREATE TABLE contract_delegation_rotations (
 CREATE INDEX delegation_action_index ON contract_delegation_rotations (delegation_action_index);
 CREATE INDEX block_index             ON contract_delegation_rotations (block_index);
 CREATE INDEX stake_row               ON contract_delegation_rotations (target_table, stake_action_index, block_index);
+CREATE INDEX prev_signing_pubkey_id   ON contract_delegation_rotations (prev_signing_pubkey_id);
+CREATE INDEX new_signing_pubkey_id    ON contract_delegation_rotations (new_signing_pubkey_id);
