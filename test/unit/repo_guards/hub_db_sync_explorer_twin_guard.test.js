@@ -66,15 +66,16 @@ function runGit(root, args) {
   return result;
 }
 
-function runGuard(fixture) {
-  return spawnSync(process.execPath, [guardScript], {
+function runGuard(fixture, { args = [], env = {} } = {}) {
+  return spawnSync(process.execPath, [guardScript, ...args], {
     cwd: fixture.indexer,
     encoding: 'utf8',
     env: {
       ...HERMETIC_ENV,
-      PROM_CI_BASE_SHA: fixture.base,
       XCHAIN_INDEXER_PATH: fixture.indexer,
       XCHAIN_EXPLORER_PATH: fixture.explorer,
+      PROM_CI_BASE_SHA: fixture.base,
+      ...env,
     },
   });
 }
@@ -87,6 +88,76 @@ describe('hub DB sync explorer twin guard', () => {
       ci,
       /run_tier "drift: changed hub_db_sync explorer twins" node bin\/check-hub-db-sync-explorer-twins\.js/,
     );
+  });
+
+  it('falls back to a local develop ref when origin/develop is absent', () => {
+    const fixture = twinFixture();
+    try {
+      runGit(fixture.indexer, ['branch', 'develop', fixture.base]);
+      const relative = 'src/hub/hub_db_sync/live_events.js';
+      fs.appendFileSync(path.join(fixture.indexer, relative), 'canonical change\n');
+      fs.appendFileSync(path.join(fixture.explorer, relative), 'canonical change\n');
+      runGit(fixture.indexer, ['add', relative]);
+      runGit(fixture.indexer, ['commit', '--quiet', '-m', 'change canonical part']);
+
+      const result = runGuard(fixture, { env: { PROM_CI_BASE_SHA: '' } });
+      assert.equal(result.status, 0, result.stdout + result.stderr);
+      assert.match(result.stdout, /1 changed canonical hub_db_sync explorer twin/);
+    } finally {
+      fs.rmSync(fixture.root, { recursive: true, force: true });
+    }
+  });
+
+  it('names every attempted ref when no base resolves', () => {
+    const fixture = twinFixture();
+    try {
+      const result = runGuard(fixture, {
+        args: ['--base', 'missing-explicit'],
+        env: { PROM_CI_BASE_SHA: 'missing-push' },
+      });
+      assert.equal(result.status, 2, result.stdout + result.stderr);
+      assert.match(
+        result.stderr,
+        /no base resolved; tried --base missing-explicit, PROM_CI_BASE_SHA missing-push, origin\/develop, develop/,
+      );
+    } finally {
+      fs.rmSync(fixture.root, { recursive: true, force: true });
+    }
+  });
+
+  it('keeps the valid push base ahead of develop fallbacks', () => {
+    const fixture = twinFixture();
+    try {
+      const relative = 'src/hub/hub_db_sync/live_events.js';
+      fs.appendFileSync(path.join(fixture.indexer, relative), 'canonical change\n');
+      fs.appendFileSync(path.join(fixture.explorer, relative), 'canonical change\n');
+      runGit(fixture.indexer, ['add', relative]);
+      runGit(fixture.indexer, ['commit', '--quiet', '-m', 'change canonical part']);
+      runGit(fixture.indexer, ['branch', 'develop', 'HEAD']);
+
+      const result = runGuard(fixture);
+      assert.equal(result.status, 0, result.stdout + result.stderr);
+      assert.match(result.stdout, /1 changed canonical hub_db_sync explorer twin/);
+    } finally {
+      fs.rmSync(fixture.root, { recursive: true, force: true });
+    }
+  });
+
+  it('keeps an explicit base ahead of the push base', () => {
+    const fixture = twinFixture();
+    try {
+      const relative = 'src/hub/hub_db_sync/live_events.js';
+      fs.appendFileSync(path.join(fixture.indexer, relative), 'canonical change\n');
+      fs.appendFileSync(path.join(fixture.explorer, relative), 'canonical change\n');
+      runGit(fixture.indexer, ['add', relative]);
+      runGit(fixture.indexer, ['commit', '--quiet', '-m', 'change canonical part']);
+
+      const result = runGuard(fixture, { args: ['--base', 'HEAD'] });
+      assert.equal(result.status, 0, result.stdout + result.stderr);
+      assert.match(result.stdout, /no canonical hub_db_sync files changed/);
+    } finally {
+      fs.rmSync(fixture.root, { recursive: true, force: true });
+    }
   });
 
   it('checks only pushed canonical changes and names both drifted twin files', () => {
