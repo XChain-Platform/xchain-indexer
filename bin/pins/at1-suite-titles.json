@@ -3427,6 +3427,10 @@
       "Issue handler @regression @tier1 re-issuance / ownership re-issuance by non-owner \u2192 invalid",
       "Issue handler @regression @tier1 re-issuance / ownership re-issuance by owner \u2192 valid"
     ],
+    "2baa6953b5ca599b": [
+      "DEPLOY of a V8-only source that overflows the compile is refused without halting the block loop on BTC:mainnet",
+      "DEPLOY of a V8-only source that overflows the compile is refused without halting the block loop on BTC:testnet"
+    ],
     "2bf8b51176e6e198": [
       "decoder REORG_HALT during catch-up @regression @tier1 control: a probe fault keeps the last known state and catch-up continues",
       "decoder REORG_HALT during catch-up @regression @tier1 control: reaches the tip and probes only on cadence when no halt lands",
@@ -22187,8 +22191,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1783,
-      "titleCount": 17136,
+      "fileCount": 1784,
+      "titleCount": 17138,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -22406,6 +22410,7 @@
         "test/unit/actions/cross_chain_remote_token_signatures.test.js": "387988e713715415",
         "test/unit/actions/deploy/nesting_depth_parity.test.js": "321baaba9c5cb966",
         "test/unit/actions/deploy/regex_group_depth_parity.test.js": "8ac05ebd675684df",
+        "test/unit/actions/deploy/tokenizer_error_overflow.test.js": "2baa6953b5ca599b",
         "test/unit/actions/deploy/wire_params.test.js": "0276c82b670c2f09",
         "test/unit/actions/execute.test.js": "7a6b77bff3698035",
         "test/unit/actions/execute.test/cross_contract.test.js": "c1156153bb6a807f",
