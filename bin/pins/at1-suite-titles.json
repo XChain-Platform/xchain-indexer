@@ -2361,6 +2361,10 @@
       "backfill migration file contract @regression @tier1 is not a deploy precondition - no code asserts it at boot",
       "backfill migration file contract @regression @tier1 is tagged mode=manual so it can never auto-apply at fleet startup"
     ],
+    "1db8ed3595529741": [
+      "stats finalizeBlock hook @regression @tier1 runs after block creation, markets, sanity and active state roots",
+      "stats finalizeBlock hook @regression @tier1 still runs last when state commitments are inactive"
+    ],
     "1dba21dcae74ba83": [
       "Deploy (DEPLOY) @regression @tier2 constructor execution (FORMAT 0 + CONSTRUCTOR_PARAMS) deleteContract called when constructor fails",
       "Deploy (DEPLOY) @regression @tier2 constructor execution (FORMAT 0 + CONSTRUCTOR_PARAMS) marks deploy invalid when constructor fails",
@@ -6897,6 +6901,20 @@
     ],
     "48ec89675a1f39f8": [
       "consensus block-hash conformance twins (static drift-lock) @regression state_key collation gate and splice match across xchain-indexer and xchain-sync"
+    ],
+    "4917031237dd8272": [
+      "shared stats decimal and store @regression @tier1 drops zero buckets and reports created and removed buckets",
+      "shared stats decimal and store @regression @tier1 moves member counts both ways and sums weighted buckets exactly",
+      "shared stats decimal and store @regression @tier1 normalizes exponent notation and performs exact 18-place arithmetic",
+      "shared stats engine @regression @tier1 finishes a delta backfill in one block when the time budget is unlimited",
+      "shared stats engine @regression @tier1 flags a forbidden require in a nested stats family",
+      "shared stats engine @regression @tier1 keeps refresh statement count constant from 3 keys to 300 keys",
+      "shared stats engine @regression @tier1 keeps shared stats modules host-neutral and strict-query only",
+      "shared stats engine @regression @tier1 logs and resets a throwing family, continues, and rethrows deadlocks",
+      "shared stats engine @regression @tier1 reads backfill controls through literal environment names",
+      "shared stats engine @regression @tier1 routes the Database mixin through configured host context and the family override",
+      "shared stats engine @regression @tier1 skips an already-applied delta window and reverses only delta families on rollback",
+      "shared stats engine @regression @tier1 stops a delta backfill early when its positive time budget expires"
     ],
     "493a9946a1d9186f": [
       "Rollback over an action-empty range @regression @tier3 deletes contract emissions by the first action before contract executions",
@@ -22245,8 +22263,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1786,
-      "titleCount": 17188,
+      "fileCount": 1788,
+      "titleCount": 17202,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -23976,6 +23994,8 @@
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_armed_set.test.js": "8e78b69ca3426aa3",
         "test/unit/state_tree_metric_interval/resolve.test.js": "9d44e5b93c3ff96b",
         "test/unit/state_tree_metric_interval/timer_binding.test.js": "4cdb3917487598cd",
+        "test/unit/stats/stats_block_hook.test.js": "1db8ed3595529741",
+        "test/unit/stats/stats_engine.test.js": "4917031237dd8272",
         "test/unit/stats/stats_schema.test.js": "4012742c2d50c900",
         "test/unit/utility/address_reencode.test.js": "bd25e784269fe34a",
         "test/unit/utility/address_ref_fields_conformance.test.js": "e8ff6ebe97614d09",
@@ -24432,8 +24452,8 @@
       }
     },
     "test:regression": {
-      "fileCount": 1362,
-      "titleCount": 13558,
+      "fileCount": 1364,
+      "titleCount": 13572,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -25761,6 +25781,8 @@
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees.test.js": "d623f47649b38518",
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_2.test.js": "ee22ef37c7d06c2b",
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_armed_set.test.js": "8e78b69ca3426aa3",
+        "test/unit/stats/stats_block_hook.test.js": "1db8ed3595529741",
+        "test/unit/stats/stats_engine.test.js": "4917031237dd8272",
         "test/unit/stats/stats_schema.test.js": "4012742c2d50c900",
         "test/unit/utility/address_reencode.test.js": "bd25e784269fe34a",
         "test/unit/utility/address_ref_fields_conformance.test.js": "e8ff6ebe97614d09",
@@ -25800,8 +25822,8 @@
       }
     },
     "test:regression:fast": {
-      "fileCount": 749,
-      "titleCount": 7646,
+      "fileCount": 751,
+      "titleCount": 7660,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -26523,6 +26545,8 @@
         "test/unit/state_commitment/batched_net_balance.test.js": "83bbad471905a8ed",
         "test/unit/state_commitment/db_state_key_collation.test.js": "69f2a0c873378615",
         "test/unit/state_commitment/ledger_keys_block_filter.test.js": "161f7fb283a9bea4",
+        "test/unit/stats/stats_block_hook.test.js": "1db8ed3595529741",
+        "test/unit/stats/stats_engine.test.js": "4917031237dd8272",
         "test/unit/stats/stats_schema.test.js": "4012742c2d50c900",
         "test/unit/utility/address_reencode.test.js": "bd25e784269fe34a",
         "test/unit/utility/address_ticker_prototype_keys.test.js": "4f102b4c186a880d",
@@ -26555,8 +26579,8 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 1362,
-      "titleCount": 13558,
+      "fileCount": 1364,
+      "titleCount": 13572,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -27884,6 +27908,8 @@
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees.test.js": "d623f47649b38518",
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_2.test.js": "ee22ef37c7d06c2b",
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_armed_set.test.js": "8e78b69ca3426aa3",
+        "test/unit/stats/stats_block_hook.test.js": "1db8ed3595529741",
+        "test/unit/stats/stats_engine.test.js": "4917031237dd8272",
         "test/unit/stats/stats_schema.test.js": "4012742c2d50c900",
         "test/unit/utility/address_reencode.test.js": "bd25e784269fe34a",
         "test/unit/utility/address_ref_fields_conformance.test.js": "e8ff6ebe97614d09",
