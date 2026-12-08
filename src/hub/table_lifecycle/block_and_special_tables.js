@@ -71,6 +71,20 @@ const TABLES = [
       hashed: { classes: ['state_commitment'], note: 'The per-block light-client SMT roots themselves (SPV spec sec.4).' },
       note: 'Not streamed and excluded from snapshots (OPERATOR_LOCAL): each follower recomputes the roots apply-time (VERIFY_STATE_COMMITMENT) and halts on divergence vs source. Block-scoped rollback on both sides drops orphaned-fork roots so forward threading re-seeds from the fork point.' },
 
+    // -- Derived explorer read model --
+    { table: 'stats_counts', owner: 'indexer', replication: 'local', rollback: 'recomputed', replicaRollback: 'local',
+      hashed: { classes: [], note: 'Explorer read model built by each node from its own hashed tables after the block hashes and state roots are computed; no consensus reader.' } },
+    { table: 'stats_members', owner: 'indexer', replication: 'local', rollback: 'recomputed', replicaRollback: 'local',
+      hashed: { classes: [], note: 'Explorer read model built by each node from its own hashed tables after the block hashes and state roots are computed; no consensus reader.' } },
+    { table: 'stats_token', owner: 'indexer', replication: 'local', rollback: 'recomputed', replicaRollback: 'local',
+      hashed: { classes: [], note: 'Explorer read model built by each node from its own hashed tables after the block hashes and state roots are computed; no consensus reader.' } },
+    { table: 'stats_address', owner: 'indexer', replication: 'local', rollback: 'recomputed', replicaRollback: 'local',
+      hashed: { classes: [], note: 'Explorer read model built by each node from its own hashed tables after the block hashes and state roots are computed; no consensus reader.' } },
+    { table: 'stats_dispenser', owner: 'indexer', replication: 'local', rollback: 'recomputed', replicaRollback: 'local',
+      hashed: { classes: [], note: 'Explorer read model built by each node from its own hashed tables after the block hashes and state roots are computed; no consensus reader.' } },
+    { table: 'stats_market', owner: 'indexer', replication: 'local', rollback: 'recomputed', replicaRollback: 'local',
+      hashed: { classes: [], note: 'Explorer read model built by each node from its own hashed tables after the block hashes and state roots are computed; no consensus reader.' } },
+
     // ── Rolled-back index lookups (wire ^id consensus) ─────────────────
     // Once an address/ticker can be referenced on the wire as ^<id>, its id
     // is consensus-relevant (resolved to a canonical string at block-hash

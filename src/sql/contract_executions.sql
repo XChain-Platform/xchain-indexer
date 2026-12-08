@@ -34,3 +34,5 @@ CREATE        INDEX contract_index         ON contract_executions (contract_inde
 CREATE        INDEX caller_id              ON contract_executions (caller_id);
 CREATE        INDEX block_index            ON contract_executions (block_index);
 CREATE        INDEX assembler_action_index ON contract_executions (assembler_action_index);
+CREATE        INDEX gas_used               ON contract_executions (gas_used, action_index);
+CREATE        INDEX method_name ON contract_executions (method_name(191), action_index);
