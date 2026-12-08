@@ -2813,20 +2813,6 @@
       "AnchorRecovery checkpoint and price tables @regression @tier2 still refuses an archive whose batch row sits outside its own proof range",
       "AnchorRecovery checkpoint and price tables @regression @tier2 uses the ABP archive key orders and only the full writer restores both tables"
     ],
-    "2442df610ebb6911": [
-      "coin-registry conformance (vendored copy) @regression byte-identity to canonical xchain-hub/src/coins BTC.js is byte-identical to the canonical xchain-hub copy",
-      "coin-registry conformance (vendored copy) @regression byte-identity to canonical xchain-hub/src/coins DOGE.js is byte-identical to the canonical xchain-hub copy",
-      "coin-registry conformance (vendored copy) @regression byte-identity to canonical xchain-hub/src/coins LTC.js is byte-identical to the canonical xchain-hub copy",
-      "coin-registry conformance (vendored copy) @regression byte-identity to canonical xchain-hub/src/coins consensus_pin.js is byte-identical to the canonical xchain-hub copy",
-      "coin-registry conformance (vendored copy) @regression byte-identity to canonical xchain-hub/src/coins index.js is byte-identical to the canonical xchain-hub copy",
-      "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files BTC/regtest vendored pin matches the vendored consensusHash",
-      "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files BTC/testnet vendored pin matches the vendored consensusHash",
-      "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files DOGE/regtest vendored pin matches the vendored consensusHash",
-      "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files DOGE/testnet vendored pin matches the vendored consensusHash",
-      "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files LTC/regtest vendored pin matches the vendored consensusHash",
-      "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files LTC/testnet vendored pin matches the vendored consensusHash",
-      "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files verifyConsensusPin passes for every network on the vendored bundle"
-    ],
     "249a64d7acdf22a4": [
       "anchor fold row predicates builds archive-head and checkpoint-section predicates for any alias",
       "anchor fold row predicates excludes body_sha256 from every state-hash section",
@@ -17114,6 +17100,30 @@
       "05 Scaling Tests 200 tokens",
       "05 Scaling Tests 50 tokens"
     ],
+    "c61a65c7dd5505a3": [
+      "coin-registry conformance (vendored copy) @regression byte-identity to canonical xchain-hub/src/coins BTC.js is byte-identical to the canonical xchain-hub copy",
+      "coin-registry conformance (vendored copy) @regression byte-identity to canonical xchain-hub/src/coins DOGE.js is byte-identical to the canonical xchain-hub copy",
+      "coin-registry conformance (vendored copy) @regression byte-identity to canonical xchain-hub/src/coins LTC.js is byte-identical to the canonical xchain-hub copy",
+      "coin-registry conformance (vendored copy) @regression byte-identity to canonical xchain-hub/src/coins consensus_pin.js is byte-identical to the canonical xchain-hub copy",
+      "coin-registry conformance (vendored copy) @regression byte-identity to canonical xchain-hub/src/coins index.js is byte-identical to the canonical xchain-hub copy",
+      "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files BTC/mainnet vendored pin matches the vendored consensusHash",
+      "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files BTC/regtest vendored pin matches the vendored consensusHash",
+      "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files BTC/testnet vendored pin matches the vendored consensusHash",
+      "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files DOGE/mainnet vendored pin matches the vendored consensusHash",
+      "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files DOGE/regtest vendored pin matches the vendored consensusHash",
+      "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files DOGE/testnet vendored pin matches the vendored consensusHash",
+      "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files LTC/mainnet vendored pin matches the vendored consensusHash",
+      "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files LTC/regtest vendored pin matches the vendored consensusHash",
+      "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files LTC/testnet vendored pin matches the vendored consensusHash",
+      "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files mainnet boot verification accepts the shipped coin files without skipping verification",
+      "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files mainnet boot verification refuses a tampered BTC mainnet consensus subset",
+      "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files mainnet boot verification refuses a tampered DOGE mainnet consensus subset",
+      "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files mainnet boot verification refuses a tampered LTC mainnet consensus subset",
+      "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files mainnet pins cover every shipped coin",
+      "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files regtest pins cover every shipped coin",
+      "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files testnet pins cover every shipped coin",
+      "coin-registry conformance (vendored copy) @regression pin == consensusHash over the vendored files verifyConsensusPin passes for every network on the vendored bundle"
+    ],
     "c62e802a0e07ff21": [
       "indexer http-surface security: rate limit and response headers helmet denies framing",
       "indexer http-surface security: rate limit and response headers helmet does not advertise the server framework",
@@ -22178,7 +22188,7 @@
   "scripts": {
     "test": {
       "fileCount": 1783,
-      "titleCount": 17126,
+      "titleCount": 17136,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -22951,7 +22961,7 @@
         "test/unit/coins/address_params_parity.test.js": "fe65ce37de9b0b0a",
         "test/unit/coins/bridge_escrow_addresses.test.js": "e53e052972bf94f7",
         "test/unit/coins/bridge_escrow_keylessness.test.js": "49c8ba1c94fbc37e",
-        "test/unit/coins/coins_conformance.test.js": "2442df610ebb6911",
+        "test/unit/coins/coins_conformance.test.js": "c61a65c7dd5505a3",
         "test/unit/coins/fee_payment_mode_comment_twin.test.js": "489e8a6cb9e1177e",
         "test/unit/coins/fee_payment_mode_registry.test.js": "04f3052dcfe1e047",
         "test/unit/config/balance_delta_mode.test.js": "b7ca2aca3b5a37c6",
@@ -24362,7 +24372,7 @@
     },
     "test:regression": {
       "fileCount": 1360,
-      "titleCount": 13498,
+      "titleCount": 13508,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -24994,7 +25004,7 @@
         "test/unit/chain/utf8mb4_raw_wire_fields.test.js": "534e6d3195bb81fd",
         "test/unit/chain/utf8mb4_user_text_columns.test.js": "5760ac49e2afb048",
         "test/unit/chain/utxo_tracker_unavailable.test.js": "90ad908fbf1ec561",
-        "test/unit/coins/coins_conformance.test.js": "2442df610ebb6911",
+        "test/unit/coins/coins_conformance.test.js": "c61a65c7dd5505a3",
         "test/unit/config/config.test.js": "ca901868920fa051",
         "test/unit/config/config_read_env_now.test.js": "37606b0d7aec00fe",
         "test/unit/config/genesis_airdrop_config_pinning.test.js": "6e9aa937f4be8f15",
@@ -26482,7 +26492,7 @@
     },
     "test:regression:full": {
       "fileCount": 1360,
-      "titleCount": 13498,
+      "titleCount": 13508,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -27114,7 +27124,7 @@
         "test/unit/chain/utf8mb4_raw_wire_fields.test.js": "534e6d3195bb81fd",
         "test/unit/chain/utf8mb4_user_text_columns.test.js": "5760ac49e2afb048",
         "test/unit/chain/utxo_tracker_unavailable.test.js": "90ad908fbf1ec561",
-        "test/unit/coins/coins_conformance.test.js": "2442df610ebb6911",
+        "test/unit/coins/coins_conformance.test.js": "c61a65c7dd5505a3",
         "test/unit/config/config.test.js": "ca901868920fa051",
         "test/unit/config/config_read_env_now.test.js": "37606b0d7aec00fe",
         "test/unit/config/genesis_airdrop_config_pinning.test.js": "6e9aa937f4be8f15",
