@@ -52,4 +52,39 @@ module.exports = {
         await this.doQuery(query, args);
     },
 
+    // Valid deposits made since the caller's previous EXECUTE of this contract in
+    // the transaction, before this execution and scoped to the target contract.
+    async getTransactionPaymentsForVM(contractIndex, executionActionIndex){
+        let query = `SELECT tick.tick AS tick, deposit.amount
+                     FROM actions execution_action
+                     INNER JOIN actions deposit_action
+                        ON deposit_action.tx_index = execution_action.tx_index
+                     INNER JOIN deposits deposit
+                        ON deposit.action_index = deposit_action.action_index
+                     INNER JOIN index_statuses deposit_status
+                        ON deposit_status.id = deposit.status_id
+                     INNER JOIN index_tickers tick
+                        ON tick.id = deposit.tick_id
+                     WHERE execution_action.action_index = ?
+                       AND deposit.contract_index = ?
+                       AND deposit_action.source_id = execution_action.source_id
+                       AND deposit_action.action_index < execution_action.action_index
+                       AND deposit_action.action_index > COALESCE((
+                           SELECT MAX(prev.action_index)
+                           FROM actions prev
+                           INNER JOIN contract_executions e
+                              ON e.action_index = prev.action_index
+                           INNER JOIN index_actions prev_kind
+                              ON prev_kind.id = prev.action_id
+                             AND prev_kind.action = 'EXECUTE'
+                           WHERE prev.tx_index = execution_action.tx_index
+                             AND prev.source_id = execution_action.source_id
+                             AND e.contract_index = deposit.contract_index
+                             AND prev.action_index < execution_action.action_index
+                       ), 0)
+                       AND deposit_status.status = 'valid'
+                     ORDER BY deposit_action.action_index ASC`;
+        return this.doQuery(query, [executionActionIndex, contractIndex]);
+    },
+
 };

@@ -73,6 +73,7 @@ describe('actions/execute/nested_gas_sum: the bounded nested refund sum @regress
                     getPollResultsForVM: async () => ({}),
                     getContractStakeRowCountForVM: async () => 0,
                     getContractStakeDataForVM: async () => ({}),
+                    getTransactionPaymentsForVM: async () => [],
                     createSavepoint: async (n) => n,
                     releaseSavepoint: async () => {},
                     rollbackToSavepoint: async () => {},

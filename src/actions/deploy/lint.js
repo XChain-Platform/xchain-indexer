@@ -108,6 +108,9 @@ async function resolveLintFlags(deploy, data){
     // Regex group nesting is a block-time gate. Before its activation the VM uses
     // the historical tokenizer and produces the same deploy verdict as this build did.
     let enforceLintRegexGroupDepth = await deploy.actions.protocolChanges.isEnabled('LINT_REGEX_GROUP_DEPTH', data['BLOCK_INDEX']);
+    // Tokenizer completeness is a block-time gate. Before its activation the VM keeps
+    // the historical verdict when the bounded depth-scan tokenizer stops early.
+    let enforceLintTokenizerComplete = await deploy.actions.protocolChanges.isEnabled('LINT_TOKENIZER_COMPLETE', data['BLOCK_INDEX']);
     // banned-rest (unmeterable rest positions) is the deploy half of
     // REST_PATTERN_METER. Its VM twin wraps a top-level rest's source in the
     // size-charged helper; the positions with no addressable source cannot be
@@ -117,7 +120,7 @@ async function resolveLintFlags(deploy, data){
     // the chain already accepted. Below the flag day the rule is dropped and the
     // historical verdict replays byte-identically.
     let enforceBannedRest = await deploy.actions.protocolChanges.isEnabled('REST_PATTERN_METER', data['BLOCK_INDEX']);
-    return { enforceBannedAsync, enforceLintHardening, enforceBannedGenerator, enforceBannedWasm, enforceLintGlobalAlias, enforceLintOptionalChain, enforceBannedWith, enforceLintNestingDepth, enforceLintDestructure, enforceBannedRest, enforceLintSyntaxDepth, enforceLintRegexGroupDepth };
+    return { enforceBannedAsync, enforceLintHardening, enforceBannedGenerator, enforceBannedWasm, enforceLintGlobalAlias, enforceLintOptionalChain, enforceBannedWith, enforceLintNestingDepth, enforceLintDestructure, enforceBannedRest, enforceLintSyntaxDepth, enforceLintRegexGroupDepth, enforceLintTokenizerComplete };
 }
 
 /**
