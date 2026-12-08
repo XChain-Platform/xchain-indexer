@@ -25,6 +25,7 @@
 // and every mixin read the same instance of each.
 const { CANONICAL_CARET_ID } = require('../shared.js');
 const { fitsUtf8mb3 } = require('../utf8mb3.js');
+const { indexIdCreationSuppressed } = require('./resolve_only.js');
 
 const { getLogger } = require('../../observability/index.js');
 
@@ -183,7 +184,8 @@ module.exports = {
             // it would resurrect the deleted id and re-open the wire ^<id> fork. See
             // suppressIndexIdCreation (constructor) and rollback.js. Returns null; the
             // refresh callers treat a null address_id as a no-op (no balances to update).
-            if(this.suppressIndexIdCreation)
+            // A handler's resolve-only read (resolve_only.js) lands here too, scoped to it.
+            if(indexIdCreationSuppressed(this))
                 return null;
             if(this.transactionConnection != null)
                 id = await newAddressIds.assignInBlock(this, address, blockIndex);
