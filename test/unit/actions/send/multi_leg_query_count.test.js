@@ -9,6 +9,7 @@ const sinon = require('sinon');
 
 const { createMockIndexer, createBaseData, createTokenInfo } = require('../../../fixtures/mocks.js');
 const { getLogger } = require('../../../../src/observability/index.js');
+const Database = require('../../../../src/db/index.js');
 const Send = require('../../../../src/actions/send/index.js');
 const fixture = require('../../../fixtures/send/multi_leg_ledger_rows.json');
 
@@ -66,6 +67,18 @@ function sortedBalances(rows){
     return rows.sort((a, b) => a.address.localeCompare(b.address) || a.tick.localeCompare(b.tick));
 }
 
+function assertOneStatement(result, prefix){
+    assert.strictEqual(result.statements.filter((sql) => sql.startsWith(prefix)).length, 1);
+}
+
+function assertBulkStatementShape(result){
+    assertOneStatement(result, 'SELECT id, address FROM index_addresses WHERE id IN');
+    assertOneStatement(result, 'SELECT id, tick FROM index_tickers WHERE id IN');
+    assertOneStatement(result, 'INSERT INTO sends');
+    assertOneStatement(result, 'INSERT INTO credits');
+    assertOneStatement(result, 'INSERT INTO debits');
+}
+
 async function runSend(count, options = {}){
     let indexer = createMockIndexer();
     indexer.config['GAS_SCHEDULE'] = { VM_GUARD_GAS_CEILING: 1000 };
@@ -95,11 +108,23 @@ async function runSend(count, options = {}){
     db.blockIndex = 100;
     db.suppressIndexIdCreation = false;
     db.probeRecoveryPending = sinon.stub().resolves(false);
+    db._smtTouched = new Set();
+    db.smtAddressName = Database.prototype.smtAddressName.bind(db);
+    db.smtTickName = Database.prototype.smtTickName.bind(db);
+    db.smtTouchNames = Database.prototype.smtTouchNames.bind(db);
 
     db.doQuery.callsFake(async (sql, args = []) => {
         sql = String(sql);
+        if(sql.startsWith('SELECT id, address FROM index_addresses WHERE id IN'))
+            return args.map((id) => ({ id, address: addressNames.get(Number(id)) }));
+        if(sql.startsWith('SELECT id, tick FROM index_tickers WHERE id IN'))
+            return args.map((id) => ({ id, tick: Number(id) === token.TICK_ID ? token.TICK : gas.TICK }));
         if(sql.startsWith('SELECT id, address FROM index_addresses'))
             return args.map((address) => ({ id: addressIds.get(address), address }));
+        if(sql.startsWith('SELECT address FROM index_addresses WHERE id='))
+            return [{ address: addressNames.get(args[0]) }];
+        if(sql.startsWith('SELECT tick FROM index_tickers WHERE id='))
+            return [{ tick: Number(args[0]) === token.TICK_ID ? token.TICK : gas.TICK }];
         if(sql.includes('FROM addresses a1')) return [];
         if(sql.includes('FROM token_controllers')){
             if(!options.controllers) return [];
@@ -277,9 +302,7 @@ describe('SEND multi-leg statement bound @regression @tier1', function () {
 
         for(const [count, result] of [[10, ten], [1000, thousand]]){
             assert.deepStrictEqual(result.rows, fixture.cases[String(count)]);
-            assert.strictEqual(result.statements.filter((sql) => sql.startsWith('INSERT INTO sends')).length, 1);
-            assert.strictEqual(result.statements.filter((sql) => sql.startsWith('INSERT INTO credits')).length, 1);
-            assert.strictEqual(result.statements.filter((sql) => sql.startsWith('INSERT INTO debits')).length, 1);
+            assertBulkStatementShape(result);
         }
     });
 
