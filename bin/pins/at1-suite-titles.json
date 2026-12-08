@@ -1010,6 +1010,10 @@
       "token policy list references rejects a non-integer origin block",
       "token policy list references rejects a non-integer root"
     ],
+    "0d25edd53be8c8ed": [
+      "VM transaction payment attribution keeps Mainnet on a future placeholder while testnet and regtest are active",
+      "VM transaction payment attribution selects only earlier valid deposits in the execution transaction from its true source"
+    ],
     "0d2850114fcff5fa": [
       "HubDbSync _applyRow datetime coercion @regression @tier2 does not mangle non-datetime string columns (hashes, ticks)",
       "HubDbSync _applyRow datetime coercion @regression @tier2 falls back to the shape rewrite when the column type is unknown",
@@ -1067,6 +1071,20 @@
       "getlatestblock price_landing_clear @regression @tier1 shares concurrent scans for the same frontier and bound",
       "getlatestblock price_landing_clear @regression @tier1 starts a new scan when the decoder bound changes",
       "getlatestblock price_landing_clear @regression @tier1 stops short of the first PRICE block above the delivered frontier"
+    ],
+    "0e0d357ec003b150": [
+      "Execute (EXECUTE) @regression @tier2 VM failure paths normalises a revert to a stable status token (not raw error string)",
+      "Execute (EXECUTE) @regression @tier2 VM failure paths normalises out_of_gas to out_of_resource",
+      "Execute (EXECUTE) @regression @tier2 VM failure paths rolls back state changes on emission failure",
+      "Execute (EXECUTE) @regression @tier2 VM failure paths still calls createContractExecution on VM failure",
+      "Execute (EXECUTE) @regression @tier2 valid execution with VM STATUS is valid on successful VM execution",
+      "Execute (EXECUTE) @regression @tier2 valid execution with VM applies state changes via createContractState",
+      "Execute (EXECUTE) @regression @tier2 valid execution with VM applies state deletes via createContractState with null value",
+      "Execute (EXECUTE) @regression @tier2 valid execution with VM clamps an over-ceiling SUCCESS gasUsed to the protocol ceiling",
+      "Execute (EXECUTE) @regression @tier2 valid execution with VM clamps an over-ceiling SUCCESS to the caller-funded reservation, not the protocol ceiling",
+      "Execute (EXECUTE) @regression @tier2 valid execution with VM omits the VM payment context before activation",
+      "Execute (EXECUTE) @regression @tier2 valid execution with VM threads same-transaction caller deposits into the VM payment context",
+      "Execute (EXECUTE) @regression @tier2 valid execution with VM vm.execute called with correct method and params"
     ],
     "0e1fdb59a16d241f": [
       "ROLLCALL epoch close (\u00a73.4) deferral: every way of not knowing defers when the DOGE peer cannot decide, rather than reading silence as absence",
@@ -7975,6 +7993,17 @@
       "hub mirror barrier reads fail closed on a query error @regression @tier1 a failed price read leaves the synced height untouched",
       "hub mirror barrier reads fail closed on a query error @regression @tier1 the snapshot presence barrier stays shut when the mirror read throws"
     ],
+    "54ea8fa4b29e5fef": [
+      "VM transaction payment attribution against the real schema A credits a deposit before an execution in the same batch transaction",
+      "VM transaction payment attribution against the real schema B excludes a deposit in an earlier transaction",
+      "VM transaction payment attribution against the real schema C excludes a deposit to another contract",
+      "VM transaction payment attribution against the real schema D excludes an invalid deposit",
+      "VM transaction payment attribution against the real schema E excludes a deposit after the execution",
+      "VM transaction payment attribution against the real schema F credits only deposits settled after the previous same-contract execution",
+      "VM transaction payment attribution against the real schema G gives a nested contract execution an empty payment map",
+      "VM transaction payment attribution against the real schema H credits a deposit guarded by the target contract",
+      "VM transaction payment attribution against the real schema I credits a deposit before a guarded send by the caller"
+    ],
     "54fd86289db48f29": [
       "VM oracle snapshot-age causality gate (getOracleDataForVM age query) @regression @tier1 gate: which age query is emitted mainnet AT/ABOVE its per-coin height caps the age query",
       "VM oracle snapshot-age causality gate (getOracleDataForVM age query) @regression @tier1 gate: which age query is emitted mainnet BELOW its per-coin height is INERT: age query stays uncapped (byte-identical replay)",
@@ -9252,24 +9281,6 @@
       "batch settlement value ledger: oracle fees @regression @tier1 with NO ledger accepts the same output every time, byte-identically",
       "batch settlement value ledger: oracle fees @regression @tier1 with NO ledger still rejects an underpayment with the unchanged error shape"
     ],
-    "61092360653b1902": [
-      "Deploy (DEPLOY) @regression @tier2 LINT_REGEX_GROUP_DEPTH deploy-lint gate threading passes the resolved off state before activation",
-      "Deploy (DEPLOY) @regression @tier2 LINT_REGEX_GROUP_DEPTH deploy-lint gate threading passes the resolved on state at activation",
-      "Deploy (DEPLOY) @regression @tier2 Pkg 3 deploy-lint gate threading (banned-generator + banned-wasm) LTC and DOGE flip ON at their own ratified heights",
-      "Deploy (DEPLOY) @regression @tier2 Pkg 3 deploy-lint gate threading (banned-generator + banned-wasm) at the BTC mainnet height (961000): both flags ON",
-      "Deploy (DEPLOY) @regression @tier2 Pkg 3 deploy-lint gate threading (banned-generator + banned-wasm) below the BTC mainnet height (960999): both flags OFF, contract still accepted",
-      "Deploy (DEPLOY) @regression @tier2 Pkg 3 deploy-lint gate threading (banned-generator + banned-wasm) does NOT track the Pkg 3 gate (a separate epoch, resolved separately)",
-      "Deploy (DEPLOY) @regression @tier2 Pkg 3 deploy-lint gate threading (banned-generator + banned-wasm) is ON on mainnet at every height, genesis included (armed by the 2026-09-09 ruling)",
-      "Deploy (DEPLOY) @regression @tier2 Pkg 3 deploy-lint gate threading (banned-generator + banned-wasm) is per-coin: LTC and DOGE mainnet at the BTC height stay OFF",
-      "Deploy (DEPLOY) @regression @tier2 Pkg 3 deploy-lint gate threading (banned-generator + banned-wasm) regtest is genesis-armed (both flags ON from height 0)",
-      "Deploy (DEPLOY) @regression @tier2 Pkg 3 deploy-lint gate threading (banned-generator + banned-wasm) threads enforceLintGlobalAlias as its own flag",
-      "Deploy (DEPLOY) @regression @tier2 Pkg 3 deploy-lint gate threading (banned-generator + banned-wasm) threads the new flags ALONGSIDE the existing async / lint-hardening flags (no regression)",
-      "Deploy (DEPLOY) @regression @tier2 REST_PATTERN_METER deploy-lint gate threading (banned-rest) at the flag day: enforceBannedRest ON",
-      "Deploy (DEPLOY) @regression @tier2 REST_PATTERN_METER deploy-lint gate threading (banned-rest) below the flag day: enforceBannedRest OFF, contract still accepted",
-      "Deploy (DEPLOY) @regression @tier2 REST_PATTERN_METER deploy-lint gate threading (banned-rest) threads enforceBannedWith from its own height row",
-      "Deploy (DEPLOY) @regression @tier2 REST_PATTERN_METER deploy-lint gate threading (banned-rest) threads enforceLintDestructure from its own height row",
-      "Deploy (DEPLOY) @regression @tier2 REST_PATTERN_METER deploy-lint gate threading (banned-rest) threads exactly the twelve enforce* flags validateSyntax reads"
-    ],
     "6125c439d7bdac50": [
       "Deposit (DEPOSIT) @regression @tier2 contract validations rejects a coercible non-canonical CONTRACT_ACTION_INDEX (2.0) as (format)",
       "Deposit (DEPOSIT) @regression @tier2 contract validations rejects a leading-zero CONTRACT_ACTION_INDEX (07) as (format)",
@@ -10163,6 +10174,12 @@
     "6a3d32983360fd81": [
       "07 Deterministic simultaneous-expiry ordering @regression @tier2 getExpiredCoinpayObligations returns same-block expirations in ascending action_index order",
       "07 Deterministic simultaneous-expiry ordering @regression @tier2 getPendingCoinpayObligationsByOrder returns obligations in ascending action_index order"
+    ],
+    "6a5653a10b1d8af2": [
+      "token stats family @regression @tier1 matches a fresh backfill block by block and moves holders through zero",
+      "token stats family @regression @tier1 normalizes exponent supply exactly before writing stats_token",
+      "token stats family @regression @tier1 reverses the last three blocks to the same result as a shorter fresh backfill",
+      "token stats family @regression @tier1 uses the same bulk statement count for 3 and 300 changed pairs"
     ],
     "6a831bac41f71da0": [
       "ISSUE_INHERITED_MINT_WINDOW gate @regression @tier2 gate OFF: the legacy rejection of an inherited opened window is preserved",
@@ -11862,6 +11879,12 @@
       "remote_token_snapshots mirror contract round trips a finalized fixture and keeps it through a fenced source-chain retraction",
       "remote_token_snapshots never-retracted mirror skips an unfenced deletion"
     ],
+    "7d474722ba76eb25": [
+      "rollback stats refresh @regression @tier1 collects before the purge and applies after projections inside the transaction",
+      "rollback stats refresh @regression @tier1 commits when the stats engine resets a failed family",
+      "rollback stats refresh @regression @tier1 restores index id creation suppression after a stats apply throws",
+      "rollback stats refresh @regression @tier1 rolls back the transaction when stats apply reports a deadlock"
+    ],
     "7d72f5dfb71d569a": [
       "SQL literal scanner does not treat a bare id as mirrored when a non-passed table participates",
       "SQL literal scanner extracts property-held, array-held, call argument and concatenation operands",
@@ -12348,18 +12371,6 @@
       "anchor_reward_attestations.created_at is DATETIME @regression the dated migration pins the session time zone and MODIFYs the column",
       "anchor_reward_attestations.created_at is DATETIME @regression the definition declares no column of type TIMESTAMP"
     ],
-    "8317fd5e6c11fbf8": [
-      "Execute (EXECUTE) @regression @tier2 VM failure paths normalises a revert to a stable status token (not raw error string)",
-      "Execute (EXECUTE) @regression @tier2 VM failure paths normalises out_of_gas to out_of_resource",
-      "Execute (EXECUTE) @regression @tier2 VM failure paths rolls back state changes on emission failure",
-      "Execute (EXECUTE) @regression @tier2 VM failure paths still calls createContractExecution on VM failure",
-      "Execute (EXECUTE) @regression @tier2 valid execution with VM STATUS is valid on successful VM execution",
-      "Execute (EXECUTE) @regression @tier2 valid execution with VM applies state changes via createContractState",
-      "Execute (EXECUTE) @regression @tier2 valid execution with VM applies state deletes via createContractState with null value",
-      "Execute (EXECUTE) @regression @tier2 valid execution with VM clamps an over-ceiling SUCCESS gasUsed to the protocol ceiling",
-      "Execute (EXECUTE) @regression @tier2 valid execution with VM clamps an over-ceiling SUCCESS to the caller-funded reservation, not the protocol ceiling",
-      "Execute (EXECUTE) @regression @tier2 valid execution with VM vm.execute called with correct method and params"
-    ],
     "831b6b5a1dd1850f": [
       "04 complex actions \u2013 BATCH, SLEEP, SWEEP, DESTROY, LIST, AIRDROP @regression @tier2 AIRDROP format 0 \u2013 airdrop to address list ADDR1 balance should decrease by total airdrop amount (2 recipients \u00d7 5)",
       "04 complex actions \u2013 BATCH, SLEEP, SWEEP, DESTROY, LIST, AIRDROP @regression @tier2 AIRDROP format 0 \u2013 airdrop to address list ADDR2 should receive 5 XTOKEN from the airdrop",
@@ -12643,6 +12654,11 @@
       "effective lists in open cross-chain orders exports edited list ids at and above the export gate",
       "effective lists in open cross-chain orders leaves creation list ids unchanged below the export gate",
       "effective lists in open cross-chain orders resolves edited allow and block lists for orders and swaps"
+    ],
+    "883488fb3cd7d0c9": [
+      "protocol_changes/LINT_TOKENIZER_COMPLETE row @regression @tier1 is active from mainnet and regtest genesis and unarmed on testnet",
+      "protocol_changes/LINT_TOKENIZER_COMPLETE row @regression @tier1 is registered in part 5 and has the registry shape",
+      "protocol_changes/LINT_TOKENIZER_COMPLETE row @regression @tier1 matches the bundled VM activation map per network"
     ],
     "883ed5c19fe43878": [
       "HubPushQueue _isDue() caps backoff at maxBackoffMs",
@@ -15418,6 +15434,11 @@
       "LIST create format helpers @regression @tier3 stores the legacy format 0 create rows byte-identically",
       "LIST create format helpers @regression @tier3 stores the legacy format 1 edit rows byte-identically",
       "LIST create format helpers @regression @tier3 stores the legacy union create rows byte-identically"
+    ],
+    "a9c008206e58f9ce": [
+      "DEPLOY tokenizer-complete network parity @regression @tier1 accepts a finishing source on both networks when each gate is active",
+      "DEPLOY tokenizer-complete network parity @regression @tier1 accepts an unfinished-tokenizer source on testnet below the sentinel",
+      "DEPLOY tokenizer-complete network parity @regression @tier1 refuses an unfinished-tokenizer source on mainnet at any height"
     ],
     "aa53b3fa76d41c98": [
       "BET action handler @regression @tier2 accepts a minimal valid create and stores the open feed",
@@ -18288,6 +18309,26 @@
       "HubDbSync price bootstrap throughput and progress @regression @tier2 stays silent on a drain that finishes inside the progress interval",
       "HubDbSync price bootstrap throughput and progress @regression @tier2 still stops the page at the first unappliable row",
       "HubDbSync price bootstrap throughput and progress @regression @tier2 uses the fail-loud write seam for the atomic page statement"
+    ],
+    "d1f52454777b1207": [
+      "Deploy (DEPLOY) @regression @tier2 LINT_REGEX_GROUP_DEPTH deploy-lint gate threading passes the resolved off state before activation",
+      "Deploy (DEPLOY) @regression @tier2 LINT_REGEX_GROUP_DEPTH deploy-lint gate threading passes the resolved on state at activation",
+      "Deploy (DEPLOY) @regression @tier2 LINT_TOKENIZER_COMPLETE deploy-lint gate threading passes the resolved off state before activation",
+      "Deploy (DEPLOY) @regression @tier2 LINT_TOKENIZER_COMPLETE deploy-lint gate threading passes the resolved on state at activation",
+      "Deploy (DEPLOY) @regression @tier2 Pkg 3 deploy-lint gate threading (banned-generator + banned-wasm) LTC and DOGE flip ON at their own ratified heights",
+      "Deploy (DEPLOY) @regression @tier2 Pkg 3 deploy-lint gate threading (banned-generator + banned-wasm) at the BTC mainnet height (961000): both flags ON",
+      "Deploy (DEPLOY) @regression @tier2 Pkg 3 deploy-lint gate threading (banned-generator + banned-wasm) below the BTC mainnet height (960999): both flags OFF, contract still accepted",
+      "Deploy (DEPLOY) @regression @tier2 Pkg 3 deploy-lint gate threading (banned-generator + banned-wasm) does NOT track the Pkg 3 gate (a separate epoch, resolved separately)",
+      "Deploy (DEPLOY) @regression @tier2 Pkg 3 deploy-lint gate threading (banned-generator + banned-wasm) is ON on mainnet at every height, genesis included (armed by the 2026-09-09 ruling)",
+      "Deploy (DEPLOY) @regression @tier2 Pkg 3 deploy-lint gate threading (banned-generator + banned-wasm) is per-coin: LTC and DOGE mainnet at the BTC height stay OFF",
+      "Deploy (DEPLOY) @regression @tier2 Pkg 3 deploy-lint gate threading (banned-generator + banned-wasm) regtest is genesis-armed (both flags ON from height 0)",
+      "Deploy (DEPLOY) @regression @tier2 Pkg 3 deploy-lint gate threading (banned-generator + banned-wasm) threads enforceLintGlobalAlias as its own flag",
+      "Deploy (DEPLOY) @regression @tier2 Pkg 3 deploy-lint gate threading (banned-generator + banned-wasm) threads the new flags ALONGSIDE the existing async / lint-hardening flags (no regression)",
+      "Deploy (DEPLOY) @regression @tier2 REST_PATTERN_METER deploy-lint gate threading (banned-rest) at the flag day: enforceBannedRest ON",
+      "Deploy (DEPLOY) @regression @tier2 REST_PATTERN_METER deploy-lint gate threading (banned-rest) below the flag day: enforceBannedRest OFF, contract still accepted",
+      "Deploy (DEPLOY) @regression @tier2 REST_PATTERN_METER deploy-lint gate threading (banned-rest) threads enforceBannedWith from its own height row",
+      "Deploy (DEPLOY) @regression @tier2 REST_PATTERN_METER deploy-lint gate threading (banned-rest) threads enforceLintDestructure from its own height row",
+      "Deploy (DEPLOY) @regression @tier2 REST_PATTERN_METER deploy-lint gate threading (banned-rest) threads exactly the thirteen enforce* flags validateSyntax reads"
     ],
     "d2042aa3438cc5fe": [
       "Dispense action handler @regression @tier2 multiple matching dispensers: createDispense called for each",
@@ -22273,8 +22314,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1789,
-      "titleCount": 17210,
+      "fileCount": 1795,
+      "titleCount": 17239,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -22454,7 +22495,7 @@
         "test/unit/actions/contract/deploy.test/code_encoding.test.js": "367a4c78df954f22",
         "test/unit/actions/contract/deploy.test/constructor_effects.test.js": "e210414f76e3a5c4",
         "test/unit/actions/contract/deploy.test/constructor_run.test.js": "1dba21dcae74ba83",
-        "test/unit/actions/contract/deploy.test/lint_gates.test.js": "61092360653b1902",
+        "test/unit/actions/contract/deploy.test/lint_gates.test.js": "d1f52454777b1207",
         "test/unit/actions/contract/deploy.test/lint_nesting_depth_flag.test.js": "ab34cd8eb7de34ce",
         "test/unit/actions/contract/deploy.test/lint_optional_chain_gate.test.js": "bbd68a0083195dfe",
         "test/unit/actions/contract/deploy.test/lint_syntax_depth_flag.test.js": "0ac6b8f516829fe7",
@@ -22492,6 +22533,7 @@
         "test/unit/actions/cross_chain_remote_token_signatures.test.js": "387988e713715415",
         "test/unit/actions/deploy/nesting_depth_parity.test.js": "321baaba9c5cb966",
         "test/unit/actions/deploy/regex_group_depth_parity.test.js": "8ac05ebd675684df",
+        "test/unit/actions/deploy/tokenizer_complete_parity.test.js": "a9c008206e58f9ce",
         "test/unit/actions/deploy/tokenizer_error_overflow.test.js": "2baa6953b5ca599b",
         "test/unit/actions/deploy/wire_params.test.js": "0276c82b670c2f09",
         "test/unit/actions/execute.test.js": "7a6b77bff3698035",
@@ -22502,7 +22544,7 @@
         "test/unit/actions/execute.test/guard_emitted_host_request_id_below_gate.test.js": "494348d00a38395f",
         "test/unit/actions/execute.test/slash_emission.test.js": "5ec5de0135d41cfb",
         "test/unit/actions/execute.test/slash_window_wiring.test.js": "c6a7f94ec5896597",
-        "test/unit/actions/execute.test/vm_execution.test.js": "8317fd5e6c11fbf8",
+        "test/unit/actions/execute.test/vm_execution.test.js": "0e0d357ec003b150",
         "test/unit/actions/execute/emission_amount_format_gate.test.js": "2cd234a826e24226",
         "test/unit/actions/execute/fee_capped_at_held_gas.test.js": "a4956b23e870d36b",
         "test/unit/actions/execute/fee_record.test.js": "740346fb9a561bbb",
@@ -23444,6 +23486,8 @@
         "test/unit/db/tickers/ticker_lookup_order.test.js": "9051d7fc84e9b1d6",
         "test/unit/db/tokens/supply_refresh_once_per_block.test.js": "1a278c22b8f80e7c",
         "test/unit/db/tokens/supply_representation.test.js": "460cf916bf38b33e",
+        "test/unit/db/transaction_payments/real_schema.test.js": "54ea8fa4b29e5fef",
+        "test/unit/db/transaction_payments/transaction_payments_for_vm.test.js": "0d25edd53be8c8ed",
         "test/unit/db/update_address_balance.test.js": "861b33b0ed92612c",
         "test/unit/db/update_tokens_index_id_concurrency.test.js": "157a12acb2f83ae1",
         "test/unit/db/utf8mb3_address_lookup.test.js": "36192deae8b7f079",
@@ -23848,6 +23892,7 @@
         "test/unit/protocol_changes/vm_twin/state_key_storable_row.test.js": "6774e6b116294c77",
         "test/unit/protocol_changes/vm_twin/string_receiver_meter_matches_vm.test.js": "6b0689a020374d28",
         "test/unit/protocol_changes/vm_twin/string_result_meter_matches_vm.test.js": "675ececccc918603",
+        "test/unit/protocol_changes/vm_twin/tokenizer_complete_row.test.js": "883488fb3cd7d0c9",
         "test/unit/protocol_changes/vm_twin/tostring_size_meter_matches_vm.test.js": "871567d15a6d9b15",
         "test/unit/protocol_changes/vm_twin/vm_lint_syntax_depth_matches_vm.test.js": "39deaa3f8a62287c",
         "test/unit/recovery/anchor_recovery_coverage.test.js": "e66b0c886d519c64",
@@ -23934,6 +23979,7 @@
         "test/unit/rollback/rollback_slash_restore_order.test.js": "1ef3d061fbdfa9cd",
         "test/unit/rollback/rollback_sweep_stats.test.js": "baff1a5bd4d4dfa1",
         "test/unit/rollback/rollcall_unwind_schema_gap.test.js": "947a8652e2bab804",
+        "test/unit/rollback/stats_refresh.test.js": "7d474722ba76eb25",
         "test/unit/rollcall/archive_publish_proof_row.test.js": "52f1691ce46c4e89",
         "test/unit/rollcall/archive_publish_set.test.js": "95206869451ac773",
         "test/unit/rollcall/db_rollcall_gates.test.js": "97eac3517509ca4d",
@@ -24004,6 +24050,7 @@
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_armed_set.test.js": "8e78b69ca3426aa3",
         "test/unit/state_tree_metric_interval/resolve.test.js": "9d44e5b93c3ff96b",
         "test/unit/state_tree_metric_interval/timer_binding.test.js": "4cdb3917487598cd",
+        "test/unit/stats/family_token.test.js": "6a5653a10b1d8af2",
         "test/unit/stats/stats_block_hook.test.js": "1db8ed3595529741",
         "test/unit/stats/stats_engine.test.js": "4917031237dd8272",
         "test/unit/stats/stats_outside_consensus.test.js": "bbba0c3a55d848c1",
@@ -24463,8 +24510,8 @@
       }
     },
     "test:regression": {
-      "fileCount": 1365,
-      "titleCount": 13579,
+      "fileCount": 1369,
+      "titleCount": 13597,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -24658,7 +24705,7 @@
         "test/unit/actions/contract/deploy.test/code_encoding.test.js": "367a4c78df954f22",
         "test/unit/actions/contract/deploy.test/constructor_effects.test.js": "e210414f76e3a5c4",
         "test/unit/actions/contract/deploy.test/constructor_run.test.js": "1dba21dcae74ba83",
-        "test/unit/actions/contract/deploy.test/lint_gates.test.js": "61092360653b1902",
+        "test/unit/actions/contract/deploy.test/lint_gates.test.js": "d1f52454777b1207",
         "test/unit/actions/contract/deploy.test/lint_nesting_depth_flag.test.js": "ab34cd8eb7de34ce",
         "test/unit/actions/contract/deploy.test/lint_optional_chain_gate.test.js": "bbd68a0083195dfe",
         "test/unit/actions/contract/deploy.test/lint_syntax_depth_flag.test.js": "0ac6b8f516829fe7",
@@ -24693,6 +24740,7 @@
         "test/unit/actions/contract/xexec.test.js": "59b7b8fc88f1b6e2",
         "test/unit/actions/cross_chain_remote_token_accept.test.js": "cd1e44eb5d10c034",
         "test/unit/actions/cross_chain_remote_token_signatures.test.js": "387988e713715415",
+        "test/unit/actions/deploy/tokenizer_complete_parity.test.js": "a9c008206e58f9ce",
         "test/unit/actions/execute.test.js": "7a6b77bff3698035",
         "test/unit/actions/execute.test/cross_contract.test.js": "c1156153bb6a807f",
         "test/unit/actions/execute.test/emission_routing.test.js": "281c89bed990ea31",
@@ -24701,7 +24749,7 @@
         "test/unit/actions/execute.test/guard_emitted_host_request_id_below_gate.test.js": "494348d00a38395f",
         "test/unit/actions/execute.test/slash_emission.test.js": "5ec5de0135d41cfb",
         "test/unit/actions/execute.test/slash_window_wiring.test.js": "c6a7f94ec5896597",
-        "test/unit/actions/execute.test/vm_execution.test.js": "8317fd5e6c11fbf8",
+        "test/unit/actions/execute.test/vm_execution.test.js": "0e0d357ec003b150",
         "test/unit/actions/execute/emission_amount_format_gate.test.js": "2cd234a826e24226",
         "test/unit/actions/execute/fee_capped_at_held_gas.test.js": "a4956b23e870d36b",
         "test/unit/actions/execute/fee_record.test.js": "740346fb9a561bbb",
@@ -25669,6 +25717,7 @@
         "test/unit/protocol_changes/vm_twin/state_key_storable_row.test.js": "6774e6b116294c77",
         "test/unit/protocol_changes/vm_twin/string_receiver_meter_matches_vm.test.js": "6b0689a020374d28",
         "test/unit/protocol_changes/vm_twin/string_result_meter_matches_vm.test.js": "675ececccc918603",
+        "test/unit/protocol_changes/vm_twin/tokenizer_complete_row.test.js": "883488fb3cd7d0c9",
         "test/unit/protocol_changes/vm_twin/tostring_size_meter_matches_vm.test.js": "871567d15a6d9b15",
         "test/unit/protocol_changes/vm_twin/vm_lint_syntax_depth_matches_vm.test.js": "39deaa3f8a62287c",
         "test/unit/recovery/anchor_recovery_coverage.test.js": "e66b0c886d519c64",
@@ -25735,6 +25784,7 @@
         "test/unit/rollback/rollback_slash_restore_order.test.js": "1ef3d061fbdfa9cd",
         "test/unit/rollback/rollback_sweep_stats.test.js": "baff1a5bd4d4dfa1",
         "test/unit/rollback/rollcall_unwind_schema_gap.test.js": "947a8652e2bab804",
+        "test/unit/rollback/stats_refresh.test.js": "7d474722ba76eb25",
         "test/unit/rollcall/archive_publish_proof_row.test.js": "52f1691ce46c4e89",
         "test/unit/rollcall/archive_publish_set.test.js": "95206869451ac773",
         "test/unit/rollcall/db_rollcall_gates.test.js": "97eac3517509ca4d",
@@ -25792,6 +25842,7 @@
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees.test.js": "d623f47649b38518",
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_2.test.js": "ee22ef37c7d06c2b",
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_armed_set.test.js": "8e78b69ca3426aa3",
+        "test/unit/stats/family_token.test.js": "6a5653a10b1d8af2",
         "test/unit/stats/stats_block_hook.test.js": "1db8ed3595529741",
         "test/unit/stats/stats_engine.test.js": "4917031237dd8272",
         "test/unit/stats/stats_outside_consensus.test.js": "bbba0c3a55d848c1",
@@ -25834,8 +25885,8 @@
       }
     },
     "test:regression:fast": {
-      "fileCount": 752,
-      "titleCount": 7667,
+      "fileCount": 756,
+      "titleCount": 7681,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -25904,6 +25955,7 @@
         "test/unit/actions/contract/deploy_contract_meta.test/storage.test.js": "ecb7501f02dad476",
         "test/unit/actions/contract/execute_host_fault.test.js": "044af0ce102bf587",
         "test/unit/actions/contract/execute_slash_ledger_consolidation.test.js": "5cc340e05ad6f3cf",
+        "test/unit/actions/deploy/tokenizer_complete_parity.test.js": "a9c008206e58f9ce",
         "test/unit/actions/execute.test/guard_async_emission_deny.test.js": "3b9f1cee5508f432",
         "test/unit/actions/execute.test/guard_emitted_host_discriminator.test.js": "5a6db7a73fd1307e",
         "test/unit/actions/execute.test/guard_emitted_host_request_id_below_gate.test.js": "494348d00a38395f",
@@ -26506,6 +26558,7 @@
         "test/unit/protocol_changes/vm_twin/state_key_storable_row.test.js": "6774e6b116294c77",
         "test/unit/protocol_changes/vm_twin/string_receiver_meter_matches_vm.test.js": "6b0689a020374d28",
         "test/unit/protocol_changes/vm_twin/string_result_meter_matches_vm.test.js": "675ececccc918603",
+        "test/unit/protocol_changes/vm_twin/tokenizer_complete_row.test.js": "883488fb3cd7d0c9",
         "test/unit/protocol_changes/vm_twin/tostring_size_meter_matches_vm.test.js": "871567d15a6d9b15",
         "test/unit/protocol_changes/vm_twin/vm_lint_syntax_depth_matches_vm.test.js": "39deaa3f8a62287c",
         "test/unit/recovery/anchor_recovery_coverage.test.js": "e66b0c886d519c64",
@@ -26532,6 +26585,7 @@
         "test/unit/rollback/bridge_transfers_reorg_delete.test.js": "bec27ec877526eee",
         "test/unit/rollback/market_pair_sweep_probe.test.js": "35e4f90c928ea8ef",
         "test/unit/rollback/rollback_coverage.test/escrow_rederive_status_sets.test.js": "f376c4531ee752c6",
+        "test/unit/rollback/stats_refresh.test.js": "7d474722ba76eb25",
         "test/unit/rollcall/archive_publish_proof_row.test.js": "52f1691ce46c4e89",
         "test/unit/rollcall/archive_publish_set.test.js": "95206869451ac773",
         "test/unit/rollcall/db_rollcall_gates.test.js": "97eac3517509ca4d",
@@ -26557,6 +26611,7 @@
         "test/unit/state_commitment/batched_net_balance.test.js": "83bbad471905a8ed",
         "test/unit/state_commitment/db_state_key_collation.test.js": "69f2a0c873378615",
         "test/unit/state_commitment/ledger_keys_block_filter.test.js": "161f7fb283a9bea4",
+        "test/unit/stats/family_token.test.js": "6a5653a10b1d8af2",
         "test/unit/stats/stats_block_hook.test.js": "1db8ed3595529741",
         "test/unit/stats/stats_engine.test.js": "4917031237dd8272",
         "test/unit/stats/stats_outside_consensus.test.js": "bbba0c3a55d848c1",
@@ -26592,8 +26647,8 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 1365,
-      "titleCount": 13579,
+      "fileCount": 1369,
+      "titleCount": 13597,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -26787,7 +26842,7 @@
         "test/unit/actions/contract/deploy.test/code_encoding.test.js": "367a4c78df954f22",
         "test/unit/actions/contract/deploy.test/constructor_effects.test.js": "e210414f76e3a5c4",
         "test/unit/actions/contract/deploy.test/constructor_run.test.js": "1dba21dcae74ba83",
-        "test/unit/actions/contract/deploy.test/lint_gates.test.js": "61092360653b1902",
+        "test/unit/actions/contract/deploy.test/lint_gates.test.js": "d1f52454777b1207",
         "test/unit/actions/contract/deploy.test/lint_nesting_depth_flag.test.js": "ab34cd8eb7de34ce",
         "test/unit/actions/contract/deploy.test/lint_optional_chain_gate.test.js": "bbd68a0083195dfe",
         "test/unit/actions/contract/deploy.test/lint_syntax_depth_flag.test.js": "0ac6b8f516829fe7",
@@ -26822,6 +26877,7 @@
         "test/unit/actions/contract/xexec.test.js": "59b7b8fc88f1b6e2",
         "test/unit/actions/cross_chain_remote_token_accept.test.js": "cd1e44eb5d10c034",
         "test/unit/actions/cross_chain_remote_token_signatures.test.js": "387988e713715415",
+        "test/unit/actions/deploy/tokenizer_complete_parity.test.js": "a9c008206e58f9ce",
         "test/unit/actions/execute.test.js": "7a6b77bff3698035",
         "test/unit/actions/execute.test/cross_contract.test.js": "c1156153bb6a807f",
         "test/unit/actions/execute.test/emission_routing.test.js": "281c89bed990ea31",
@@ -26830,7 +26886,7 @@
         "test/unit/actions/execute.test/guard_emitted_host_request_id_below_gate.test.js": "494348d00a38395f",
         "test/unit/actions/execute.test/slash_emission.test.js": "5ec5de0135d41cfb",
         "test/unit/actions/execute.test/slash_window_wiring.test.js": "c6a7f94ec5896597",
-        "test/unit/actions/execute.test/vm_execution.test.js": "8317fd5e6c11fbf8",
+        "test/unit/actions/execute.test/vm_execution.test.js": "0e0d357ec003b150",
         "test/unit/actions/execute/emission_amount_format_gate.test.js": "2cd234a826e24226",
         "test/unit/actions/execute/fee_capped_at_held_gas.test.js": "a4956b23e870d36b",
         "test/unit/actions/execute/fee_record.test.js": "740346fb9a561bbb",
@@ -27798,6 +27854,7 @@
         "test/unit/protocol_changes/vm_twin/state_key_storable_row.test.js": "6774e6b116294c77",
         "test/unit/protocol_changes/vm_twin/string_receiver_meter_matches_vm.test.js": "6b0689a020374d28",
         "test/unit/protocol_changes/vm_twin/string_result_meter_matches_vm.test.js": "675ececccc918603",
+        "test/unit/protocol_changes/vm_twin/tokenizer_complete_row.test.js": "883488fb3cd7d0c9",
         "test/unit/protocol_changes/vm_twin/tostring_size_meter_matches_vm.test.js": "871567d15a6d9b15",
         "test/unit/protocol_changes/vm_twin/vm_lint_syntax_depth_matches_vm.test.js": "39deaa3f8a62287c",
         "test/unit/recovery/anchor_recovery_coverage.test.js": "e66b0c886d519c64",
@@ -27864,6 +27921,7 @@
         "test/unit/rollback/rollback_slash_restore_order.test.js": "1ef3d061fbdfa9cd",
         "test/unit/rollback/rollback_sweep_stats.test.js": "baff1a5bd4d4dfa1",
         "test/unit/rollback/rollcall_unwind_schema_gap.test.js": "947a8652e2bab804",
+        "test/unit/rollback/stats_refresh.test.js": "7d474722ba76eb25",
         "test/unit/rollcall/archive_publish_proof_row.test.js": "52f1691ce46c4e89",
         "test/unit/rollcall/archive_publish_set.test.js": "95206869451ac773",
         "test/unit/rollcall/db_rollcall_gates.test.js": "97eac3517509ca4d",
@@ -27921,6 +27979,7 @@
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees.test.js": "d623f47649b38518",
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_2.test.js": "ee22ef37c7d06c2b",
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_armed_set.test.js": "8e78b69ca3426aa3",
+        "test/unit/stats/family_token.test.js": "6a5653a10b1d8af2",
         "test/unit/stats/stats_block_hook.test.js": "1db8ed3595529741",
         "test/unit/stats/stats_engine.test.js": "4917031237dd8272",
         "test/unit/stats/stats_outside_consensus.test.js": "bbba0c3a55d848c1",
