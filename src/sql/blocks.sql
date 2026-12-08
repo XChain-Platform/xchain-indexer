@@ -28,6 +28,7 @@ CREATE TABLE blocks (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_general_ci;
 
 CREATE INDEX block_index       ON blocks (block_index);
+CREATE INDEX block_time        ON blocks (block_time, block_index);
 CREATE INDEX ledger_hash_id    ON blocks (ledger_hash_id);
 CREATE INDEX actions_hash_id   ON blocks (actions_hash_id);
 CREATE INDEX contract_hash_id  ON blocks (contract_hash_id);

@@ -491,6 +491,14 @@
     "residue": "b9d086296d33ef63668b5c51f8e59da8588f833f6563b712e2fb1c64ebb568e3",
     "sha256": "7c99396b7a3f726c4e05b0545a36f3c5822e32cc4aa64f4b7ac857bd7cad6e0c"
   },
+  "2026-12-05-explorer-read-indexes.sql": {
+    "residue": "21b28fccd66510685bd0d5d0d8f22eb0d2d6faf9eed59444f5e25c7e3451ccff",
+    "sha256": "84412981ba042f4b03f39136d0bc7cd3ea28a48381859e07d93feccf964f8098"
+  },
+  "2026-12-05-stats-read-model-tables.sql": {
+    "residue": "9237ec31c2bbaeb3bf6c633aa2c5ec479f81205214e0aae0db41ad383599b74f",
+    "sha256": "8f01901eaa266714726fc3732f7fda04c0f33c1d43cae505b71913fc0e1e225c"
+  },
   "2026-12-06-anchor-actions-body-sha256.sql": {
     "residue": "1773eac547d9002beb0b14d678b35a5504b892e9e931d471786d5f56944428b7",
     "sha256": "ac0d90f2ebd7c04da850eac999860018a41dfb4e5c9bdf67f77aeede31b5294f"
