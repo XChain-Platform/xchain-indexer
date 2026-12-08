@@ -1,0 +1,49 @@
+{
+  "row": {
+    "id": 333,
+    "transfer_id": "7ca88df51800eeca8fbbd450823d85477fba27accca42e4c2818669b066f586d",
+    "snapshot_block": 157711,
+    "network": "testnet",
+    "src_chain": "BTC",
+    "src_action_index": 558,
+    "src_address": "tb1ql64k3uy9zgamkck5v6zwf7zantafzggse38nnl",
+    "dest_chain": "DOGE",
+    "dest_address": "ndNNBSVgGUvHfh6k3xYmZVstV7nLRacsnH",
+    "tick": "DOGE.BRIDGEQA",
+    "decimals": 0,
+    "amount": "40",
+    "effective_time": 1793079775,
+    "admit_block_btc": null,
+    "admit_block_ltc": null,
+    "admit_block_doge": 68024131,
+    "finalizing_view": 0,
+    "validator_signatures": "[{\"pubkey\":\"8a1215431e8143b2ebdc9fed2fe7f655ecc327c4efd66798bc4e5504a5d5b0a8\",\"sig\":\"2cdfe4412702c479e96f8d6e8c2886dfaeb26261261eb832e29468653060be21187fd307a0d1a1396fa74c456c17621bb64d48006adf7be50116841577f10901\"},{\"pubkey\":\"c1de91459e8bd93de9e3263c26d886058593d3fdae57ad0c1bd48ca3dd22f32a\",\"sig\":\"844c15e4db4484aac727e5974a3d03e80537c34a0ad933a49b2b77a97f4f21194a9c76f2957208bc6eb65225f1b93cec4530f0ae91bba2221eb598ce020d9d05\"},{\"pubkey\":\"2661bd8f42b910bbb471387b7c28eaa440fc3c99077c160a69f22859f924aa7d\",\"sig\":\"fbbc8eaac13d3f34b5e84ea7b87f14c8169b2015a64f326176dfff8eccbcbaa7408db6c346151e3c92bd8b25ec5bbcec4e9ad280268764edaffdc5ef0abe620e\"},{\"pubkey\":\"18e4c1d54c8932d51fa54e4bc0164461a0605fb801bfca21cad57fa74495c174\",\"sig\":\"e386291f65c2b4a7fdf62affc13b6edfd00c23b60dc577113b42f9f40330d81c3d18c807ce9e0df8d52918c7d1492367a2df49a5034482b63bf0a997cc14970e\"}]",
+    "status": "finalized",
+    "push_generation": 489,
+    "btc_chain_id": "0000000000c883c0c6b545a4127a7e7cdff486cd18935e0999cfe7c54683b347",
+    "created_at": "2026-10-27T02:21:25.000Z"
+  },
+  "validators": [
+    {
+      "pubkey": "18e4c1d54c8932d51fa54e4bc0164461a0605fb801bfca21cad57fa74495c174",
+      "weight": "50000.00000000"
+    },
+    {
+      "pubkey": "2661bd8f42b910bbb471387b7c28eaa440fc3c99077c160a69f22859f924aa7d",
+      "weight": "50000.00000000"
+    },
+    {
+      "pubkey": "72a25832d5f9d30baf704579fc440723f03cba55098cb2aac21063bf71029bad",
+      "weight": "50000.00000000"
+    },
+    {
+      "pubkey": "8a1215431e8143b2ebdc9fed2fe7f655ecc327c4efd66798bc4e5504a5d5b0a8",
+      "weight": "50000.00000000"
+    },
+    {
+      "pubkey": "c1de91459e8bd93de9e3263c26d886058593d3fdae57ad0c1bd48ca3dd22f32a",
+      "weight": "50000.00000000"
+    }
+  ],
+  "revivedAdmission": 68024418
+}

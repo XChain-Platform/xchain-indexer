@@ -231,6 +231,7 @@ const REGISTRY_ONLY_STEMS = Object.freeze([
     'vm_token_info_legacy_window',
     'vm_balance_snapshot_fixed_notation',
     'stake_snapshot_meter_activation',
+    'bridge_revive_admission',
 ]);
 
 const REPLACED = new Set(REPLACED_STEMS.concat(REGISTRY_ONLY_STEMS));

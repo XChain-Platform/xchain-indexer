@@ -62,3 +62,10 @@ addGate('order_expiry_cap_activation.ORDER_EXPIRY_CAP_ACTIVATION', 'height', {
     testnet: UNARMED,
     regtest: 0,
 });
+
+// Carry the signed admission map when a higher-generation bridge transfer revives.
+addGate('bridge_revive_admission.BRIDGE_REVIVE_ADMISSION_ACTIVATION', 'height', {
+    mainnet: 0,
+    testnet: UNARMED,
+    regtest: 0,
+});
