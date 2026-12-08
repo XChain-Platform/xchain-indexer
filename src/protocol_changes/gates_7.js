@@ -30,25 +30,39 @@ addGate('stake_key_proof_activation.STAKE_KEY_PROOF_ACTIVATION', 'height', {
     testnet: 165450,
     regtest: 0,
 });
-// Verify BTC dispatch signatures against the buried local stake snapshot. Mainnet
-// and regtest start at genesis; testnet stays unarmed until a coordinated height
-// is chosen. DOGE and LTC readers retain the declared mirror label.
+// The five rows below arm mainnet for 1.0.2 at BTC 981500, with LTC 3235500 and DOGE
+// 6512500 at the same instant (each tip plus 2405 BTC blocks at 144, 576 and 1440 a
+// day), so every indexer records a boundary still ahead of its own tip.
+
+// Verify BTC dispatch signatures against the buried local stake snapshot. DOGE and LTC
+// readers keep the declared mirror label; their keys set only the recorded boundary.
 addGate('dispatch_quorum.DISPATCH_SNAPSHOT_BURIAL_ACTIVATION', 'height', {
-    mainnet: 0,
+    mainnet: 981500,
+    'BTC:mainnet': 981500,
+    'LTC:mainnet': 3235500,
+    'DOGE:mainnet': 6512500,
     testnet: UNARMED,
     regtest: 0,
 });
 
-// Consume assembled chunk groups once and validate their decoded-byte fees before VM admission.
+// Consume assembled chunk groups once and validate their decoded-byte fees before VM
+// admission. Read at the processing chain's own block index.
 addGate('deploy_chunk_group_activation.DEPLOY_CHUNK_GROUP_ACTIVATION', 'height', {
-    mainnet: 0,
+    mainnet: 981500,
+    'BTC:mainnet': 981500,
+    'LTC:mainnet': 3235500,
+    'DOGE:mainnet': 6512500,
     testnet: UNARMED,
     regtest: 0,
 });
 
-// Bind digest-bearing archive wrappers to their decompressed JSON.
+// Bind digest-bearing archive wrappers to their decompressed JSON, read at the wrapper's
+// BTC snapshot on every chain; the LTC and DOGE keys set only the recorded boundary.
 addGate('archive_body_digest_activation.ARCHIVE_BODY_DIGEST_ACTIVATION', 'height', {
-    mainnet: 0,
+    mainnet: 981500,
+    'BTC:mainnet': 981500,
+    'LTC:mainnet': 3235500,
+    'DOGE:mainnet': 6512500,
     testnet: UNARMED,
     regtest: 0,
 });
@@ -56,25 +70,36 @@ addGate('archive_body_digest_activation.ARCHIVE_BODY_DIGEST_ACTIVATION', 'height
 // Bound synthetic order, swap and dispenser expiries processed in one block.
 addGate('protocol/constants.ORDER_EXPIRY_MAX_PER_BLOCK', 'constant', 25);
 
-// Activate the deterministic expiry prefix on mainnet and regtest.
+// Activate the deterministic expiry prefix, read at the processing chain's own block index.
 addGate('order_expiry_cap_activation.ORDER_EXPIRY_CAP_ACTIVATION', 'height', {
-    mainnet: 0,
+    mainnet: 981500,
+    'BTC:mainnet': 981500,
+    'LTC:mainnet': 3235500,
+    'DOGE:mainnet': 6512500,
     testnet: UNARMED,
     regtest: 0,
 });
 
-// Carry the signed admission map when a higher-generation bridge transfer revives.
+// Carry the signed admission map when a higher-generation bridge transfer revives, read
+// at the BTC snapshot on every chain; the LTC and DOGE keys set only the recorded boundary.
 addGate('bridge_revive_admission.BRIDGE_REVIVE_ADMISSION_ACTIVATION', 'height', {
-    mainnet: 0,
+    mainnet: 981500,
+    'BTC:mainnet': 981500,
+    'LTC:mainnet': 3235500,
+    'DOGE:mainnet': 6512500,
     testnet: UNARMED,
     regtest: 0,
 });
 
 // Expose deposits made by the execution's true source earlier in its transaction
-// as a read-only VM payment context. Mainnet must set this FUTURE placeholder to
-// a coordinated height before the field may affect finalized mainnet history.
+// as a read-only VM payment context. Read at the processing chain's own block index,
+// so mainnet arms for 1.0.2 at BTC 981500 with LTC 3235500 and DOGE 6512500 at the
+// same instant, each boundary still ahead of its own chain's tip.
 addGate('transaction_payment_activation.TRANSACTION_PAYMENT_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 981500,
+    'BTC:mainnet': 981500,
+    'LTC:mainnet': 3235500,
+    'DOGE:mainnet': 6512500,
     testnet: 0,
     regtest: 0,
 });

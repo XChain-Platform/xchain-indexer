@@ -25,8 +25,9 @@ const orders = require('../../../../../src/db/orders/order_info');
 const swaps = require('../../../../../src/db/swaps/swap_matches');
 const dispensers = require('../../../../../src/db/dispensers/dispense_matching');
 
-// Execute the production candidate and expiry SQL without a database service.
-function createBook(network = 'mainnet'){
+// Execute the production candidate and expiry SQL without a database service. The
+// default network arms the expiry cap at genesis, so low block indexes run capped.
+function createBook(network = 'regtest'){
     const sql = new DatabaseSync(':memory:');
     sql.exec(`CREATE TABLE index_statuses (id INTEGER, status TEXT);
         INSERT INTO index_statuses VALUES (1, 'valid'), (2, 'open'), (3, 'expired'), (4, 'invalid');

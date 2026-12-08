@@ -23,8 +23,9 @@ function signer(source) {
 
 const oldSigner = signer('old');
 const newSigner = signer('new');
-const declared = 150;
-const buried = 144;
+// Mainnet snapshot heights at and above the 1.0.2 burial boundary, BTC 981500.
+const declared = 981506;
+const buried = 981500;
 
 function fixture(coin = 'BTC', overrides = {}) {
     const handler = Object.create(Xexec.prototype);
@@ -145,15 +146,16 @@ describe('XEXEC dispatch snapshot resolution @regression @tier3', function () {
     });
 
     it('clamps the buried BTC lookup at genesis', async function () {
-        const f = fixture('BTC', { snapshot_block: 3 });
+        const f = fixture('BTC', { snapshot_block: 3, network: 'regtest' });
         f.set(0, [oldSigner.validator]);
         f.sign(oldSigner);
         assert.strictEqual((await f.verify()).quorumMet, true);
     });
 
-    it('ships mainnet and regtest armed at zero and testnet unarmed', function () {
+    it('ships mainnet at the 1.0.2 heights, regtest at zero and testnet unarmed', function () {
         assert.deepStrictEqual(gateRegistry.get(GATE), {
-            mainnet: 0, testnet: UNARMED, regtest: 0,
+            mainnet: 981500, 'BTC:mainnet': 981500, 'LTC:mainnet': 3235500, 'DOGE:mainnet': 6512500,
+            testnet: UNARMED, regtest: 0,
         });
     });
 
@@ -169,7 +171,7 @@ describe('XEXEC dispatch snapshot resolution @regression @tier3', function () {
         const row = gateRegistry.get(GATE);
         sinon.stub(gateRegistry.registry, 'read').callThrough()
             .withArgs(GATE).returns({ ...row, 'BTC:testnet': declared });
-        for (const height of [149, 150, 151]) {
+        for (const height of [declared - 1, declared, declared + 1]) {
             const f = fixture('BTC', { network: 'testnet', snapshot_block: height });
             const lookup = height < declared ? height : height - 6;
             f.set(lookup, [oldSigner.validator]);

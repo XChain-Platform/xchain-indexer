@@ -70,7 +70,9 @@ describe('startup drift detection sees whole live tables no SQL source declares 
 
     it('never flags a declared table or one a sharing service owns', async function () {
         const live = ['balances', 'schema_migrations', 'sync_meta', 'merkle_epochs', 'merkle_reorgs',
-            'sync_halt', 'sync_state', 'state_tree_roots', 'state_tree_nodes', 'escrow_leaf_journal'];
+            'sync_halt', 'sync_state', 'state_tree_roots', 'state_tree_nodes', 'escrow_leaf_journal',
+            'stats_counts', 'stats_members', 'stats_token', 'stats_address', 'stats_dispenser',
+            'stats_market'];
         const { store, summary } = await bootWithLiveTables(live);
         assert.strictEqual(store.size, 0, JSON.stringify([...store.keys()]));
         assert.strictEqual(summary, 'Schema shape: no undeclared tables, columns or indexes.');
@@ -102,8 +104,13 @@ describe('startup drift detection sees whole live tables no SQL source declares 
         if(!fs.existsSync(syncSql)) return this.skip();
         const indexerFiles = new Set(fs.readdirSync(SQL_DIR).filter(f => f.endsWith('.sql')));
         const overlap = fs.readdirSync(syncSql).filter(file => indexerFiles.has(file)).sort();
+        const classified = new Set(SYNC_SHAREABLE_DECLARED_TABLES);
         assert.deepStrictEqual(overlap.map(file => file.slice(0, -4)),
             SYNC_SHAREABLE_DECLARED_TABLES.slice().sort());
+        assert.deepStrictEqual([
+            'stats_counts', 'stats_members', 'stats_token',
+            'stats_address', 'stats_dispenser', 'stats_market'
+        ].filter(table => !classified.has(table)), []);
         const executableSql = raw => raw.split('\n')
             .map(line => line.replace(/--.*$/, '').trim())
             .filter(Boolean)

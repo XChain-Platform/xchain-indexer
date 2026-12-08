@@ -46,6 +46,7 @@ const INDEXES = {
     stats_market:    ['priced', 'active_volume', 'active_change'],
 };
 const HASH_NOTE = 'Explorer read model built by each node from its own hashed tables after the block hashes and state roots are computed; no consensus reader.';
+const LIFECYCLE_NOTE = 'Not streamed and excluded from snapshots (OPERATOR_LOCAL): each replica builds these tables itself with the vendored engine (xchain-sync src/stats/). A replica rolls them back through stats.applyRollback in its ClientRollback.';
 
 function read(file){
     return fs.readFileSync(file, 'utf8');
@@ -134,12 +135,14 @@ describe('stats read-model schema @regression @tier1', function(){
                 rollback: entry.rollback,
                 replicaRollback: entry.replicaRollback,
                 hashed: entry.hashed,
+                note: entry.note,
             }, {
                 owner: 'indexer',
-                replication: 'local',
+                replication: 'follower-derived',
                 rollback: 'recomputed',
-                replicaRollback: 'local',
+                replicaRollback: 'recomputed',
                 hashed: { classes: [], note: HASH_NOTE },
+                note: LIFECYCLE_NOTE,
             }, table);
         }
     });
