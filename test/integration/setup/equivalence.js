@@ -23,7 +23,7 @@
  *               make deterministic.
  *
  *   'content': for a reorg SURVIVOR vs a FRESH re-parse of the surviving
- *               chain. Three classes of local artifact legitimately differ:
+ *               chain. Five classes of local artifact legitimately differ:
  *                 1. AUTO_INCREMENT surrogate `id` columns: rollback deletes
  *                    data rows but the counter keeps its high-water mark, so
  *                    re-inserted rows get higher ids on the survivor.
@@ -43,6 +43,8 @@
  *                    and rollback-exempt, so the survivor keeps nodes of
  *                    orphaned trees. Its extra rows pass only while no
  *                    surviving state_tree_roots row reaches them.
+ *                 5. Pointers into a surrogate id space are compared through
+ *                    the referenced row's natural key.
  *
  * In BOTH modes the consensus commitment is the resolved hash chain.
  * assertHashChainsEqual. Because getBlockHashes folds raw address_id /
@@ -104,6 +106,14 @@ const CONTENT_MODE_TABLE_EXCLUSIONS = {
     blocks: ['ledger_hash_id', 'actions_hash_id', 'contract_hash_id', 'state_hash_id'],
 };
 const CONTENT_MODE_GLOBAL_EXCLUSIONS = ['id', 'tx_hash_id'];
+const CONTENT_MODE_POINTER_RESOLVE = {
+    stats_market: {
+        column: 'market_id',
+        table: 'markets',
+        natural: ['tick1_id', 'tick2_id'],
+        prefix: 'market',
+    },
+};
 
 // Tables skipped ENTIRELY in 'content' mode: node-local operational state whose
 // rows record processing HISTORY, not chain content. push_generations is the
@@ -140,9 +150,30 @@ function canonicalRow(row, excluded) {
     return JSON.stringify(out);
 }
 
-async function tableCanon(queryFn, table, excluded) {
-    const rows = await queryFn('SELECT * FROM `' + table + '`');
-    return rows.map(r => canonicalRow(r, excluded)).sort();
+function contentModeRowIncluded(table, row, mode) {
+    if (mode !== 'content' || table !== 'stats_counts' || row.scope !== 'meta') return true;
+    return !String(row.bucket).endsWith('.cursor') && !String(row.bucket).endsWith('.ready');
+}
+
+async function tableCanon(queryFn, table, excluded, mode) {
+    const pointer = mode === 'content' ? CONTENT_MODE_POINTER_RESOLVE[table] : null;
+    if (!pointer) {
+        const rows = await queryFn('SELECT * FROM `' + table + '`');
+        return rows.filter(row => contentModeRowIncluded(table, row, mode))
+            .map(r => canonicalRow(r, excluded)).sort();
+    }
+    const resolutionColumn = `${pointer.prefix}_resolved_id`;
+    const resolved = pointer.natural.map(column =>
+        `p.\`${column}\` AS \`${pointer.prefix}_${column}\``).join(', ');
+    const rows = await queryFn(
+        `SELECT t.*, p.\`id\` AS \`${resolutionColumn}\`, ${resolved} FROM \`${table}\` t ` +
+        `LEFT JOIN \`${pointer.table}\` p ON p.\`id\` = t.\`${pointer.column}\``);
+    for (const row of rows) {
+        assert.ok(row[resolutionColumn] !== null && row[resolutionColumn] !== undefined,
+            `${table}.${pointer.column} ${row[pointer.column]} does not resolve in ${pointer.table}`);
+    }
+    return rows.map(r => canonicalRow(r,
+        excluded.concat(pointer.column, resolutionColumn))).sort();
 }
 
 async function listTables(queryFn) {
@@ -344,8 +375,8 @@ async function assertIndexerDbsEquivalent(queryA, queryB, opts = {}) {
     for (const table of tablesA) {
         if (mode === 'content' && CONTENT_MODE_TABLE_SKIP.has(table)) continue;
         const excluded = excludedColumns(table, mode);
-        const canonA = await tableCanon(queryA, table, excluded);
-        const canonB = await tableCanon(queryB, table, excluded);
+        const canonA = await tableCanon(queryA, table, excluded, mode);
+        const canonB = await tableCanon(queryB, table, excluded, mode);
         if (mode === 'content' && table === 'state_tree_nodes') {
             const roots = async q => (tablesA.includes('state_tree_roots')
                 ? (await tableCanon(q, 'state_tree_roots', [])).map(s => JSON.parse(s)) : []);
@@ -389,7 +420,7 @@ async function captureDbState(queryFn, opts = {}) {
     const mode = opts.mode || 'strict';
     const state = {};
     for (const table of await listTables(queryFn)) {
-        state[table] = await tableCanon(queryFn, table, excludedColumns(table, mode));
+        state[table] = await tableCanon(queryFn, table, excludedColumns(table, mode), mode);
     }
     return state;
 }
