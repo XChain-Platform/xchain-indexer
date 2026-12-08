@@ -24,13 +24,7 @@
 
 'use strict';
 
-const MAX_LINE = 512;
-
-function capText(text, max = MAX_LINE){
-    if(text.length <= max) return text;
-    return text.split('\n').map((line) => (line.length <= max ? line :
-        line.slice(0, max) + '...[' + (line.length - max) + ' more characters]')).join('\n');
-}
+const { MAX_LINE, capText } = require('../../../helpers/line_cap.js');
 
 function capStream(stream, max){
     const write = stream.write;
