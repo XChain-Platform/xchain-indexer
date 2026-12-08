@@ -15,7 +15,7 @@
       "LTC": "16dd43ca2299880704e076e5f7c262eae6b5e32823ad49c9748c33f014f44c36",
       "DOGE": "d7bd53f527d961f1cf0cfc7de725d61e625975f7086532976c777a04c08988f6"
     },
-    "armed_map_fingerprint": "7dff51b358e9ad3764745796d9d65707499a834a79902525e3ba6b47a4f92339",
+    "armed_map_fingerprint": "a75d44916c3f21f968051f6cd1edf3b6c0fae65ba1c1f4a467eec13d2a9e399a",
     "armed_map_fingerprint_version": 2,
     "armed_map_rows": {
       "action_admission_dispatched_only.ACTION_ADMISSION_DISPATCHED_ONLY": "ffea5e49d395bd7abf31736701e946c07fdc26b40d22dbe60d5491edefffcaff",
@@ -77,6 +77,7 @@
       "bridge_policy_apply_order_activation.BRIDGE_POLICY_APPLY_ORDER_ACTIVATION": "1cb71c86561007263227a59cf51d8d8043afefea03237d33e11a15da2b833414",
       "bridge_policy_detach_activation.BRIDGE_POLICY_DETACH": "fcc08a9502c12cda2dbd29452342101310d6f2c7c947e596315eb73b1bf7be11",
       "bridge_policy_refusal_record_activation.BRIDGE_POLICY_REFUSAL_RECORD_ACTIVATION": "ffea5e49d395bd7abf31736701e946c07fdc26b40d22dbe60d5491edefffcaff",
+      "bridge_revive_admission.BRIDGE_REVIVE_ADMISSION_ACTIVATION": "f6b71113e68eedb0ebc197b04d0cb9abec91f5c68caa347ade343037d8df891d",
       "bridge_row_fields_terminal_activation.BRIDGE_ROW_FIELDS_TERMINAL_ACTIVATION": "ffea5e49d395bd7abf31736701e946c07fdc26b40d22dbe60d5491edefffcaff",
       "bridge_tick_hardening_activation.BRIDGE_TICK_HARDENING_ACTIVATION": "3198d71e92659e1920d4b925d2666935a76046fb03024741f5fb1a865d18fc8e",
       "callback_compensation_activation.CALLBACK_COMPENSATES_EVERY_DEBITED_HOLDER": "fcc08a9502c12cda2dbd29452342101310d6f2c7c947e596315eb73b1bf7be11",
@@ -541,7 +542,7 @@
       "xchain-vm.VM_LINT_HARDENING_GATE_BLOCK_TIME": "4881c98cf6a1bd69e24e05861fb488a51a4a95dc793e7edb1aed9fa17026147c",
       "xchain_bridge_activation.XCHAIN_BRIDGE_ACTIVATION": "79b771c31da07af0ae3969b10fb4cf53fe3c46cdb936f1ad4217243b30118ede"
     },
-    "armed_map_row_count": 522,
+    "armed_map_row_count": 523,
     "gates_field_hash": "302ffa357b40a843c63db555457bb231de5b51a69920b67871a8247237f5a543",
     "carrier_logic_digest": "279db6933b3ef96a27bfcd1534aefb0b289454b780fcd3bcf4127404eb42471a",
     "consensus_rules_digest": "25282a23d7db93f7bbadd54f1c28bde17a116bfa5b9995290e5610ef556846e3",
@@ -614,7 +615,7 @@
       "LTC": "16dd43ca2299880704e076e5f7c262eae6b5e32823ad49c9748c33f014f44c36",
       "DOGE": "d7bd53f527d961f1cf0cfc7de725d61e625975f7086532976c777a04c08988f6"
     },
-    "armed_map_fingerprint": "e66235bc5c78a2b76e6be419bed6c8788b5948f6c7c0599bc3e8e88be2a9b806",
+    "armed_map_fingerprint": "8c40c78b6cc99ffd6dd089afd1dee55b35358d5ec145083fd36bb935178db696",
     "armed_map_fingerprint_version": 2,
     "armed_map_rows": {
       "action_admission_dispatched_only.ACTION_ADMISSION_DISPATCHED_ONLY": "ffea5e49d395bd7abf31736701e946c07fdc26b40d22dbe60d5491edefffcaff",
@@ -676,6 +677,7 @@
       "bridge_policy_apply_order_activation.BRIDGE_POLICY_APPLY_ORDER_ACTIVATION": "1cb71c86561007263227a59cf51d8d8043afefea03237d33e11a15da2b833414",
       "bridge_policy_detach_activation.BRIDGE_POLICY_DETACH": "fcc08a9502c12cda2dbd29452342101310d6f2c7c947e596315eb73b1bf7be11",
       "bridge_policy_refusal_record_activation.BRIDGE_POLICY_REFUSAL_RECORD_ACTIVATION": "ffea5e49d395bd7abf31736701e946c07fdc26b40d22dbe60d5491edefffcaff",
+      "bridge_revive_admission.BRIDGE_REVIVE_ADMISSION_ACTIVATION": "f6b71113e68eedb0ebc197b04d0cb9abec91f5c68caa347ade343037d8df891d",
       "bridge_row_fields_terminal_activation.BRIDGE_ROW_FIELDS_TERMINAL_ACTIVATION": "ffea5e49d395bd7abf31736701e946c07fdc26b40d22dbe60d5491edefffcaff",
       "bridge_tick_hardening_activation.BRIDGE_TICK_HARDENING_ACTIVATION": "3198d71e92659e1920d4b925d2666935a76046fb03024741f5fb1a865d18fc8e",
       "callback_compensation_activation.CALLBACK_COMPENSATES_EVERY_DEBITED_HOLDER": "fcc08a9502c12cda2dbd29452342101310d6f2c7c947e596315eb73b1bf7be11",
@@ -1140,7 +1142,7 @@
       "xchain-vm.VM_LINT_HARDENING_GATE_BLOCK_TIME": "4881c98cf6a1bd69e24e05861fb488a51a4a95dc793e7edb1aed9fa17026147c",
       "xchain_bridge_activation.XCHAIN_BRIDGE_ACTIVATION": "79b771c31da07af0ae3969b10fb4cf53fe3c46cdb936f1ad4217243b30118ede"
     },
-    "armed_map_row_count": 522,
+    "armed_map_row_count": 523,
     "gates_field_hash": "302ffa357b40a843c63db555457bb231de5b51a69920b67871a8247237f5a543",
     "carrier_logic_digest": "279db6933b3ef96a27bfcd1534aefb0b289454b780fcd3bcf4127404eb42471a",
     "consensus_rules_digest": "26b5be104deaa6d8b6ff6fea52bf3b7b5436fe4f45bfc34a654fdaa5bd0c0c45",

@@ -25,6 +25,7 @@
  *
  ********************************************************************/
 
+const gateRegistry = require('../../consensus/gate_registry');
 const { priceUpsertSql } = require('./mirror_write.js');
 const { canonicalMirrorTable } = require('./mirror_tables.js');
 
@@ -232,9 +233,13 @@ function attestationResponseUpsertSql(cols, placeholders) {
 // last, so no assignment changes the verdict of a later one. It only ever moves up.
 const BRIDGE_REVIVE_COLUMNS = ['validator_signatures', 'finalizing_view', 'effective_time',
                                'snapshot_block', 'btc_chain_id'];
-function bridgeTransferUpsertSql(cols, placeholders) {
+function bridgeTransferUpsertSql(cols, placeholders, network, snapshotBlock) {
     let gate = "VALUES(`status`) = 'finalized' AND COALESCE(VALUES(`push_generation`), 0) > COALESCE(`push_generation`, 0)";
-    let sets = BRIDGE_REVIVE_COLUMNS.filter(c => cols.includes(c))
+    const reviveColumns = network != null && snapshotBlock != null && gateRegistry.activeAt(
+        'bridge_revive_admission.BRIDGE_REVIVE_ADMISSION_ACTIVATION', network, 'BTC', snapshotBlock, null)
+        ? BRIDGE_REVIVE_COLUMNS.concat(cols.filter(c => c.startsWith('admit_block_')))
+        : BRIDGE_REVIVE_COLUMNS;
+    let sets = reviveColumns.filter(c => cols.includes(c))
         .map(c => '`' + c + '` = IF(' + gate + ', VALUES(`' + c + '`), `' + c + '`)');
     sets.push("`status` = IF(" + gate + ", 'finalized', `status`)");
     sets.push('`push_generation` = GREATEST(COALESCE(`push_generation`, 0), COALESCE(VALUES(`push_generation`), 0))');
@@ -246,7 +251,7 @@ function bridgeTransferUpsertSql(cols, placeholders) {
 // accepts. The six upgrade paths above are keyed on the table AND on the presence of
 // the column their gate reads, so an older hub (or a mirror whose local table lacks
 // that column) falls through to the plain INSERT IGNORE rather than guessing.
-function mirrorUpsertSql(table, cols, placeholders) {
+function mirrorUpsertSql(table, cols, placeholders, network, snapshotBlock) {
     table = canonicalMirrorTable(table);
     if (table === null) throw new Error('mirrorUpsertSql requires a mirrored table');
     cols = cols.filter(c => c !== 'id');
@@ -275,7 +280,7 @@ function mirrorUpsertSql(table, cols, placeholders) {
     if (table === 'cross_chain_matches' && cols.includes('anchor_txid')) return crossChainMatchUpsertSql(cols, placeholders);
     if (table === 'attestation_responses' && cols.includes('batch_action_index')) return attestationResponseUpsertSql(cols, placeholders);
     if (table === 'bridge_transfers' && cols.includes('status') && cols.includes('push_generation'))
-        return bridgeTransferUpsertSql(cols, placeholders);
+        return bridgeTransferUpsertSql(cols, placeholders, network, snapshotBlock);
     return 'INSERT IGNORE INTO ' + table + ' (' + cols.join(', ') + ') VALUES (' + placeholders + ')';
 }
 
