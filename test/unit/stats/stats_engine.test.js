@@ -143,6 +143,13 @@ describe('shared stats engine @regression @tier1', function(){
         delete process.env.XCHAIN_STATS_BACKFILL_BATCH;
     });
 
+    it('reads backfill controls through literal environment names', function(){
+        const source = fs.readFileSync(path.join(STATS_DIR, 'engine.js'), 'utf8');
+        assert.match(source, /process\.env\.XCHAIN_STATS_BACKFILL_MS/);
+        assert.match(source, /process\.env\.XCHAIN_STATS_BACKFILL_BATCH/);
+        assert.doesNotMatch(source, /process\.env\s*\[/);
+    });
+
     it('routes the Database mixin through configured host context and the family override', async function(){
         const venue = makeStatsDb();
         const apply = sinon.spy(async function(){});
