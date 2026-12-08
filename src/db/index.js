@@ -106,6 +106,9 @@ Database.MARKET_NATIVE_TICK_ID = 0;
 // ever differed would misprint a display total, not a ledger amount.
 Database.MARKET_NATIVE_DECIMALS = 8;
 
+// Unit suites replace discovery with small deterministic family modules.
+Database.statsFamiliesOverride = null;
+
 // A market side's tick id as `markets` stores it. `orders` and `order_matches`
 // carry NULL on a tickerless side; this is the one place that translation happens.
 Database.marketTickId = function(tick_id){
@@ -202,6 +205,7 @@ const MIXIN_FILES = [
     './slashes/index.js',
     './sleeps/index.js',
     './stakes.js',
+    './stats_model.js',
     './state_tree/index.js',
     './swaps/index.js',
     './sweeps/index.js',
