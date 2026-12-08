@@ -1010,6 +1010,10 @@
       "token policy list references rejects a non-integer origin block",
       "token policy list references rejects a non-integer root"
     ],
+    "0d25edd53be8c8ed": [
+      "VM transaction payment attribution keeps Mainnet on a future placeholder while testnet and regtest are active",
+      "VM transaction payment attribution selects only earlier valid deposits in the execution transaction from its true source"
+    ],
     "0d2850114fcff5fa": [
       "HubDbSync _applyRow datetime coercion @regression @tier2 does not mangle non-datetime string columns (hashes, ticks)",
       "HubDbSync _applyRow datetime coercion @regression @tier2 falls back to the shape rewrite when the column type is unknown",
@@ -1067,6 +1071,20 @@
       "getlatestblock price_landing_clear @regression @tier1 shares concurrent scans for the same frontier and bound",
       "getlatestblock price_landing_clear @regression @tier1 starts a new scan when the decoder bound changes",
       "getlatestblock price_landing_clear @regression @tier1 stops short of the first PRICE block above the delivered frontier"
+    ],
+    "0e0d357ec003b150": [
+      "Execute (EXECUTE) @regression @tier2 VM failure paths normalises a revert to a stable status token (not raw error string)",
+      "Execute (EXECUTE) @regression @tier2 VM failure paths normalises out_of_gas to out_of_resource",
+      "Execute (EXECUTE) @regression @tier2 VM failure paths rolls back state changes on emission failure",
+      "Execute (EXECUTE) @regression @tier2 VM failure paths still calls createContractExecution on VM failure",
+      "Execute (EXECUTE) @regression @tier2 valid execution with VM STATUS is valid on successful VM execution",
+      "Execute (EXECUTE) @regression @tier2 valid execution with VM applies state changes via createContractState",
+      "Execute (EXECUTE) @regression @tier2 valid execution with VM applies state deletes via createContractState with null value",
+      "Execute (EXECUTE) @regression @tier2 valid execution with VM clamps an over-ceiling SUCCESS gasUsed to the protocol ceiling",
+      "Execute (EXECUTE) @regression @tier2 valid execution with VM clamps an over-ceiling SUCCESS to the caller-funded reservation, not the protocol ceiling",
+      "Execute (EXECUTE) @regression @tier2 valid execution with VM omits the VM payment context before activation",
+      "Execute (EXECUTE) @regression @tier2 valid execution with VM threads same-transaction caller deposits into the VM payment context",
+      "Execute (EXECUTE) @regression @tier2 valid execution with VM vm.execute called with correct method and params"
     ],
     "0e1fdb59a16d241f": [
       "ROLLCALL epoch close (\u00a73.4) deferral: every way of not knowing defers when the DOGE peer cannot decide, rather than reading silence as absence",
@@ -7975,6 +7993,17 @@
       "hub mirror barrier reads fail closed on a query error @regression @tier1 a failed price read leaves the synced height untouched",
       "hub mirror barrier reads fail closed on a query error @regression @tier1 the snapshot presence barrier stays shut when the mirror read throws"
     ],
+    "54ea8fa4b29e5fef": [
+      "VM transaction payment attribution against the real schema A credits a deposit before an execution in the same batch transaction",
+      "VM transaction payment attribution against the real schema B excludes a deposit in an earlier transaction",
+      "VM transaction payment attribution against the real schema C excludes a deposit to another contract",
+      "VM transaction payment attribution against the real schema D excludes an invalid deposit",
+      "VM transaction payment attribution against the real schema E excludes a deposit after the execution",
+      "VM transaction payment attribution against the real schema F credits only deposits settled after the previous same-contract execution",
+      "VM transaction payment attribution against the real schema G gives a nested contract execution an empty payment map",
+      "VM transaction payment attribution against the real schema H credits a deposit guarded by the target contract",
+      "VM transaction payment attribution against the real schema I credits a deposit before a guarded send by the caller"
+    ],
     "54fd86289db48f29": [
       "VM oracle snapshot-age causality gate (getOracleDataForVM age query) @regression @tier1 gate: which age query is emitted mainnet AT/ABOVE its per-coin height caps the age query",
       "VM oracle snapshot-age causality gate (getOracleDataForVM age query) @regression @tier1 gate: which age query is emitted mainnet BELOW its per-coin height is INERT: age query stays uncapped (byte-identical replay)",
@@ -12341,18 +12370,6 @@
       "anchor_reward_attestations.created_at is DATETIME @regression the dated migration is mode=manual",
       "anchor_reward_attestations.created_at is DATETIME @regression the dated migration pins the session time zone and MODIFYs the column",
       "anchor_reward_attestations.created_at is DATETIME @regression the definition declares no column of type TIMESTAMP"
-    ],
-    "8317fd5e6c11fbf8": [
-      "Execute (EXECUTE) @regression @tier2 VM failure paths normalises a revert to a stable status token (not raw error string)",
-      "Execute (EXECUTE) @regression @tier2 VM failure paths normalises out_of_gas to out_of_resource",
-      "Execute (EXECUTE) @regression @tier2 VM failure paths rolls back state changes on emission failure",
-      "Execute (EXECUTE) @regression @tier2 VM failure paths still calls createContractExecution on VM failure",
-      "Execute (EXECUTE) @regression @tier2 valid execution with VM STATUS is valid on successful VM execution",
-      "Execute (EXECUTE) @regression @tier2 valid execution with VM applies state changes via createContractState",
-      "Execute (EXECUTE) @regression @tier2 valid execution with VM applies state deletes via createContractState with null value",
-      "Execute (EXECUTE) @regression @tier2 valid execution with VM clamps an over-ceiling SUCCESS gasUsed to the protocol ceiling",
-      "Execute (EXECUTE) @regression @tier2 valid execution with VM clamps an over-ceiling SUCCESS to the caller-funded reservation, not the protocol ceiling",
-      "Execute (EXECUTE) @regression @tier2 valid execution with VM vm.execute called with correct method and params"
     ],
     "831b6b5a1dd1850f": [
       "04 complex actions \u2013 BATCH, SLEEP, SWEEP, DESTROY, LIST, AIRDROP @regression @tier2 AIRDROP format 0 \u2013 airdrop to address list ADDR1 balance should decrease by total airdrop amount (2 recipients \u00d7 5)",
@@ -22297,8 +22314,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1793,
-      "titleCount": 17226,
+      "fileCount": 1795,
+      "titleCount": 17239,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -22527,7 +22544,7 @@
         "test/unit/actions/execute.test/guard_emitted_host_request_id_below_gate.test.js": "494348d00a38395f",
         "test/unit/actions/execute.test/slash_emission.test.js": "5ec5de0135d41cfb",
         "test/unit/actions/execute.test/slash_window_wiring.test.js": "c6a7f94ec5896597",
-        "test/unit/actions/execute.test/vm_execution.test.js": "8317fd5e6c11fbf8",
+        "test/unit/actions/execute.test/vm_execution.test.js": "0e0d357ec003b150",
         "test/unit/actions/execute/emission_amount_format_gate.test.js": "2cd234a826e24226",
         "test/unit/actions/execute/fee_capped_at_held_gas.test.js": "a4956b23e870d36b",
         "test/unit/actions/execute/fee_record.test.js": "740346fb9a561bbb",
@@ -23469,6 +23486,8 @@
         "test/unit/db/tickers/ticker_lookup_order.test.js": "9051d7fc84e9b1d6",
         "test/unit/db/tokens/supply_refresh_once_per_block.test.js": "1a278c22b8f80e7c",
         "test/unit/db/tokens/supply_representation.test.js": "460cf916bf38b33e",
+        "test/unit/db/transaction_payments/real_schema.test.js": "54ea8fa4b29e5fef",
+        "test/unit/db/transaction_payments/transaction_payments_for_vm.test.js": "0d25edd53be8c8ed",
         "test/unit/db/update_address_balance.test.js": "861b33b0ed92612c",
         "test/unit/db/update_tokens_index_id_concurrency.test.js": "157a12acb2f83ae1",
         "test/unit/db/utf8mb3_address_lookup.test.js": "36192deae8b7f079",
@@ -24492,7 +24511,7 @@
     },
     "test:regression": {
       "fileCount": 1369,
-      "titleCount": 13595,
+      "titleCount": 13597,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -24730,7 +24749,7 @@
         "test/unit/actions/execute.test/guard_emitted_host_request_id_below_gate.test.js": "494348d00a38395f",
         "test/unit/actions/execute.test/slash_emission.test.js": "5ec5de0135d41cfb",
         "test/unit/actions/execute.test/slash_window_wiring.test.js": "c6a7f94ec5896597",
-        "test/unit/actions/execute.test/vm_execution.test.js": "8317fd5e6c11fbf8",
+        "test/unit/actions/execute.test/vm_execution.test.js": "0e0d357ec003b150",
         "test/unit/actions/execute/emission_amount_format_gate.test.js": "2cd234a826e24226",
         "test/unit/actions/execute/fee_capped_at_held_gas.test.js": "a4956b23e870d36b",
         "test/unit/actions/execute/fee_record.test.js": "740346fb9a561bbb",
@@ -26629,7 +26648,7 @@
     },
     "test:regression:full": {
       "fileCount": 1369,
-      "titleCount": 13595,
+      "titleCount": 13597,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -26867,7 +26886,7 @@
         "test/unit/actions/execute.test/guard_emitted_host_request_id_below_gate.test.js": "494348d00a38395f",
         "test/unit/actions/execute.test/slash_emission.test.js": "5ec5de0135d41cfb",
         "test/unit/actions/execute.test/slash_window_wiring.test.js": "c6a7f94ec5896597",
-        "test/unit/actions/execute.test/vm_execution.test.js": "8317fd5e6c11fbf8",
+        "test/unit/actions/execute.test/vm_execution.test.js": "0e0d357ec003b150",
         "test/unit/actions/execute/emission_amount_format_gate.test.js": "2cd234a826e24226",
         "test/unit/actions/execute/fee_capped_at_held_gas.test.js": "a4956b23e870d36b",
         "test/unit/actions/execute/fee_record.test.js": "740346fb9a561bbb",
