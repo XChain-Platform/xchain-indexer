@@ -7383,6 +7383,14 @@
     "4cdb3917487598cd": [
       "indexer state-tree metric timer binding arms the timer with the resolver output"
     ],
+    "4cdc3ed2a63a2e6a": [
+      "dispense week stats family @regression @tier1 keeps the statement count constant from two to one hundred weeks",
+      "dispense week stats family @regression @tier1 makes a three-block rollback equal a backfill of the shorter chain",
+      "dispense week stats family @regression @tier1 makes block-by-block collection equal an action-index backfill",
+      "dispense week stats family @regression @tier1 puts out-of-order testnet block times in each block own week",
+      "dispense week stats family @regression @tier1 skips live rows above the delta cursor until backfill is ready",
+      "dispense week stats family @regression @tier1 uses decimal Monday 00:00 UTC buckets for every collected week"
+    ],
     "4d073f3215090592": [
       "Controller 'all' action class: fallback + override (real DB + real VM) @phaseE a class-specific 'transfer' binding overrides 'all' for that class only (most-specific wins)",
       "Controller 'all' action class: fallback + override (real DB + real VM) @phaseE an allowed guarded SEND commits + the block passes the supply sanity check (regression: guardFee burn recomputes GAS supply)",
@@ -22327,8 +22335,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1797,
-      "titleCount": 17248,
+      "fileCount": 1798,
+      "titleCount": 17254,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -24064,6 +24072,7 @@
         "test/unit/state_tree_metric_interval/resolve.test.js": "9d44e5b93c3ff96b",
         "test/unit/state_tree_metric_interval/timer_binding.test.js": "4cdb3917487598cd",
         "test/unit/stats/family_address.test.js": "af4040ec88fcef32",
+        "test/unit/stats/family_dispense_week.test.js": "4cdc3ed2a63a2e6a",
         "test/unit/stats/family_dispenser.test.js": "6d20dd1c57da0262",
         "test/unit/stats/family_token.test.js": "6a5653a10b1d8af2",
         "test/unit/stats/stats_block_hook.test.js": "1db8ed3595529741",
@@ -24525,8 +24534,8 @@
       }
     },
     "test:regression": {
-      "fileCount": 1371,
-      "titleCount": 13606,
+      "fileCount": 1372,
+      "titleCount": 13612,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -25858,6 +25867,7 @@
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_2.test.js": "ee22ef37c7d06c2b",
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_armed_set.test.js": "8e78b69ca3426aa3",
         "test/unit/stats/family_address.test.js": "af4040ec88fcef32",
+        "test/unit/stats/family_dispense_week.test.js": "4cdc3ed2a63a2e6a",
         "test/unit/stats/family_dispenser.test.js": "6d20dd1c57da0262",
         "test/unit/stats/family_token.test.js": "6a5653a10b1d8af2",
         "test/unit/stats/stats_block_hook.test.js": "1db8ed3595529741",
@@ -25902,8 +25912,8 @@
       }
     },
     "test:regression:fast": {
-      "fileCount": 758,
-      "titleCount": 7690,
+      "fileCount": 759,
+      "titleCount": 7696,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -26629,6 +26639,7 @@
         "test/unit/state_commitment/db_state_key_collation.test.js": "69f2a0c873378615",
         "test/unit/state_commitment/ledger_keys_block_filter.test.js": "161f7fb283a9bea4",
         "test/unit/stats/family_address.test.js": "af4040ec88fcef32",
+        "test/unit/stats/family_dispense_week.test.js": "4cdc3ed2a63a2e6a",
         "test/unit/stats/family_dispenser.test.js": "6d20dd1c57da0262",
         "test/unit/stats/family_token.test.js": "6a5653a10b1d8af2",
         "test/unit/stats/stats_block_hook.test.js": "1db8ed3595529741",
@@ -26666,8 +26677,8 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 1371,
-      "titleCount": 13606,
+      "fileCount": 1372,
+      "titleCount": 13612,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -27999,6 +28010,7 @@
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_2.test.js": "ee22ef37c7d06c2b",
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_armed_set.test.js": "8e78b69ca3426aa3",
         "test/unit/stats/family_address.test.js": "af4040ec88fcef32",
+        "test/unit/stats/family_dispense_week.test.js": "4cdc3ed2a63a2e6a",
         "test/unit/stats/family_dispenser.test.js": "6d20dd1c57da0262",
         "test/unit/stats/family_token.test.js": "6a5653a10b1d8af2",
         "test/unit/stats/stats_block_hook.test.js": "1db8ed3595529741",
