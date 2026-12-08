@@ -255,6 +255,10 @@ const ITER_SET_METER_TESTNET_TIME = 1791804379;
 // testnet arms at 2026-11-17T00:00:00Z, and the row sets regtest from genesis.
 const LINT_REGEX_GROUP_DEPTH_MAINNET_TIME = 0;
 const LINT_REGEX_GROUP_DEPTH_TESTNET_TIME = 1794873600;
+// Mirrors xchain-vm LINT_TOKENIZER_COMPLETE_ACTIVATION. Mainnet is armed from
+// genesis, testnet stays unarmed, and the row sets regtest from genesis.
+const LINT_TOKENIZER_COMPLETE_MAINNET_TIME = 0;
+const LINT_TOKENIZER_COMPLETE_TESTNET_TIME = UNARMED;
 // DISPENSER_REFILL: a refill that adds escrow to a dispenser consults the token's trade
 // controller (actions/dispenser/controller_guard.js). Mainnet stays UNARMED until the
 // operator arms it; testnet is armed at the instant below.
@@ -345,6 +349,8 @@ module.exports = {
     ITER_SET_METER_TESTNET_TIME,
     LINT_REGEX_GROUP_DEPTH_MAINNET_TIME,
     LINT_REGEX_GROUP_DEPTH_TESTNET_TIME,
+    LINT_TOKENIZER_COMPLETE_MAINNET_TIME,
+    LINT_TOKENIZER_COMPLETE_TESTNET_TIME,
     DISPENSER_REFILL_MAINNET_TIME,
     DISPENSER_REFILL_TESTNET_TIME,
     STAKE_DELEGATED_SIGNING_KEY_MAINNET_TIME,

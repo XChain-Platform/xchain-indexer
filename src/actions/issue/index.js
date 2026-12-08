@@ -94,6 +94,7 @@ const editRules         = require('./edit_rules.js');
 const controllerBinding = require('./controller_binding.js');
 const bridgeOptIn       = require('./bridge_opt_in.js');
 const settle            = require('./settle.js');
+const { runResolveOnly } = require('../../db/index_tables/resolve_only.js');
 
 class Issue {
 
@@ -175,14 +176,14 @@ class Issue {
     // pure waste an attacker can spend for free - batch.js's dotted-child exemption lets one
     // BATCH repeat this up to ~250 times (one per child TICK string).
     //
-    // indexerDb.suppressIndexIdCreation is the existing resolve-only lever (see the db.js
-    // constructor and rollback.js's refresh phase): true makes createTicker resolve an
-    // EXISTING tick normally but never INSERT an unseen one. Because a not-yet-interned
-    // tick returns no token-info row either way (interned-with-no-token-row vs
-    // not-interned both read back as "unknown"), the RESULT handed back to the caller is
-    // unchanged - only the permanent index_tickers side effect is skipped. Restored via
-    // `finally` (to the PRIOR value, not a hardcoded false, in case of nesting) so a throw
-    // never leaks suppression into the next getTokenInfo call or the next action.
+    // runResolveOnly (db/index_tables/resolve_only.js) is the resolve-only lever: inside it
+    // createTicker resolves an EXISTING tick normally but never INSERTs an unseen one.
+    // Because a not-yet-interned tick returns no token-info row either way
+    // (interned-with-no-token-row vs not-interned both read back as "unknown"), the
+    // RESULT handed back to the caller is
+    // unchanged - only the permanent index_tickers side effect is skipped. The scope ends
+    // with the read's own async chain, so neither a throw nor a fee-quote dry run that
+    // overlaps the block loop can leak suppression into the next read or the next block.
     //
     // Gated behind BATCH_ISSUANCE_LIMITS as a tightening: below the flag, or while
     // `error` is still unset, this is a transparent passthrough - byte-identical to the
@@ -225,15 +226,10 @@ class Issue {
         return await this.resolveOnlyGetTokenInfo(tick, blockIndex, actionIndex);
     }
 
-    // The suppression mechanics the two wrappers above share.
+    // The suppression mechanics the two wrappers above share. The scope is this read's own
+    // async chain, so the shared indexerDb.suppressIndexIdCreation flag is never written.
     async resolveOnlyGetTokenInfo(tick, blockIndex, actionIndex){
-        let prior = this.indexerDb.suppressIndexIdCreation;
-        this.indexerDb.suppressIndexIdCreation = true;
-        try {
-            return await this.indexerDb.getTokenInfo(tick, blockIndex, actionIndex);
-        } finally {
-            this.indexerDb.suppressIndexIdCreation = prior;
-        }
+        return await runResolveOnly(() => this.indexerDb.getTokenInfo(tick, blockIndex, actionIndex));
     }
 
     // Handle parsing the ISSUE transaction

@@ -20,6 +20,7 @@ const { createMockIndexer, createBaseData } = require('../../../fixtures/mocks')
 const { stubActiveAt } = require('../../../helpers/gate_modules.js');
 const Airdrop = require('../../../../src/actions/airdrop/index.js');
 const Issue = require('../../../../src/actions/issue/index.js');
+const { indexIdCreationSuppressed } = require('../../../../src/db/index_tables/resolve_only.js');
 
 const GATE = 'list_tick_coin_activation.LIST_TICK_COIN_ACTIVATION';
 const OWNER = 'mr9be3iRkfcWj9onyGFzyDSpfRwga2WtxH';
@@ -65,7 +66,7 @@ async function runIssue({ tick, active, existing = null, edit = false }){
 
     const reads = [];
     indexer.indexerDb.getTokenInfo.callsFake(async value => {
-        reads.push({ tick: value, suppressed: indexer.indexerDb.suppressIndexIdCreation === true });
+        reads.push({ tick: value, suppressed: indexIdCreationSuppressed(indexer.indexerDb) });
         if(existing && (value === tick || value === '^9'))
             return existing;
         return null;

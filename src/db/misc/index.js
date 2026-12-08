@@ -22,6 +22,8 @@
 
 const ledgerPrecision = require('../../consensus/ledger_amount_precision_gate');
 const { creditDebitSumQuery, ledgerArrayFromSumRows } = require('./credit_debit_sum_sql.js');
+const { fitsUtf8mb3 } = require('../utf8mb3.js');
+const { LEDGER_ADDRESS_UNRESOLVED } = require('../../consensus/fault_guard.js');
 
 // The misc mixin is cut into parts by behaviour under misc/; this entry merges them
 // back into the one method set db/index.js installs, at the position those methods held here.
@@ -46,6 +48,7 @@ module.exports = {
             throw new Error('Invalid ledger table: ' + table);
         let tick_id    = await this.createTicker(tick);
         let address_id = await this.createAddress(address);
+        ledgerChange.assertAddressResolved(this, address, address_id);
         await ledgerChange.recordTouchedKey(this, address, tick_id, address_id);
         // Quantize the amount before storing.
         //
@@ -230,6 +233,23 @@ module.exports = {
 // off the exported object so Database.prototype gains no method: the light-client
 // touched-key capture and the upsert of the quantized row.
 const ledgerChange = {
+
+    // Refuse a ledger row whose address resolved to no id. Such a row moves token supply
+    // with no balance behind it, so the block fails the supply sanity check on every retry;
+    // throwing here names the cause instead and writes nothing. Only an address createAddress
+    // would have interned is held to this: a caret-led string or one that does not fit
+    // utf8mb3 resolves to null by design there, and refusing those would change which
+    // blocks commit. The code makes rethrowIfInfraFault halt the block, never record a verdict.
+    assertAddressResolved(db, address, address_id){
+        if(db.util.isNull(address) || (address_id !== null && address_id !== undefined))
+            return;
+        let str = String(address).substring(0,120);
+        if(str.substring(0,1) === '^' || !fitsUtf8mb3(str))
+            return;
+        let error = new Error('Ledger write refused: address "' + str + '" resolved to no address id');
+        error.code = LEDGER_ADDRESS_UNRESOLVED;
+        throw error;
+    },
 
     async recordTouchedKey(db, address, tick_id, address_id){
         // Light-client SMT touched-key accumulation (SPV spec §4). Record the
