@@ -23,7 +23,8 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const REPO = path.resolve(__dirname, '../../..');
-const MOCHA = require.main.filename;
+// Resolves the mocha entry directly: require.main is unset when mocha loads specs through its ESM path.
+const MOCHA = require.resolve('mocha/bin/mocha.js');
 const SETUP = path.join(REPO, 'test', 'helpers', 'setup.js');
 const FIXTURE = path.join(REPO, 'test', 'fixtures', 'line_guard', 'line_output.fixture.js');
 
