@@ -36,9 +36,8 @@ function runResolveOnly(fn){
     return resolveOnlyStore.run(true, fn);
 }
 
-// Whether a create helper running on db must resolve only. The instance flag still covers
-// the rollback refresh phase (set under the block lock) and the committed API view (an own
-// property of that view); the scope covers every resolve-only read in an action handler.
+// Check db's flag (rollback refresh, stats_refresh.js, API view) or the scoped
+// resolve-only read; the rollback writers set the flag under the block lock.
 // @param {db}  object  the Database, a view of it, or a test double
 function indexIdCreationSuppressed(db){
     return (db != null && !!db.suppressIndexIdCreation) || resolveOnlyStore.getStore() === true;
