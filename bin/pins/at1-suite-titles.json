@@ -20752,6 +20752,12 @@
       "bridge_settle: refused transfers and the per-block cap settles a good row that sorts behind a full cap of quorum refusals",
       "bridge_settle: refused transfers and the per-block cap still caps the rows that apply at XBRIDGE_MAX_PER_BLOCK"
     ],
+    "ec7842c17682cc53": [
+      "governance stats family @regression @tier1 clears an active delegation and recomputes a three-block rollback",
+      "governance stats family @regression @tier1 extracts all governance keys from replica dump rows",
+      "governance stats family @regression @tier1 keeps one refresh statement count constant from 3 keys to 300 keys",
+      "governance stats family @regression @tier1 matches block refreshes to a limit-two backfill for the live TDOGE story"
+    ],
     "ec9017feddfaeda6": [
       "VM oracle preload causality gate (getOracleDataForVM) @regression @tier1 activation-module predicate all networks are active off the reference chain",
       "VM oracle preload causality gate (getOracleDataForVM) @regression @tier1 activation-module predicate an unparseable height is off (keeps deployed behavior)",
@@ -22439,8 +22445,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1810,
-      "titleCount": 17334,
+      "fileCount": 1811,
+      "titleCount": 17338,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -24185,6 +24191,7 @@
         "test/unit/stats/family_dispense_week.test.js": "4cdc3ed2a63a2e6a",
         "test/unit/stats/family_dispenser.test.js": "6d20dd1c57da0262",
         "test/unit/stats/family_execution.test.js": "99ea3abdae2b7cd8",
+        "test/unit/stats/family_governance.test.js": "ec7842c17682cc53",
         "test/unit/stats/family_market.test.js": "f852404aa7d33685",
         "test/unit/stats/family_order.test.js": "db3138776e2bda9e",
         "test/unit/stats/family_reward.test.js": "93df982feecd7b02",
@@ -24650,8 +24657,8 @@
       }
     },
     "test:regression": {
-      "fileCount": 1383,
-      "titleCount": 13668,
+      "fileCount": 1384,
+      "titleCount": 13672,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -25991,6 +25998,7 @@
         "test/unit/stats/family_dispense_week.test.js": "4cdc3ed2a63a2e6a",
         "test/unit/stats/family_dispenser.test.js": "6d20dd1c57da0262",
         "test/unit/stats/family_execution.test.js": "99ea3abdae2b7cd8",
+        "test/unit/stats/family_governance.test.js": "ec7842c17682cc53",
         "test/unit/stats/family_market.test.js": "f852404aa7d33685",
         "test/unit/stats/family_order.test.js": "db3138776e2bda9e",
         "test/unit/stats/family_reward.test.js": "93df982feecd7b02",
@@ -26039,8 +26047,8 @@
       }
     },
     "test:regression:fast": {
-      "fileCount": 770,
-      "titleCount": 7752,
+      "fileCount": 771,
+      "titleCount": 7756,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -26774,6 +26782,7 @@
         "test/unit/stats/family_dispense_week.test.js": "4cdc3ed2a63a2e6a",
         "test/unit/stats/family_dispenser.test.js": "6d20dd1c57da0262",
         "test/unit/stats/family_execution.test.js": "99ea3abdae2b7cd8",
+        "test/unit/stats/family_governance.test.js": "ec7842c17682cc53",
         "test/unit/stats/family_market.test.js": "f852404aa7d33685",
         "test/unit/stats/family_order.test.js": "db3138776e2bda9e",
         "test/unit/stats/family_reward.test.js": "93df982feecd7b02",
@@ -26815,8 +26824,8 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 1383,
-      "titleCount": 13668,
+      "fileCount": 1384,
+      "titleCount": 13672,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -28156,6 +28165,7 @@
         "test/unit/stats/family_dispense_week.test.js": "4cdc3ed2a63a2e6a",
         "test/unit/stats/family_dispenser.test.js": "6d20dd1c57da0262",
         "test/unit/stats/family_execution.test.js": "99ea3abdae2b7cd8",
+        "test/unit/stats/family_governance.test.js": "ec7842c17682cc53",
         "test/unit/stats/family_market.test.js": "f852404aa7d33685",
         "test/unit/stats/family_order.test.js": "db3138776e2bda9e",
         "test/unit/stats/family_reward.test.js": "93df982feecd7b02",
