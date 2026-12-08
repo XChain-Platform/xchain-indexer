@@ -12,13 +12,27 @@ const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 
-process.env.INDEXER_COIN    = process.env.INDEXER_COIN    || 'BTC';
-process.env.INDEXER_NETWORK = process.env.INDEXER_NETWORK || 'regtest';
-
-const Utility = require('../../../src/utility.js');
-const util = new Utility();
+let util;
+let previousCoin;
+let previousNetwork;
 
 describe('Stored payout legs are applied as recorded at match', function () {
+    before(function () {
+        previousCoin = process.env.INDEXER_COIN;
+        previousNetwork = process.env.INDEXER_NETWORK;
+        process.env.INDEXER_COIN = 'BTC';
+        process.env.INDEXER_NETWORK = 'regtest';
+        const Utility = require('../../../src/utility.js');
+        util = new Utility();
+    });
+
+    after(function () {
+        if (previousCoin === undefined) delete process.env.INDEXER_COIN;
+        else process.env.INDEXER_COIN = previousCoin;
+        if (previousNetwork === undefined) delete process.env.INDEXER_NETWORK;
+        else process.env.INDEXER_NETWORK = previousNetwork;
+    });
+
     it('applies a stored split of 6000 bps without any current-cap argument', function () {
         const legs = [{ to: 'creator', bps: 6000 }];
         const out  = util.applyProceedsSplit('TOK', '1000', 'seller', legs, 0);
