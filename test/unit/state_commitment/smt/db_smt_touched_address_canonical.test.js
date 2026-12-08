@@ -50,6 +50,7 @@ const Database          = require('../../../../src/db');
 
 const ADDR = 'bcrt1qyp0jdh8c8f6f25nlut0wwu02pva4lpaskx9vx0';
 const TICK = 'FEE0652489';
+const TICK_ID = 50;
 
 function makeDb(){
     const config = getTestConfig();
@@ -182,5 +183,30 @@ describe('_smtAddressName: same cache rules as the tick resolver @regression', f
 
         await assert.rejects(() => db.smtAddressName(123), /injected DB fault/);
         assert.strictEqual(db.doQuery.callCount, 0);
+    });
+});
+
+describe('_smtTouched: bulk canonical-name memos @regression', function(){
+
+    afterEach(() => sinon.restore());
+
+    it('reads each table once, caches names, and leaves absences retryable', async function(){
+        const db = makeDb();
+        db.doQuery.restore();
+        const q = sinon.stub(db, 'doQueryStrict');
+        q.onCall(0).resolves([{ id: 123, address: ADDR }, { id: 124, address: '' }]);
+        q.onCall(1).resolves([{ id: TICK_ID, tick: TICK }]);
+        q.onCall(2).resolves([{ address: 'later-address' }]);
+        q.onCall(3).resolves([{ tick: 'LATER-TICK' }]);
+
+        let names = await db.smtTouchNames([123, 124], [TICK_ID, 8]);
+        assert.deepStrictEqual(Array.from(names.addresses), [[123, ADDR]]);
+        assert.deepStrictEqual(Array.from(names.ticks), [[TICK_ID, TICK]]);
+        assert.strictEqual(await db.smtAddressName(123), ADDR);
+        assert.strictEqual(await db.smtTickName(TICK_ID), TICK);
+        assert.strictEqual(q.callCount, 2, 'resolved bulk names must be memo hits');
+        assert.strictEqual(await db.smtAddressName(124), 'later-address');
+        assert.strictEqual(await db.smtTickName(8), 'LATER-TICK');
+        assert.strictEqual(q.callCount, 4, 'bulk absences must remain retryable');
     });
 });
