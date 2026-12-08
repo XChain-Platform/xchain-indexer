@@ -14,27 +14,24 @@
  *
  * XChain Platform - Consensus Config Pin
  *
- * Per-(network, coin) sha256 of the consensus-critical subset of the canonical
- * coin definitions (see coins/index.js consensusHash). A node verifies its OWN
- * bundled coin files against these pins at boot and fails closed on mismatch,
- * exactly as genesis.js verifies the bundled ledger CSV. The hub also serves
- * these hashes so a consumer can detect a hub that would serve divergent
- * consensus values (transport, not authority).
+ * Pin each network and coin to the sha256 of its consensus-critical subset.
+ * Verify bundled coin files at boot and fail closed on mismatch.
+ * Serve the hashes through the hub for consumer transport checks.
+ * Arm mainnet in the 1.0.x re-cut by operator ruling 2026-12-06.
+ * Keep testnet and regtest pinned to their shipped coin definitions.
  *
- * mainnet is intentionally `null` (skip), mirroring the genesis-pin convention:
- * the fail-closed pin is armed on mainnet only in a coordinated release (plan
- * Phase 6), so a pre-launch value carries no risk of bricking a live BTC node.
- * testnet/regtest carry real pins so the mechanism is exercised before mainnet.
- *
- * A conformance test asserts these equal consensusHash(coin, network) for the
- * shipped coin files, so the pin can never silently drift from the defaults;
- * updating a consensus value means updating the matching pin in the same commit.
+ * Assert each pin equals consensusHash(coin, network) for shipped coin files.
+ * Update the matching pin whenever a consensus value changes.
  *
  ********************************************************************/
 module.exports = {
     CONSENSUS_CONFIG_PIN: {
-        // Armed in a coordinated release (plan Phase 6). null = skip verification.
-        mainnet: null,
+        // Arm mainnet in the 1.0.x re-cut by operator ruling 2026-12-06.
+        mainnet: {
+            BTC:  '1fd448eafb00c95f526f1d01422df98c1af8876a0adbefd859fca19c7d789a31',
+            LTC:  '3d3d4b3820199d4398b53eb239be552acd281dff678cda0d88acf3932af2076e',
+            DOGE: 'cc2a4db628dd3759bcf64dd35dc6b9ee2726be1a9d38eb5e5596bc3a9d0bf99e',
+        },
 
         // REGENERATED 2026-07-28: folding `wireFormat` into
         // consensusSubset() changes every hash by construction. Every service that
@@ -50,7 +47,7 @@ module.exports = {
         //
         // REGENERATED 2026-08-06: folding `firstBlock` into
         // consensusSubset() changes every hash by construction, same one-wave rollout
-        // rule as the wireFormat fold above. Mainnet stays null (Phase 6 arms it).
+        // rule as the wireFormat fold above.
         //
         // REGENERATED 2026-08-10 (fresh testnet genesis, operator): testnet
         // `firstBlock` moved to just under the live tip on all three chains
@@ -75,8 +72,7 @@ module.exports = {
         // networks have the flag armed, and the same one-wave rollout rule as every
         // regeneration above applies in full: every service bundling these must ship
         // the new values together, and a straggler fail-closes on verifyConsensusPin()
-        // at boot rather than forking. CONSENSUS_CONFIG_PIN.mainnet above stays null
-        // regardless (Phase 6 arms that separate pin).
+        // at boot rather than forking.
         // REGENERATED 2026-09-12 (XChain bridge, base and token): every network
         // block gains the ADDRESS.BRIDGE_<COIN> escrow roles (two per coin, one per
         // other chain) and GAS_SCHEDULE gains XBRIDGE_BASE. consensusSubset() hashes
@@ -88,16 +84,15 @@ module.exports = {
         // addresses themselves are inert until the activation (nothing credits them
         // below it), so no pre-activation block hash moves; the pin moves because the
         // BUNDLE changed, which is exactly what the pin is for.
-        // CONSENSUS_CONFIG_PIN.mainnet above stays null (Phase 6 arms that pin).
         // REGENERATED 2026-09-30: GAS_SCHEDULE gains LIST_SHARE,
         // LIST_SHARED_EDIT_BASE and LIST_SHARED_EDIT_PER_ITEM. The schedule is
         // hashed whole, so every coin and network hash moves even though nothing
         // charges these keys below LIST_SHARE_ACTIVATION. Every vendoring service
-        // must ship the new pins in one wave. Mainnet remains null.
+        // must ship the new pins in one wave.
         // REGENERATED 2026-10-01: ORACLE_MAX_PRICE_AGE_HOURLY_SECONDS joins the
         // consensus subset. Every hash moves even though the 4500-second fee-gate
         // bound is inert below ORACLE_PRICE_AGE_HOURLY_ACTIVATION. Every vendoring
-        // service must ship the new pins in one wave. Mainnet remains null.
+        // service must ship the new pins in one wave.
         testnet: {
             BTC:  '3e0083d555399e54eff2670a0ea5e8d76c8935d3e7423451c1221ae698386b5a',
             LTC:  'd9c315b36adf5ab8bd6831ccc59a2a01124df70ba9fc8141662ec682285251e8',

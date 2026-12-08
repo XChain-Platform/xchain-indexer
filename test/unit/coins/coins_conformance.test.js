@@ -49,7 +49,9 @@ describe('coin-registry conformance (vendored copy) @regression', function(){
     describe('pin == consensusHash over the vendored files', function(){
         for(const net of coins.NETWORKS){
             const pin = CONSENSUS_CONFIG_PIN[net];
-            if(pin === null || pin === undefined) continue; // pre-arm (mainnet)
+            it(`${net} pins cover every shipped coin`, function(){
+                assert.deepStrictEqual(Object.keys(pin), coins.ALLOWED_COINS);
+            });
             for(const tick of coins.ALLOWED_COINS){
                 it(`${tick}/${net} vendored pin matches the vendored consensusHash`, function(){
                     // Require every coin pinned on an armed network, as the canonical hub pin test does.
@@ -59,7 +61,38 @@ describe('coin-registry conformance (vendored copy) @regression', function(){
             }
         }
         it('verifyConsensusPin passes for every network on the vendored bundle', function(){
-            for(const net of coins.NETWORKS) coins.verifyConsensusPin(net);
+            for(const net of coins.NETWORKS)
+                assert.deepStrictEqual(coins.verifyConsensusPin(net), { ok: true, skipped: false });
+        });
+
+        describe('mainnet boot verification', function(){
+            it('accepts the shipped coin files without skipping verification', function(){
+                assert.deepStrictEqual(coins.verifyConsensusPin('mainnet'), { ok: true, skipped: false });
+            });
+
+            for(const tick of coins.ALLOWED_COINS){
+                it(`refuses a tampered ${tick} mainnet consensus subset`, function(){
+                    const registryPath = require.resolve('../../../src/coins');
+                    const coinPath = require.resolve(`../../../src/coins/${tick}.js`);
+                    const savedRegistry = require.cache[registryPath];
+                    const savedCoin = require.cache[coinPath];
+                    const tampered = JSON.parse(JSON.stringify(savedCoin.exports));
+                    tampered.networks.mainnet.firstBlock += 1;
+
+                    try {
+                        delete require.cache[registryPath];
+                        require.cache[coinPath] = Object.assign({}, savedCoin, { exports: tampered });
+                        const bootCoins = require('../../../src/coins');
+                        assert.throws(
+                            () => bootCoins.verifyConsensusPin('mainnet'),
+                            new RegExp(`CONSENSUS CONFIG PIN MISMATCH for ${tick}/mainnet`)
+                        );
+                    } finally {
+                        require.cache[registryPath] = savedRegistry;
+                        require.cache[coinPath] = savedCoin;
+                    }
+                });
+            }
         });
     });
 
