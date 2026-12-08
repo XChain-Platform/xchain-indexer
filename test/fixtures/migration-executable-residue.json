@@ -502,5 +502,13 @@
   "2026-12-06-anchor-actions-body-sha256.sql": {
     "residue": "1773eac547d9002beb0b14d678b35a5504b892e9e931d471786d5f56944428b7",
     "sha256": "ac0d90f2ebd7c04da850eac999860018a41dfb4e5c9bdf67f77aeede31b5294f"
+  },
+  "2026-12-06-balances-numeric-amount-index.sql": {
+    "residue": "eddc887cf042c345696ef6ca698cd6795e48162dcf0f959f1550d2bde15b5e9f",
+    "sha256": "bb362657f7ac6b0b0d6d2aea61a2fc58fe2fe2938d03cbe73f44b48ae787c772"
+  },
+  "2026-12-06-validator-detail-token-send-indexes.sql": {
+    "residue": "a7152c00e84fab1a447380ae54cd3227ee947e39cadc24bf37cd92f77c8af2d6",
+    "sha256": "76cae74d21987cd7c43ec72149de8838ac5e5864657c3de4e232adcac5b93451"
   }
 }

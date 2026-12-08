@@ -246,6 +246,12 @@ describe('mode=auto migrations never widen an indexed column past the legacy key
         assert.strictEqual(widths.files.name, 250);
     });
 
+    it('control: the collectors preserve a standalone index prefix length', function () {
+        assert.ok(indexed.broadcasts, 'src/sql/broadcasts.sql declares no indexes');
+        assert.strictEqual(indexed.broadcasts.message, 191,
+            'broadcasts.message must be measured at its declared prefix, not as the whole column');
+    });
+
     it('control: a mode=auto widen of an indexed 250-char column is FLAGGED at 1000 bytes', function () {
         const hits = scan('2099-01-01-synthetic-control.sql', AUTO_HEADER + WIDEN_INDEXED);
         assert.deepStrictEqual(hits, [{

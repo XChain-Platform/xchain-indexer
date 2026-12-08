@@ -105,8 +105,9 @@ class GenesisDump {
         }});
 
         for(let t of tables){
-            // Column order from the table definition; reused verbatim on import.
-            let cols = await this.db.listTableColumnNames(t);
+            // Column order from the table definition, excluding generated values that
+            // cannot be named by a later INSERT under strict SQL mode.
+            let cols = await this.db.listTableWritableColumnNames(t);
             await writeLine({ t, cols });
             // Stream rows ordered by the table's primary/first column for stable bytes.
             // Every dumped table has a deterministic first column (id / action_index /
@@ -160,7 +161,8 @@ class GenesisDump {
     // caller's post-import checks.
     async importDumpRows(file){
         let meta   = null;
-        let curTable = null, curCols = null, batch = [], rowsImported = 0;
+        let curTable = null, curCols = null, curDumpCols = null, curColumnIndexes = null;
+        let batch = [], rowsImported = 0;
         let skipTable = false;
 
         const flush = async () => {
@@ -190,8 +192,26 @@ class GenesisDump {
                     throw new Error('Genesis dump table header missing columns: ' + obj.t);
                 for(let c of obj.cols)
                     this.assertIdentifier(c);
-                curTable = obj.t; curCols = obj.cols;
                 skipTable = obj.t === 'schema_migrations';
+                curTable = obj.t;
+                curDumpCols = obj.cols;
+                if(skipTable){
+                    curCols = obj.cols;
+                    curColumnIndexes = obj.cols.map((c, i) => i);
+                    continue;
+                }
+                // A dump may predate this defense and carry generated columns. Intersect
+                // its header with the target's current writable base columns, preserving
+                // dump order so each projected row still aligns with the insert list.
+                let writable = new Set(await this.db.listTableWritableColumnNames(obj.t));
+                curColumnIndexes = [];
+                curCols = obj.cols.filter((c, i) => {
+                    if(!writable.has(c)) return false;
+                    curColumnIndexes.push(i);
+                    return true;
+                });
+                if(curCols.length === 0)
+                    throw new Error('Genesis dump table has no writable target columns: ' + obj.t);
                 continue;
             }
             if(obj.r){
@@ -202,7 +222,9 @@ class GenesisDump {
                     throw new Error('Genesis dump row before any table header: ' + file);
                 if(skipTable)
                     continue;
-                batch.push(obj.r);
+                if(!Array.isArray(obj.r) || obj.r.length !== curDumpCols.length)
+                    throw new Error('Genesis dump row width does not match table header: ' + curTable);
+                batch.push(curColumnIndexes.map(i => obj.r[i]));
                 if(batch.length >= IMPORT_BATCH)
                     await flush();
             }

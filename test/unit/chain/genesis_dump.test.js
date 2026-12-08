@@ -63,11 +63,17 @@ function buildDump(objs){
 
 // Mock DB: records every INSERT so a test can assert nothing was written, and
 // returns block hashes that match the dump's recorded meta for the happy path.
-function mockDb(expectedHashes){
+function mockDb(expectedHashes, columnDefinitions = { tokens: ['id', 'tick_id'] }){
     let inserts = [];
     const db = {
         inserts,
         async doQuery(sql, args){
+            if(/information_schema\.columns/i.test(sql)){
+                const defs = columnDefinitions[args[0]] || [];
+                return defs.map(def => typeof def === 'string'
+                    ? { COLUMN_NAME: def, EXTRA: '', GENERATION_EXPRESSION: '' }
+                    : def);
+            }
             if(/^\s*INSERT/i.test(sql))
                 inserts.push({ sql, args });
             return [];
@@ -83,6 +89,7 @@ function mockDb(expectedHashes){
     };
     // The batched INSERT is built by the real misc mixin method over this recording
     // doQuery, so the SQL assertions below still read the statement that ships.
+    db.listTableWritableColumnNames = require('../../../src/db/misc').listTableWritableColumnNames.bind(db);
     db.insertRowsIntoTable = require('../../../src/db/misc').insertRowsIntoTable.bind(db);
     return db;
 }
@@ -140,6 +147,39 @@ describe('GenesisDump.read @regression', function () {
         assert.doesNotMatch(db.inserts[0].sql, /schema_migrations/);
     });
 
+    it('projects an old generated-column header onto writable target columns', async function () {
+        const oldDump = [
+            { meta: { ...META, tableOrder: ['balances'], rowCounts: { balances: 1 } } },
+            { t: 'balances', cols: ['id', 'amount', 'amount_num'] },
+            { r: [7, '12.5', '12.500000000000000000'] },
+        ];
+        const { file, contentHash } = buildDump(oldDump);
+        const db = mockDb(HASHES, { balances: [
+            { COLUMN_NAME: 'id', EXTRA: 'auto_increment', GENERATION_EXPRESSION: '' },
+            { COLUMN_NAME: 'amount', EXTRA: '', GENERATION_EXPRESSION: '' },
+            { COLUMN_NAME: 'amount_num', EXTRA: 'VIRTUAL GENERATED',
+                GENERATION_EXPRESSION: 'cast(`amount` as decimal(65,18))' },
+        ] });
+        const insert = db.insertRowsIntoTable;
+        db.insertRowsIntoTable = async function(table, cols, rows){
+            // MariaDB strict mode raises error 1906 if the generated field is named.
+            if(cols.includes('amount_num')){
+                const err = new Error('The value specified for generated column amount_num has been ignored');
+                err.errno = 1906;
+                throw err;
+            }
+            return insert(table, cols, rows);
+        };
+        const gd = new GenesisDump(db, util, { GENESIS_BLOCK: 100, GENESIS_DUMP_HASH: contentHash });
+
+        const result = await gd.read(file);
+
+        assert.equal(result.rowsImported, 1);
+        assert.equal(db.inserts.length, 1);
+        assert.equal(db.inserts[0].sql, 'INSERT INTO `balances` (`id`,`amount`) VALUES (?,?)');
+        assert.deepStrictEqual(db.inserts[0].args, [7, '12.5']);
+    });
+
     it('rejects an injected table identifier (unpinned)', async function () {
         const bad = [ { meta: META }, { t: 'tokens`; DROP TABLE tokens; --', cols: ['id'] }, { r: [1] } ];
         const { file } = buildDump(bad);
@@ -174,7 +214,7 @@ describe('GenesisDump.write @regression', function () {
         const db = mockDb(HASHES);
         db.listTableNames = async () => ['schema_migrations', 'tokens'];
         db.countRowsInTable = async table => table === 'schema_migrations' ? 2 : 1;
-        db.listTableColumnNames = async () => ['id'];
+        db.listTableWritableColumnNames = async () => ['id'];
         db.readAllRowsByFirstColumn = async () => [{ id: 1 }];
         const gd = new GenesisDump(db, util, { COIN: 'BTC', GENESIS_BLOCK: 100 });
 
@@ -187,12 +227,37 @@ describe('GenesisDump.write @regression', function () {
         assert.doesNotMatch(content, /schema_migrations/);
     });
 
+    it('omits a generated column from the table header and row payload', async function () {
+        const file = tempFile();
+        const db = mockDb(HASHES, { balances: [
+            { COLUMN_NAME: 'id', EXTRA: 'auto_increment', GENERATION_EXPRESSION: '' },
+            { COLUMN_NAME: 'amount', EXTRA: '', GENERATION_EXPRESSION: '' },
+            { COLUMN_NAME: 'amount_num', EXTRA: 'VIRTUAL GENERATED',
+                GENERATION_EXPRESSION: 'cast(`amount` as decimal(65,18))' },
+        ] });
+        db.listTableNames = async () => ['balances'];
+        db.countRowsInTable = async () => 1;
+        let selected;
+        db.readAllRowsByFirstColumn = async (table, cols) => {
+            selected = { table, cols };
+            return [{ id: 7, amount: '12.5', amount_num: '12.500000000000000000' }];
+        };
+        const gd = new GenesisDump(db, util, { COIN: 'BTC', GENESIS_BLOCK: 100 });
+
+        await gd.write(file);
+
+        const lines = zlib.gunzipSync(fs.readFileSync(file)).toString('utf8').trim().split('\n').map(JSON.parse);
+        assert.deepStrictEqual(selected, { table: 'balances', cols: ['id', 'amount'] });
+        assert.deepStrictEqual(lines[1], { t: 'balances', cols: ['id', 'amount'] });
+        assert.deepStrictEqual(lines[2], { r: [7, '12.5'] });
+    });
+
     it('refuses a BIGINT the pool has already rounded past 2^53-1 instead of writing it', async function () {
         const file = tempFile();
         const db = mockDb(HASHES);
         db.listTableNames = async () => ['dispensers'];
         db.countRowsInTable = async () => 1;
-        db.listTableColumnNames = async () => ['id', 'expiration'];
+        db.listTableWritableColumnNames = async () => ['id', 'expiration'];
         // A stored U64_MAX expiration as bigIntAsNumber reads it back: 2^64.
         db.readAllRowsByFirstColumn = async () => [{ id: 1, expiration: Number('18446744073709551615') }];
         const gd = new GenesisDump(db, util, { COIN: 'BTC', GENESIS_BLOCK: 100 });

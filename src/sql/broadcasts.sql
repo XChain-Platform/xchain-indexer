@@ -28,4 +28,5 @@ CREATE TABLE broadcasts (
 CREATE UNIQUE INDEX action_index           ON broadcasts (action_index);
 CREATE        INDEX broadcast_action_index ON broadcasts (broadcast_action_index);
 CREATE        INDEX memo_id                ON broadcasts (memo_id);
+CREATE        INDEX message                ON broadcasts (message(191));
 CREATE        INDEX status_id              ON broadcasts (status_id);

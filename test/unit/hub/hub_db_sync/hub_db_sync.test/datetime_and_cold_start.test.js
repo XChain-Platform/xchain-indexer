@@ -163,6 +163,20 @@ describe('HubDbSync mirror-table cold-start (missing table) @regression @tier2',
             'an empty/failed lookup must NOT be cached (else it poisons the mirror until restart)');
     });
 
+    it('excludes generated columns from the writable mirror column set', async function () {
+        const doQuery = sinon.stub().resolves([
+            { Field: 'id', Type: 'bigint(20) unsigned', Extra: 'auto_increment' },
+            { Field: 'amount', Type: 'varchar(250)', Extra: '' },
+            { Field: 'amount_num', Type: 'decimal(65,18)', Extra: 'VIRTUAL GENERATED' },
+        ]);
+        const sync = new HubDbSync({ doQuery }, {});
+
+        const cols = await sync.localColumns('price_snapshots');
+
+        assert.deepStrictEqual([...cols], ['id', 'amount']);
+        assert.strictEqual(sync.cachedColumnType('price_snapshots', 'amount_num'), '');
+    });
+
     it('_bootstrapTable bails to retry (returns null) when the mirror table is absent', async function () {
         const doQuery = sinon.stub().resolves([]);              // table missing -> empty SHOW COLUMNS
         const sync = new HubDbSync({ doQuery }, { hubUrl: 'http://hub.test' });

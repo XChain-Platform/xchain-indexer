@@ -34,7 +34,8 @@ const writer = require('../../../src/consensus/escrow_journal_writer');
 function recordingDb(){
     const issued = [];
     const db = { issued, async doQuery(sql, args){ issued.push({ sql, args }); return []; } };
-    for(const m of ['listTableColumnNames', 'countRowsInTable', 'readAllRowsByFirstColumn', 'insertRowsIntoTable'])
+    for(const m of ['listTableColumnNames', 'listTableWritableColumnNames', 'countRowsInTable',
+                    'readAllRowsByFirstColumn', 'insertRowsIntoTable'])
         db[m] = misc[m].bind(db);
     return db;
 }
@@ -51,6 +52,8 @@ describe('db misc mixin: table-parameterized identifiers @regression', function 
                 'countRowsInTable accepted ' + JSON.stringify(bad));
             await assert.rejects(() => db.listTableColumnNames(bad), /invalid SQL identifier/,
                 'listTableColumnNames accepted ' + JSON.stringify(bad));
+            await assert.rejects(() => db.listTableWritableColumnNames(bad), /invalid SQL identifier/,
+                'listTableWritableColumnNames accepted ' + JSON.stringify(bad));
             await assert.rejects(() => db.readAllRowsByFirstColumn(bad, ['id']), /invalid SQL identifier/,
                 'readAllRowsByFirstColumn accepted ' + JSON.stringify(bad));
             await assert.rejects(() => db.insertRowsIntoTable(bad, ['id'], [[1]]), /invalid SQL identifier/,
@@ -94,6 +97,23 @@ describe('db misc mixin: table-parameterized identifiers @regression', function 
         const db = { async doQuery(){ return []; } };
         db.countRowsInTable = misc.countRowsInTable.bind(db);
         assert.strictEqual(await db.countRowsInTable('tokens'), 0);
+    });
+
+    it('lists only writable base columns from generation metadata', async function () {
+        const db = recordingDb();
+        db.doQuery = async function(sql, args){
+            this.issued.push({ sql, args });
+            return [
+                { COLUMN_NAME: 'id', EXTRA: 'auto_increment', GENERATION_EXPRESSION: '' },
+                { COLUMN_NAME: 'amount', EXTRA: '', GENERATION_EXPRESSION: '' },
+                { COLUMN_NAME: 'amount_num', EXTRA: 'VIRTUAL GENERATED', GENERATION_EXPRESSION: '' },
+                { COLUMN_NAME: 'amount_copy', EXTRA: '', GENERATION_EXPRESSION: '`amount`' },
+            ];
+        };
+
+        assert.deepStrictEqual(await db.listTableWritableColumnNames('balances'), ['id', 'amount']);
+        assert.deepStrictEqual(db.issued[0].args, ['balances']);
+        assert.match(db.issued[0].sql, /information_schema\.columns/);
     });
 
 });

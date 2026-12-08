@@ -128,6 +128,12 @@ const ALLOWLIST = [
                 'rollcall_* set among them) have a non-unique first column.'
     },
     {
+        clause: 'ORDINAL_POSITION',
+        reason: 'listTableWritableColumnNames: the query pins table_schema and table_name, and ' +
+                'information_schema.columns assigns each column a unique declaration position ' +
+                'within that table, so ORDINAL_POSITION is already a total order.'
+    },
+    {
         clause: 'block_index ASC, checkpoint_seq DESC',
         reason: 'getMirroredStateCheckpointCandidates: the query pins chain and network, and ' +
                 'state_checkpoints carries UNIQUE KEY uq_chain_seq (chain, network, ' +
