@@ -9685,6 +9685,9 @@
       "capability-snapshot reorg burial @regression @tier1 party 3: archive recovery _verifyStakes accepts an honest archive whose signer deactivates inside (N-6, N]",
       "capability-snapshot reorg burial @regression @tier1 party 3: archive recovery still rejects a genuinely fabricated key (the existence guard is not weakened)"
     ],
+    "64f6334776e8684a": [
+      "indexer test environment isolation restores the coin and network after the contract stats test"
+    ],
     "6578016e10366496": [
       "Multi-chain action processing @regression @tier1 ISSUE/MINT/SEND lifecycle produces identical ledger state on BTC, LTC and DOGE",
       "Multi-chain action processing @regression @tier1 capability STAKE (v1) is rejected as BTC-only on LTC/DOGE, accepted on BTC",
@@ -22485,8 +22488,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1817,
-      "titleCount": 17370,
+      "fileCount": 1818,
+      "titleCount": 17371,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -24111,6 +24114,7 @@
         "test/unit/repo_guards/coverage_thresholds_sync.test.js": "4bdbcbd6ab8ca369",
         "test/unit/repo_guards/hub_db_sync_explorer_twin_guard.test.js": "d4b583cc13c0b3d4",
         "test/unit/repo_guards/hub_push_outbox_tx_only.test.js": "ddae2554907c33d6",
+        "test/unit/repo_guards/indexer_env_isolation.test.js": "64f6334776e8684a",
         "test/unit/repo_guards/indexer_prototype_composition.test.js": "b119a047da6992c8",
         "test/unit/repo_guards/protocol_changes_unarmed_literal.test.js": "d573bb85ee824d7f",
         "test/unit/repo_guards/reading_scripts_documented.test.js": "aecb8d3a7d8be1fc",
