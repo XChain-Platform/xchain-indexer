@@ -17520,6 +17520,12 @@
       "stateCommitment: stakes subtree rebuilds only on change @regression reordering the same stake entries still hits, because buildFull is order-independent",
       "stateCommitment: stakes subtree rebuilds only on change @regression the memoized root is byte-identical to what buildFull would have returned"
     ],
+    "c5c51dfb6eb7e993": [
+      "equivalence oracle: stats_market @regression @tier1 ignores only cursor and ready meta rows in content mode",
+      "equivalence oracle: stats_market @regression @tier1 rejects a stats row attached to a different market pair",
+      "equivalence oracle: stats_market @regression @tier1 rejects dangling market pointers on both sides",
+      "equivalence oracle: stats_market @regression @tier1 resolves node-local market ids through the tick pair in content mode"
+    ],
     "c607fd4205462c32": [
       "05 Scaling Tests 10 tokens",
       "05 Scaling Tests 100 tokens",
@@ -21728,6 +21734,15 @@
       "rollback block-key coverage @regression the roll-call tables declare the close_block key those deletes use",
       "rollback block-key coverage @regression the roll-call unwind exists exactly once, inside the schema-gap guard"
     ],
+    "f852404aa7d33685": [
+      "market stats family @regression @tier1 collects only markets whose first valid order is in the range",
+      "market stats family @regression @tier1 refreshes the market family once with every market update id",
+      "market stats family @regression @tier1 resolves dump natural keys and writes only one changed and one dropped key",
+      "market stats family @regression @tier1 stores the explorer orientation, exact exponent price, and native-side volumes",
+      "market stats family @regression @tier1 sweeps a deleted market row and subtracts every total exactly",
+      "market stats family @regression @tier1 uses exactly six statements for mixed batches of three and three hundred markets",
+      "market stats family @regression @tier1 walks market ids in bounded backfill batches"
+    ],
     "f8aba0f29edf15ac": [
       "Database createTickerExact @unit @regression assigns the next dense id to a case variant and stamps the block",
       "Database createTickerExact @unit @regression inserts nothing and returns null in the rollback refresh phase",
@@ -22335,8 +22350,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1798,
-      "titleCount": 17254,
+      "fileCount": 1800,
+      "titleCount": 17265,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -24032,6 +24047,7 @@
         "test/unit/security_patterns/strict_binder_targets.test.js": "d2a07f57a941cb89",
         "test/unit/setup/equivalence_schema_migrations.test.js": "ed1bf127f12c7630",
         "test/unit/setup/equivalence_state_tree.test.js": "e1beee0e6aee2508",
+        "test/unit/setup/equivalence_stats_market.test.js": "c5c51dfb6eb7e993",
         "test/unit/setup/indexer_launcher_production_passes.test.js": "90617fbb668986fc",
         "test/unit/setup/perf_instrumented_processor.test.js": "4517543dc8d46e2a",
         "test/unit/state_commitment/batched_net_balance.test.js": "83bbad471905a8ed",
@@ -24074,6 +24090,7 @@
         "test/unit/stats/family_address.test.js": "af4040ec88fcef32",
         "test/unit/stats/family_dispense_week.test.js": "4cdc3ed2a63a2e6a",
         "test/unit/stats/family_dispenser.test.js": "6d20dd1c57da0262",
+        "test/unit/stats/family_market.test.js": "f852404aa7d33685",
         "test/unit/stats/family_token.test.js": "6a5653a10b1d8af2",
         "test/unit/stats/stats_block_hook.test.js": "1db8ed3595529741",
         "test/unit/stats/stats_engine.test.js": "4917031237dd8272",
@@ -24534,8 +24551,8 @@
       }
     },
     "test:regression": {
-      "fileCount": 1372,
-      "titleCount": 13612,
+      "fileCount": 1374,
+      "titleCount": 13623,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -25833,6 +25850,7 @@
         "test/unit/security_patterns/dispenser_version_agreement.test.js": "475b1fdd19c3ea74",
         "test/unit/security_patterns/strict_binder_targets.test.js": "d2a07f57a941cb89",
         "test/unit/setup/equivalence_schema_migrations.test.js": "ed1bf127f12c7630",
+        "test/unit/setup/equivalence_stats_market.test.js": "c5c51dfb6eb7e993",
         "test/unit/state_commitment/batched_net_balance.test.js": "83bbad471905a8ed",
         "test/unit/state_commitment/db_smt_resolver_cache_abort.test.js": "9e1105f82b6bc9c9",
         "test/unit/state_commitment/db_state_key_collation.test.js": "69f2a0c873378615",
@@ -25869,6 +25887,7 @@
         "test/unit/stats/family_address.test.js": "af4040ec88fcef32",
         "test/unit/stats/family_dispense_week.test.js": "4cdc3ed2a63a2e6a",
         "test/unit/stats/family_dispenser.test.js": "6d20dd1c57da0262",
+        "test/unit/stats/family_market.test.js": "f852404aa7d33685",
         "test/unit/stats/family_token.test.js": "6a5653a10b1d8af2",
         "test/unit/stats/stats_block_hook.test.js": "1db8ed3595529741",
         "test/unit/stats/stats_engine.test.js": "4917031237dd8272",
@@ -25912,8 +25931,8 @@
       }
     },
     "test:regression:fast": {
-      "fileCount": 759,
-      "titleCount": 7696,
+      "fileCount": 761,
+      "titleCount": 7707,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -26635,12 +26654,14 @@
         "test/unit/security_patterns/block_halt_every_action.test.js": "5d8341aa0eac712f",
         "test/unit/security_patterns/block_pass_caps.test.js": "8e5f71bcdccff973",
         "test/unit/setup/equivalence_schema_migrations.test.js": "ed1bf127f12c7630",
+        "test/unit/setup/equivalence_stats_market.test.js": "c5c51dfb6eb7e993",
         "test/unit/state_commitment/batched_net_balance.test.js": "83bbad471905a8ed",
         "test/unit/state_commitment/db_state_key_collation.test.js": "69f2a0c873378615",
         "test/unit/state_commitment/ledger_keys_block_filter.test.js": "161f7fb283a9bea4",
         "test/unit/stats/family_address.test.js": "af4040ec88fcef32",
         "test/unit/stats/family_dispense_week.test.js": "4cdc3ed2a63a2e6a",
         "test/unit/stats/family_dispenser.test.js": "6d20dd1c57da0262",
+        "test/unit/stats/family_market.test.js": "f852404aa7d33685",
         "test/unit/stats/family_token.test.js": "6a5653a10b1d8af2",
         "test/unit/stats/stats_block_hook.test.js": "1db8ed3595529741",
         "test/unit/stats/stats_engine.test.js": "4917031237dd8272",
@@ -26677,8 +26698,8 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 1372,
-      "titleCount": 13612,
+      "fileCount": 1374,
+      "titleCount": 13623,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -27976,6 +27997,7 @@
         "test/unit/security_patterns/dispenser_version_agreement.test.js": "475b1fdd19c3ea74",
         "test/unit/security_patterns/strict_binder_targets.test.js": "d2a07f57a941cb89",
         "test/unit/setup/equivalence_schema_migrations.test.js": "ed1bf127f12c7630",
+        "test/unit/setup/equivalence_stats_market.test.js": "c5c51dfb6eb7e993",
         "test/unit/state_commitment/batched_net_balance.test.js": "83bbad471905a8ed",
         "test/unit/state_commitment/db_smt_resolver_cache_abort.test.js": "9e1105f82b6bc9c9",
         "test/unit/state_commitment/db_state_key_collation.test.js": "69f2a0c873378615",
@@ -28012,6 +28034,7 @@
         "test/unit/stats/family_address.test.js": "af4040ec88fcef32",
         "test/unit/stats/family_dispense_week.test.js": "4cdc3ed2a63a2e6a",
         "test/unit/stats/family_dispenser.test.js": "6d20dd1c57da0262",
+        "test/unit/stats/family_market.test.js": "f852404aa7d33685",
         "test/unit/stats/family_token.test.js": "6a5653a10b1d8af2",
         "test/unit/stats/stats_block_hook.test.js": "1db8ed3595529741",
         "test/unit/stats/stats_engine.test.js": "4917031237dd8272",
