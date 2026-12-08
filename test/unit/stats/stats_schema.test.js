@@ -28,6 +28,7 @@ const { makeMigrationDb } = require('../../helpers/sqlMigrationDb.js');
 const ROOT      = path.join(__dirname, '..', '..', '..');
 const SQL_DIR   = path.join(ROOT, 'src', 'sql');
 const MIGRATION = path.join(SQL_DIR, 'migrations', '2026-12-05-stats-read-model-tables.sql');
+const HEADER_MIGRATION = path.join(SQL_DIR, 'migrations', '2026-12-05-explorer-read-indexes.sql');
 const TABLES = [
     'stats_counts',
     'stats_members',
@@ -48,6 +49,12 @@ const HASH_NOTE = 'Explorer read model built by each node from its own hashed ta
 
 function read(file){
     return fs.readFileSync(file, 'utf8');
+}
+
+function sqlAgplHeader(raw){
+    const match = /--\*{68}\n[\s\S]*?\n--\*{68}/.exec(raw);
+    assert.ok(match, 'missing SQL AGPL header');
+    return match[0];
 }
 
 function tableBody(raw, table){
@@ -99,6 +106,11 @@ function strictDb(sql){
 }
 
 describe('stats read-model schema @regression @tier1', function(){
+    it('keeps the exact recent-migration AGPL header after the mode directive', function(){
+        const expected = '-- xchain:migration mode=auto\n' + sqlAgplHeader(read(HEADER_MIGRATION)) + '\n\n';
+        assert.strictEqual(read(MIGRATION).slice(0, expected.length), expected);
+    });
+
     it('keeps every definition and the migration on the same table and index shape', function(){
         const migration = read(MIGRATION);
         assert.strictEqual((migration.match(/CREATE\s+TABLE\s+IF\s+NOT\s+EXISTS/gi) || []).length, TABLES.length);

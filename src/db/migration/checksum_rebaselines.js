@@ -331,6 +331,14 @@ const MIGRATION_CHECKSUM_REBASELINES = {
         from: '4f0c81c084e065acbed9fe205d95b392cc9e63d900308bcb3c4afabae67db9e1', // f932710c7, as authored
         to:   '552bb9a0eae9aec557cddf9156b1a40daed8897cba6f90e8721c50803371547f',
     },
+    // Added the standard licence header after the file reached develop, so any DB that
+    // migrated in between records the headerless hash. Comment lines only: every
+    // CREATE TABLE and CREATE INDEX statement is byte-identical, verified by comparing the
+    // comment-stripped residue. The file has one earlier committed revision.
+    '2026-12-05-stats-read-model-tables.sql': {
+        from: '8f01901eaa266714726fc3732f7fda04c0f33c1d43cae505b71913fc0e1e225c', // c5e999719, as authored
+        to:   '95bb0afaff66e00e04d759d48d561bf0622ff305ce73e0add0eabde4b59f1439',
+    },
 };
 
 module.exports = { MIGRATION_CHECKSUM_REBASELINES };

@@ -6023,6 +6023,15 @@
       "index_memos.memo widen is baselined once the column has moved on @regression @tier1 is the verdict the runner reads for this file, so it cannot run after the binary collation",
       "index_memos.memo widen is baselined once the column has moved on @regression @tier1 leaves a utf8mb3 column to run the widen"
     ],
+    "4012742c2d50c900": [
+      "stats read-model schema @regression @tier1 deletes only named dedicated-table keys through strict statements",
+      "stats read-model schema @regression @tier1 does no work for empty lists and chunks lists after 1000 values",
+      "stats read-model schema @regression @tier1 keeps every definition and the migration on the same table and index shape",
+      "stats read-model schema @regression @tier1 keeps the exact recent-migration AGPL header after the mode directive",
+      "stats read-model schema @regression @tier1 keeps the stats row helper dependency-free",
+      "stats read-model schema @regression @tier1 registers all six tables as local recomputed unhashed read models",
+      "stats read-model schema @regression @tier1 scopes shared-table deletes and family resets without touching neighboring rows"
+    ],
     "40339b152537b61d": [
       "BATCH AIRDROP per-leg weight @regression @tier3 charges format 0 once and formats 1 to 3 once per decoded leg",
       "BATCH AIRDROP per-leg weight @regression @tier3 counts eleven format 1 legs without resolving a list",
@@ -19340,14 +19349,6 @@
       "rate-limit refusal carries the JSON-RPC envelope answers an over-limit malformed body with the same JSON 429",
       "rate-limit refusal carries the JSON-RPC envelope answers the first over-limit valid POST with a JSON 429"
     ],
-    "dd2d0cea91cdaf45": [
-      "stats read-model schema @regression @tier1 deletes only named dedicated-table keys through strict statements",
-      "stats read-model schema @regression @tier1 does no work for empty lists and chunks lists after 1000 values",
-      "stats read-model schema @regression @tier1 keeps every definition and the migration on the same table and index shape",
-      "stats read-model schema @regression @tier1 keeps the stats row helper dependency-free",
-      "stats read-model schema @regression @tier1 registers all six tables as local recomputed unhashed read models",
-      "stats read-model schema @regression @tier1 scopes shared-table deletes and family resets without touching neighboring rows"
-    ],
     "dd59b59221db9c53": [
       "findSwapMatches() ownership-swap NULL pairing @regression @tier1 the match query pairs amounts NULL-aware, not by bare equality"
     ],
@@ -22245,7 +22246,7 @@
   "scripts": {
     "test": {
       "fileCount": 1786,
-      "titleCount": 17187,
+      "titleCount": 17188,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -23975,7 +23976,7 @@
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_armed_set.test.js": "8e78b69ca3426aa3",
         "test/unit/state_tree_metric_interval/resolve.test.js": "9d44e5b93c3ff96b",
         "test/unit/state_tree_metric_interval/timer_binding.test.js": "4cdb3917487598cd",
-        "test/unit/stats/stats_schema.test.js": "dd2d0cea91cdaf45",
+        "test/unit/stats/stats_schema.test.js": "4012742c2d50c900",
         "test/unit/utility/address_reencode.test.js": "bd25e784269fe34a",
         "test/unit/utility/address_ref_fields_conformance.test.js": "e8ff6ebe97614d09",
         "test/unit/utility/address_ticker_prototype_keys.test.js": "4f102b4c186a880d",
@@ -24432,7 +24433,7 @@
     },
     "test:regression": {
       "fileCount": 1362,
-      "titleCount": 13557,
+      "titleCount": 13558,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -25760,7 +25761,7 @@
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees.test.js": "d623f47649b38518",
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_2.test.js": "ee22ef37c7d06c2b",
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_armed_set.test.js": "8e78b69ca3426aa3",
-        "test/unit/stats/stats_schema.test.js": "dd2d0cea91cdaf45",
+        "test/unit/stats/stats_schema.test.js": "4012742c2d50c900",
         "test/unit/utility/address_reencode.test.js": "bd25e784269fe34a",
         "test/unit/utility/address_ref_fields_conformance.test.js": "e8ff6ebe97614d09",
         "test/unit/utility/address_ticker_prototype_keys.test.js": "4f102b4c186a880d",
@@ -25800,7 +25801,7 @@
     },
     "test:regression:fast": {
       "fileCount": 749,
-      "titleCount": 7645,
+      "titleCount": 7646,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -26522,7 +26523,7 @@
         "test/unit/state_commitment/batched_net_balance.test.js": "83bbad471905a8ed",
         "test/unit/state_commitment/db_state_key_collation.test.js": "69f2a0c873378615",
         "test/unit/state_commitment/ledger_keys_block_filter.test.js": "161f7fb283a9bea4",
-        "test/unit/stats/stats_schema.test.js": "dd2d0cea91cdaf45",
+        "test/unit/stats/stats_schema.test.js": "4012742c2d50c900",
         "test/unit/utility/address_reencode.test.js": "bd25e784269fe34a",
         "test/unit/utility/address_ticker_prototype_keys.test.js": "4f102b4c186a880d",
         "test/unit/utility/address_validation.test.js": "5919ed99ee8ed193",
@@ -26555,7 +26556,7 @@
     },
     "test:regression:full": {
       "fileCount": 1362,
-      "titleCount": 13557,
+      "titleCount": 13558,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -27883,7 +27884,7 @@
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees.test.js": "d623f47649b38518",
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_2.test.js": "ee22ef37c7d06c2b",
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_armed_set.test.js": "8e78b69ca3426aa3",
-        "test/unit/stats/stats_schema.test.js": "dd2d0cea91cdaf45",
+        "test/unit/stats/stats_schema.test.js": "4012742c2d50c900",
         "test/unit/utility/address_reencode.test.js": "bd25e784269fe34a",
         "test/unit/utility/address_ref_fields_conformance.test.js": "e8ff6ebe97614d09",
         "test/unit/utility/address_ticker_prototype_keys.test.js": "4f102b4c186a880d",
