@@ -364,20 +364,18 @@ describe('stats tables stay outside consensus @regression @tier1', function(){
             'test/unit/stats/stats_outside_consensus.test.js rule: calls after finalizeBlock must not satisfy its ordering check'
         );
 
-        const rollbackFile = 'src/rollback/stats_refresh.js';
-        if(!fs.existsSync(path.join(ROOT, rollbackFile))){
-            // Pending: pin rollback ordering when the stats refresh part lands.
-            return;
-        }
+        const rollbackFile = 'src/rollback/index.js';
         const rollbackSource = stripComments(
             fs.readFileSync(path.join(ROOT, rollbackFile), 'utf8'),
             '.js'
         );
-        const projections = rollbackSource.indexOf('refreshDerivedProjections');
-        const applyStats = rollbackSource.search(/applyStats(?:AfterRollback|Rollback)/);
+        const rollbackWrites = asyncMethodBody(rollbackSource, 'applyRollbackWrites');
+        const projections = rollbackWrites && rollbackWrites.indexOf('refreshDerivedProjections');
+        const applyStats = rollbackWrites && rollbackWrites.indexOf('applyStatsAfterRollback');
+        const retractions = rollbackWrites && rollbackWrites.indexOf('stageHubRetractions');
         assert.ok(
-            projections !== -1 && applyStats > projections,
-            `${rollbackFile} rule: rollback must apply stats only after refreshDerivedProjections`
+            rollbackWrites !== null && projections !== -1 && applyStats > projections && retractions > applyStats,
+            `${rollbackFile} rule: rollback stats must run after projections and before hub retractions`
         );
     });
 
