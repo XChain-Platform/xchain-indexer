@@ -17,13 +17,15 @@
 const assert = require('assert');
 const eq = require('../../integration/setup/equivalence.js');
 
-function fakeDb(markets, stats){
+function fakeDb(markets, stats, counts = []){
     return async function(sql){
         if(sql === 'SHOW TABLES') return [
             { Tables_in_db: 'markets' },
+            { Tables_in_db: 'stats_counts' },
             { Tables_in_db: 'stats_market' }
         ];
         if(sql === 'SELECT * FROM `markets`') return markets.map(row => ({ ...row }));
+        if(sql === 'SELECT * FROM `stats_counts`') return counts.map(row => ({ ...row }));
         if(sql === 'SELECT * FROM `stats_market`') return stats.map(row => ({ ...row }));
         if(sql.includes('FROM `stats_market` t LEFT JOIN `markets` p')){
             return stats.map(row => {
@@ -55,6 +57,10 @@ function stats(marketId){
         native_volume_num: null,
         updated_block: 104
     };
+}
+
+function count(scope, bucket, value){
+    return { scope, bucket, value, last_index: 104, updated_block: 104 };
 }
 
 describe('equivalence oracle: stats_market @regression @tier1', function(){
@@ -89,5 +95,33 @@ describe('equivalence oracle: stats_market @regression @tier1', function(){
 
         await assert.rejects(eq.assertIndexerDbsEquivalent(survivor, fresh, content),
             /stats_market\.market_id 91 does not resolve in markets/);
+    });
+
+    it('ignores only cursor and ready meta rows in content mode', async function(){
+        const survivorCounts = [
+            count('meta', 'market.cursor', '100'),
+            count('meta', 'market.ready', '0'),
+            count('total', 'markets', '1')
+        ];
+        const freshCounts = [
+            count('meta', 'market.cursor', '200'),
+            count('meta', 'market.ready', '1'),
+            count('total', 'markets', '1')
+        ];
+        const survivorStats = [stats(2)];
+        const freshStats = [stats(1)];
+        const survivor = fakeDb([market(2, 11, 12)], survivorStats, survivorCounts);
+        const fresh = () => fakeDb([market(1, 11, 12)], freshStats, freshCounts);
+
+        await eq.assertIndexerDbsEquivalent(survivor, fresh(), content);
+
+        freshStats[0].price_num = '9.000000000000000000';
+        await assert.rejects(eq.assertIndexerDbsEquivalent(survivor, fresh(), content),
+            /NOT content-equivalent in stats_market/);
+
+        freshStats[0].price_num = survivorStats[0].price_num;
+        freshCounts[2] = count('total', 'markets', '2');
+        await assert.rejects(eq.assertIndexerDbsEquivalent(survivor, fresh(), content),
+            /NOT content-equivalent in stats_counts/);
     });
 });

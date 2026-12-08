@@ -150,11 +150,17 @@ function canonicalRow(row, excluded) {
     return JSON.stringify(out);
 }
 
+function contentModeRowIncluded(table, row, mode) {
+    if (mode !== 'content' || table !== 'stats_counts' || row.scope !== 'meta') return true;
+    return !String(row.bucket).endsWith('.cursor') && !String(row.bucket).endsWith('.ready');
+}
+
 async function tableCanon(queryFn, table, excluded, mode) {
     const pointer = mode === 'content' ? CONTENT_MODE_POINTER_RESOLVE[table] : null;
     if (!pointer) {
         const rows = await queryFn('SELECT * FROM `' + table + '`');
-        return rows.map(r => canonicalRow(r, excluded)).sort();
+        return rows.filter(row => contentModeRowIncluded(table, row, mode))
+            .map(r => canonicalRow(r, excluded)).sort();
     }
     const resolutionColumn = `${pointer.prefix}_resolved_id`;
     const resolved = pointer.natural.map(column =>
