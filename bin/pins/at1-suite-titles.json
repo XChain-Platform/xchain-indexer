@@ -1710,10 +1710,6 @@
       "Guard dependency: Tier 1: Math Functions @tier1 ROR: Relational Operator Replacement ROR-007: bcgt with unequal values verifies direction",
       "Guard dependency: Tier 1: Math Functions @tier1 ROR: Relational Operator Replacement ROR-008: bclt with unequal values verifies direction"
     ],
-    "15f07e9b84da07df": [
-      "contract delegation materialization real-SQL differential @regression @tier3 keeps SELECT round trips fixed at two governing-set sizes under active gates",
-      "contract delegation materialization real-SQL differential @regression @tier3 matches the legacy pass across randomized blocks with every regtest gate active"
-    ],
     "1615c83f8b375593": [
       "leaf-presence batch read @regression reads all absent leaves in one statement and preserves failure order"
     ],
@@ -1885,6 +1881,28 @@
       "getListItemIds parity with getList @regression @tier1 resolves list 60 at block 200 to the same stored rows",
       "getListItemIds parity with getList @regression @tier1 resolves list 61 at block 200 to the same stored rows",
       "getListItemIds parity with getList @regression @tier1 resolves list 99 at block 100 to the same stored rows"
+    ],
+    "17f919fe12aaa6b6": [
+      "XEXEC dispatch burial gate dependencies keeps the declared lookup while the shared burial gate is unarmed",
+      "XEXEC dispatch burial gate dependencies reads the dispatch gate at the declared BTC height with no time clock",
+      "XEXEC dispatch snapshot resolution @regression @tier3 clamps the buried BTC lookup at genesis",
+      "XEXEC dispatch snapshot resolution @regression @tier3 count: accepts the BTC signer deactivated inside the burial window",
+      "XEXEC dispatch snapshot resolution @regression @tier3 count: defers an absent buried BTC set without falling back to the declared set",
+      "XEXEC dispatch snapshot resolution @regression @tier3 count: keeps the declared mirror label on DOGE",
+      "XEXEC dispatch snapshot resolution @regression @tier3 count: keeps the declared mirror label on LTC",
+      "XEXEC dispatch snapshot resolution @regression @tier3 count: rejects the BTC signer activated only inside the burial window",
+      "XEXEC dispatch snapshot resolution @regression @tier3 keeps unknown networks at the declared lookup",
+      "XEXEC dispatch snapshot resolution @regression @tier3 preserves the testnet declared lookup before its activation",
+      "XEXEC dispatch snapshot resolution @regression @tier3 rejects a signature over the buried label instead of the declared canonical",
+      "XEXEC dispatch snapshot resolution @regression @tier3 selects the weighted era at the declared height when burial crosses its boundary",
+      "XEXEC dispatch snapshot resolution @regression @tier3 ships mainnet at the 1.0.2 heights, regtest at zero and testnet unarmed",
+      "XEXEC dispatch snapshot resolution @regression @tier3 switches exactly at the declared activation height",
+      "XEXEC dispatch snapshot resolution @regression @tier3 uses buried weights when membership stays the same",
+      "XEXEC dispatch snapshot resolution @regression @tier3 weighted: accepts the BTC signer deactivated inside the burial window",
+      "XEXEC dispatch snapshot resolution @regression @tier3 weighted: defers an absent buried BTC set without falling back to the declared set",
+      "XEXEC dispatch snapshot resolution @regression @tier3 weighted: keeps the declared mirror label on DOGE",
+      "XEXEC dispatch snapshot resolution @regression @tier3 weighted: keeps the declared mirror label on LTC",
+      "XEXEC dispatch snapshot resolution @regression @tier3 weighted: rejects the BTC signer activated only inside the burial window"
     ],
     "180f72514f20efa8": [
       "Database savepoint methods @regression @tier1 createSavepoint runs SAVEPOINT statement via transactionConnection",
@@ -4924,6 +4942,15 @@
       "src/sql schema parse-coverage @regression @tier1 xcalls.sql is parseable by the drift reconciler (non-null)",
       "src/sql schema parse-coverage @regression @tier1 xcalls.sql yields at least one column"
     ],
+    "33d06eb6a9bad68b": [
+      "order expiry per-block cap @regression @tier1 SQL book processes 25 of 57 due items per block and carries every remaining row",
+      "order expiry per-block cap @regression @tier1 arms the cap at the 1.0.2 mainnet heights and at genesis on regtest",
+      "order expiry per-block cap @regression @tier1 independent SQL books reach identical rows at every block despite reversed insertion order",
+      "order expiry per-block cap @regression @tier1 keeps the legacy full-drain behavior below activation",
+      "order expiry per-block cap @regression @tier1 limits the globally ordered database query",
+      "order expiry per-block cap @regression @tier1 processes one exact prefix and carries the remainder to the next block",
+      "order expiry per-block cap @regression @tier1 publishes a positive protocol cap"
+    ],
     "33d276ce0f8066c0": [
       "AnchorRecovery admission heights @regression @tier2 leaves a legacy archive row at NULL admission heights",
       "AnchorRecovery admission heights @regression @tier2 upgrades the admission heights when a later batch re-finalizes the same match and call",
@@ -5775,6 +5802,26 @@
       "Database.normalizeDataValues() @regression @tier1 truncates MEMO at 250 chars for any action",
       "Database.normalizeDataValues() @regression @tier1 truncates MEMO even for BROADCAST action"
     ],
+    "3b9a44298662db25": [
+      "XEXEC dispatch snapshot resolution @regression @tier3 clamps the buried BTC lookup at genesis",
+      "XEXEC dispatch snapshot resolution @regression @tier3 count: accepts the BTC signer deactivated inside the burial window",
+      "XEXEC dispatch snapshot resolution @regression @tier3 count: defers an absent buried BTC set without falling back to the declared set",
+      "XEXEC dispatch snapshot resolution @regression @tier3 count: keeps the declared mirror label on DOGE",
+      "XEXEC dispatch snapshot resolution @regression @tier3 count: keeps the declared mirror label on LTC",
+      "XEXEC dispatch snapshot resolution @regression @tier3 count: rejects the BTC signer activated only inside the burial window",
+      "XEXEC dispatch snapshot resolution @regression @tier3 keeps unknown networks at the declared lookup",
+      "XEXEC dispatch snapshot resolution @regression @tier3 preserves the testnet declared lookup before its activation",
+      "XEXEC dispatch snapshot resolution @regression @tier3 rejects a signature over the buried label instead of the declared canonical",
+      "XEXEC dispatch snapshot resolution @regression @tier3 selects the weighted era at the declared height when burial crosses its boundary",
+      "XEXEC dispatch snapshot resolution @regression @tier3 ships mainnet at the 1.0.2 heights, regtest at zero and testnet unarmed",
+      "XEXEC dispatch snapshot resolution @regression @tier3 switches exactly at the declared activation height",
+      "XEXEC dispatch snapshot resolution @regression @tier3 uses buried weights when membership stays the same",
+      "XEXEC dispatch snapshot resolution @regression @tier3 weighted: accepts the BTC signer deactivated inside the burial window",
+      "XEXEC dispatch snapshot resolution @regression @tier3 weighted: defers an absent buried BTC set without falling back to the declared set",
+      "XEXEC dispatch snapshot resolution @regression @tier3 weighted: keeps the declared mirror label on DOGE",
+      "XEXEC dispatch snapshot resolution @regression @tier3 weighted: keeps the declared mirror label on LTC",
+      "XEXEC dispatch snapshot resolution @regression @tier3 weighted: rejects the BTC signer activated only inside the burial window"
+    ],
     "3b9f1cee5508f432": [
       "controller guard async and slash emission deny @regression @tier1 commits a guard whose emissions are all allowed (control)",
       "controller guard async and slash emission deny @regression @tier1 denies a guard that emits ATTEST and rolls its savepoint back",
@@ -6098,28 +6145,6 @@
     "4056956385f780ce": [
       "repeated finalizeBlock exception status emits the exact wedged status fixture consumed by xchain-watch",
       "repeated finalizeBlock exception status promotes the second consecutive finalizeBlock exception and keeps it latched"
-    ],
-    "405e26208f2f26be": [
-      "XEXEC dispatch burial gate dependencies keeps the declared lookup while the shared burial gate is unarmed",
-      "XEXEC dispatch burial gate dependencies reads the dispatch gate at the declared BTC height with no time clock",
-      "XEXEC dispatch snapshot resolution @regression @tier3 clamps the buried BTC lookup at genesis",
-      "XEXEC dispatch snapshot resolution @regression @tier3 count: accepts the BTC signer deactivated inside the burial window",
-      "XEXEC dispatch snapshot resolution @regression @tier3 count: defers an absent buried BTC set without falling back to the declared set",
-      "XEXEC dispatch snapshot resolution @regression @tier3 count: keeps the declared mirror label on DOGE",
-      "XEXEC dispatch snapshot resolution @regression @tier3 count: keeps the declared mirror label on LTC",
-      "XEXEC dispatch snapshot resolution @regression @tier3 count: rejects the BTC signer activated only inside the burial window",
-      "XEXEC dispatch snapshot resolution @regression @tier3 keeps unknown networks at the declared lookup",
-      "XEXEC dispatch snapshot resolution @regression @tier3 preserves the testnet declared lookup before its activation",
-      "XEXEC dispatch snapshot resolution @regression @tier3 rejects a signature over the buried label instead of the declared canonical",
-      "XEXEC dispatch snapshot resolution @regression @tier3 selects the weighted era at the declared height when burial crosses its boundary",
-      "XEXEC dispatch snapshot resolution @regression @tier3 ships mainnet and regtest armed at zero and testnet unarmed",
-      "XEXEC dispatch snapshot resolution @regression @tier3 switches exactly at the declared activation height",
-      "XEXEC dispatch snapshot resolution @regression @tier3 uses buried weights when membership stays the same",
-      "XEXEC dispatch snapshot resolution @regression @tier3 weighted: accepts the BTC signer deactivated inside the burial window",
-      "XEXEC dispatch snapshot resolution @regression @tier3 weighted: defers an absent buried BTC set without falling back to the declared set",
-      "XEXEC dispatch snapshot resolution @regression @tier3 weighted: keeps the declared mirror label on DOGE",
-      "XEXEC dispatch snapshot resolution @regression @tier3 weighted: keeps the declared mirror label on LTC",
-      "XEXEC dispatch snapshot resolution @regression @tier3 weighted: rejects the BTC signer activated only inside the burial window"
     ],
     "4060371750b7bdc4": [
       "STAKE_SNAPSHOT_DECIMAL_STRINGS EXECUTE wiring @regression @tier1 passes the activation verdict false into the snapshot handed to the VM",
@@ -9546,15 +9571,6 @@
       "refused-action rows bind integer values their columns store @regression @tier1 xcalls.gas_limit binds a storable value for GAS_LIMIT='1e30'",
       "refused-action rows bind integer values their columns store @regression @tier1 xcalls.gas_limit binds a storable value for GAS_LIMIT='99999999999'",
       "refused-action rows bind integer values their columns store @regression @tier1 xcalls.gas_limit binds a storable value for GAS_LIMIT='abc'"
-    ],
-    "6397c93ee68a89a2": [
-      "order expiry per-block cap @regression @tier1 SQL book processes 25 of 57 due items per block and carries every remaining row",
-      "order expiry per-block cap @regression @tier1 arms the cap at genesis on mainnet and regtest",
-      "order expiry per-block cap @regression @tier1 independent SQL books reach identical rows at every block despite reversed insertion order",
-      "order expiry per-block cap @regression @tier1 keeps the legacy full-drain behavior below activation",
-      "order expiry per-block cap @regression @tier1 limits the globally ordered database query",
-      "order expiry per-block cap @regression @tier1 processes one exact prefix and carries the remainder to the next block",
-      "order expiry per-block cap @regression @tier1 publishes a positive protocol cap"
     ],
     "63cd3cc2b8b75cb9": [
       "ANCHOR archive section verdict integration keeps consumed checkpoint sections valid after a late folded archive failure",
@@ -13699,6 +13715,20 @@
       "Execution fee: formula + token-decimal masking @regression @tier1 GAS_PRICE is the expected consensus value (0.00001 XCHAIN/gas)",
       "Execution fee: formula + token-decimal masking @regression @tier1 fee = gasUsed * GAS_PRICE to 8 dp (golden values)"
     ],
+    "929ecb76a4d33b7f": [
+      "1.0.2 mainnet boundary rows @regression @tier1 holds ARCHIVE_BODY_DIGEST_ACTIVATION off below BTC 981500 and on at it",
+      "1.0.2 mainnet boundary rows @regression @tier1 holds BRIDGE_REVIVE_ADMISSION_ACTIVATION off below BTC 981500 and on at it",
+      "1.0.2 mainnet boundary rows @regression @tier1 holds DEPLOY_CHUNK_GROUP_ACTIVATION off below the BTC boundary and on at it",
+      "1.0.2 mainnet boundary rows @regression @tier1 holds DEPLOY_CHUNK_GROUP_ACTIVATION off below the DOGE boundary and on at it",
+      "1.0.2 mainnet boundary rows @regression @tier1 holds DEPLOY_CHUNK_GROUP_ACTIVATION off below the LTC boundary and on at it",
+      "1.0.2 mainnet boundary rows @regression @tier1 holds DISPATCH_SNAPSHOT_BURIAL_ACTIVATION off below BTC 981500 and on at it",
+      "1.0.2 mainnet boundary rows @regression @tier1 holds ORDER_EXPIRY_CAP_ACTIVATION off below the BTC boundary and on at it",
+      "1.0.2 mainnet boundary rows @regression @tier1 holds ORDER_EXPIRY_CAP_ACTIVATION off below the DOGE boundary and on at it",
+      "1.0.2 mainnet boundary rows @regression @tier1 holds ORDER_EXPIRY_CAP_ACTIVATION off below the LTC boundary and on at it",
+      "1.0.2 mainnet boundary rows @regression @tier1 leaves testnet unarmed and regtest at genesis",
+      "1.0.2 mainnet boundary rows @regression @tier1 reads the archive digest and expiry cap through their own readers at the boundary",
+      "1.0.2 mainnet boundary rows @regression @tier1 records a future boundary on every mainnet indexer, so an in-place upgrade moves no gate"
+    ],
     "92b5b562a1e9f795": [
       "Attest (ATTEST) @regression @tier3 ATTEST v5/v6 response batch NEVER resolves a per-row responsible set on the batch rail",
       "Attest (ATTEST) @regression @tier3 ATTEST v5/v6 response batch a bad batch quorum is invalid, with no push and no partial absorb",
@@ -15349,26 +15379,6 @@
       "Stored payout legs are applied as recorded at match settle handlers no longer read CONTROLLER_MAX_TAKE_BPS",
       "Stored payout legs are applied as recorded at match still conserves proceeds and fails closed above 10000 bps"
     ],
-    "a7affb4cba1d3d61": [
-      "XEXEC dispatch snapshot resolution @regression @tier3 clamps the buried BTC lookup at genesis",
-      "XEXEC dispatch snapshot resolution @regression @tier3 count: accepts the BTC signer deactivated inside the burial window",
-      "XEXEC dispatch snapshot resolution @regression @tier3 count: defers an absent buried BTC set without falling back to the declared set",
-      "XEXEC dispatch snapshot resolution @regression @tier3 count: keeps the declared mirror label on DOGE",
-      "XEXEC dispatch snapshot resolution @regression @tier3 count: keeps the declared mirror label on LTC",
-      "XEXEC dispatch snapshot resolution @regression @tier3 count: rejects the BTC signer activated only inside the burial window",
-      "XEXEC dispatch snapshot resolution @regression @tier3 keeps unknown networks at the declared lookup",
-      "XEXEC dispatch snapshot resolution @regression @tier3 preserves the testnet declared lookup before its activation",
-      "XEXEC dispatch snapshot resolution @regression @tier3 rejects a signature over the buried label instead of the declared canonical",
-      "XEXEC dispatch snapshot resolution @regression @tier3 selects the weighted era at the declared height when burial crosses its boundary",
-      "XEXEC dispatch snapshot resolution @regression @tier3 ships mainnet and regtest armed at zero and testnet unarmed",
-      "XEXEC dispatch snapshot resolution @regression @tier3 switches exactly at the declared activation height",
-      "XEXEC dispatch snapshot resolution @regression @tier3 uses buried weights when membership stays the same",
-      "XEXEC dispatch snapshot resolution @regression @tier3 weighted: accepts the BTC signer deactivated inside the burial window",
-      "XEXEC dispatch snapshot resolution @regression @tier3 weighted: defers an absent buried BTC set without falling back to the declared set",
-      "XEXEC dispatch snapshot resolution @regression @tier3 weighted: keeps the declared mirror label on DOGE",
-      "XEXEC dispatch snapshot resolution @regression @tier3 weighted: keeps the declared mirror label on LTC",
-      "XEXEC dispatch snapshot resolution @regression @tier3 weighted: rejects the BTC signer activated only inside the burial window"
-    ],
     "a7bf3b007262c77c": [
       "Attest (ATTEST) @regression @tier3 _injectCallbackExecute internal branches callback_params_json with invalid JSON \u2192 catch branch fires, callbackParams stays []",
       "Attest (ATTEST) @regression @tier3 _injectCallbackExecute internal branches execute.parse returns non-valid STATUS \u2192 warning logged, response still valid (lines 455-456)",
@@ -15688,6 +15698,36 @@
       "XBRIDGE action handler @regression @tier3 v3 lock (a native token on its origin chain) refuses an amount past the token own DECIMALS",
       "XBRIDGE action handler @regression @tier3 v3 lock (a native token on its origin chain) refuses the GAS tick in any case: XCHAIN keeps v0",
       "XBRIDGE action handler @regression @tier3 v3 lock (a native token on its origin chain) stamps MIN_DEPTH 0 when the issuer set none"
+    ],
+    "ab875897d895b401": [
+      "DEPLOY chunk group activation @regression @tier2 accepts a zero-GAS deferred native payer without a byte supplement and consumes the group",
+      "DEPLOY chunk group activation @regression @tier2 accepts a zero-GAS immediate native payer paying base only",
+      "DEPLOY chunk group activation @regression @tier2 arms mainnet at the 1.0.2 heights and leaves every testnet coin unarmed",
+      "DEPLOY chunk group activation @regression @tier2 charges decoded bytes in both the execution record and ledger",
+      "DEPLOY chunk group activation @regression @tier2 charges deferred decoded bytes plus constructor gas without charging the base twice",
+      "DEPLOY chunk group activation @regression @tier2 checks deferred reserves including bytes before VM admission",
+      "DEPLOY chunk group activation @regression @tier2 checks payment before executor availability after activation",
+      "DEPLOY chunk group activation @regression @tier2 checks payment before lint and manifest and does not consume unpaid groups",
+      "DEPLOY chunk group activation @regression @tier2 consumes a funded group even when lint rejects it",
+      "DEPLOY chunk group activation @regression @tier2 executes both consumption joins against the schema with source, hash and action bounds",
+      "DEPLOY chunk group activation @regression @tier2 keeps native base-only deployments valid without GAS below activation",
+      "DEPLOY chunk group activation @regression @tier2 orders inline balance debits around VM admission with activation=false",
+      "DEPLOY chunk group activation @regression @tier2 orders inline balance debits around VM admission with activation=true",
+      "DEPLOY chunk group activation @regression @tier2 orders manifest and fee failures with activation=false",
+      "DEPLOY chunk group activation @regression @tier2 orders manifest and fee failures with activation=true",
+      "DEPLOY chunk group activation @regression @tier2 preserves executor failure before balance reads below activation",
+      "DEPLOY chunk group activation @regression @tier2 preserves funded lint rejection without an in-memory debit below activation",
+      "DEPLOY chunk group activation @regression @tier2 preserves lint verdict and the untouched balance projection below activation",
+      "DEPLOY chunk group activation @regression @tier2 preserves replay, base-only pricing and marker bytes below activation",
+      "DEPLOY chunk group activation @regression @tier2 preserves the consumption marker when the constructor deletes a failed contract",
+      "DEPLOY chunk group activation @regression @tier2 quotes an incomplete native group at its pending base fee",
+      "DEPLOY chunk group activation @regression @tier2 quotes base only below activation without reading stored chunks",
+      "DEPLOY chunk group activation @regression @tier2 quotes decoded bytes from the source and hash for activated format 2",
+      "DEPLOY chunk group activation @regression @tier2 quotes decoded bytes from the source and hash for activated format 3",
+      "DEPLOY chunk group activation @regression @tier2 refuses an activated chunk quote without a source instead of quoting too little",
+      "DEPLOY chunk group activation @regression @tier2 refuses an immediate native output short of base before state changes",
+      "DEPLOY chunk group activation @regression @tier2 refuses replay after a paid immediate assembly without rereading the chunks",
+      "DEPLOY chunk group activation @regression @tier2 refuses to price corrupted stored chunks"
     ],
     "abad5f269592bb83": [
       "NodeProof (NODEPROOF) @regression @tier3 a TRUNCATED capability read re-probes per pubkey rather than shrinking the divisor",
@@ -20801,36 +20841,6 @@
       "Chaos: Exponential Backoff & Retry BR-07: returns transactionConnection if one exists (bypasses pool)",
       "Chaos: Exponential Backoff & Retry BR-08: backoff state resets between calls"
     ],
-    "ed6f1b4f9e0ae7d2": [
-      "DEPLOY chunk group activation @regression @tier2 accepts a zero-GAS deferred native payer without a byte supplement and consumes the group",
-      "DEPLOY chunk group activation @regression @tier2 accepts a zero-GAS immediate native payer paying base only",
-      "DEPLOY chunk group activation @regression @tier2 arms mainnet at zero and leaves every testnet coin unarmed",
-      "DEPLOY chunk group activation @regression @tier2 charges decoded bytes in both the execution record and ledger",
-      "DEPLOY chunk group activation @regression @tier2 charges deferred decoded bytes plus constructor gas without charging the base twice",
-      "DEPLOY chunk group activation @regression @tier2 checks deferred reserves including bytes before VM admission",
-      "DEPLOY chunk group activation @regression @tier2 checks payment before executor availability after activation",
-      "DEPLOY chunk group activation @regression @tier2 checks payment before lint and manifest and does not consume unpaid groups",
-      "DEPLOY chunk group activation @regression @tier2 consumes a funded group even when lint rejects it",
-      "DEPLOY chunk group activation @regression @tier2 executes both consumption joins against the schema with source, hash and action bounds",
-      "DEPLOY chunk group activation @regression @tier2 keeps native base-only deployments valid without GAS below activation",
-      "DEPLOY chunk group activation @regression @tier2 orders inline balance debits around VM admission with activation=false",
-      "DEPLOY chunk group activation @regression @tier2 orders inline balance debits around VM admission with activation=true",
-      "DEPLOY chunk group activation @regression @tier2 orders manifest and fee failures with activation=false",
-      "DEPLOY chunk group activation @regression @tier2 orders manifest and fee failures with activation=true",
-      "DEPLOY chunk group activation @regression @tier2 preserves executor failure before balance reads below activation",
-      "DEPLOY chunk group activation @regression @tier2 preserves funded lint rejection without an in-memory debit below activation",
-      "DEPLOY chunk group activation @regression @tier2 preserves lint verdict and the untouched balance projection below activation",
-      "DEPLOY chunk group activation @regression @tier2 preserves replay, base-only pricing and marker bytes below activation",
-      "DEPLOY chunk group activation @regression @tier2 preserves the consumption marker when the constructor deletes a failed contract",
-      "DEPLOY chunk group activation @regression @tier2 quotes an incomplete native group at its pending base fee",
-      "DEPLOY chunk group activation @regression @tier2 quotes base only below activation without reading stored chunks",
-      "DEPLOY chunk group activation @regression @tier2 quotes decoded bytes from the source and hash for activated format 2",
-      "DEPLOY chunk group activation @regression @tier2 quotes decoded bytes from the source and hash for activated format 3",
-      "DEPLOY chunk group activation @regression @tier2 refuses an activated chunk quote without a source instead of quoting too little",
-      "DEPLOY chunk group activation @regression @tier2 refuses an immediate native output short of base before state changes",
-      "DEPLOY chunk group activation @regression @tier2 refuses replay after a paid immediate assembly without rereading the chunks",
-      "DEPLOY chunk group activation @regression @tier2 refuses to price corrupted stored chunks"
-    ],
     "ed8c2bd1cc10406b": [
       "HubDbSync own-chain generation hook as startup wires it @regression @tier1 reads the committed generation, not the open rollback transaction's bump",
       "HubDbSync own-chain generation hook as startup wires it @regression @tier1 refuses an own-chain retraction fenced at the uncommitted generation minus one",
@@ -22432,8 +22442,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1809,
-      "titleCount": 17329,
+      "fileCount": 1810,
+      "titleCount": 17341,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -22620,7 +22630,7 @@
         "test/unit/actions/contract/deploy.test/lint_syntax_depth_flag.test.js": "0ac6b8f516829fe7",
         "test/unit/actions/contract/deploy.test/native_fee.test.js": "2ef587e9e97d807d",
         "test/unit/actions/contract/deploy.test/staking_config.test.js": "750c96e2e1dcca8c",
-        "test/unit/actions/contract/deploy_chunk_group.test.js": "ed6f1b4f9e0ae7d2",
+        "test/unit/actions/contract/deploy_chunk_group.test.js": "ab875897d895b401",
         "test/unit/actions/contract/deploy_chunked.test.js": "2dc2973d1b26b2c4",
         "test/unit/actions/contract/deploy_chunked_storage_cap.test.js": "853289d35478fb73",
         "test/unit/actions/contract/deploy_contract_meta.test.js": "9f616d3eb51b1ca9",
@@ -22629,7 +22639,7 @@
         "test/unit/actions/contract/deploy_contract_meta.test/storage.test.js": "ecb7501f02dad476",
         "test/unit/actions/contract/deploy_deferred.test.js": "94f4f55b31805859",
         "test/unit/actions/contract/deploy_deferred.test/dry_run_settled_gas.test.js": "361602a19856c471",
-        "test/unit/actions/contract/dispatch_quorum.test.js": "405e26208f2f26be",
+        "test/unit/actions/contract/dispatch_quorum.test.js": "17f919fe12aaa6b6",
         "test/unit/actions/contract/exec_context.test.js": "c5325def56415d0d",
         "test/unit/actions/contract/execute_host_fault.test.js": "044af0ce102bf587",
         "test/unit/actions/contract/execute_slash_ledger_consolidation.test.js": "5cc340e05ad6f3cf",
@@ -23549,7 +23559,7 @@
         "test/unit/db/markets/market_day_change_precision.test.js": "3c7c11ca01ad82ad",
         "test/unit/db/markets/market_refresh/touched_and_aged_pairs.test.js": "01eb6f06411f95bc",
         "test/unit/db/markets/markets_native_coin_pairs.test.js": "738a4f471563c941",
-        "test/unit/db/markets/order_expiry_cap.test.js": "6397c93ee68a89a2",
+        "test/unit/db/markets/order_expiry_cap.test.js": "33d06eb6a9bad68b",
         "test/unit/db/markets/order_expiry_late_access.test.js": "aab0a18e09225d82",
         "test/unit/db/markets/order_info_batch.test.js": "32d28eacf6d12ab7",
         "test/unit/db/markets/order_swap_info_coin_filter.test.js": "59ea96fc8c6b91fe",
@@ -23974,6 +23984,7 @@
         "test/unit/protocol_changes/indexer_rows/bridge_policy_detach_row.test.js": "ba06f8c6cd5c48d2",
         "test/unit/protocol_changes/indexer_rows/consensus_bound_indexer_rows.test.js": "6d4320fffe6e67ab",
         "test/unit/protocol_changes/indexer_rows/dispenser_canonical_wire_row.test.js": "992c0b00c4e8caca",
+        "test/unit/protocol_changes/indexer_rows/mainnet_102_boundary_rows.test.js": "929ecb76a4d33b7f",
         "test/unit/protocol_changes/indexer_rows/same_token_offer_refusal_row.test.js": "37243a3bb6019c93",
         "test/unit/protocol_changes/indexer_rows/slash_oracle_admission_tail_row.test.js": "e5aa4adb82774f47",
         "test/unit/protocol_changes/indexer_rows/stake_ownership_consistency_row.test.js": "71e5788a7d749817",
@@ -24379,7 +24390,7 @@
     },
     "test:integration": {
       "fileCount": 78,
-      "titleCount": 479,
+      "titleCount": 480,
       "files": {
         "test/integration/anchor_confirmations_pagination.test.js": "3fcd109353e0dc95",
         "test/integration/anchor_fold/archive_anchor_fold_content_db.test.js": "08c918d20deecf68",
@@ -24406,7 +24417,7 @@
         "test/integration/recovery_id_determinism.test.js": "fbd3ebb10d8f9886",
         "test/integration/rollback_scoped_orphan_sweeps.test.js": "64df71b9d8671b60",
         "test/integration/scenarios/29_contract_meta_flag_day_replay.test.js": "71cab2563defad19",
-        "test/integration/scenarios/contract_delegation_materialization_differential.test.js": "15f07e9b84da07df",
+        "test/integration/scenarios/contract_delegation_materialization_differential.test.js": "3b5f5b74fafdccb5",
         "test/integration/scenarios/contract_unstake_rotation_reorg.test.js": "225195122cf06515",
         "test/integration/scenarios/controller_stake/16_controller_permissions.test.js": "962f6a39837cb4b7",
         "test/integration/scenarios/controller_stake/17_slash_equivocation.test.js": "777803f5fbe4f02a",
@@ -24463,7 +24474,7 @@
     },
     "test:integration:ci": {
       "fileCount": 78,
-      "titleCount": 479,
+      "titleCount": 480,
       "files": {
         "test/integration/anchor_confirmations_pagination.test.js": "3fcd109353e0dc95",
         "test/integration/anchor_fold/archive_anchor_fold_content_db.test.js": "08c918d20deecf68",
@@ -24490,7 +24501,7 @@
         "test/integration/recovery_id_determinism.test.js": "fbd3ebb10d8f9886",
         "test/integration/rollback_scoped_orphan_sweeps.test.js": "64df71b9d8671b60",
         "test/integration/scenarios/29_contract_meta_flag_day_replay.test.js": "71cab2563defad19",
-        "test/integration/scenarios/contract_delegation_materialization_differential.test.js": "15f07e9b84da07df",
+        "test/integration/scenarios/contract_delegation_materialization_differential.test.js": "3b5f5b74fafdccb5",
         "test/integration/scenarios/contract_unstake_rotation_reorg.test.js": "225195122cf06515",
         "test/integration/scenarios/controller_stake/16_controller_permissions.test.js": "962f6a39837cb4b7",
         "test/integration/scenarios/controller_stake/17_slash_equivocation.test.js": "777803f5fbe4f02a",
@@ -24642,8 +24653,8 @@
       }
     },
     "test:regression": {
-      "fileCount": 1382,
-      "titleCount": 13663,
+      "fileCount": 1383,
+      "titleCount": 13675,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -24844,7 +24855,7 @@
         "test/unit/actions/contract/deploy.test/lint_syntax_depth_flag.test.js": "0ac6b8f516829fe7",
         "test/unit/actions/contract/deploy.test/native_fee.test.js": "2ef587e9e97d807d",
         "test/unit/actions/contract/deploy.test/staking_config.test.js": "750c96e2e1dcca8c",
-        "test/unit/actions/contract/deploy_chunk_group.test.js": "ed6f1b4f9e0ae7d2",
+        "test/unit/actions/contract/deploy_chunk_group.test.js": "ab875897d895b401",
         "test/unit/actions/contract/deploy_chunked.test.js": "2dc2973d1b26b2c4",
         "test/unit/actions/contract/deploy_chunked_storage_cap.test.js": "853289d35478fb73",
         "test/unit/actions/contract/deploy_contract_meta.test.js": "9f616d3eb51b1ca9",
@@ -24853,7 +24864,7 @@
         "test/unit/actions/contract/deploy_contract_meta.test/storage.test.js": "ecb7501f02dad476",
         "test/unit/actions/contract/deploy_deferred.test.js": "94f4f55b31805859",
         "test/unit/actions/contract/deploy_deferred.test/dry_run_settled_gas.test.js": "361602a19856c471",
-        "test/unit/actions/contract/dispatch_quorum.test.js": "a7affb4cba1d3d61",
+        "test/unit/actions/contract/dispatch_quorum.test.js": "3b9a44298662db25",
         "test/unit/actions/contract/exec_context.test.js": "c5325def56415d0d",
         "test/unit/actions/contract/execute_host_fault.test.js": "044af0ce102bf587",
         "test/unit/actions/contract/execute_slash_ledger_consolidation.test.js": "5cc340e05ad6f3cf",
@@ -25512,7 +25523,7 @@
         "test/unit/db/markets/dispenser_value_accounting.test/send_triggered.test.js": "d27a6904c05061c1",
         "test/unit/db/markets/market_refresh/touched_and_aged_pairs.test.js": "01eb6f06411f95bc",
         "test/unit/db/markets/markets_native_coin_pairs.test.js": "7176d07530da2fe0",
-        "test/unit/db/markets/order_expiry_cap.test.js": "6397c93ee68a89a2",
+        "test/unit/db/markets/order_expiry_cap.test.js": "33d06eb6a9bad68b",
         "test/unit/db/markets/order_expiry_late_access.test.js": "aab0a18e09225d82",
         "test/unit/db/markets/order_info_batch.test.js": "32d28eacf6d12ab7",
         "test/unit/db/markets/order_swap_info_coin_filter.test.js": "59ea96fc8c6b91fe",
@@ -25819,6 +25830,7 @@
         "test/unit/protocol_changes/file_multipart_row.test.js": "17c15f7e4d1ae097",
         "test/unit/protocol_changes/indexer_rows/consensus_bound_indexer_rows.test.js": "6d4320fffe6e67ab",
         "test/unit/protocol_changes/indexer_rows/dispenser_canonical_wire_row.test.js": "992c0b00c4e8caca",
+        "test/unit/protocol_changes/indexer_rows/mainnet_102_boundary_rows.test.js": "929ecb76a4d33b7f",
         "test/unit/protocol_changes/indexer_rows/same_token_offer_refusal_row.test.js": "37243a3bb6019c93",
         "test/unit/protocol_changes/indexer_rows/slash_oracle_admission_tail_row.test.js": "e5aa4adb82774f47",
         "test/unit/protocol_changes/indexer_rows/stake_ownership_consistency_row.test.js": "71e5788a7d749817",
@@ -26030,8 +26042,8 @@
       }
     },
     "test:regression:fast": {
-      "fileCount": 769,
-      "titleCount": 7747,
+      "fileCount": 770,
+      "titleCount": 7759,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -26451,7 +26463,7 @@
         "test/unit/db/markets/dispenser_value_accounting.test/send_triggered.test.js": "d27a6904c05061c1",
         "test/unit/db/markets/market_refresh/touched_and_aged_pairs.test.js": "01eb6f06411f95bc",
         "test/unit/db/markets/markets_native_coin_pairs.test.js": "7176d07530da2fe0",
-        "test/unit/db/markets/order_expiry_cap.test.js": "6397c93ee68a89a2",
+        "test/unit/db/markets/order_expiry_cap.test.js": "33d06eb6a9bad68b",
         "test/unit/db/markets/order_expiry_late_access.test.js": "aab0a18e09225d82",
         "test/unit/db/markets/order_info_batch.test.js": "32d28eacf6d12ab7",
         "test/unit/db/markets/order_swap_info_coin_filter.test.js": "59ea96fc8c6b91fe",
@@ -26673,6 +26685,7 @@
         "test/unit/protocol_changes/file_multipart_row.test.js": "17c15f7e4d1ae097",
         "test/unit/protocol_changes/indexer_rows/consensus_bound_indexer_rows.test.js": "6d4320fffe6e67ab",
         "test/unit/protocol_changes/indexer_rows/dispenser_canonical_wire_row.test.js": "992c0b00c4e8caca",
+        "test/unit/protocol_changes/indexer_rows/mainnet_102_boundary_rows.test.js": "929ecb76a4d33b7f",
         "test/unit/protocol_changes/indexer_rows/same_token_offer_refusal_row.test.js": "37243a3bb6019c93",
         "test/unit/protocol_changes/indexer_rows/slash_oracle_admission_tail_row.test.js": "e5aa4adb82774f47",
         "test/unit/protocol_changes/indexer_rows/stake_ownership_consistency_row.test.js": "71e5788a7d749817",
@@ -26805,8 +26818,8 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 1382,
-      "titleCount": 13663,
+      "fileCount": 1383,
+      "titleCount": 13675,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -27007,7 +27020,7 @@
         "test/unit/actions/contract/deploy.test/lint_syntax_depth_flag.test.js": "0ac6b8f516829fe7",
         "test/unit/actions/contract/deploy.test/native_fee.test.js": "2ef587e9e97d807d",
         "test/unit/actions/contract/deploy.test/staking_config.test.js": "750c96e2e1dcca8c",
-        "test/unit/actions/contract/deploy_chunk_group.test.js": "ed6f1b4f9e0ae7d2",
+        "test/unit/actions/contract/deploy_chunk_group.test.js": "ab875897d895b401",
         "test/unit/actions/contract/deploy_chunked.test.js": "2dc2973d1b26b2c4",
         "test/unit/actions/contract/deploy_chunked_storage_cap.test.js": "853289d35478fb73",
         "test/unit/actions/contract/deploy_contract_meta.test.js": "9f616d3eb51b1ca9",
@@ -27016,7 +27029,7 @@
         "test/unit/actions/contract/deploy_contract_meta.test/storage.test.js": "ecb7501f02dad476",
         "test/unit/actions/contract/deploy_deferred.test.js": "94f4f55b31805859",
         "test/unit/actions/contract/deploy_deferred.test/dry_run_settled_gas.test.js": "361602a19856c471",
-        "test/unit/actions/contract/dispatch_quorum.test.js": "a7affb4cba1d3d61",
+        "test/unit/actions/contract/dispatch_quorum.test.js": "3b9a44298662db25",
         "test/unit/actions/contract/exec_context.test.js": "c5325def56415d0d",
         "test/unit/actions/contract/execute_host_fault.test.js": "044af0ce102bf587",
         "test/unit/actions/contract/execute_slash_ledger_consolidation.test.js": "5cc340e05ad6f3cf",
@@ -27675,7 +27688,7 @@
         "test/unit/db/markets/dispenser_value_accounting.test/send_triggered.test.js": "d27a6904c05061c1",
         "test/unit/db/markets/market_refresh/touched_and_aged_pairs.test.js": "01eb6f06411f95bc",
         "test/unit/db/markets/markets_native_coin_pairs.test.js": "7176d07530da2fe0",
-        "test/unit/db/markets/order_expiry_cap.test.js": "6397c93ee68a89a2",
+        "test/unit/db/markets/order_expiry_cap.test.js": "33d06eb6a9bad68b",
         "test/unit/db/markets/order_expiry_late_access.test.js": "aab0a18e09225d82",
         "test/unit/db/markets/order_info_batch.test.js": "32d28eacf6d12ab7",
         "test/unit/db/markets/order_swap_info_coin_filter.test.js": "59ea96fc8c6b91fe",
@@ -27982,6 +27995,7 @@
         "test/unit/protocol_changes/file_multipart_row.test.js": "17c15f7e4d1ae097",
         "test/unit/protocol_changes/indexer_rows/consensus_bound_indexer_rows.test.js": "6d4320fffe6e67ab",
         "test/unit/protocol_changes/indexer_rows/dispenser_canonical_wire_row.test.js": "992c0b00c4e8caca",
+        "test/unit/protocol_changes/indexer_rows/mainnet_102_boundary_rows.test.js": "929ecb76a4d33b7f",
         "test/unit/protocol_changes/indexer_rows/same_token_offer_refusal_row.test.js": "37243a3bb6019c93",
         "test/unit/protocol_changes/indexer_rows/slash_oracle_admission_tail_row.test.js": "e5aa4adb82774f47",
         "test/unit/protocol_changes/indexer_rows/stake_ownership_consistency_row.test.js": "71e5788a7d749817",
