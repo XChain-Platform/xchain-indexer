@@ -25,6 +25,7 @@
 // and every mixin read the same instance of each.
 const { CANONICAL_CARET_ID } = require('../shared.js');
 const gateRegistry = require('../../consensus/gate_registry');
+const { indexIdCreationSuppressed } = require('./resolve_only.js');
 
 const { getLogger } = require('../../observability/index.js');
 
@@ -197,7 +198,8 @@ module.exports = {
             // would resurrect the deleted id and re-open the wire ^<id> fork. See
             // suppressIndexIdCreation (constructor) and rollback.js. Returns null; the
             // refresh callers treat a null tick_id as a no-op (getTokenInfo finds no row).
-            if(this.suppressIndexIdCreation)
+            // A handler's resolve-only read (resolve_only.js) lands here too, scoped to it.
+            if(indexIdCreationSuppressed(this))
                 return null;
             if(this.transactionConnection != null){
                 // Block-processing context: assign a deterministic dense id and stamp the
@@ -260,7 +262,7 @@ module.exports = {
         let results = await this.doQuery(lookup, [tick]);
         let id      = (results.length > 0) ? Number(results[0].id) : null;
         if(id === null){
-            if(this.suppressIndexIdCreation)
+            if(indexIdCreationSuppressed(this))
                 return null;
             if(this.transactionConnection != null){
                 let bi = (blockIndex !== undefined && blockIndex !== null) ? blockIndex : this.blockIndex;

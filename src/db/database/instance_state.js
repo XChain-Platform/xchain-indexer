@@ -81,7 +81,9 @@ function initIndexIdState(self){
     // existed ONLY in rolled-back blocks has just had its index id deleted. Creating
     // it again here would resurrect that id (a fresh-from-genesis node never had it,
     // so the id stays free there) and re-open the exact wire ^<id> fork the index-row
-    // delete just closed. Default false: forward block processing is unaffected.
+    // delete just closed. Default false: forward block processing is unaffected, and the
+    // block loop clears it again as each block opens. Action handlers never write it: their
+    // resolve-only reads use the scoped runResolveOnly (db/index_tables/resolve_only.js).
     self.suppressIndexIdCreation = false;
 
     // Optional genesis-only intern cache: address-string -> id, LOWER(tick) -> id, and

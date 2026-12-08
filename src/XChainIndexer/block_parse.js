@@ -143,6 +143,11 @@ module.exports = {
         // AUTO_INCREMENT) warns if it ever runs after this point, since an out-of-band
         // insert would bump MAX(id) and silently offset the dense counter.
         this.indexerDb.deterministicIndexingStarted = true;
+        // Forward processing always assigns ids. Only the rollback refresh phase sets this
+        // flag, under the block lock, and clears it in a finally; clearing it again here means
+        // a flag left set by any other path cannot make createAddress return null for a new
+        // address and write a credit with no address behind it.
+        this.indexerDb.suppressIndexIdCreation = false;
         // Ledger upserts accumulate their net credits-minus-debits effect here for
         // balance maintenance. A new map prevents a committed or abandoned block's
         // deltas from leaking into the next transaction.

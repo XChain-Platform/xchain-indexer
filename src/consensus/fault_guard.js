@@ -15,6 +15,8 @@
 'use strict';
 
 const DB_CONNECTION_UNAVAILABLE = 'DB_CONNECTION_UNAVAILABLE';
+// createLedgerChangeRecord refused a row whose address resolved to no id.
+const LEDGER_ADDRESS_UNRESOLVED = 'LEDGER_ADDRESS_UNRESOLVED';
 
 /**
  * Re-throw errors that are infrastructure faults, never contract outcomes.
@@ -51,6 +53,10 @@ const DB_CONNECTION_UNAVAILABLE = 'DB_CONNECTION_UNAVAILABLE';
  *      contract logic never ran, while a healthy peer could acquire its
  *      connection. Recording a verdict would make the outage part of state.
  *
+ *   5. An unresolved ledger address (code 'LEDGER_ADDRESS_UNRESOLVED'): a
+ *      credit, debit or escrow for an address that resolved to no id. It means
+ *      node-local index state went wrong, so the block must retry, not settle.
+ *
  * A genuine deterministic contract failure (a reverted emission, an
  * insufficient-balance emit.send) carries no errno and is NOT re-thrown, so
  * verdict semantics for non-fault inputs are unchanged.
@@ -84,7 +90,8 @@ function rethrowIfInfraFault(e){
     if(e && e.code === 'UTXO_TRACKER_UNAVAILABLE') throw e;
     // Connection acquisition failed locally, so no deterministic contract verdict exists.
     if(e && e.code === DB_CONNECTION_UNAVAILABLE) throw e;
+    if(e && e.code === LEDGER_ADDRESS_UNRESOLVED) throw e;
     if(e && typeof e.errno === 'number') throw e;
 }
 
-module.exports = { DB_CONNECTION_UNAVAILABLE, rethrowIfInfraFault };
+module.exports = { DB_CONNECTION_UNAVAILABLE, LEDGER_ADDRESS_UNRESOLVED, rethrowIfInfraFault };

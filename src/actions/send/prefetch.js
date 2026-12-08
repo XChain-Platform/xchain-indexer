@@ -21,6 +21,7 @@
  ********************************************************************/
 
 const gateRegistry = require('../../consensus/gate_registry');
+const { indexIdCreationSuppressed } = require('../../db/index_tables/resolve_only.js');
 
 const TICK_CACHE_GATE = 'tick_cache_null_prototype_activation.TICK_CACHE_NULL_PROTOTYPE_ACTIVATION';
 
@@ -59,7 +60,7 @@ async function loadAddressIds(handler, addresses){
     }
 
     let missingInputs = addresses.filter((address) => !ids.has(address));
-    if(missingInputs.length === 0 || db.suppressIndexIdCreation) return ids;
+    if(missingInputs.length === 0 || indexIdCreationSuppressed(db)) return ids;
     let missingGroups = new Map();
     for(const address of missingInputs){
         let key = String(address).toLowerCase();
