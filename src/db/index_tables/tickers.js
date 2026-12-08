@@ -32,6 +32,29 @@ const { getLogger } = require('../../observability/index.js');
 const TICK_NORMALIZE_KEY = 'tick_normalize_activation.TICK_NORMALIZE_ACTIVATION';
 const LEGACY_UNIQUE_TICK_PREFIX = 200;
 
+function missingSmtIds(cache, ids){
+    let groups = new Map();
+    for(const id of ids){
+        if(id == null || cache.has(id)) continue;
+        let key = String(id);
+        if(!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(id);
+    }
+    return groups;
+}
+
+function cacheSmtRows(cache, missing, rows, column){
+    for(const row of rows){
+        let name = row[column];
+        if(name == null || name === '') continue;
+        for(const id of missing.get(String(row.id)) || []) cache.set(id, name);
+    }
+}
+
+function cachedSmtNames(cache, ids){
+    return new Map(ids.filter((id) => cache.has(id)).map((id) => [id, cache.get(id)]));
+}
+
 function tickNormalizeActiveAt(db, blockIndex){
     let height = (blockIndex !== undefined && blockIndex !== null) ? blockIndex : db.blockIndex;
     return gateRegistry.activeAt(TICK_NORMALIZE_KEY, db.config && db.config.NETWORK,
@@ -117,6 +140,32 @@ module.exports = {
         if(name != null && name !== '')
             this._smtTickNameCache.set(tick_id, name);
         return name;
+    },
+
+    // Bulk twin of the two point resolvers above. It reads all memo misses once per
+    // table, strictly, and caches only non-empty names. Missing rows remain absent
+    // from both the return maps and the memos so a later intern can still resolve.
+    async smtTouchNames(addressIds, tickIds){
+        if(!this._smtAddressNameCache) this._smtAddressNameCache = new Map();
+        if(!this._smtTickNameCache) this._smtTickNameCache = new Map();
+        let missingAddresses = missingSmtIds(this._smtAddressNameCache, addressIds);
+        let missingTicks = missingSmtIds(this._smtTickNameCache, tickIds);
+        if(missingAddresses.size > 0){
+            let ids = Array.from(missingAddresses.values(), (group) => group[0]);
+            let rows = await this.doQueryStrict('SELECT id, address FROM index_addresses WHERE id IN (' +
+                ids.map(() => '?').join(',') + ')', ids);
+            cacheSmtRows(this._smtAddressNameCache, missingAddresses, rows, 'address');
+        }
+        if(missingTicks.size > 0){
+            let ids = Array.from(missingTicks.values(), (group) => group[0]);
+            let rows = await this.doQueryStrict('SELECT id, tick FROM index_tickers WHERE id IN (' +
+                ids.map(() => '?').join(',') + ')', ids);
+            cacheSmtRows(this._smtTickNameCache, missingTicks, rows, 'tick');
+        }
+        return {
+            addresses: cachedSmtNames(this._smtAddressNameCache, addressIds),
+            ticks: cachedSmtNames(this._smtTickNameCache, tickIds)
+        };
     },
 
     // Lookup a record in the `index_tickers` table and return record id

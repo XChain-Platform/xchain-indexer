@@ -756,6 +756,15 @@
       "capability snapshot proof pinned set parser refuses an empty array",
       "capability snapshot proof pinned set parser refuses invalid JSON"
     ],
+    "0a48e65b6918b36b": [
+      "hub DB sync explorer twin guard checks only pushed canonical changes and names both drifted twin files",
+      "hub DB sync explorer twin guard falls back to a local develop ref when origin/develop is absent",
+      "hub DB sync explorer twin guard is an indexer CI drift tier with the explorer checkout required",
+      "hub DB sync explorer twin guard keeps an explicit base ahead of the push base",
+      "hub DB sync explorer twin guard keeps the valid push base ahead of develop fallbacks",
+      "hub DB sync explorer twin guard names every attempted ref when no base resolves",
+      "hub DB sync explorer twin guard rejects a pushed canonical file when its explorer twin is missing"
+    ],
     "0a4ac8a2365a20bf": [
       "hub selector learned hub bounds ages out a learned hub after three hub lists omit it but keeps seeds and the followed hub",
       "hub selector learned hub bounds caps the learned hub list while still admitting configured addresses",
@@ -6583,6 +6592,17 @@
       "static fee quote <-> handler acceptance fee parity @regression @tier1 util.vmGasCost() is the one arithmetic prices each VM gas family off the schedule",
       "static fee quote <-> handler acceptance fee parity @regression @tier1 util.vmGasCost() is the one arithmetic returns null for an unknown family rather than a free action"
     ],
+    "45701f3d17497e88": [
+      "_smtAddressName: same cache rules as the tick resolver @regression caches a resolved address",
+      "_smtAddressName: same cache rules as the tick resolver @regression never caches an absence, so a later intern resolves",
+      "_smtAddressName: same cache rules as the tick resolver @regression reads strictly: a fault throws rather than reading as \"no such address\"",
+      "_smtTouched: bulk canonical-name memos @regression reads each table once, caches names, and leaves absences retryable",
+      "_smtTouched: the touched key is canonical on BOTH axes @regression a case-variant ADDRESS records the stored spelling",
+      "_smtTouched: the touched key is canonical on BOTH axes @regression a null address_id records nothing (the guard covers both ids)",
+      "_smtTouched: the touched key is canonical on BOTH axes @regression a wire ^<id> ADDRESS reference records the canonical address, not the caret form",
+      "_smtTouched: the touched key is canonical on BOTH axes @regression an ordinary canonical address is unchanged (no regression on the common path)",
+      "_smtTouched: the touched key is canonical on BOTH axes @regression an unresolvable address records NOTHING rather than a raw fallback"
+    ],
     "4575532f7d0df8ce": [
       "protocol_changes anchor fold rows arms both regtest entries from the shared venue variable",
       "protocol_changes anchor fold rows classifies both stems as registry-only",
@@ -6660,6 +6680,10 @@
       "mirror-admission replay witness: what each side is handed and replays against binds by this chain's admission column only in the tables a consumer reads by it",
       "mirror-admission replay witness: what each side is handed and replays against hands the OFF side no lever at all, even when the parent environment carries one",
       "mirror-admission replay witness: what each side is handed and replays against passes the mirror schema to each side on argv, and a side accepts only a plain schema name"
+    ],
+    "467931bb9c1901d3": [
+      "SEND case-variant touched keys @regression @tier1 commits lowercase then uppercase with legacy balances-root parity",
+      "SEND case-variant touched keys @regression @tier1 commits uppercase then lowercase with legacy balances-root parity"
     ],
     "4695d3e53dcc1836": [
       "mergeUnionMembers dedupes items across members",
@@ -8843,16 +8867,6 @@
       "policy apply: token-policy inheritance onto a bridged copy the injected legs does not apply the snapshot to its own ORIGIN chain",
       "policy apply: token-policy inheritance onto a bridged copy the injected legs injects SLEEP only when the state would change, at its pinned ordinal",
       "policy apply: token-policy inheritance onto a bridged copy the injected legs records and stops when a leg is REFUSED after another already landed"
-    ],
-    "5c1cd57eb5790a56": [
-      "_smtAddressName: same cache rules as the tick resolver @regression caches a resolved address",
-      "_smtAddressName: same cache rules as the tick resolver @regression never caches an absence, so a later intern resolves",
-      "_smtAddressName: same cache rules as the tick resolver @regression reads strictly: a fault throws rather than reading as \"no such address\"",
-      "_smtTouched: the touched key is canonical on BOTH axes @regression a case-variant ADDRESS records the stored spelling",
-      "_smtTouched: the touched key is canonical on BOTH axes @regression a null address_id records nothing (the guard covers both ids)",
-      "_smtTouched: the touched key is canonical on BOTH axes @regression a wire ^<id> ADDRESS reference records the canonical address, not the caret form",
-      "_smtTouched: the touched key is canonical on BOTH axes @regression an ordinary canonical address is unchanged (no regression on the common path)",
-      "_smtTouched: the touched key is canonical on BOTH axes @regression an unresolvable address records NOTHING rather than a raw fallback"
     ],
     "5c86afede8409b0c": [
       "getActiveStakeByPubkey undeactivatedOnly excludes deactivating rows @regression @tier1 default (no opts): keeps the activation-window clause for stake/delegate callers",
@@ -17188,6 +17202,11 @@
       "cross-chain VM snapshot forward block reuse @regression @tier1 reuseCrossChainSnapshot refuses cached bounds below a tip that went back without invalidate()",
       "cross-chain VM snapshot forward block reuse @regression @tier1 serves the next block from the cached snapshot without a build"
     ],
+    "bf92b48a036286b8": [
+      "child token independent edits activation pin keeps each testnet coin at its exact activation height",
+      "child token independent edits activation pin keeps every mainnet coin active from genesis",
+      "child token independent edits activation pin keeps regtest active and the bare testnet row unarmed"
+    ],
     "bfb10fe9f39c4a4e": [
       "ATTEST v1 response verification: captured byte vectors @regression @tier1 pre-verification error strings pass through untouched an error set before the verify block skips verification entirely",
       "ATTEST v1 response verification: captured byte vectors @regression @tier1 pre-verification error strings pass through untouched no matching request",
@@ -18763,11 +18782,6 @@
       "retroactive witness phase plan @regression @tier1 restarts witness work with an overlay and rollback at the target",
       "retroactive witness phase plan @regression @tier1 stalls a diverged marker without mutating replay state",
       "retroactive witness phase plan @regression @tier1 starts witness work without rollback before the target or without a tip"
-    ],
-    "d4b583cc13c0b3d4": [
-      "hub DB sync explorer twin guard checks only pushed canonical changes and names both drifted twin files",
-      "hub DB sync explorer twin guard is an indexer CI drift tier with the explorer checkout required",
-      "hub DB sync explorer twin guard rejects a pushed canonical file when its explorer twin is missing"
     ],
     "d4bccc7b79dd9ab6": [
       "MATCH origin-open activation @regression @tier1 an armed list plan does not settle a swap completed by its earlier step",
@@ -22493,8 +22507,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1819,
-      "titleCount": 17374,
+      "fileCount": 1820,
+      "titleCount": 17382,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -22749,6 +22763,7 @@
         "test/unit/actions/file_multipart_validate.test.js": "53c18091185cb3af",
         "test/unit/actions/file_multipart_verdict.test.js": "4952d6cf78701508",
         "test/unit/actions/gas_ceiling_parity.test.js": "e2b041d502050259",
+        "test/unit/actions/issue/child_token_independent_edits_pin.test.js": "bf92b48a036286b8",
         "test/unit/actions/issue/settle_owner_history.test.js": "087297546f0ad980",
         "test/unit/actions/list_reference_consumers.test.js": "6db7be8d38f236ff",
         "test/unit/actions/list_wire/address_ref_parse.test.js": "2951405b304467e3",
@@ -24117,7 +24132,7 @@
         "test/unit/repo_guards/carrier_logic_pin.test.js": "0c13b5d1d073adc0",
         "test/unit/repo_guards/consensus_identity_gates_field.test.js": "0b4f10f70d95b773",
         "test/unit/repo_guards/coverage_thresholds_sync.test.js": "4bdbcbd6ab8ca369",
-        "test/unit/repo_guards/hub_db_sync_explorer_twin_guard.test.js": "d4b583cc13c0b3d4",
+        "test/unit/repo_guards/hub_db_sync_explorer_twin_guard.test.js": "0a48e65b6918b36b",
         "test/unit/repo_guards/hub_push_outbox_tx_only.test.js": "ddae2554907c33d6",
         "test/unit/repo_guards/indexer_env_isolation.test.js": "64f6334776e8684a",
         "test/unit/repo_guards/indexer_prototype_composition.test.js": "b119a047da6992c8",
@@ -24211,7 +24226,7 @@
         "test/unit/state_commitment/repair_balances_target.test.js": "9970ce8d65da2f83",
         "test/unit/state_commitment/smt/actions_dry_run_smt_memo_invalidation.test.js": "d6d993761e998d4a",
         "test/unit/state_commitment/smt/db_smt_tick_name_negative_cache.test.js": "a66d4c2b5fe6ac86",
-        "test/unit/state_commitment/smt/db_smt_touched_address_canonical.test.js": "5c1cd57eb5790a56",
+        "test/unit/state_commitment/smt/db_smt_touched_address_canonical.test.js": "45701f3d17497e88",
         "test/unit/state_commitment/smt/rollback_smt_resolver_cache.test.js": "3df43f74f8b6addb",
         "test/unit/state_commitment/smt_bulk_prove_bounded.test.js": "37ef4d6f20056a33",
         "test/unit/state_commitment/stakes_root_incremental.test.js": "593ea423bb8a33d2",
@@ -24713,8 +24728,8 @@
       }
     },
     "test:regression": {
-      "fileCount": 1391,
-      "titleCount": 13707,
+      "fileCount": 1392,
+      "titleCount": 13710,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -24752,6 +24767,7 @@
         "test/integration/scenarios/core/08_state_invariants.test.js": "3bceaacef99f4221",
         "test/integration/scenarios/core/28_output_fanout_collapse.test.js": "dd6dd6eadac5e8ba",
         "test/integration/scenarios/core/contract_state_reorg.test.js": "f371a9f41529fe7a",
+        "test/integration/scenarios/core/send_case_variant_touch_key.test.js": "467931bb9c1901d3",
         "test/integration/scenarios/genesis_expiry/22_genesis_bootstrap.test.js": "aa57282a4041cc35",
         "test/integration/scenarios/genesis_expiry/23_genesis_dump_import.test.js": "240787e089822a69",
         "test/integration/scenarios/genesis_expiry/27_expiry_pushdown_characterization.test.js": "ae8c9d39d6d00e45",
@@ -26028,7 +26044,7 @@
         "test/unit/state_commitment/ledger_keys_block_filter.test.js": "161f7fb283a9bea4",
         "test/unit/state_commitment/smt/actions_dry_run_smt_memo_invalidation.test.js": "d6d993761e998d4a",
         "test/unit/state_commitment/smt/db_smt_tick_name_negative_cache.test.js": "a66d4c2b5fe6ac86",
-        "test/unit/state_commitment/smt/db_smt_touched_address_canonical.test.js": "5c1cd57eb5790a56",
+        "test/unit/state_commitment/smt/db_smt_touched_address_canonical.test.js": "45701f3d17497e88",
         "test/unit/state_commitment/smt/rollback_smt_resolver_cache.test.js": "3df43f74f8b6addb",
         "test/unit/state_commitment/smt_bulk_prove_bounded.test.js": "37ef4d6f20056a33",
         "test/unit/state_commitment/stakes_root_incremental.test.js": "593ea423bb8a33d2",
@@ -26893,8 +26909,8 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 1391,
-      "titleCount": 13707,
+      "fileCount": 1392,
+      "titleCount": 13710,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -26932,6 +26948,7 @@
         "test/integration/scenarios/core/08_state_invariants.test.js": "3bceaacef99f4221",
         "test/integration/scenarios/core/28_output_fanout_collapse.test.js": "dd6dd6eadac5e8ba",
         "test/integration/scenarios/core/contract_state_reorg.test.js": "f371a9f41529fe7a",
+        "test/integration/scenarios/core/send_case_variant_touch_key.test.js": "467931bb9c1901d3",
         "test/integration/scenarios/genesis_expiry/22_genesis_bootstrap.test.js": "aa57282a4041cc35",
         "test/integration/scenarios/genesis_expiry/23_genesis_dump_import.test.js": "240787e089822a69",
         "test/integration/scenarios/genesis_expiry/27_expiry_pushdown_characterization.test.js": "ae8c9d39d6d00e45",
@@ -28208,7 +28225,7 @@
         "test/unit/state_commitment/ledger_keys_block_filter.test.js": "161f7fb283a9bea4",
         "test/unit/state_commitment/smt/actions_dry_run_smt_memo_invalidation.test.js": "d6d993761e998d4a",
         "test/unit/state_commitment/smt/db_smt_tick_name_negative_cache.test.js": "a66d4c2b5fe6ac86",
-        "test/unit/state_commitment/smt/db_smt_touched_address_canonical.test.js": "5c1cd57eb5790a56",
+        "test/unit/state_commitment/smt/db_smt_touched_address_canonical.test.js": "45701f3d17497e88",
         "test/unit/state_commitment/smt/rollback_smt_resolver_cache.test.js": "3df43f74f8b6addb",
         "test/unit/state_commitment/smt_bulk_prove_bounded.test.js": "37ef4d6f20056a33",
         "test/unit/state_commitment/stakes_root_incremental.test.js": "593ea423bb8a33d2",
