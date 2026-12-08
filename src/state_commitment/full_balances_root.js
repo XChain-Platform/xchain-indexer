@@ -28,6 +28,7 @@ const SUB    = require('../consensus/gates/state_subtree_gate.js');
 const ESC    = require('../consensus/escrow_leaf_subtree.js');
 const LEDGER = require('../db/state_commitment/ledger_reads.js');
 const { leafOrNull } = require('./leaf_values.js');
+const { BLOCK_NODE_READ_GROUP, applySmtUpdates } = require('./block_node_store.js');
 
 // Root of an empty depth-256 SMT: the same value src/state_commitment/index.js exports
 // as EMPTY_ROOT_HEX, derived here from merkle.js rather than required back from
@@ -55,11 +56,17 @@ const EMPTY_ROOT_HEX = M.toHex(M.EMPTY_SMT_ROOT);
 async function buildFullBalancesRootWith(smt, db, chain, network, blockIndex, opts){
     let root = EMPTY_ROOT_HEX;
     const bals = await LEDGER.getNonzeroNetBalances(db);
-    for(const r of bals){
-        if(r.address == null || r.tick == null) continue;
-        const leaf = leafOrNull(r.net);
-        if(leaf == null) continue;
-        root = await smt.update(root, M.balanceKey(chain, network, r.address, r.tick), leaf);
+    for(let offset = 0; offset < bals.length; offset += BLOCK_NODE_READ_GROUP){
+        const updates = [];
+        for(const r of bals.slice(offset, offset + BLOCK_NODE_READ_GROUP)){
+            if(r.address == null || r.tick == null) continue;
+            const leaf = leafOrNull(r.net);
+            if(leaf != null) updates.push({
+                key: M.balanceKey(chain, network, r.address, r.tick),
+                leaf
+            });
+        }
+        root = await applySmtUpdates(smt, root, updates);
     }
     // XCHAIN_ESC locked-balance leaves (Stage B), height-gated. Work item 2: this
     // function had NO height and three callers (activation-boundary init, the
@@ -71,8 +78,11 @@ async function buildFullBalancesRootWith(smt, db, chain, network, blockIndex, op
     // opts.forceEscrowLeaves is the §7 shadow window's build of the SAME set at
     // heights where the leaf is not yet committed; only the shadow path passes it.
     if(SUB.isEscrowLockedLeafActive(blockIndex, network, chain) || (opts && opts.forceEscrowLeaves)){
-        for(const e of await ESC.liveEscrowLeaves(db))
-            root = await smt.update(root, M.escrowKey(chain, network, e.address, e.tick), e.leaf);
+        const updates = (await ESC.liveEscrowLeaves(db)).map(e => ({
+            key: M.escrowKey(chain, network, e.address, e.tick),
+            leaf: e.leaf
+        }));
+        root = await applySmtUpdates(smt, root, updates);
     }
     return root;
 }
