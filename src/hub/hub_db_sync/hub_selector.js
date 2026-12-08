@@ -124,7 +124,8 @@ class HubSelector {
         this._pinned = seeds.length === 0 && mirrorSource !== null;
         this._trusted = unique(seeds.concat(mirrorSource === null ? [] : [mirrorSource]));
         this._learnedMisses = new Map();
-        this._candidates = this._pinned ? [mirrorSource] : shuffle(seeds, randomInt);
+        let shuffledSeeds = shuffle(seeds.filter((address) => address !== mirrorSource), randomInt);
+        this._candidates = mirrorSource === null ? shuffledSeeds : [mirrorSource].concat(shuffledSeeds);
         this._index = this._candidates.length ? 0 : -1;
     }
 
