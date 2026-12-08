@@ -756,6 +756,15 @@
       "capability snapshot proof pinned set parser refuses an empty array",
       "capability snapshot proof pinned set parser refuses invalid JSON"
     ],
+    "0a48e65b6918b36b": [
+      "hub DB sync explorer twin guard checks only pushed canonical changes and names both drifted twin files",
+      "hub DB sync explorer twin guard falls back to a local develop ref when origin/develop is absent",
+      "hub DB sync explorer twin guard is an indexer CI drift tier with the explorer checkout required",
+      "hub DB sync explorer twin guard keeps an explicit base ahead of the push base",
+      "hub DB sync explorer twin guard keeps the valid push base ahead of develop fallbacks",
+      "hub DB sync explorer twin guard names every attempted ref when no base resolves",
+      "hub DB sync explorer twin guard rejects a pushed canonical file when its explorer twin is missing"
+    ],
     "0a4ac8a2365a20bf": [
       "hub selector learned hub bounds ages out a learned hub after three hub lists omit it but keeps seeds and the followed hub",
       "hub selector learned hub bounds caps the learned hub list while still admitting configured addresses",
@@ -18769,11 +18778,6 @@
       "retroactive witness phase plan @regression @tier1 stalls a diverged marker without mutating replay state",
       "retroactive witness phase plan @regression @tier1 starts witness work without rollback before the target or without a tip"
     ],
-    "d4b583cc13c0b3d4": [
-      "hub DB sync explorer twin guard checks only pushed canonical changes and names both drifted twin files",
-      "hub DB sync explorer twin guard is an indexer CI drift tier with the explorer checkout required",
-      "hub DB sync explorer twin guard rejects a pushed canonical file when its explorer twin is missing"
-    ],
     "d4bccc7b79dd9ab6": [
       "MATCH origin-open activation @regression @tier1 an armed list plan does not settle a swap completed by its earlier step",
       "MATCH origin-open activation @regression @tier1 an armed stale order plan cannot settle escrow already returned by cancellation",
@@ -22499,7 +22503,7 @@
   "scripts": {
     "test": {
       "fileCount": 1819,
-      "titleCount": 17375,
+      "titleCount": 17379,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -24122,7 +24126,7 @@
         "test/unit/repo_guards/carrier_logic_pin.test.js": "0c13b5d1d073adc0",
         "test/unit/repo_guards/consensus_identity_gates_field.test.js": "0b4f10f70d95b773",
         "test/unit/repo_guards/coverage_thresholds_sync.test.js": "4bdbcbd6ab8ca369",
-        "test/unit/repo_guards/hub_db_sync_explorer_twin_guard.test.js": "d4b583cc13c0b3d4",
+        "test/unit/repo_guards/hub_db_sync_explorer_twin_guard.test.js": "0a48e65b6918b36b",
         "test/unit/repo_guards/hub_push_outbox_tx_only.test.js": "ddae2554907c33d6",
         "test/unit/repo_guards/indexer_env_isolation.test.js": "64f6334776e8684a",
         "test/unit/repo_guards/indexer_prototype_composition.test.js": "b119a047da6992c8",
