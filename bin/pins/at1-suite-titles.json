@@ -1010,6 +1010,10 @@
       "token policy list references rejects a non-integer origin block",
       "token policy list references rejects a non-integer root"
     ],
+    "0d25edd53be8c8ed": [
+      "VM transaction payment attribution keeps Mainnet on a future placeholder while testnet and regtest are active",
+      "VM transaction payment attribution selects only earlier valid deposits in the execution transaction from its true source"
+    ],
     "0d2850114fcff5fa": [
       "HubDbSync _applyRow datetime coercion @regression @tier2 does not mangle non-datetime string columns (hashes, ticks)",
       "HubDbSync _applyRow datetime coercion @regression @tier2 falls back to the shape rewrite when the column type is unknown",
@@ -1067,6 +1071,20 @@
       "getlatestblock price_landing_clear @regression @tier1 shares concurrent scans for the same frontier and bound",
       "getlatestblock price_landing_clear @regression @tier1 starts a new scan when the decoder bound changes",
       "getlatestblock price_landing_clear @regression @tier1 stops short of the first PRICE block above the delivered frontier"
+    ],
+    "0e0d357ec003b150": [
+      "Execute (EXECUTE) @regression @tier2 VM failure paths normalises a revert to a stable status token (not raw error string)",
+      "Execute (EXECUTE) @regression @tier2 VM failure paths normalises out_of_gas to out_of_resource",
+      "Execute (EXECUTE) @regression @tier2 VM failure paths rolls back state changes on emission failure",
+      "Execute (EXECUTE) @regression @tier2 VM failure paths still calls createContractExecution on VM failure",
+      "Execute (EXECUTE) @regression @tier2 valid execution with VM STATUS is valid on successful VM execution",
+      "Execute (EXECUTE) @regression @tier2 valid execution with VM applies state changes via createContractState",
+      "Execute (EXECUTE) @regression @tier2 valid execution with VM applies state deletes via createContractState with null value",
+      "Execute (EXECUTE) @regression @tier2 valid execution with VM clamps an over-ceiling SUCCESS gasUsed to the protocol ceiling",
+      "Execute (EXECUTE) @regression @tier2 valid execution with VM clamps an over-ceiling SUCCESS to the caller-funded reservation, not the protocol ceiling",
+      "Execute (EXECUTE) @regression @tier2 valid execution with VM omits the VM payment context before activation",
+      "Execute (EXECUTE) @regression @tier2 valid execution with VM threads same-transaction caller deposits into the VM payment context",
+      "Execute (EXECUTE) @regression @tier2 valid execution with VM vm.execute called with correct method and params"
     ],
     "0e1fdb59a16d241f": [
       "ROLLCALL epoch close (\u00a73.4) deferral: every way of not knowing defers when the DOGE peer cannot decide, rather than reading silence as absence",
@@ -3782,6 +3800,14 @@
       "Mint handler @regression @tier1 valid mint valid mint \u2192 STATUS valid, createMint called",
       "Mint handler @regression @tier1 valid mint valid mint \u2192 mapper.createMappings called",
       "Mint handler @regression @tier1 valid mint valid mint \u2192 updateBalances and updateTokens called"
+    ],
+    "2c1859c308d69bad": [
+      "contract stats family @regression @tier1 builds the TDOGE-shaped totals and orders code templates by deployments then newest",
+      "contract stats family @regression @tier1 counts a deferred deployment at its later write block under its older action index",
+      "contract stats family @regression @tier1 keeps the statement count constant from 3 to 300 contracts",
+      "contract stats family @regression @tier1 makes a three-block rollback identical to a backfill of the shorter chain",
+      "contract stats family @regression @tier1 pins the explorer owner-withdraw declaration predicate byte for byte in behavior",
+      "contract stats family @regression @tier1 walks contracts before contract stakes in bounded backfill batches"
     ],
     "2cd234a826e24226": [
       "VM emission amount format gate @regression @tier1 a call without a block index keeps the legacy rounding",
@@ -7365,6 +7391,14 @@
     "4cdb3917487598cd": [
       "indexer state-tree metric timer binding arms the timer with the resolver output"
     ],
+    "4cdc3ed2a63a2e6a": [
+      "dispense week stats family @regression @tier1 keeps the statement count constant from two to one hundred weeks",
+      "dispense week stats family @regression @tier1 makes a three-block rollback equal a backfill of the shorter chain",
+      "dispense week stats family @regression @tier1 makes block-by-block collection equal an action-index backfill",
+      "dispense week stats family @regression @tier1 puts out-of-order testnet block times in each block own week",
+      "dispense week stats family @regression @tier1 skips live rows above the delta cursor until backfill is ready",
+      "dispense week stats family @regression @tier1 uses decimal Monday 00:00 UTC buckets for every collected week"
+    ],
     "4d073f3215090592": [
       "Controller 'all' action class: fallback + override (real DB + real VM) @phaseE a class-specific 'transfer' binding overrides 'all' for that class only (most-specific wins)",
       "Controller 'all' action class: fallback + override (real DB + real VM) @phaseE an allowed guarded SEND commits + the block passes the supply sanity check (regression: guardFee burn recomputes GAS supply)",
@@ -7974,6 +8008,17 @@
       "hub mirror barrier reads fail closed on a query error @regression @tier1 a failed policy_snapshots watermark read keeps the prior watermark instead of the empty-mirror value",
       "hub mirror barrier reads fail closed on a query error @regression @tier1 a failed price read leaves the synced height untouched",
       "hub mirror barrier reads fail closed on a query error @regression @tier1 the snapshot presence barrier stays shut when the mirror read throws"
+    ],
+    "54ea8fa4b29e5fef": [
+      "VM transaction payment attribution against the real schema A credits a deposit before an execution in the same batch transaction",
+      "VM transaction payment attribution against the real schema B excludes a deposit in an earlier transaction",
+      "VM transaction payment attribution against the real schema C excludes a deposit to another contract",
+      "VM transaction payment attribution against the real schema D excludes an invalid deposit",
+      "VM transaction payment attribution against the real schema E excludes a deposit after the execution",
+      "VM transaction payment attribution against the real schema F credits only deposits settled after the previous same-contract execution",
+      "VM transaction payment attribution against the real schema G gives a nested contract execution an empty payment map",
+      "VM transaction payment attribution against the real schema H credits a deposit guarded by the target contract",
+      "VM transaction payment attribution against the real schema I credits a deposit before a guarded send by the caller"
     ],
     "54fd86289db48f29": [
       "VM oracle snapshot-age causality gate (getOracleDataForVM age query) @regression @tier1 gate: which age query is emitted mainnet AT/ABOVE its per-coin height caps the age query",
@@ -9252,24 +9297,6 @@
       "batch settlement value ledger: oracle fees @regression @tier1 with NO ledger accepts the same output every time, byte-identically",
       "batch settlement value ledger: oracle fees @regression @tier1 with NO ledger still rejects an underpayment with the unchanged error shape"
     ],
-    "61092360653b1902": [
-      "Deploy (DEPLOY) @regression @tier2 LINT_REGEX_GROUP_DEPTH deploy-lint gate threading passes the resolved off state before activation",
-      "Deploy (DEPLOY) @regression @tier2 LINT_REGEX_GROUP_DEPTH deploy-lint gate threading passes the resolved on state at activation",
-      "Deploy (DEPLOY) @regression @tier2 Pkg 3 deploy-lint gate threading (banned-generator + banned-wasm) LTC and DOGE flip ON at their own ratified heights",
-      "Deploy (DEPLOY) @regression @tier2 Pkg 3 deploy-lint gate threading (banned-generator + banned-wasm) at the BTC mainnet height (961000): both flags ON",
-      "Deploy (DEPLOY) @regression @tier2 Pkg 3 deploy-lint gate threading (banned-generator + banned-wasm) below the BTC mainnet height (960999): both flags OFF, contract still accepted",
-      "Deploy (DEPLOY) @regression @tier2 Pkg 3 deploy-lint gate threading (banned-generator + banned-wasm) does NOT track the Pkg 3 gate (a separate epoch, resolved separately)",
-      "Deploy (DEPLOY) @regression @tier2 Pkg 3 deploy-lint gate threading (banned-generator + banned-wasm) is ON on mainnet at every height, genesis included (armed by the 2026-09-09 ruling)",
-      "Deploy (DEPLOY) @regression @tier2 Pkg 3 deploy-lint gate threading (banned-generator + banned-wasm) is per-coin: LTC and DOGE mainnet at the BTC height stay OFF",
-      "Deploy (DEPLOY) @regression @tier2 Pkg 3 deploy-lint gate threading (banned-generator + banned-wasm) regtest is genesis-armed (both flags ON from height 0)",
-      "Deploy (DEPLOY) @regression @tier2 Pkg 3 deploy-lint gate threading (banned-generator + banned-wasm) threads enforceLintGlobalAlias as its own flag",
-      "Deploy (DEPLOY) @regression @tier2 Pkg 3 deploy-lint gate threading (banned-generator + banned-wasm) threads the new flags ALONGSIDE the existing async / lint-hardening flags (no regression)",
-      "Deploy (DEPLOY) @regression @tier2 REST_PATTERN_METER deploy-lint gate threading (banned-rest) at the flag day: enforceBannedRest ON",
-      "Deploy (DEPLOY) @regression @tier2 REST_PATTERN_METER deploy-lint gate threading (banned-rest) below the flag day: enforceBannedRest OFF, contract still accepted",
-      "Deploy (DEPLOY) @regression @tier2 REST_PATTERN_METER deploy-lint gate threading (banned-rest) threads enforceBannedWith from its own height row",
-      "Deploy (DEPLOY) @regression @tier2 REST_PATTERN_METER deploy-lint gate threading (banned-rest) threads enforceLintDestructure from its own height row",
-      "Deploy (DEPLOY) @regression @tier2 REST_PATTERN_METER deploy-lint gate threading (banned-rest) threads exactly the twelve enforce* flags validateSyntax reads"
-    ],
     "6125c439d7bdac50": [
       "Deposit (DEPOSIT) @regression @tier2 contract validations rejects a coercible non-canonical CONTRACT_ACTION_INDEX (2.0) as (format)",
       "Deposit (DEPOSIT) @regression @tier2 contract validations rejects a leading-zero CONTRACT_ACTION_INDEX (07) as (format)",
@@ -9292,6 +9319,14 @@
       "Deposit (DEPOSIT) @regression @tier2 valid deposit debit created from SOURCE and credit to contract address",
       "Deposit (DEPOSIT) @regression @tier2 valid deposit mapper.createMappings called after parse",
       "Deposit (DEPOSIT) @regression @tier2 valid deposit updateBalances and updateTokens called after parse"
+    ],
+    "6144f47215c84157": [
+      "resolve-only reads never write the shared flag @regression @tier1 BATCH probeTickerId: a read in flight does not suppress the block loop",
+      "resolve-only reads never write the shared flag @regression @tier1 BATCH probeTickerId: overlapping reads settled out of order leave the shared flag false",
+      "resolve-only reads never write the shared flag @regression @tier1 BATCH probeTokenInfo: a read in flight does not suppress the block loop",
+      "resolve-only reads never write the shared flag @regression @tier1 BATCH probeTokenInfo: overlapping reads settled out of order leave the shared flag false",
+      "resolve-only reads never write the shared flag @regression @tier1 ISSUE resolveOnlyGetTokenInfo: a read in flight does not suppress the block loop",
+      "resolve-only reads never write the shared flag @regression @tier1 ISSUE resolveOnlyGetTokenInfo: overlapping reads settled out of order leave the shared flag false"
     ],
     "617c4a9b9bb25f3c": [
       "utility.parseBridgedTick: the origin-rooted bridged-tick reader @regression @tier1 folds the root case and returns the canonical upper-case origin",
@@ -10164,6 +10199,12 @@
       "07 Deterministic simultaneous-expiry ordering @regression @tier2 getExpiredCoinpayObligations returns same-block expirations in ascending action_index order",
       "07 Deterministic simultaneous-expiry ordering @regression @tier2 getPendingCoinpayObligationsByOrder returns obligations in ascending action_index order"
     ],
+    "6a5653a10b1d8af2": [
+      "token stats family @regression @tier1 matches a fresh backfill block by block and moves holders through zero",
+      "token stats family @regression @tier1 normalizes exponent supply exactly before writing stats_token",
+      "token stats family @regression @tier1 reverses the last three blocks to the same result as a shorter fresh backfill",
+      "token stats family @regression @tier1 uses the same bulk statement count for 3 and 300 changed pairs"
+    ],
     "6a831bac41f71da0": [
       "ISSUE_INHERITED_MINT_WINDOW gate @regression @tier2 gate OFF: the legacy rejection of an inherited opened window is preserved",
       "ISSUE_INHERITED_MINT_WINDOW gate @regression @tier2 gate ON: an EXPLICIT past MINT_START_BLOCK is still rejected",
@@ -10396,6 +10437,11 @@
       "HubDbSync applyRetraction receive-side guards @regression @tier1 owes and starts a price re-page when its own-chain fence is refused",
       "HubDbSync applyRetraction receive-side guards @regression @tier1 refuses cleanly when the vendored consumer has no re-page hooks",
       "HubDbSync applyRetraction receive-side guards @regression @tier1 without the hook (explorer vendored mirror) other-chain legacy behavior is unchanged"
+    ],
+    "6d20dd1c57da0262": [
+      "dispenser stats family @regression @tier1 keeps refresh statement count constant from 3 to 300 dispensers",
+      "dispenser stats family @regression @tier1 makes block refresh equal backfill and pins status, amount and ownership rules",
+      "dispenser stats family @regression @tier1 rolls back status and newest dispense deltas to the shorter-chain backfill"
     ],
     "6d4320fffe6e67ab": [
       "protocol_changes consensus-bound indexer rows @regression @tier1 keeps gates_1.js at or under 400 lines",
@@ -11862,6 +11908,12 @@
       "remote_token_snapshots mirror contract round trips a finalized fixture and keeps it through a fenced source-chain retraction",
       "remote_token_snapshots never-retracted mirror skips an unfenced deletion"
     ],
+    "7d474722ba76eb25": [
+      "rollback stats refresh @regression @tier1 collects before the purge and applies after projections inside the transaction",
+      "rollback stats refresh @regression @tier1 commits when the stats engine resets a failed family",
+      "rollback stats refresh @regression @tier1 restores index id creation suppression after a stats apply throws",
+      "rollback stats refresh @regression @tier1 rolls back the transaction when stats apply reports a deadlock"
+    ],
     "7d72f5dfb71d569a": [
       "SQL literal scanner does not treat a bare id as mirrored when a non-passed table participates",
       "SQL literal scanner extracts property-held, array-held, call argument and concatenation operands",
@@ -12348,18 +12400,6 @@
       "anchor_reward_attestations.created_at is DATETIME @regression the dated migration pins the session time zone and MODIFYs the column",
       "anchor_reward_attestations.created_at is DATETIME @regression the definition declares no column of type TIMESTAMP"
     ],
-    "8317fd5e6c11fbf8": [
-      "Execute (EXECUTE) @regression @tier2 VM failure paths normalises a revert to a stable status token (not raw error string)",
-      "Execute (EXECUTE) @regression @tier2 VM failure paths normalises out_of_gas to out_of_resource",
-      "Execute (EXECUTE) @regression @tier2 VM failure paths rolls back state changes on emission failure",
-      "Execute (EXECUTE) @regression @tier2 VM failure paths still calls createContractExecution on VM failure",
-      "Execute (EXECUTE) @regression @tier2 valid execution with VM STATUS is valid on successful VM execution",
-      "Execute (EXECUTE) @regression @tier2 valid execution with VM applies state changes via createContractState",
-      "Execute (EXECUTE) @regression @tier2 valid execution with VM applies state deletes via createContractState with null value",
-      "Execute (EXECUTE) @regression @tier2 valid execution with VM clamps an over-ceiling SUCCESS gasUsed to the protocol ceiling",
-      "Execute (EXECUTE) @regression @tier2 valid execution with VM clamps an over-ceiling SUCCESS to the caller-funded reservation, not the protocol ceiling",
-      "Execute (EXECUTE) @regression @tier2 valid execution with VM vm.execute called with correct method and params"
-    ],
     "831b6b5a1dd1850f": [
       "04 complex actions \u2013 BATCH, SLEEP, SWEEP, DESTROY, LIST, AIRDROP @regression @tier2 AIRDROP format 0 \u2013 airdrop to address list ADDR1 balance should decrease by total airdrop amount (2 recipients \u00d7 5)",
       "04 complex actions \u2013 BATCH, SLEEP, SWEEP, DESTROY, LIST, AIRDROP @regression @tier2 AIRDROP format 0 \u2013 airdrop to address list ADDR2 should receive 5 XTOKEN from the airdrop",
@@ -12639,10 +12679,20 @@
       "list share canonical metadata preserves every legacy canonical when the reader is false or absent",
       "list share canonical metadata reads metadata activation at the row snapshot block and network"
     ],
+    "873ab87ddfa5e99e": [
+      "ledger address guard @regression @tier1 opening a block clears a suppression flag left set, so a fresh MINT address is credited",
+      "ledger address guard @regression @tier1 refuses a credit whose non-null address resolved to no id, and writes nothing",
+      "ledger address guard @regression @tier1 still writes a null-address row for a null address and for the strings createAddress never interns"
+    ],
     "87976ddf94e91add": [
       "effective lists in open cross-chain orders exports edited list ids at and above the export gate",
       "effective lists in open cross-chain orders leaves creation list ids unchanged below the export gate",
       "effective lists in open cross-chain orders resolves edited allow and block lists for orders and swaps"
+    ],
+    "883488fb3cd7d0c9": [
+      "protocol_changes/LINT_TOKENIZER_COMPLETE row @regression @tier1 is active from mainnet and regtest genesis and unarmed on testnet",
+      "protocol_changes/LINT_TOKENIZER_COMPLETE row @regression @tier1 is registered in part 5 and has the registry shape",
+      "protocol_changes/LINT_TOKENIZER_COMPLETE row @regression @tier1 matches the bundled VM activation map per network"
     ],
     "883ed5c19fe43878": [
       "HubPushQueue _isDue() caps backoff at maxBackoffMs",
@@ -13677,6 +13727,13 @@
       "Destroy @regression @tier1 record creation pre-existing error passed through: invalid status",
       "Destroy @regression @tier1 record creation updateBalances and updateTokens called after parse"
     ],
+    "93df982feecd7b02": [
+      "reward stats family @regression @tier1 a reconcile delete moves the loser out of its earlier day",
+      "reward stats family @regression @tier1 a three-block rollback with a restored loser equals the shorter-chain backfill",
+      "reward stats family @regression @tier1 block-by-block equals an ascending primary-key backfill",
+      "reward stats family @regression @tier1 per-type totals equal the sum of their day buckets",
+      "reward stats family @regression @tier1 uses the same statement count for one day and sixty days"
+    ],
     "93e45958dfe95026": [
       "reorg resume cursor - permanent block holes (XChainIndexer.start, e2b36c4 /) leaves a permanent hole when the resume cursor is NOT re-read (the bug)",
       "reorg resume cursor - permanent block holes (XChainIndexer.start, e2b36c4 /) never heals the hole on later passes, because the loop only moves forward",
@@ -14270,6 +14327,12 @@
       "early-decide tally watermark getPollTallyInputWatermark fingerprints MAX(action_index) of the three input tables",
       "early-decide tally watermark never skips a time_weighted poll (window-extension changes weight with no new row)",
       "early-decide tally watermark skips the full re-tally when no input row landed since the last tally"
+    ],
+    "99ea3abdae2b7cd8": [
+      "stats execution family @regression @tier1 builds the TDOGE execution totals, statuses, callers and user method buckets",
+      "stats execution family @regression @tier1 keeps the collect and apply statement count fixed from 3 to 300 rows",
+      "stats execution family @regression @tier1 makes a three-block rollback equal a shorter-chain backfill and repairs newest calls",
+      "stats execution family @regression @tier1 uses exact status classes and puts unmatched or NULL joined text in other"
     ],
     "9a2689c802999b87": [
       "runMigrations() registered utf8mb4-column assertion @regression @tier1 baselines the manual migration only when every manual registry column is wide",
@@ -15419,6 +15482,11 @@
       "LIST create format helpers @regression @tier3 stores the legacy format 1 edit rows byte-identically",
       "LIST create format helpers @regression @tier3 stores the legacy union create rows byte-identically"
     ],
+    "a9c008206e58f9ce": [
+      "DEPLOY tokenizer-complete network parity @regression @tier1 accepts a finishing source on both networks when each gate is active",
+      "DEPLOY tokenizer-complete network parity @regression @tier1 accepts an unfinished-tokenizer source on testnet below the sentinel",
+      "DEPLOY tokenizer-complete network parity @regression @tier1 refuses an unfinished-tokenizer source on mainnet at any height"
+    ],
     "aa53b3fa76d41c98": [
       "BET action handler @regression @tier2 accepts a minimal valid create and stores the open feed",
       "BET action handler @regression @tier2 canonicalizes OUTCOMES (trims labels, joins with single commas)",
@@ -15862,6 +15930,14 @@
     ],
     "af37b63e044b059e": [
       "bridge proof stall class @regression @tier1 remains a non-wedging wait outside the mirror hold"
+    ],
+    "af4040ec88fcef32": [
+      "address stats family @regression @tier1 applies over two blocks without family errors and preserves shared total counters",
+      "address stats family @regression @tier1 does not clear shared total counters when the family resets after an error",
+      "address stats family @regression @tier1 ignores system actions with a NULL source",
+      "address stats family @regression @tier1 makes block refresh equal a fresh two-cursor backfill on the real DDL",
+      "address stats family @regression @tier1 recomputes collected rollback keys and removes an address seen only in orphaned blocks",
+      "address stats family @regression @tier1 uses the same statement count for 3 and 300 source recomputations"
     ],
     "af56bad14283ad0f": [
       "getContractStakeDataForVM decimal strings @regression @tier1 preserves legacy BigNumber amounts before activation",
@@ -17478,6 +17554,12 @@
       "stateCommitment: stakes subtree rebuilds only on change @regression reordering the same stake entries still hits, because buildFull is order-independent",
       "stateCommitment: stakes subtree rebuilds only on change @regression the memoized root is byte-identical to what buildFull would have returned"
     ],
+    "c5c51dfb6eb7e993": [
+      "equivalence oracle: stats_market @regression @tier1 ignores only cursor and ready meta rows in content mode",
+      "equivalence oracle: stats_market @regression @tier1 rejects a stats row attached to a different market pair",
+      "equivalence oracle: stats_market @regression @tier1 rejects dangling market pointers on both sides",
+      "equivalence oracle: stats_market @regression @tier1 resolves node-local market ids through the tick pair in content mode"
+    ],
     "c607fd4205462c32": [
       "05 Scaling Tests 10 tokens",
       "05 Scaling Tests 100 tokens",
@@ -18289,6 +18371,26 @@
       "HubDbSync price bootstrap throughput and progress @regression @tier2 still stops the page at the first unappliable row",
       "HubDbSync price bootstrap throughput and progress @regression @tier2 uses the fail-loud write seam for the atomic page statement"
     ],
+    "d1f52454777b1207": [
+      "Deploy (DEPLOY) @regression @tier2 LINT_REGEX_GROUP_DEPTH deploy-lint gate threading passes the resolved off state before activation",
+      "Deploy (DEPLOY) @regression @tier2 LINT_REGEX_GROUP_DEPTH deploy-lint gate threading passes the resolved on state at activation",
+      "Deploy (DEPLOY) @regression @tier2 LINT_TOKENIZER_COMPLETE deploy-lint gate threading passes the resolved off state before activation",
+      "Deploy (DEPLOY) @regression @tier2 LINT_TOKENIZER_COMPLETE deploy-lint gate threading passes the resolved on state at activation",
+      "Deploy (DEPLOY) @regression @tier2 Pkg 3 deploy-lint gate threading (banned-generator + banned-wasm) LTC and DOGE flip ON at their own ratified heights",
+      "Deploy (DEPLOY) @regression @tier2 Pkg 3 deploy-lint gate threading (banned-generator + banned-wasm) at the BTC mainnet height (961000): both flags ON",
+      "Deploy (DEPLOY) @regression @tier2 Pkg 3 deploy-lint gate threading (banned-generator + banned-wasm) below the BTC mainnet height (960999): both flags OFF, contract still accepted",
+      "Deploy (DEPLOY) @regression @tier2 Pkg 3 deploy-lint gate threading (banned-generator + banned-wasm) does NOT track the Pkg 3 gate (a separate epoch, resolved separately)",
+      "Deploy (DEPLOY) @regression @tier2 Pkg 3 deploy-lint gate threading (banned-generator + banned-wasm) is ON on mainnet at every height, genesis included (armed by the 2026-09-09 ruling)",
+      "Deploy (DEPLOY) @regression @tier2 Pkg 3 deploy-lint gate threading (banned-generator + banned-wasm) is per-coin: LTC and DOGE mainnet at the BTC height stay OFF",
+      "Deploy (DEPLOY) @regression @tier2 Pkg 3 deploy-lint gate threading (banned-generator + banned-wasm) regtest is genesis-armed (both flags ON from height 0)",
+      "Deploy (DEPLOY) @regression @tier2 Pkg 3 deploy-lint gate threading (banned-generator + banned-wasm) threads enforceLintGlobalAlias as its own flag",
+      "Deploy (DEPLOY) @regression @tier2 Pkg 3 deploy-lint gate threading (banned-generator + banned-wasm) threads the new flags ALONGSIDE the existing async / lint-hardening flags (no regression)",
+      "Deploy (DEPLOY) @regression @tier2 REST_PATTERN_METER deploy-lint gate threading (banned-rest) at the flag day: enforceBannedRest ON",
+      "Deploy (DEPLOY) @regression @tier2 REST_PATTERN_METER deploy-lint gate threading (banned-rest) below the flag day: enforceBannedRest OFF, contract still accepted",
+      "Deploy (DEPLOY) @regression @tier2 REST_PATTERN_METER deploy-lint gate threading (banned-rest) threads enforceBannedWith from its own height row",
+      "Deploy (DEPLOY) @regression @tier2 REST_PATTERN_METER deploy-lint gate threading (banned-rest) threads enforceLintDestructure from its own height row",
+      "Deploy (DEPLOY) @regression @tier2 REST_PATTERN_METER deploy-lint gate threading (banned-rest) threads exactly the thirteen enforce* flags validateSyntax reads"
+    ],
     "d2042aa3438cc5fe": [
       "Dispense action handler @regression @tier2 multiple matching dispensers: createDispense called for each",
       "Dispense action handler @regression @tier2 ownership dispense transfers token ownership to the buyer",
@@ -18528,6 +18630,14 @@
       "consensus parameters are frozen (track 8 guard) @regression the bundled VM agrees on the consensus version + status vocabulary (cross-repo coupling)",
       "consensus parameters are frozen (track 8 guard) @regression the indexer NATIVE_FEE_PRICE_TIME_GATE flag-day matches the coordinated 2.0.0 timestamp",
       "consensus parameters are frozen (track 8 guard) @regression vmFailureStatus maps every VM error into the frozen closed token set"
+    ],
+    "d47351ce7aa06e0a": [
+      "swap stats family @regression @tier1 counts a match joined to its action and block when its transaction row is missing",
+      "swap stats family @regression @tier1 does not count a match whose action row is missing",
+      "swap stats family @regression @tier1 keeps the bulk refresh statement count fixed from 3 to 300 swaps",
+      "swap stats family @regression @tier1 makes block refresh equal backfill and folds both pair directions",
+      "swap stats family @regression @tier1 maps every supported state plus invalid and unknown and excludes unjoined swaps",
+      "swap stats family @regression @tier1 recomputes a three-block rollback and restores the prior pair last index"
     ],
     "d4807309ef63e46d": [
       "Airdrop @regression @tier2 recipient allow/block list membership ALLOW_LIST and BLOCK_LIST together: the block list still wins",
@@ -19192,6 +19302,12 @@
       "protocol_changes/READONLY_ACCESSOR_OWN_KEY row @regression @tier1 is a row in part 5, active from genesis on mainnet, testnet and regtest",
       "protocol_changes/READONLY_ACCESSOR_OWN_KEY row @regression @tier1 mirrors the VM activation table the manifest reads",
       "protocol_changes/READONLY_ACCESSOR_OWN_KEY row @regression @tier1 registers the row and both network constants"
+    ],
+    "db3138776e2bda9e": [
+      "order stats family @regression @tier1 bounds the complete invalid-order bucket to the bucket column width",
+      "order stats family @regression @tier1 keeps apply statement count constant from 3 to 300 orders and matches",
+      "order stats family @regression @tier1 makes block refresh equal backfill and classifies tied and coinpay states once",
+      "order stats family @regression @tier1 recomputes a three-block rollback to the same shorter-chain backfill"
     ],
     "db44a08889a20bc8": [
       "HubDbSync price barrier while the mirror is behind @regression @tier1 times out when the mirror never catches up",
@@ -20590,6 +20706,14 @@
       "PRICE v0 pair-name widening flag-day @regression what each bound accepts rejects the shapes both bounds always rejected",
       "PRICE v0 pair-name widening flag-day @regression what each bound accepts still rejects a seven-character ticker above the gate"
     ],
+    "ec65fe8856bed2e5": [
+      "staking stats family @regression @tier1 backfills the TBTC-shaped stake, unstake and attestation buckets",
+      "staking stats family @regression @tier1 keeps statement count constant and every source read bounded",
+      "staking stats family @regression @tier1 makes a three-block rollback logically equal a shorter-chain backfill",
+      "staking stats family @regression @tier1 moves an arriving activation and expands only that signing key",
+      "staking stats family @regression @tier1 refreshes a full attestation dump by local ids and removes missing members",
+      "staking stats family @regression @tier1 refreshes an unstake key and a slash target without scanning other keys"
+    ],
     "ec742098d265e021": [
       "bridge_settle: refused transfers and the per-block cap applies exactly the first cap of good rows behind a full cap of quorum refusals",
       "bridge_settle: refused transfers and the per-block cap settles a good row that sorts behind a full cap of quorum refusals",
@@ -21666,6 +21790,15 @@
       "rollback block-key coverage @regression the roll-call tables declare the close_block key those deletes use",
       "rollback block-key coverage @regression the roll-call unwind exists exactly once, inside the schema-gap guard"
     ],
+    "f852404aa7d33685": [
+      "market stats family @regression @tier1 collects only markets whose first valid order is in the range",
+      "market stats family @regression @tier1 refreshes the market family once with every market update id",
+      "market stats family @regression @tier1 resolves dump natural keys and writes only one changed and one dropped key",
+      "market stats family @regression @tier1 stores the explorer orientation, exact exponent price, and native-side volumes",
+      "market stats family @regression @tier1 sweeps a deleted market row and subtracts every total exactly",
+      "market stats family @regression @tier1 uses exactly six statements for mixed batches of three and three hundred markets",
+      "market stats family @regression @tier1 walks market ids in bounded backfill batches"
+    ],
     "f8aba0f29edf15ac": [
       "Database createTickerExact @unit @regression assigns the next dense id to a case variant and stamps the block",
       "Database createTickerExact @unit @regression inserts nothing and returns null in the rollback refresh phase",
@@ -22273,8 +22406,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1789,
-      "titleCount": 17210,
+      "fileCount": 1808,
+      "titleCount": 17305,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -22420,6 +22553,7 @@
         "test/unit/actions/attest_relay.test/relay_response_deadline.test.js": "2d8ca061f5bcdfac",
         "test/unit/actions/attest_responsible_set_vectors.test.js": "6ee9ec17dc5d367c",
         "test/unit/actions/batch/mint_cap.test.js": "1e74889cf67f01b5",
+        "test/unit/actions/batch/resolve_only_overlap.test.js": "6144f47215c84157",
         "test/unit/actions/batch_execute_attest.test.js": "56d2189dafc1f3bf",
         "test/unit/actions/batch_execute_attest.test/attest_acceptance.test.js": "7fa560403cb6fc95",
         "test/unit/actions/batch_native_fee_quote.test.js": "a515fbb42e5c7b15",
@@ -22454,7 +22588,7 @@
         "test/unit/actions/contract/deploy.test/code_encoding.test.js": "367a4c78df954f22",
         "test/unit/actions/contract/deploy.test/constructor_effects.test.js": "e210414f76e3a5c4",
         "test/unit/actions/contract/deploy.test/constructor_run.test.js": "1dba21dcae74ba83",
-        "test/unit/actions/contract/deploy.test/lint_gates.test.js": "61092360653b1902",
+        "test/unit/actions/contract/deploy.test/lint_gates.test.js": "d1f52454777b1207",
         "test/unit/actions/contract/deploy.test/lint_nesting_depth_flag.test.js": "ab34cd8eb7de34ce",
         "test/unit/actions/contract/deploy.test/lint_optional_chain_gate.test.js": "bbd68a0083195dfe",
         "test/unit/actions/contract/deploy.test/lint_syntax_depth_flag.test.js": "0ac6b8f516829fe7",
@@ -22492,6 +22626,7 @@
         "test/unit/actions/cross_chain_remote_token_signatures.test.js": "387988e713715415",
         "test/unit/actions/deploy/nesting_depth_parity.test.js": "321baaba9c5cb966",
         "test/unit/actions/deploy/regex_group_depth_parity.test.js": "8ac05ebd675684df",
+        "test/unit/actions/deploy/tokenizer_complete_parity.test.js": "a9c008206e58f9ce",
         "test/unit/actions/deploy/tokenizer_error_overflow.test.js": "2baa6953b5ca599b",
         "test/unit/actions/deploy/wire_params.test.js": "0276c82b670c2f09",
         "test/unit/actions/execute.test.js": "7a6b77bff3698035",
@@ -22502,7 +22637,7 @@
         "test/unit/actions/execute.test/guard_emitted_host_request_id_below_gate.test.js": "494348d00a38395f",
         "test/unit/actions/execute.test/slash_emission.test.js": "5ec5de0135d41cfb",
         "test/unit/actions/execute.test/slash_window_wiring.test.js": "c6a7f94ec5896597",
-        "test/unit/actions/execute.test/vm_execution.test.js": "8317fd5e6c11fbf8",
+        "test/unit/actions/execute.test/vm_execution.test.js": "0e0d357ec003b150",
         "test/unit/actions/execute/emission_amount_format_gate.test.js": "2cd234a826e24226",
         "test/unit/actions/execute/fee_capped_at_held_gas.test.js": "a4956b23e870d36b",
         "test/unit/actions/execute/fee_record.test.js": "740346fb9a561bbb",
@@ -23346,6 +23481,7 @@
         "test/unit/db/ledger/issue_caret_dot_and_intern.test.js": "51b18424f3d44a94",
         "test/unit/db/ledger/issue_caret_dot_and_intern.test/parent_lookup.test.js": "662f4b652a7fa471",
         "test/unit/db/ledger/issues_backfill_transfer_supply_id.test.js": "1da74f76ac51fa9c",
+        "test/unit/db/ledger/ledger_address_guard.test.js": "873ab87ddfa5e99e",
         "test/unit/db/ledger/lock_null_prior_unset.test.js": "6dcc6a046f0abfb6",
         "test/unit/db/ledger/number_fields_exclude_address_fields.test.js": "baeb9cd7d8ae2bdc",
         "test/unit/db/ledger/sends_leg_ordinal.test.js": "79b5d66e48d44704",
@@ -23444,6 +23580,8 @@
         "test/unit/db/tickers/ticker_lookup_order.test.js": "9051d7fc84e9b1d6",
         "test/unit/db/tokens/supply_refresh_once_per_block.test.js": "1a278c22b8f80e7c",
         "test/unit/db/tokens/supply_representation.test.js": "460cf916bf38b33e",
+        "test/unit/db/transaction_payments/real_schema.test.js": "54ea8fa4b29e5fef",
+        "test/unit/db/transaction_payments/transaction_payments_for_vm.test.js": "0d25edd53be8c8ed",
         "test/unit/db/update_address_balance.test.js": "861b33b0ed92612c",
         "test/unit/db/update_tokens_index_id_concurrency.test.js": "157a12acb2f83ae1",
         "test/unit/db/utf8mb3_address_lookup.test.js": "36192deae8b7f079",
@@ -23848,6 +23986,7 @@
         "test/unit/protocol_changes/vm_twin/state_key_storable_row.test.js": "6774e6b116294c77",
         "test/unit/protocol_changes/vm_twin/string_receiver_meter_matches_vm.test.js": "6b0689a020374d28",
         "test/unit/protocol_changes/vm_twin/string_result_meter_matches_vm.test.js": "675ececccc918603",
+        "test/unit/protocol_changes/vm_twin/tokenizer_complete_row.test.js": "883488fb3cd7d0c9",
         "test/unit/protocol_changes/vm_twin/tostring_size_meter_matches_vm.test.js": "871567d15a6d9b15",
         "test/unit/protocol_changes/vm_twin/vm_lint_syntax_depth_matches_vm.test.js": "39deaa3f8a62287c",
         "test/unit/recovery/anchor_recovery_coverage.test.js": "e66b0c886d519c64",
@@ -23934,6 +24073,7 @@
         "test/unit/rollback/rollback_slash_restore_order.test.js": "1ef3d061fbdfa9cd",
         "test/unit/rollback/rollback_sweep_stats.test.js": "baff1a5bd4d4dfa1",
         "test/unit/rollback/rollcall_unwind_schema_gap.test.js": "947a8652e2bab804",
+        "test/unit/rollback/stats_refresh.test.js": "7d474722ba76eb25",
         "test/unit/rollcall/archive_publish_proof_row.test.js": "52f1691ce46c4e89",
         "test/unit/rollcall/archive_publish_set.test.js": "95206869451ac773",
         "test/unit/rollcall/db_rollcall_gates.test.js": "97eac3517509ca4d",
@@ -23965,6 +24105,7 @@
         "test/unit/security_patterns/strict_binder_targets.test.js": "d2a07f57a941cb89",
         "test/unit/setup/equivalence_schema_migrations.test.js": "ed1bf127f12c7630",
         "test/unit/setup/equivalence_state_tree.test.js": "e1beee0e6aee2508",
+        "test/unit/setup/equivalence_stats_market.test.js": "c5c51dfb6eb7e993",
         "test/unit/setup/indexer_launcher_production_passes.test.js": "90617fbb668986fc",
         "test/unit/setup/perf_instrumented_processor.test.js": "4517543dc8d46e2a",
         "test/unit/state_commitment/batched_net_balance.test.js": "83bbad471905a8ed",
@@ -24004,6 +24145,17 @@
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_armed_set.test.js": "8e78b69ca3426aa3",
         "test/unit/state_tree_metric_interval/resolve.test.js": "9d44e5b93c3ff96b",
         "test/unit/state_tree_metric_interval/timer_binding.test.js": "4cdb3917487598cd",
+        "test/unit/stats/family_address.test.js": "af4040ec88fcef32",
+        "test/unit/stats/family_contract.test.js": "2c1859c308d69bad",
+        "test/unit/stats/family_dispense_week.test.js": "4cdc3ed2a63a2e6a",
+        "test/unit/stats/family_dispenser.test.js": "6d20dd1c57da0262",
+        "test/unit/stats/family_execution.test.js": "99ea3abdae2b7cd8",
+        "test/unit/stats/family_market.test.js": "f852404aa7d33685",
+        "test/unit/stats/family_order.test.js": "db3138776e2bda9e",
+        "test/unit/stats/family_reward.test.js": "93df982feecd7b02",
+        "test/unit/stats/family_staking.test.js": "ec65fe8856bed2e5",
+        "test/unit/stats/family_swap.test.js": "d47351ce7aa06e0a",
+        "test/unit/stats/family_token.test.js": "6a5653a10b1d8af2",
         "test/unit/stats/stats_block_hook.test.js": "1db8ed3595529741",
         "test/unit/stats/stats_engine.test.js": "4917031237dd8272",
         "test/unit/stats/stats_outside_consensus.test.js": "bbba0c3a55d848c1",
@@ -24463,8 +24615,8 @@
       }
     },
     "test:regression": {
-      "fileCount": 1365,
-      "titleCount": 13579,
+      "fileCount": 1382,
+      "titleCount": 13663,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -24624,6 +24776,7 @@
         "test/unit/actions/attest_relay.test/relay_response.test.js": "a3b18fb1d683293a",
         "test/unit/actions/attest_relay.test/relay_response_deadline.test.js": "2d8ca061f5bcdfac",
         "test/unit/actions/attest_responsible_set_vectors.test.js": "6ee9ec17dc5d367c",
+        "test/unit/actions/batch/resolve_only_overlap.test.js": "6144f47215c84157",
         "test/unit/actions/batch_execute_attest.test.js": "56d2189dafc1f3bf",
         "test/unit/actions/batch_execute_attest.test/attest_acceptance.test.js": "7fa560403cb6fc95",
         "test/unit/actions/batch_native_fee_quote.test.js": "a515fbb42e5c7b15",
@@ -24658,7 +24811,7 @@
         "test/unit/actions/contract/deploy.test/code_encoding.test.js": "367a4c78df954f22",
         "test/unit/actions/contract/deploy.test/constructor_effects.test.js": "e210414f76e3a5c4",
         "test/unit/actions/contract/deploy.test/constructor_run.test.js": "1dba21dcae74ba83",
-        "test/unit/actions/contract/deploy.test/lint_gates.test.js": "61092360653b1902",
+        "test/unit/actions/contract/deploy.test/lint_gates.test.js": "d1f52454777b1207",
         "test/unit/actions/contract/deploy.test/lint_nesting_depth_flag.test.js": "ab34cd8eb7de34ce",
         "test/unit/actions/contract/deploy.test/lint_optional_chain_gate.test.js": "bbd68a0083195dfe",
         "test/unit/actions/contract/deploy.test/lint_syntax_depth_flag.test.js": "0ac6b8f516829fe7",
@@ -24693,6 +24846,7 @@
         "test/unit/actions/contract/xexec.test.js": "59b7b8fc88f1b6e2",
         "test/unit/actions/cross_chain_remote_token_accept.test.js": "cd1e44eb5d10c034",
         "test/unit/actions/cross_chain_remote_token_signatures.test.js": "387988e713715415",
+        "test/unit/actions/deploy/tokenizer_complete_parity.test.js": "a9c008206e58f9ce",
         "test/unit/actions/execute.test.js": "7a6b77bff3698035",
         "test/unit/actions/execute.test/cross_contract.test.js": "c1156153bb6a807f",
         "test/unit/actions/execute.test/emission_routing.test.js": "281c89bed990ea31",
@@ -24701,7 +24855,7 @@
         "test/unit/actions/execute.test/guard_emitted_host_request_id_below_gate.test.js": "494348d00a38395f",
         "test/unit/actions/execute.test/slash_emission.test.js": "5ec5de0135d41cfb",
         "test/unit/actions/execute.test/slash_window_wiring.test.js": "c6a7f94ec5896597",
-        "test/unit/actions/execute.test/vm_execution.test.js": "8317fd5e6c11fbf8",
+        "test/unit/actions/execute.test/vm_execution.test.js": "0e0d357ec003b150",
         "test/unit/actions/execute/emission_amount_format_gate.test.js": "2cd234a826e24226",
         "test/unit/actions/execute/fee_capped_at_held_gas.test.js": "a4956b23e870d36b",
         "test/unit/actions/execute/fee_record.test.js": "740346fb9a561bbb",
@@ -25297,6 +25451,7 @@
         "test/unit/db/ledger/issue_caret_dot_and_intern.test.js": "51b18424f3d44a94",
         "test/unit/db/ledger/issue_caret_dot_and_intern.test/parent_lookup.test.js": "662f4b652a7fa471",
         "test/unit/db/ledger/issues_backfill_transfer_supply_id.test.js": "1da74f76ac51fa9c",
+        "test/unit/db/ledger/ledger_address_guard.test.js": "873ab87ddfa5e99e",
         "test/unit/db/ledger/lock_null_prior_unset.test.js": "6dcc6a046f0abfb6",
         "test/unit/db/ledger/number_fields_exclude_address_fields.test.js": "baeb9cd7d8ae2bdc",
         "test/unit/db/ledger/sends_leg_ordinal.test.js": "79b5d66e48d44704",
@@ -25669,6 +25824,7 @@
         "test/unit/protocol_changes/vm_twin/state_key_storable_row.test.js": "6774e6b116294c77",
         "test/unit/protocol_changes/vm_twin/string_receiver_meter_matches_vm.test.js": "6b0689a020374d28",
         "test/unit/protocol_changes/vm_twin/string_result_meter_matches_vm.test.js": "675ececccc918603",
+        "test/unit/protocol_changes/vm_twin/tokenizer_complete_row.test.js": "883488fb3cd7d0c9",
         "test/unit/protocol_changes/vm_twin/tostring_size_meter_matches_vm.test.js": "871567d15a6d9b15",
         "test/unit/protocol_changes/vm_twin/vm_lint_syntax_depth_matches_vm.test.js": "39deaa3f8a62287c",
         "test/unit/recovery/anchor_recovery_coverage.test.js": "e66b0c886d519c64",
@@ -25735,6 +25891,7 @@
         "test/unit/rollback/rollback_slash_restore_order.test.js": "1ef3d061fbdfa9cd",
         "test/unit/rollback/rollback_sweep_stats.test.js": "baff1a5bd4d4dfa1",
         "test/unit/rollback/rollcall_unwind_schema_gap.test.js": "947a8652e2bab804",
+        "test/unit/rollback/stats_refresh.test.js": "7d474722ba76eb25",
         "test/unit/rollcall/archive_publish_proof_row.test.js": "52f1691ce46c4e89",
         "test/unit/rollcall/archive_publish_set.test.js": "95206869451ac773",
         "test/unit/rollcall/db_rollcall_gates.test.js": "97eac3517509ca4d",
@@ -25759,6 +25916,7 @@
         "test/unit/security_patterns/dispenser_version_agreement.test.js": "475b1fdd19c3ea74",
         "test/unit/security_patterns/strict_binder_targets.test.js": "d2a07f57a941cb89",
         "test/unit/setup/equivalence_schema_migrations.test.js": "ed1bf127f12c7630",
+        "test/unit/setup/equivalence_stats_market.test.js": "c5c51dfb6eb7e993",
         "test/unit/state_commitment/batched_net_balance.test.js": "83bbad471905a8ed",
         "test/unit/state_commitment/db_smt_resolver_cache_abort.test.js": "9e1105f82b6bc9c9",
         "test/unit/state_commitment/db_state_key_collation.test.js": "69f2a0c873378615",
@@ -25792,6 +25950,17 @@
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees.test.js": "d623f47649b38518",
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_2.test.js": "ee22ef37c7d06c2b",
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_armed_set.test.js": "8e78b69ca3426aa3",
+        "test/unit/stats/family_address.test.js": "af4040ec88fcef32",
+        "test/unit/stats/family_contract.test.js": "2c1859c308d69bad",
+        "test/unit/stats/family_dispense_week.test.js": "4cdc3ed2a63a2e6a",
+        "test/unit/stats/family_dispenser.test.js": "6d20dd1c57da0262",
+        "test/unit/stats/family_execution.test.js": "99ea3abdae2b7cd8",
+        "test/unit/stats/family_market.test.js": "f852404aa7d33685",
+        "test/unit/stats/family_order.test.js": "db3138776e2bda9e",
+        "test/unit/stats/family_reward.test.js": "93df982feecd7b02",
+        "test/unit/stats/family_staking.test.js": "ec65fe8856bed2e5",
+        "test/unit/stats/family_swap.test.js": "d47351ce7aa06e0a",
+        "test/unit/stats/family_token.test.js": "6a5653a10b1d8af2",
         "test/unit/stats/stats_block_hook.test.js": "1db8ed3595529741",
         "test/unit/stats/stats_engine.test.js": "4917031237dd8272",
         "test/unit/stats/stats_outside_consensus.test.js": "bbba0c3a55d848c1",
@@ -25834,8 +26003,8 @@
       }
     },
     "test:regression:fast": {
-      "fileCount": 752,
-      "titleCount": 7667,
+      "fileCount": 769,
+      "titleCount": 7747,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -25884,6 +26053,7 @@
         "test/unit/actions/attest/attest_response_verify_vectors.test/widening_step.test.js": "a2ef223856b71964",
         "test/unit/actions/attest_relay.test/relay_response_deadline.test.js": "2d8ca061f5bcdfac",
         "test/unit/actions/attest_responsible_set_vectors.test.js": "6ee9ec17dc5d367c",
+        "test/unit/actions/batch/resolve_only_overlap.test.js": "6144f47215c84157",
         "test/unit/actions/batch_execute_attest.test.js": "56d2189dafc1f3bf",
         "test/unit/actions/batch_execute_attest.test/attest_acceptance.test.js": "7fa560403cb6fc95",
         "test/unit/actions/batch_native_fee_quote.test.js": "a515fbb42e5c7b15",
@@ -25904,6 +26074,7 @@
         "test/unit/actions/contract/deploy_contract_meta.test/storage.test.js": "ecb7501f02dad476",
         "test/unit/actions/contract/execute_host_fault.test.js": "044af0ce102bf587",
         "test/unit/actions/contract/execute_slash_ledger_consolidation.test.js": "5cc340e05ad6f3cf",
+        "test/unit/actions/deploy/tokenizer_complete_parity.test.js": "a9c008206e58f9ce",
         "test/unit/actions/execute.test/guard_async_emission_deny.test.js": "3b9f1cee5508f432",
         "test/unit/actions/execute.test/guard_emitted_host_discriminator.test.js": "5a6db7a73fd1307e",
         "test/unit/actions/execute.test/guard_emitted_host_request_id_below_gate.test.js": "494348d00a38395f",
@@ -26224,6 +26395,7 @@
         "test/unit/db/ledger/issue_caret_dot_and_intern.test.js": "51b18424f3d44a94",
         "test/unit/db/ledger/issue_caret_dot_and_intern.test/parent_lookup.test.js": "662f4b652a7fa471",
         "test/unit/db/ledger/issues_backfill_transfer_supply_id.test.js": "1da74f76ac51fa9c",
+        "test/unit/db/ledger/ledger_address_guard.test.js": "873ab87ddfa5e99e",
         "test/unit/db/ledger/lock_null_prior_unset.test.js": "6dcc6a046f0abfb6",
         "test/unit/db/ledger/tick_list_policy_address_identity.test.js": "cb180dbb6c2ac42d",
         "test/unit/db/ledger/token_gate_sleep_scope.test.js": "adebc0c0961d4826",
@@ -26506,6 +26678,7 @@
         "test/unit/protocol_changes/vm_twin/state_key_storable_row.test.js": "6774e6b116294c77",
         "test/unit/protocol_changes/vm_twin/string_receiver_meter_matches_vm.test.js": "6b0689a020374d28",
         "test/unit/protocol_changes/vm_twin/string_result_meter_matches_vm.test.js": "675ececccc918603",
+        "test/unit/protocol_changes/vm_twin/tokenizer_complete_row.test.js": "883488fb3cd7d0c9",
         "test/unit/protocol_changes/vm_twin/tostring_size_meter_matches_vm.test.js": "871567d15a6d9b15",
         "test/unit/protocol_changes/vm_twin/vm_lint_syntax_depth_matches_vm.test.js": "39deaa3f8a62287c",
         "test/unit/recovery/anchor_recovery_coverage.test.js": "e66b0c886d519c64",
@@ -26532,6 +26705,7 @@
         "test/unit/rollback/bridge_transfers_reorg_delete.test.js": "bec27ec877526eee",
         "test/unit/rollback/market_pair_sweep_probe.test.js": "35e4f90c928ea8ef",
         "test/unit/rollback/rollback_coverage.test/escrow_rederive_status_sets.test.js": "f376c4531ee752c6",
+        "test/unit/rollback/stats_refresh.test.js": "7d474722ba76eb25",
         "test/unit/rollcall/archive_publish_proof_row.test.js": "52f1691ce46c4e89",
         "test/unit/rollcall/archive_publish_set.test.js": "95206869451ac773",
         "test/unit/rollcall/db_rollcall_gates.test.js": "97eac3517509ca4d",
@@ -26554,9 +26728,21 @@
         "test/unit/security_patterns/block_halt_every_action.test.js": "5d8341aa0eac712f",
         "test/unit/security_patterns/block_pass_caps.test.js": "8e5f71bcdccff973",
         "test/unit/setup/equivalence_schema_migrations.test.js": "ed1bf127f12c7630",
+        "test/unit/setup/equivalence_stats_market.test.js": "c5c51dfb6eb7e993",
         "test/unit/state_commitment/batched_net_balance.test.js": "83bbad471905a8ed",
         "test/unit/state_commitment/db_state_key_collation.test.js": "69f2a0c873378615",
         "test/unit/state_commitment/ledger_keys_block_filter.test.js": "161f7fb283a9bea4",
+        "test/unit/stats/family_address.test.js": "af4040ec88fcef32",
+        "test/unit/stats/family_contract.test.js": "2c1859c308d69bad",
+        "test/unit/stats/family_dispense_week.test.js": "4cdc3ed2a63a2e6a",
+        "test/unit/stats/family_dispenser.test.js": "6d20dd1c57da0262",
+        "test/unit/stats/family_execution.test.js": "99ea3abdae2b7cd8",
+        "test/unit/stats/family_market.test.js": "f852404aa7d33685",
+        "test/unit/stats/family_order.test.js": "db3138776e2bda9e",
+        "test/unit/stats/family_reward.test.js": "93df982feecd7b02",
+        "test/unit/stats/family_staking.test.js": "ec65fe8856bed2e5",
+        "test/unit/stats/family_swap.test.js": "d47351ce7aa06e0a",
+        "test/unit/stats/family_token.test.js": "6a5653a10b1d8af2",
         "test/unit/stats/stats_block_hook.test.js": "1db8ed3595529741",
         "test/unit/stats/stats_engine.test.js": "4917031237dd8272",
         "test/unit/stats/stats_outside_consensus.test.js": "bbba0c3a55d848c1",
@@ -26592,8 +26778,8 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 1365,
-      "titleCount": 13579,
+      "fileCount": 1382,
+      "titleCount": 13663,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -26753,6 +26939,7 @@
         "test/unit/actions/attest_relay.test/relay_response.test.js": "a3b18fb1d683293a",
         "test/unit/actions/attest_relay.test/relay_response_deadline.test.js": "2d8ca061f5bcdfac",
         "test/unit/actions/attest_responsible_set_vectors.test.js": "6ee9ec17dc5d367c",
+        "test/unit/actions/batch/resolve_only_overlap.test.js": "6144f47215c84157",
         "test/unit/actions/batch_execute_attest.test.js": "56d2189dafc1f3bf",
         "test/unit/actions/batch_execute_attest.test/attest_acceptance.test.js": "7fa560403cb6fc95",
         "test/unit/actions/batch_native_fee_quote.test.js": "a515fbb42e5c7b15",
@@ -26787,7 +26974,7 @@
         "test/unit/actions/contract/deploy.test/code_encoding.test.js": "367a4c78df954f22",
         "test/unit/actions/contract/deploy.test/constructor_effects.test.js": "e210414f76e3a5c4",
         "test/unit/actions/contract/deploy.test/constructor_run.test.js": "1dba21dcae74ba83",
-        "test/unit/actions/contract/deploy.test/lint_gates.test.js": "61092360653b1902",
+        "test/unit/actions/contract/deploy.test/lint_gates.test.js": "d1f52454777b1207",
         "test/unit/actions/contract/deploy.test/lint_nesting_depth_flag.test.js": "ab34cd8eb7de34ce",
         "test/unit/actions/contract/deploy.test/lint_optional_chain_gate.test.js": "bbd68a0083195dfe",
         "test/unit/actions/contract/deploy.test/lint_syntax_depth_flag.test.js": "0ac6b8f516829fe7",
@@ -26822,6 +27009,7 @@
         "test/unit/actions/contract/xexec.test.js": "59b7b8fc88f1b6e2",
         "test/unit/actions/cross_chain_remote_token_accept.test.js": "cd1e44eb5d10c034",
         "test/unit/actions/cross_chain_remote_token_signatures.test.js": "387988e713715415",
+        "test/unit/actions/deploy/tokenizer_complete_parity.test.js": "a9c008206e58f9ce",
         "test/unit/actions/execute.test.js": "7a6b77bff3698035",
         "test/unit/actions/execute.test/cross_contract.test.js": "c1156153bb6a807f",
         "test/unit/actions/execute.test/emission_routing.test.js": "281c89bed990ea31",
@@ -26830,7 +27018,7 @@
         "test/unit/actions/execute.test/guard_emitted_host_request_id_below_gate.test.js": "494348d00a38395f",
         "test/unit/actions/execute.test/slash_emission.test.js": "5ec5de0135d41cfb",
         "test/unit/actions/execute.test/slash_window_wiring.test.js": "c6a7f94ec5896597",
-        "test/unit/actions/execute.test/vm_execution.test.js": "8317fd5e6c11fbf8",
+        "test/unit/actions/execute.test/vm_execution.test.js": "0e0d357ec003b150",
         "test/unit/actions/execute/emission_amount_format_gate.test.js": "2cd234a826e24226",
         "test/unit/actions/execute/fee_capped_at_held_gas.test.js": "a4956b23e870d36b",
         "test/unit/actions/execute/fee_record.test.js": "740346fb9a561bbb",
@@ -27426,6 +27614,7 @@
         "test/unit/db/ledger/issue_caret_dot_and_intern.test.js": "51b18424f3d44a94",
         "test/unit/db/ledger/issue_caret_dot_and_intern.test/parent_lookup.test.js": "662f4b652a7fa471",
         "test/unit/db/ledger/issues_backfill_transfer_supply_id.test.js": "1da74f76ac51fa9c",
+        "test/unit/db/ledger/ledger_address_guard.test.js": "873ab87ddfa5e99e",
         "test/unit/db/ledger/lock_null_prior_unset.test.js": "6dcc6a046f0abfb6",
         "test/unit/db/ledger/number_fields_exclude_address_fields.test.js": "baeb9cd7d8ae2bdc",
         "test/unit/db/ledger/sends_leg_ordinal.test.js": "79b5d66e48d44704",
@@ -27798,6 +27987,7 @@
         "test/unit/protocol_changes/vm_twin/state_key_storable_row.test.js": "6774e6b116294c77",
         "test/unit/protocol_changes/vm_twin/string_receiver_meter_matches_vm.test.js": "6b0689a020374d28",
         "test/unit/protocol_changes/vm_twin/string_result_meter_matches_vm.test.js": "675ececccc918603",
+        "test/unit/protocol_changes/vm_twin/tokenizer_complete_row.test.js": "883488fb3cd7d0c9",
         "test/unit/protocol_changes/vm_twin/tostring_size_meter_matches_vm.test.js": "871567d15a6d9b15",
         "test/unit/protocol_changes/vm_twin/vm_lint_syntax_depth_matches_vm.test.js": "39deaa3f8a62287c",
         "test/unit/recovery/anchor_recovery_coverage.test.js": "e66b0c886d519c64",
@@ -27864,6 +28054,7 @@
         "test/unit/rollback/rollback_slash_restore_order.test.js": "1ef3d061fbdfa9cd",
         "test/unit/rollback/rollback_sweep_stats.test.js": "baff1a5bd4d4dfa1",
         "test/unit/rollback/rollcall_unwind_schema_gap.test.js": "947a8652e2bab804",
+        "test/unit/rollback/stats_refresh.test.js": "7d474722ba76eb25",
         "test/unit/rollcall/archive_publish_proof_row.test.js": "52f1691ce46c4e89",
         "test/unit/rollcall/archive_publish_set.test.js": "95206869451ac773",
         "test/unit/rollcall/db_rollcall_gates.test.js": "97eac3517509ca4d",
@@ -27888,6 +28079,7 @@
         "test/unit/security_patterns/dispenser_version_agreement.test.js": "475b1fdd19c3ea74",
         "test/unit/security_patterns/strict_binder_targets.test.js": "d2a07f57a941cb89",
         "test/unit/setup/equivalence_schema_migrations.test.js": "ed1bf127f12c7630",
+        "test/unit/setup/equivalence_stats_market.test.js": "c5c51dfb6eb7e993",
         "test/unit/state_commitment/batched_net_balance.test.js": "83bbad471905a8ed",
         "test/unit/state_commitment/db_smt_resolver_cache_abort.test.js": "9e1105f82b6bc9c9",
         "test/unit/state_commitment/db_state_key_collation.test.js": "69f2a0c873378615",
@@ -27921,6 +28113,17 @@
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees.test.js": "d623f47649b38518",
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_2.test.js": "ee22ef37c7d06c2b",
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_armed_set.test.js": "8e78b69ca3426aa3",
+        "test/unit/stats/family_address.test.js": "af4040ec88fcef32",
+        "test/unit/stats/family_contract.test.js": "2c1859c308d69bad",
+        "test/unit/stats/family_dispense_week.test.js": "4cdc3ed2a63a2e6a",
+        "test/unit/stats/family_dispenser.test.js": "6d20dd1c57da0262",
+        "test/unit/stats/family_execution.test.js": "99ea3abdae2b7cd8",
+        "test/unit/stats/family_market.test.js": "f852404aa7d33685",
+        "test/unit/stats/family_order.test.js": "db3138776e2bda9e",
+        "test/unit/stats/family_reward.test.js": "93df982feecd7b02",
+        "test/unit/stats/family_staking.test.js": "ec65fe8856bed2e5",
+        "test/unit/stats/family_swap.test.js": "d47351ce7aa06e0a",
+        "test/unit/stats/family_token.test.js": "6a5653a10b1d8af2",
         "test/unit/stats/stats_block_hook.test.js": "1db8ed3595529741",
         "test/unit/stats/stats_engine.test.js": "4917031237dd8272",
         "test/unit/stats/stats_outside_consensus.test.js": "bbba0c3a55d848c1",
