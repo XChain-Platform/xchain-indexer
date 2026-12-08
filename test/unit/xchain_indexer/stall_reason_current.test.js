@@ -24,7 +24,9 @@
 const assert = require('assert');
 
 const blockPollMethods = require('../../../src/XChainIndexer/block_poll');
+const blockParseMethods = require('../../../src/XChainIndexer/block_parse');
 const barrierClock     = require('../../../src/XChainIndexer/barrier_clock');
+const { stallClassOf } = require('../../../src/XChainIndexer/stall_health');
 
 function makeIndexer(catchUp) {
     return Object.assign({}, blockPollMethods, barrierClock, {
@@ -72,5 +74,27 @@ describe('stallReason names only the current hold', function () {
         await ix.pollDecoderOnce({}, 50);
         assert.strictEqual(ix.barrierHold.since, since);
         assert.strictEqual(ix.barrierHold.block, 10);
+    });
+
+    it('clears the barrier label when the same block passes its barriers and starts processing', async function () {
+        const now = Date.now();
+        const ix = Object.assign({}, blockParseMethods, {
+            stallReason: 'price_sync_barrier',
+            stallClearsAt: null,
+            barrierHold: { block: 10, reason: 'price_sync_barrier', since: now, notified: false },
+            checkTrainActivation: async () => false,
+            readBlockInputs: async () => ({ blockTransactions: [], anchorHorizonBound: null,
+                                            blockTime: 1, rawBlockTime: 1 }),
+            deferOnSyncBarriers: async () => false,
+            processBlock: async function () {
+                const holdSince = this.barrierHold ? this.barrierHold.since : null;
+                assert.strictEqual(stallClassOf(this.stallReason, now, 60000, Date.now(),
+                                                this.stallClearsAt, null, holdSince), 'none');
+                assert.strictEqual(this.barrierHold, null);
+                return { committed: true, stop: false, lastDecoderBlock: 10 };
+            }
+        });
+
+        await ix.parseBlock(10, 9, 10, null);
     });
 });
