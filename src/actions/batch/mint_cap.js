@@ -21,6 +21,8 @@
  *
  ********************************************************************/
 
+const { runResolveOnly } = require('../../db/index_tables/resolve_only.js');
+
 // Resolve a TICK to its ticker id WITHOUT interning it (BATCH_ISSUANCE_LIMITS per-token MINT cap).
 //
 // Same resolve-only discipline as probeTokenInfo (fees.js), for the same reason: this runs over
@@ -28,16 +30,10 @@
 // is a pure SELECT today (createTicker is the only interning path, and it hands any ^-led
 // tick straight back to getTickerId without ever inserting one), so the lever changes no
 // verdict here; it is set anyway so a future interning read cannot silently start burning
-// dense id space from a pre-check. `prior` is restored (not hardcoded false) in a finally,
-// so nesting and throws cannot leak suppression into the next read.
+// dense id space from a pre-check. The suppression is scoped to this lookup's own async
+// chain (resolve_only.js), so it never writes the shared instance flag.
 async function probeTickerId(tick){
-    let prior = this.indexerDb.suppressIndexIdCreation;
-    this.indexerDb.suppressIndexIdCreation = true;
-    try {
-        return await this.indexerDb.getTickerId(tick);
-    } finally {
-        this.indexerDb.suppressIndexIdCreation = prior;
-    }
+    return await runResolveOnly(() => this.indexerDb.getTickerId(tick));
 }
 
 // Largest number of MINT sub-commands in this BATCH naming the SAME token
