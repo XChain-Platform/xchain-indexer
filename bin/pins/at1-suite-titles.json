@@ -15884,6 +15884,14 @@
     "af37b63e044b059e": [
       "bridge proof stall class @regression @tier1 remains a non-wedging wait outside the mirror hold"
     ],
+    "af4040ec88fcef32": [
+      "address stats family @regression @tier1 applies over two blocks without family errors and preserves shared total counters",
+      "address stats family @regression @tier1 does not clear shared total counters when the family resets after an error",
+      "address stats family @regression @tier1 ignores system actions with a NULL source",
+      "address stats family @regression @tier1 makes block refresh equal a fresh two-cursor backfill on the real DDL",
+      "address stats family @regression @tier1 recomputes collected rollback keys and removes an address seen only in orphaned blocks",
+      "address stats family @regression @tier1 uses the same statement count for 3 and 300 source recomputations"
+    ],
     "af56bad14283ad0f": [
       "getContractStakeDataForVM decimal strings @regression @tier1 preserves legacy BigNumber amounts before activation",
       "getContractStakeDataForVM decimal strings @regression @tier1 returns only canonical plain-decimal amount strings once active"
@@ -22314,8 +22322,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1795,
-      "titleCount": 17239,
+      "fileCount": 1796,
+      "titleCount": 17245,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -24050,6 +24058,7 @@
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_armed_set.test.js": "8e78b69ca3426aa3",
         "test/unit/state_tree_metric_interval/resolve.test.js": "9d44e5b93c3ff96b",
         "test/unit/state_tree_metric_interval/timer_binding.test.js": "4cdb3917487598cd",
+        "test/unit/stats/family_address.test.js": "af4040ec88fcef32",
         "test/unit/stats/family_token.test.js": "6a5653a10b1d8af2",
         "test/unit/stats/stats_block_hook.test.js": "1db8ed3595529741",
         "test/unit/stats/stats_engine.test.js": "4917031237dd8272",
@@ -24510,8 +24519,8 @@
       }
     },
     "test:regression": {
-      "fileCount": 1369,
-      "titleCount": 13597,
+      "fileCount": 1370,
+      "titleCount": 13603,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -25842,6 +25851,7 @@
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees.test.js": "d623f47649b38518",
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_2.test.js": "ee22ef37c7d06c2b",
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_armed_set.test.js": "8e78b69ca3426aa3",
+        "test/unit/stats/family_address.test.js": "af4040ec88fcef32",
         "test/unit/stats/family_token.test.js": "6a5653a10b1d8af2",
         "test/unit/stats/stats_block_hook.test.js": "1db8ed3595529741",
         "test/unit/stats/stats_engine.test.js": "4917031237dd8272",
@@ -25885,8 +25895,8 @@
       }
     },
     "test:regression:fast": {
-      "fileCount": 756,
-      "titleCount": 7681,
+      "fileCount": 757,
+      "titleCount": 7687,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -26611,6 +26621,7 @@
         "test/unit/state_commitment/batched_net_balance.test.js": "83bbad471905a8ed",
         "test/unit/state_commitment/db_state_key_collation.test.js": "69f2a0c873378615",
         "test/unit/state_commitment/ledger_keys_block_filter.test.js": "161f7fb283a9bea4",
+        "test/unit/stats/family_address.test.js": "af4040ec88fcef32",
         "test/unit/stats/family_token.test.js": "6a5653a10b1d8af2",
         "test/unit/stats/stats_block_hook.test.js": "1db8ed3595529741",
         "test/unit/stats/stats_engine.test.js": "4917031237dd8272",
@@ -26647,8 +26658,8 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 1369,
-      "titleCount": 13597,
+      "fileCount": 1370,
+      "titleCount": 13603,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -27979,6 +27990,7 @@
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees.test.js": "d623f47649b38518",
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_2.test.js": "ee22ef37c7d06c2b",
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_armed_set.test.js": "8e78b69ca3426aa3",
+        "test/unit/stats/family_address.test.js": "af4040ec88fcef32",
         "test/unit/stats/family_token.test.js": "6a5653a10b1d8af2",
         "test/unit/stats/stats_block_hook.test.js": "1db8ed3595529741",
         "test/unit/stats/stats_engine.test.js": "4917031237dd8272",
