@@ -143,6 +143,9 @@ module.exports = {
         // AUTO_INCREMENT) warns if it ever runs after this point, since an out-of-band
         // insert would bump MAX(id) and silently offset the dense counter.
         this.indexerDb.deterministicIndexingStarted = true;
+        // Clear at block open: only rollback refresh and src/rollback/stats_refresh.js
+        // set the flag, under the block lock; a stray set makes createAddress return null.
+        this.indexerDb.suppressIndexIdCreation = false;
         // Ledger upserts accumulate their net credits-minus-debits effect here for
         // balance maintenance. A new map prevents a committed or abandoned block's
         // deltas from leaking into the next transaction.

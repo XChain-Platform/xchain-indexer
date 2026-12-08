@@ -42,6 +42,7 @@ const sinon  = require('sinon');
 const { createMockIndexer, createBaseData, createTokenInfo } = require('../../../fixtures/mocks');
 
 const Issue = require('../../../../src/actions/issue/index.js');
+const { indexIdCreationSuppressed } = require('../../../../src/db/index_tables/resolve_only.js');
 
 const SOURCE = 'mr9be3iRkfcWj9onyGFzyDSpfRwga2WtxH'; // createBaseData's default SOURCE
 const GATE   = 'BATCH_ISSUANCE_LIMITS';
@@ -145,7 +146,7 @@ function stubOwnedParent(indexer, parentTick){
 function stubUnknownParentAndRecordSuppressState(indexer){
     const calls = [];
     indexer.indexerDb.getTokenInfo = sinon.stub().callsFake(async (tick) => {
-        calls.push({ tick, suppress: indexer.indexerDb.suppressIndexIdCreation });
+        calls.push({ tick, suppress: indexIdCreationSuppressed(indexer.indexerDb) });
         return null; // parent unknown, and (if reached) TICK unknown too
     });
     return calls;

@@ -25,6 +25,8 @@
 // Leaf module (requires nothing of its own), so requiring it cannot form the load-time cycle
 // the actions/index.js note in index.js describes.
 const { rethrowIfInfraFault } = require('../../consensus/fault_guard.js');
+// Also a leaf module, for the same reason.
+const { runResolveOnly } = require('../../db/index_tables/resolve_only.js');
 
 // What priceSubCommand answers when a sub-command carries no positive price evidence; the
 // gas pre-check then answers false for the whole batch. A Symbol, so no fee value a helper
@@ -89,19 +91,15 @@ function installFeeTables(){
 // getTokenInfo resolves its argument through createTicker, which INSERTS an unseen name
 // into index_tickers - the same free consumption of dense id space the ISSUE path's gating
 // closes. A pre-check probing up to 250 unseen ticks per BATCH would re-open it at 250x,
-// and would do it before validity is decided, so every probe here runs under db.js's
-// existing resolve-only lever. A not-yet-interned tick then resolves to a null tick_id and
-// the token query finds no row: the SAME answer an interned-but-tokenless tick gives, so
-// only the side effect is skipped, never the verdict. `prior` is restored (not hardcoded
-// false) in a finally, so nesting and throws cannot leak suppression into the next read.
+// and would do it before validity is decided, so every probe here runs resolve-only. A
+// not-yet-interned tick then resolves to a null tick_id and the token query finds no row:
+// the SAME answer an interned-but-tokenless tick gives, so only the side effect is skipped,
+// never the verdict. The suppression is scoped to this probe's own async chain
+// (resolve_only.js), so a fee-quote dry run overlapping the block loop cannot leave the
+// shared instance flag set and make a later block's createAddress return null.
 async function probeTokenInfo(tick, data){
-    let prior = this.indexerDb.suppressIndexIdCreation;
-    this.indexerDb.suppressIndexIdCreation = true;
-    try {
-        return await this.indexerDb.getTokenInfo(tick, data['BLOCK_INDEX'], data['ACTION_INDEX']);
-    } finally {
-        this.indexerDb.suppressIndexIdCreation = prior;
-    }
+    return await runResolveOnly(() =>
+        this.indexerDb.getTokenInfo(tick, data['BLOCK_INDEX'], data['ACTION_INDEX']));
 }
 
 // Nominal gas cost of ONE new-tick ISSUE, reproduced from the SAME shared helper and the
