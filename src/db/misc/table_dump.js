@@ -31,6 +31,14 @@ function assertSqlIdentifier(name){
             JSON.stringify(name));
 }
 
+// MariaDB reports generated columns through both GENERATION_EXPRESSION and EXTRA.
+// Check both because server and driver versions differ in which field they populate.
+function isGeneratedColumn(row){
+    let expression = String(row.GENERATION_EXPRESSION == null ? '' : row.GENERATION_EXPRESSION).trim();
+    let extra = String(row.EXTRA == null ? '' : row.EXTRA);
+    return expression !== '' || /\b(?:virtual|stored|persistent)\s+generated\b/i.test(extra);
+}
+
 module.exports = {
 
     // Every table name in this schema. The genesis dump walks the whole schema rather than
@@ -44,6 +52,17 @@ module.exports = {
     async listTableColumnNames(table){
         assertSqlIdentifier(table);
         return (await this.doQuery('SHOW COLUMNS FROM `' + table + '`')).map(r => r.Field);
+    },
+
+    // Writable base columns in declaration order. Generated values can be selected, but
+    // naming one in INSERT raises ER_WARNING_NON_DEFAULT_VALUE_FOR_GENERATED_COLUMN under
+    // strict SQL mode, so both dump generation and import use this shared schema view.
+    async listTableWritableColumnNames(table){
+        assertSqlIdentifier(table);
+        let rows = await this.doQuery(
+            'SELECT COLUMN_NAME, EXTRA, GENERATION_EXPRESSION FROM information_schema.columns ' +
+            'WHERE table_schema = DATABASE() AND table_name = ? ORDER BY ORDINAL_POSITION', [table]);
+        return rows.filter(r => !isGeneratedColumn(r)).map(r => r.COLUMN_NAME);
     },
 
     // How many rows one table holds. The dump uses this to skip empty tables, which is what

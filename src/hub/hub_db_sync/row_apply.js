@@ -32,6 +32,12 @@ const { mirrorUpsertSql } = require('./row_upserts.js');
 const { recordAttestationCopy } = require('./apply/attestation_copies.js');
 const { canonicalBlockHeight } = require('./apply/canonical_height.js');
 
+function isGeneratedColumn(row) {
+    let expression = String(row.Generation_expression == null ? '' : row.Generation_expression).trim();
+    let extra = String(row.Extra == null ? '' : row.Extra);
+    return expression !== '' || /\b(?:virtual|stored|persistent)\s+generated\b/i.test(extra);
+}
+
 module.exports = {
 
     // Apply a run of price_snapshots rows in ONE multi-row upsert.
@@ -239,9 +245,10 @@ module.exports = {
             // filter is built from, so type-aware value coercion costs no extra
             // query. The return value stays entry.cols: both callers and every
             // test stub of this method treat it as a plain Set of field names.
+            let writableRows = rows.filter(r => !isGeneratedColumn(r));
             entry = this._localColumnCache[table] = {
-                cols:      new Set(rows.map(r => r.Field)),
-                types:     new Map(rows.map(r => [r.Field, String(r.Type == null ? '' : r.Type).toLowerCase()])),
+                cols:      new Set(writableRows.map(r => r.Field)),
+                types:     new Map(writableRows.map(r => [r.Field, String(r.Type == null ? '' : r.Type).toLowerCase()])),
                 fetchedAt: Date.now()
             };
         }
