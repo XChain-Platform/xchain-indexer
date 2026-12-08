@@ -208,8 +208,7 @@ const BROADCAST_FEE_LENGTH_MAINNET_TIME = 0;
 // BROADCAST_FEE_LENGTH testnet: ARMED by the v0.21.3 cut at 1791061097 = 2026-10-03T20:58:17Z.
 const BROADCAST_FEE_LENGTH_TESTNET_TIME = 1791061097;
 
-// D1: mainnet ships inert under the write hold and joins the genesis-arm set
-// only when that hold lifts after a fresh history count.
+// Mainnet: ARMED AT GENESIS (0).
 const CONTROLLER_CUSTODY_GUARD_MAINNET_TIME = 0;
 // D2: testnet ARMED by the v0.21.3 cut at 1791061097 = 2026-10-03T20:58:17Z, the
 // fleet-wide instant that cut pinned.
@@ -222,7 +221,7 @@ const CONTROLLER_CUSTODY_GUARD_TESTNET_TIME = 1791061097;
 // it lets the deployer take other people's tokens and leaves the contract's own
 // accounting (an AMM's state reserves) above what it really holds.
 //
-// Mainnet ships inert, as CONTROLLER_CUSTODY_GUARD does under the mainnet write hold.
+// Mainnet: ARMED AT GENESIS (0), matching CONTROLLER_CUSTODY_GUARD.
 const OWNER_WITHDRAW_OPT_IN_MAINNET_TIME = 0;
 
 // Testnet: ARMED 2026-09-27 at 1790492400 = 2026-09-27T07:00:00Z, the tip at the cut
