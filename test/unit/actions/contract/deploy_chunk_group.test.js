@@ -62,9 +62,11 @@ function persistMarkers(h){
 describe('DEPLOY chunk group activation @regression @tier2', function () {
     afterEach(() => sinon.restore());
 
-    it('arms mainnet at zero and leaves every testnet coin unarmed', function () {
+    it('arms mainnet at the 1.0.2 heights and leaves every testnet coin unarmed', function () {
         const row = registry.get(GATE);
-        assert.strictEqual(row.mainnet, 0);
+        assert.strictEqual(row.mainnet, 981500);
+        assert.strictEqual(registry.activeAt(GATE, 'mainnet', 'LTC', 3235499, null), false);
+        assert.strictEqual(registry.activeAt(GATE, 'mainnet', 'LTC', 3235500, null), true);
         for(const coin of ['BTC', 'LTC', 'DOGE'])
             assert.strictEqual(registry.activeAt(GATE, 'testnet', coin, 9999999998, null), false);
         assert.strictEqual(row.testnet, 9999999999);

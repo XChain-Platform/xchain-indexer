@@ -50,7 +50,7 @@ describe('archive body digest live acceptance', function(){
     }
     it('pins the activation map', function(){
         const row = gates.get(KEY);
-        assert.strictEqual(row.mainnet, 0); assert.strictEqual(row.testnet, 9999999999); assert.strictEqual(row.regtest, 0);
+        assert.strictEqual(row.mainnet, 981500); assert.strictEqual(row.testnet, 9999999999); assert.strictEqual(row.regtest, 0);
     });
     it('appends exactly one canonical segment only when present', function(){
         const a = { MATCH_BATCH_SEQ: 1, MATCH_COUNT: 1, BATCH_CRC32: 'DEADBEEF', TOTAL_CHUNKS: 1 };

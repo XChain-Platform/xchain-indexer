@@ -203,7 +203,8 @@ describe('armed_map/manifest: collectRows', function () {
         const rows = manifest.ENTRIES.filter(([k]) => !k.startsWith('xchain-vm.'))
             .map(([k, resolve]) => [k, resolve()]);
         const row = new Map(rows).get(key);
-        assert.deepStrictEqual(row, { mainnet: 0, testnet: ProtocolChanges.UNARMED, regtest: 0 });
+        assert.deepStrictEqual(row, { mainnet: 981500, 'BTC:mainnet': 981500, 'LTC:mainnet': 3235500,
+            'DOGE:mainnet': 6512500, testnet: ProtocolChanges.UNARMED, regtest: 0 });
         assert.strictEqual(ProtocolChanges.registry.unitOf(key), 'height');
         const { fingerprint } = require('../../../../src/consensus/armed_map/canonical.js');
         const original = fingerprint(rows);
