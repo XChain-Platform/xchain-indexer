@@ -129,6 +129,7 @@ function createMockDb() {
         getAddressBalances: sinon.stub().resolves({}),
         // VM gateway ledger snapshot (getBalance / getTokenInfo backing)
         buildVmBalancesAndTokenInfo: sinon.stub().resolves({ balances: {}, tokenInfo: {} }),
+        getTransactionPaymentsForVM: sinon.stub().resolves([]),
         // VM attestation-response snapshot (xchain.attestation.getResponse backing).
         // Default empty; suites asserting getResponse behaviour override per-test.
         getAttestationDataForVM: sinon.stub().resolves({ responses: {} }),
