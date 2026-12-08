@@ -47,6 +47,10 @@ module.exports = {
         return stats.restartFamily(this, name, statsContext(this));
     },
 
+    async restartStatsAll(){
+        return stats.restartAll(this, statsContext(this));
+    },
+
     async statsReadiness(){
         return stats.readiness(this, statsContext(this));
     }
