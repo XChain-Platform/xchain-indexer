@@ -42,6 +42,8 @@ const Database          = require('../../../../src/db');
 const gateRegistry      = require('../../../../src/consensus/gate_registry');
 
 const FLAG_DAY = gateRegistry.get('dispense_cancelling_match_activation.DISPENSE_CANCELLING_MATCH_ACTIVATION').mainnet; // 1786060800
+// Triggers sit at the mainnet expiry-cap height so the expiry time stays a bound argument.
+const EXPIRY_HEIGHT = gateRegistry.get('order_expiry_cap_activation.ORDER_EXPIRY_CAP_ACTIVATION').mainnet;
 
 // Build a Database with an injected config + a captured doQuery.
 function dbFor(network) {
@@ -74,7 +76,7 @@ function matchCall(db) {
 function nativeData(blockTime) {
     return {
         COIN: 'BTC', COIN_TICK: null, COIN_DESTINATION: 'addr1',
-        COIN_AMOUNT: '1', BLOCK_TIME: blockTime, BLOCK_INDEX: 100, ACTION_INDEX: 1
+        COIN_AMOUNT: '1', BLOCK_TIME: blockTime, BLOCK_INDEX: EXPIRY_HEIGHT, ACTION_INDEX: 1
     };
 }
 
@@ -82,7 +84,7 @@ function nativeData(blockTime) {
 function tokenData(blockTime) {
     return {
         COIN: 'BTC', COIN_TICK: 'PEPECASH', COIN_DESTINATION: 'addr1',
-        COIN_AMOUNT: '10000000', BLOCK_TIME: blockTime, BLOCK_INDEX: 100, ACTION_INDEX: 1
+        COIN_AMOUNT: '10000000', BLOCK_TIME: blockTime, BLOCK_INDEX: EXPIRY_HEIGHT, ACTION_INDEX: 1
     };
 }
 

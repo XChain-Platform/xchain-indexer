@@ -38,7 +38,7 @@ function dueRows(count){
     }));
 }
 
-async function runNode(count, network = 'mainnet', blockIndexes = [100, 101]){
+async function runNode(count, network = 'mainnet', blockIndexes = [981500, 981501]){
     let remaining = dueRows(count);
     const blocks = [];
     const limits = [];
@@ -135,8 +135,9 @@ describe('order expiry per-block cap @regression @tier1', function(){
         assert.deepStrictEqual(first.remaining, []);
     });
 
-    it('arms the cap at genesis on mainnet and regtest', function(){
-        assert.strictEqual(gateRegistry.activeAt(GATE, 'mainnet', 'BTC', 0, null), true);
+    it('arms the cap at the 1.0.2 mainnet heights and at genesis on regtest', function(){
+        assert.strictEqual(gateRegistry.activeAt(GATE, 'mainnet', 'BTC', 981499, null), false);
+        assert.strictEqual(gateRegistry.activeAt(GATE, 'mainnet', 'BTC', 981500, null), true);
         assert.strictEqual(gateRegistry.activeAt(GATE, 'regtest', 'BTC', 0, null), true);
         assert.strictEqual(gateRegistry.activeAt(GATE, 'testnet', 'BTC', 165449, null), false);
         for(const coin of ['BTC', 'LTC', 'DOGE'])
