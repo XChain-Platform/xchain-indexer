@@ -50,6 +50,13 @@ const { enforceTouchedSet, assertCommittedLeaves } = require('./touch_guards.js'
 const { getNetBalance, getNetBalances, ledgerKeysForBlock } = require('../db/state_commitment/ledger_reads.js');
 const { getPriorBalancesRoot, storeStateTreeRoots } = require('../db/state_commitment/roots.js');
 const PSMT = require('./persistent_smt.js');
+const {
+    BLOCK_NODE_HELD_MAX,
+    BLOCK_NODE_PUT_CHUNK,
+    BLOCK_NODE_READ_GROUP,
+    BlockNodeStore,
+    applySmtUpdates
+} = require('./block_node_store.js');
 const { EMPTY_ROOT_HEX, DbNodeStore, MemoryNodeStore, PersistentSMT, reportOrphanStats } = PSMT;
 
 // Candidate reserved sub-roots for one block, before gating. Stage A's
@@ -70,10 +77,10 @@ const { EMPTY_ROOT_HEX, DbNodeStore, MemoryNodeStore, PersistentSMT, reportOrpha
 // candidate is computed and stored but not committed) is a deliberate future
 // change to this one condition, and it is safe precisely because the column
 // read is gated separately.
-async function reservedSubRootCandidates(db, chain, network, blockIndex){
+async function reservedSubRootCandidates(db, chain, network, blockIndex, smt){
     if(!SUB.isSubtreeActive('contract_state_root', blockIndex, network, chain)) return null;
-    const smt = new PersistentSMT(new DbNodeStore(db));
-    return { contract_state_root: await CST.resolveContractStateRoot(db, smt, chain, network, blockIndex, false) };
+    const tree = smt || new PersistentSMT(new DbNodeStore(db));
+    return { contract_state_root: await CST.resolveContractStateRoot(db, tree, chain, network, blockIndex, false) };
 }
 
 // Shadow-compute window (spec §7 step 1): the WOULD-BE sub-roots at a height where
@@ -82,18 +89,18 @@ async function reservedSubRootCandidates(db, chain, network, blockIndex){
 // reach state_root; it is persisted to its own column for cross-twin comparison.
 // Null while nothing is shadowing, which is the fleet's state today, and the same
 // zero-query rule applies: an inert chain does not read contract_state at all.
-async function shadowSubRoots(db, chain, network, blockIndex){
+async function shadowSubRoots(db, chain, network, blockIndex, smt){
     if(!SUB.isSubtreeShadowActive('contract_state_root', blockIndex, network, chain)) return null;
-    const smt = new PersistentSMT(new DbNodeStore(db));
-    return { contract_state_root: await CST.resolveContractStateRoot(db, smt, chain, network, blockIndex, true) };
+    const tree = smt || new PersistentSMT(new DbNodeStore(db));
+    return { contract_state_root: await CST.resolveContractStateRoot(db, tree, chain, network, blockIndex, true) };
 }
 
-// The full balances_root build (full_balances_root.js beside this file) over a
-// fresh PersistentSMT on this db's node store. The engine lives in this file, so
-// the part takes it as an argument instead of requiring it back from here.
-async function buildFullBalancesRoot(db, chain, network, blockIndex, opts){
-    const smt = new PersistentSMT(new DbNodeStore(db));
-    return FULL.buildFullBalancesRootWith(smt, db, chain, network, blockIndex, opts);
+// The full balances_root build (full_balances_root.js beside this file) uses the
+// block's shared tree when supplied, or a fresh tree for standalone callers.
+// The part takes the engine as an argument instead of requiring it back here.
+async function buildFullBalancesRoot(db, chain, network, blockIndex, opts, smt){
+    const tree = smt || new PersistentSMT(new DbNodeStore(db));
+    return FULL.buildFullBalancesRootWith(tree, db, chain, network, blockIndex, opts);
 }
 
 // ---- Orchestrator -----------------------------------------------------------
@@ -103,7 +110,8 @@ async function buildFullBalancesRoot(db, chain, network, blockIndex, opts){
 // written in: escrow journal, balances_root, stakes_root, then the assembled
 // state_root and the row.
 async function computeAndStoreRoots(db, chain, network, blockIndex, isActivationBlock){
-    const smt = new PersistentSMT(new DbNodeStore(db));
+    const nodeStore = new BlockNodeStore(new DbNodeStore(db));
+    const smt = new PersistentSMT(nodeStore);
 
     const { escShadow, armingBlock } = await writeEscrowJournalForBlock(db, chain, network, blockIndex);
     const { balancesRoot, shadowBalanceUpdates } = await balancesRootForBlock(
@@ -116,7 +124,7 @@ async function computeAndStoreRoots(db, chain, network, blockIndex, isActivation
         stakesRoot = await buildStakesRoot(smt, chain, network, blockIndex, stakeEntries);
     }
 
-    const roots = await storeBlockRoots(db, smt, chain, network, blockIndex,
+    const roots = await storeBlockRoots(db, smt, nodeStore, chain, network, blockIndex,
         { balancesRoot, stakesRoot, escShadow, shadowBalanceUpdates });
 
     // Bound the touched-key name memos to ONE block. db._smtAddressNameCache and
@@ -218,7 +226,7 @@ async function balancesRootForBlock(db, smt, chain, network, blockIndex, isActiv
             getLogger().warn('stateCommitment: no prior state_tree_roots row for ' + chain + '/' + network +
                 ' block ' + (blockIndex - 1) + '; full-recomputing balances_root for block ' + blockIndex +
                 ' instead of threading from the empty root (snapshot-bootstrap or activation rolled below this height)');
-        const balancesRoot = await buildFullBalancesRoot(db, chain, network, blockIndex);
+        const balancesRoot = await buildFullBalancesRoot(db, chain, network, blockIndex, undefined, smt);
         return { balancesRoot, shadowBalanceUpdates: null };
     }
     return threadBalancesRoot(db, smt, chain, network, blockIndex, prior[0].balances_root, escShadow);
@@ -234,13 +242,15 @@ async function threadBalancesRoot(db, smt, chain, network, blockIndex, priorRoot
     // One batched read for every touched key; the smt updates below still apply in
     // touched order, so the threaded root is unchanged.
     const nets = await getNetBalances(db, touched.map(e => e.split('\t')));
+    const updates = [];
     for(const entry of touched){
         const [address, tick] = entry.split('\t');
         const balLeaf = leafOrNull(nets.get(entry));
         const balKey  = M.balanceKey(chain, network, address, tick);
-        root = await smt.update(root, balKey, balLeaf);
+        updates.push({ key: balKey, leaf: balLeaf });
         if(shadowBalanceUpdates) shadowBalanceUpdates.push({ key: balKey, leaf: balLeaf });
     }
+    root = await applySmtUpdates(smt, root, updates);
     // XCHAIN_ESC locked-balance leaves for this block (Stage B), height-gated.
     // Applied AFTER the spendable leaves and driven by its OWN touched set: an
     // order match writes the escrows release row against the recipient
@@ -271,9 +281,10 @@ async function threadBalancesRoot(db, smt, chain, network, blockIndex, priorRoot
 // only gated sub-roots and that the shadow value never reaches a committed
 // column. The INSERT text itself is db/state_commitment/roots.js
 // storeStateTreeRoots, which takes the finished values and nothing else.
-async function storeBlockRoots(db, smt, chain, network, blockIndex, subRootInputs){
+async function storeBlockRoots(db, smt, nodeStore, chain, network, blockIndex, subRootInputs){
     const { balancesRoot, stakesRoot, escShadow, shadowBalanceUpdates } = subRootInputs;
-    const extraSubRoots   = SUB.gateSubRoots(await reservedSubRootCandidates(db, chain, network, blockIndex), blockIndex, network, chain);
+    const extraSubRoots   = SUB.gateSubRoots(
+        await reservedSubRootCandidates(db, chain, network, blockIndex, smt), blockIndex, network, chain);
     const stateRoot       = assembleStateRoot(balancesRoot, stakesRoot, extraSubRoots);
     const blockMerkleRoot = await computeBlockMerkleRoot(db, blockIndex);
     // Extension columns are read back OUT of the gated object, never off the
@@ -288,14 +299,18 @@ async function storeBlockRoots(db, smt, chain, network, blockIndex, subRootInput
     // so there is no path by which it can reach state_root. Null on every chain
     // today, and an inert chain does not query contract_state at all.
     const contractStateShadow = extraSubRootColumn(
-        await shadowSubRoots(db, chain, network, blockIndex), 'contract_state_root');
+        await shadowSubRoots(db, chain, network, blockIndex, smt), 'contract_state_root');
     // Stage B's shadow (spec §7, amended): the would-be balances_root with the
     // locked leaves applied, threading through its own column. Never routed
     // anywhere near assembleStateRoot, so no committed root can move; null on
     // every chain today (the shadow map is empty).
     const balancesEscrowShadow = !escShadow ? null :
         await ESC.resolveShadowBalancesRoot(db, smt, chain, network, blockIndex, shadowBalanceUpdates,
-            () => buildFullBalancesRoot(db, chain, network, blockIndex, { forceEscrowLeaves: true }));
+            () => buildFullBalancesRoot(db, chain, network, blockIndex, { forceEscrowLeaves: true }, smt));
+
+    // Every tree and proof above reads block-local rows through nodeStore. Flush
+    // them once, in hash order, before publishing roots that reference them.
+    await nodeStore.flush();
 
     await storeStateTreeRoots(db, chain, network, blockIndex,
         [balancesRoot, stakesRoot, stateRoot, blockMerkleRoot, contractStateRoot, contractStateShadow, balancesEscrowShadow]);
@@ -306,9 +321,14 @@ async function storeBlockRoots(db, smt, chain, network, blockIndex, subRootInput
 
 module.exports = {
     EMPTY_ROOT_HEX,
+    BLOCK_NODE_HELD_MAX,
+    BLOCK_NODE_PUT_CHUNK,
+    BLOCK_NODE_READ_GROUP,
     DbNodeStore,
+    BlockNodeStore,
     MemoryNodeStore,
     PersistentSMT,
+    applySmtUpdates,
     assembleStateRoot,
     extraSubRootColumn,
     reservedSubRootCandidates,
