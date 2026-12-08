@@ -13,6 +13,7 @@ const {
     probeTickerId,
     maxMintsPerDistinctTick
 } = require('../../../../src/actions/batch/mint_cap.js');
+const { indexIdCreationSuppressed } = require('../../../../src/db/index_tables/resolve_only.js');
 
 const U = Symbol('unresolved');
 
@@ -30,7 +31,7 @@ describe('BATCH MINT cap', function () {
         it('suppresses id creation during the lookup and restores it afterward', async function () {
             const flags = [];
             const ctx = makeContext(async function () {
-                flags.push(ctx.indexerDb.suppressIndexIdCreation);
+                flags.push(indexIdCreationSuppressed(ctx.indexerDb));
                 return 7;
             });
 
@@ -43,7 +44,7 @@ describe('BATCH MINT cap', function () {
             const error = new Error('lookup failed');
             const flags = [];
             const ctx = makeContext(async function () {
-                flags.push(ctx.indexerDb.suppressIndexIdCreation);
+                flags.push(indexIdCreationSuppressed(ctx.indexerDb));
                 throw error;
             });
 

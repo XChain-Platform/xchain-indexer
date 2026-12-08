@@ -93,6 +93,7 @@ function executionContext(network, vm) {
         getPollResultsForVM: async () => ({}),
         getContractStakeRowCountForVM: async () => 0,
         getContractStakeDataForVM: async () => ({}),
+        getTransactionPaymentsForVM: async () => [],
         createSavepoint: async (name) => name,
         releaseSavepoint: async () => {},
     };
