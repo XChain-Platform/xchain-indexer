@@ -38,8 +38,11 @@
  * a boundary: BELOW THE GATE, THE NEW CODE MUST COMMIT EXACTLY WHAT THE OLD CODE
  * COMMITTED. So this tool builds the comparison the boundary would have given:
  *
- *   side OLD  - the code as it stood at `2588135^`, the last commit before any of
- *               this work existed, extracted from git and run unmodified.
+ *   side OLD  - the code as it stood on the parent of the commit that first wrote
+ *               BATCH_ISSUANCE_LIMITS into src/protocol_changes.js, the last commit
+ *               before any of this work existed, extracted from git and run
+ *               unmodified. The ref is derived from history at run time, so a
+ *               rewritten SHA cannot strand the default.
  *   side OFF  - the code at HEAD, with BATCH_ISSUANCE_LIMITS pinned to the UNARMED
  *               sentinel on every network, i.e. a block below the flag instant.
  *   side ON   - the code at HEAD with the flag as regtest actually ships it
@@ -115,10 +118,12 @@
  *       is `invalid: ISSUE (limit)`, two dispensers both fill off one payment) are
  *       asserted individually, so "identical" cannot be satisfied by two sides
  *       that both did nothing.
- *   N4. HARNESS PARITY. The launcher/db-connection/equivalence files are byte-
- *       compared between the two trees. If the harness itself moved between the
- *       old ref and HEAD, the diff would confound harness with product and the
- *       tool refuses to run.
+ *   N4. HARNESS PARITY. The launcher/db-connection/equivalence/seeder files are
+ *       overlaid from the working tree onto the old tree, so both sides run one
+ *       harness, and every relative require they make must resolve in the old
+ *       tree before any database work starts. The runtime dependencies in package.json are compared instead,
+ *       since the old tree borrows HEAD's node_modules; if they moved, the diff
+ *       would confound dependencies with product and the tool refuses to run.
  *
  * ------------------------------------------------------------------------------
  * WHAT IT DOES NOT COVER - read this before quoting a green run.
@@ -165,7 +170,10 @@
  *
  * USAGE
  *   node bin/verify-batch-limits-replay-equivalence.js
- *   node bin/verify-batch-limits-replay-equivalence.js --old-ref 2588135^ --keep
+ *   node bin/verify-batch-limits-replay-equivalence.js --old-ref <commit> --keep
+ *
+ * Without --old-ref the old side is derived from history, which needs a clone
+ * that is not shallow past the flag's introduction.
  *
  * Needs a MariaDB the test user may CREATE schemas on:
  *   TEST_DB_HOST TEST_DB_PORT TEST_DB_USER TEST_DB_PASS (fall back to .env
@@ -182,7 +190,7 @@ const path  = require('path');
 const fs    = require('fs');
 const os    = require('os');
 const crypto = require('crypto');
-const { execSync, spawnSync } = require('child_process');
+const { execSync, execFileSync, spawnSync } = require('child_process');
 
 const REPO       = path.resolve(__dirname, '..');
 const GATE       = 'BATCH_ISSUANCE_LIMITS';
@@ -192,22 +200,10 @@ const SIDE_MARK  = '###A7-SIDE###'; // child -> parent report line
 // ---------------------------------------------------------------------------
 // CHILD MODE: index the shared decoder corpus with ONE side's code.
 // ---------------------------------------------------------------------------
-/* Declared BEFORE main() runs, not beside check() further down.
- *
- * main() is invoked synchronously below, and its prefix through the harness-parity
- * loop is synchronous too, so a `let` sited next to check() was still in its temporal
- * dead zone when the first FAILING check ran. The failure path therefore died with a
- * ReferenceError instead of printing its verdict and exiting 1. Passing checks never
- * touch the counter, which is exactly why this survived every green run: the only code
- * path that could reveal it was the one that had never been taken.
- */
-let failures = 0;
 
-if (process.argv.includes('--side')) {
-    runSide().catch(e => { console.error('SIDE ERROR: ' + (e && e.stack || e)); process.exit(1); });
-} else {
-    main().catch(e => { console.error('ERR ' + (e && e.stack || e)); process.exit(1); });
-}
+// Count failed checks; the entry dispatch sits at the end of the file so every
+// module-level binding is initialised before main() reaches its first check.
+let failures = 0;
 
 async function runSide() {
     const root = process.env.A7_SIDE_ROOT;      // repo root this side runs from
@@ -267,7 +263,7 @@ function info(msg) { console.log('  ....  ' + msg); }
 function section(title) { console.log('\n== ' + title + ' ' + '='.repeat(Math.max(0, 68 - title.length))); }
 
 function parseArgs() {
-    const a = process.argv.slice(2), o = { oldRef: '2588135^', keep: false };
+    const a = process.argv.slice(2), o = { oldRef: null, keep: false };
     for (let i = 0; i < a.length; i++) {
         switch (a[i]) {
             case '--old-ref': o.oldRef = a[++i]; break;
@@ -571,8 +567,8 @@ async function seedPrices(db) {
 
 // Materialize `ref` into a directory with `git archive`: a pure read of the object
 // store, so nothing about the shared index, the worktree list or any ref changes.
-// node_modules is symlinked from the live repo (the ref's own package.json is
-// unchanged across the range this tool compares, verified by the caller).
+// node_modules is symlinked from the live repo (the ref's runtime dependencies
+// must match HEAD's, verified by harnessParity).
 function materializeOldTree(ref, dir) {
     if (fs.existsSync(dir)) fs.rmSync(dir, { recursive: true, force: true });
     fs.mkdirSync(dir, { recursive: true });
@@ -583,6 +579,90 @@ function materializeOldTree(ref, dir) {
 
 function sha256File(p) {
     return crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
+}
+
+// Run one read-only git command in `cwd` and return its stdout.
+function runGit(args, cwd) {
+    return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+}
+
+// Name the parent of the oldest commit that wrote GATE into protocol_changes.js.
+// Returns null when history cannot answer, such as a shallow clone.
+function deriveOldRef(repo, git = runGit) {
+    let intro;
+    try {
+        const out = git(['log', '--reverse', '--format=%H', '-S', GATE, '--', 'src/protocol_changes.js'], repo);
+        intro = out.split('\n').map(s => s.trim()).filter(Boolean)[0];
+    } catch (e) { return null; }
+    if (!intro) return null;
+    try { return git(['rev-parse', '--verify', '--quiet', intro + '^'], repo).trim() || null; }
+    catch (e) { return null; }
+}
+
+// List the test scaffolding copied from the working tree onto the old tree.
+const HARNESS_OVERLAY = [
+    'test/integration/setup/indexer-launcher.js',
+    'test/integration/setup/db-connection.js',
+    'test/integration/setup/equivalence.js',
+    'test/integration/setup/decoder-seeder.js',
+];
+
+// Read package.json's runtime dependencies from `root`, or null when it is absent.
+function runtimeDependencies(root) {
+    const p = path.join(root, 'package.json');
+    if (!fs.existsSync(p)) return null;
+    return JSON.parse(fs.readFileSync(p, 'utf8')).dependencies || {};
+}
+
+// List the dependency names whose declared version differs between two maps.
+function movedDependencies(a, b) {
+    const names = Array.from(new Set(Object.keys(a).concat(Object.keys(b)))).sort();
+    return names.filter(n => a[n] !== b[n]).map(n => n + ' ' + (b[n] || 'absent') + ' -> ' + (a[n] || 'absent'));
+}
+
+// List the relative requires of the overlaid harness that do not resolve in `oldRoot`.
+function unresolvedHarnessRequires(oldRoot) {
+    const missing = [];
+    for (const rel of HARNESS_OVERLAY) {
+        const file = path.join(oldRoot, rel);
+        if (!fs.existsSync(file)) continue;
+        for (const m of fs.readFileSync(file, 'utf8').matchAll(/require\(\s*['"](\.{1,2}\/[^'"]+)['"]\s*\)/g)) {
+            try { require.resolve(path.resolve(path.dirname(file), m[1])); }
+            catch (e) { missing.push(rel + ' -> ' + m[1]); }
+        }
+    }
+    return missing;
+}
+
+// Overlay the harness onto `oldRoot` and compare runtime dependencies.
+// Returns one { ok, label, detail } per check; an identical file overlays as a no-op.
+function harnessParity(repo, oldRoot) {
+    const results = [];
+    for (const rel of HARNESS_OVERLAY) {
+        const a = path.join(repo, rel), b = path.join(oldRoot, rel);
+        if (!fs.existsSync(a)) {
+            results.push({ ok: false, label: 'harness file present to overlay: ' + rel, detail: 'missing from the working tree' });
+            continue;
+        }
+        fs.mkdirSync(path.dirname(b), { recursive: true });
+        fs.copyFileSync(a, b);
+        const same = sha256File(a) === sha256File(b);
+        results.push({ ok: same, label: 'harness overlaid onto the old tree: ' + rel,
+            detail: same ? '' : 'copy did not take; the two sides would run different harnesses' });
+    }
+    const unresolved = unresolvedHarnessRequires(oldRoot);
+    results.push({ ok: unresolved.length === 0, label: 'overlaid harness resolves its relative requires in the old tree',
+        detail: unresolved.length ? 'the old src lacks modules the harness loads: ' + unresolved.join(', ') : '' });
+    const head = runtimeDependencies(repo), old = runtimeDependencies(oldRoot);
+    if (!head || !old) {
+        results.push({ ok: false, label: 'package.json present in both trees',
+            detail: 'missing from the ' + (head ? 'old tree' : 'working tree') });
+        return results;
+    }
+    const moved = movedDependencies(head, old);
+    results.push({ ok: moved.length === 0, label: 'runtime dependencies identical in both trees: package.json',
+        detail: moved.length ? 'the old src would run on node_modules it was never installed against: ' + moved.join(', ') : '' });
+    return results;
 }
 
 // --- db ---------------------------------------------------------------------
@@ -718,6 +798,12 @@ async function main() {
     const p    = dbParams();
     const NS   = process.env.TEST_DB_NS || 'xchain_test_a7';
     const DB   = { dec: NS + '_dec', OLD: NS + '_old', OFF: NS + '_off', ON: NS + '_on' };
+    if (!opts.oldRef) opts.oldRef = deriveOldRef(REPO);
+    if (!opts.oldRef) {
+        console.error('cannot derive the old ref: no commit in reach introduces ' + GATE +
+            ' to src/protocol_changes.js (shallow clone?); pass --old-ref');
+        process.exit(2);
+    }
 
     console.log('# A7 below-the-flag replay equivalence for ' + GATE);
     console.log('# old ref: ' + opts.oldRef + '   HEAD: ' + execSync('git rev-parse --short HEAD', { cwd: REPO }).toString().trim());
@@ -747,38 +833,11 @@ async function main() {
     // replaying old product code through a harness that mis-modelled execution count
     // would have measured the harness, not the code.
     //
-    // Only pure test scaffolding is overlaid. package.json stays a comparison,
-    // because overlaying it would hand the old tree a dependency set its src was
-    // never installed against, and a mismatch there is a real reason to stop.
-    const HARNESS_OVERLAY = [
-        'test/integration/setup/indexer-launcher.js',
-        'test/integration/setup/db-connection.js',
-        'test/integration/setup/equivalence.js',
-        'test/integration/setup/decoder-seeder.js',
-    ];
-    const HARNESS_ASSERT = ['package.json'];
+    // Only pure test scaffolding is overlaid. The runtime dependencies stay a
+    // comparison, because the old tree borrows HEAD's node_modules and a mismatch
+    // there would hand its src a dependency set it was never installed against.
     let harnessOk = true;
-    for (const rel of HARNESS_OVERLAY) {
-        const a = path.join(REPO, rel), b = path.join(oldRoot, rel);
-        if (!fs.existsSync(a)) {
-            harnessOk = false;
-            check(false, 'harness file present to overlay: ' + rel, 'missing from the working tree');
-            continue;
-        }
-        fs.mkdirSync(path.dirname(b), { recursive: true });
-        fs.copyFileSync(a, b);
-        const same = sha256File(a) === sha256File(b);
-        if (!same) harnessOk = false;
-        check(same, 'harness overlaid onto the old tree: ' + rel,
-            same ? '' : 'copy did not take; the two sides would run different harnesses');
-    }
-    for (const rel of HARNESS_ASSERT) {
-        const a = path.join(REPO, rel), b = path.join(oldRoot, rel);
-        const same = fs.existsSync(b) && sha256File(a) === sha256File(b);
-        if (!same) harnessOk = false;
-        check(same, 'harness file identical in both trees: ' + rel,
-            same ? '' : 'this file MOVED between ' + opts.oldRef + ' and HEAD; the comparison would confound harness with product');
-    }
+    for (const r of harnessParity(REPO, oldRoot)) harnessOk = check(r.ok, r.label, r.detail) && harnessOk;
     if (!harnessOk) { console.log('\nFAILED: harness parity'); process.exit(1); }
 
     // The src files that DID move: report them, so the reader knows what surface
@@ -1082,3 +1141,13 @@ function printWitnesses(label, w) {
     info(label + ' Mode B DISPENSERs  2x oracle fee: ' + JSON.stringify(w.oracleTwoFee));
     info(label + ' row counts: ' + JSON.stringify(w.counts));
 }
+
+if (require.main === module) {
+    if (process.argv.includes('--side')) {
+        runSide().catch(e => { console.error('SIDE ERROR: ' + (e && e.stack || e)); process.exit(1); });
+    } else {
+        main().catch(e => { console.error('ERR ' + (e && e.stack || e)); process.exit(1); });
+    }
+}
+
+module.exports = { deriveOldRef, harnessParity, movedDependencies, HARNESS_OVERLAY, GATE };

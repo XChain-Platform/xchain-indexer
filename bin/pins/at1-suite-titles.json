@@ -5500,6 +5500,19 @@
       "Airdrop multi-leg native fee batch ledger and probe @regression @tier1 draws two leg fees from a fully funded BATCH_VALUE_LEDGER",
       "Airdrop multi-leg native fee batch ledger and probe @regression @tier1 settles both legs during a FEE_PROBE without drawing from BATCH_VALUE_LEDGER"
     ],
+    "39ab399cbacea9a8": [
+      "bin/verify-batch-limits-replay-equivalence deriveOldRef names the parent of the oldest commit that touched the gate",
+      "bin/verify-batch-limits-replay-equivalence deriveOldRef resolves on this clone to the last commit without the gate",
+      "bin/verify-batch-limits-replay-equivalence deriveOldRef returns null when history has no introducing commit or no parent",
+      "bin/verify-batch-limits-replay-equivalence harnessParity on a matching tree movedDependencies is empty for equal maps",
+      "bin/verify-batch-limits-replay-equivalence harnessParity on a matching tree overlays a harness file the old tree lacks",
+      "bin/verify-batch-limits-replay-equivalence harnessParity on a matching tree passes when only non-dependency manifest fields differ",
+      "bin/verify-batch-limits-replay-equivalence harnessParity on a matching tree passes when the harness and dependencies are already identical",
+      "bin/verify-batch-limits-replay-equivalence harnessParity on a mismatched tree fails and names each harness require the old src cannot resolve",
+      "bin/verify-batch-limits-replay-equivalence harnessParity on a mismatched tree fails and names each runtime dependency that moved",
+      "bin/verify-batch-limits-replay-equivalence harnessParity on a mismatched tree fails loud when a harness file is missing from the working tree",
+      "bin/verify-batch-limits-replay-equivalence harnessParity on a mismatched tree fails when package.json is missing from the old tree"
+    ],
     "39deaa3f8a62287c": [
       "protocol_changes/vm_twin/vm_lint_syntax_depth_matches_vm: VM activation map @regression @tier1 keeps the indexer regtest activation at genesis",
       "protocol_changes/vm_twin/vm_lint_syntax_depth_matches_vm: VM activation map @regression @tier1 matches every VM mainnet and testnet activation"
@@ -22314,8 +22327,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1795,
-      "titleCount": 17239,
+      "fileCount": 1796,
+      "titleCount": 17250,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -23003,6 +23016,7 @@
         "test/unit/bin/expiry_scan_probe.test.js": "8019dff4059b7364",
         "test/unit/bin/measure_vm_snapshot_bytes.test.js": "d6fa40e537d3f44b",
         "test/unit/bin/suite_title_map.test.js": "ab24904df7e00e0b",
+        "test/unit/bin/verify_batch_limits_replay_equivalence.test.js": "39ab399cbacea9a8",
         "test/unit/boundary/addresses/validation.test.js": "c4448f6eb0a1fc3a",
         "test/unit/boundary/addresses/validation.test/encoded_destinations.test.js": "f1f4ad4cccc7a65a",
         "test/unit/boundary/amounts/supply_limits.test.js": "a3ff598f6a613223",
