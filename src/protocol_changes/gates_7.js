@@ -69,3 +69,12 @@ addGate('bridge_revive_admission.BRIDGE_REVIVE_ADMISSION_ACTIVATION', 'height', 
     testnet: UNARMED,
     regtest: 0,
 });
+
+// Expose deposits made by the execution's true source earlier in its transaction
+// as a read-only VM payment context. Mainnet must set this FUTURE placeholder to
+// a coordinated height before the field may affect finalized mainnet history.
+addGate('transaction_payment_activation.TRANSACTION_PAYMENT_ACTIVATION', 'height', {
+    mainnet: UNARMED,
+    testnet: 0,
+    regtest: 0,
+});

@@ -498,6 +498,7 @@ describe('armed_map/manifest: collectRows', function () {
             getPollResultsForVM: async () => ({}),
             getContractStakeRowCountForVM: async () => 0,
             getContractStakeDataForVM: async () => ({}),
+            getTransactionPaymentsForVM: async () => [],
             createSavepoint: async (name) => name,
             releaseSavepoint: async () => {},
         };

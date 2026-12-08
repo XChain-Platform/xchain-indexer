@@ -55,6 +55,34 @@ describe('Execute (EXECUTE) @regression @tier2', function () {
             assert.deepStrictEqual(callArgs.params, ['recipient', '50']);
         });
 
+        it('threads same-transaction caller deposits into the VM payment context', async function () {
+            const vm = makeVm();
+            actionsCtx.vm = vm;
+            indexer.indexerDb.getTransactionPaymentsForVM.resolves([
+                { tick: 'TEST', amount: '10' },
+                { tick: 'TEST', amount: '100' },
+                { tick: 'OTHER', amount: '3' },
+            ]);
+            handler = new Execute(actionsCtx);
+
+            await handler.parse(['0', String(CONTRACT), 'bid', ''], executeData({ FORMAT: 0 }), null);
+
+            assert.deepStrictEqual(vm.execute.firstCall.args[0].transactionPayment,
+                { TEST: '110', OTHER: '3' });
+        });
+
+        it('omits the VM payment context before activation', async function () {
+            const vm = makeVm();
+            actionsCtx.vm = vm;
+            actionsCtx.config.NETWORK = 'mainnet';
+            handler = new Execute(actionsCtx);
+
+            await handler.parse(['0', String(CONTRACT), 'bid', ''], executeData({ FORMAT: 0, BLOCK_INDEX: 100 }), null);
+
+            assert.strictEqual(Object.hasOwn(vm.execute.firstCall.args[0], 'transactionPayment'), false);
+            assert.strictEqual(indexer.indexerDb.getTransactionPaymentsForVM.called, false);
+        });
+
         it('STATUS is valid on successful VM execution', async function () {
             actionsCtx.vm = makeVm();
             handler = new Execute(actionsCtx);
