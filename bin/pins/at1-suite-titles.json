@@ -849,6 +849,14 @@
       "Mode B create requires an effective oracle price @regression @tier2 leaves Mode A alone: no oracle named, no lookup attempted",
       "Mode B create requires an effective oracle price @regression @tier2 rejects an ownership create naming an oracle with no effective price"
     ],
+    "0b287352abc2c765": [
+      "1.0.2 chunk-group reader boundaries @regression @tier1 hardens chunk groups at the BTC boundary",
+      "1.0.2 chunk-group reader boundaries @regression @tier1 hardens chunk groups at the DOGE boundary",
+      "1.0.2 chunk-group reader boundaries @regression @tier1 hardens chunk groups at the LTC boundary",
+      "1.0.2 chunk-group reader boundaries @regression @tier1 keeps legacy behavior below the BTC boundary",
+      "1.0.2 chunk-group reader boundaries @regression @tier1 keeps legacy behavior below the DOGE boundary",
+      "1.0.2 chunk-group reader boundaries @regression @tier1 keeps legacy behavior below the LTC boundary"
+    ],
     "0b3279bc0c8312d7": [
       "HubClient constructor defaults the config endpoint to the feed endpoint when unset",
       "HubClient constructor falls back to env vars when constructor args missing",
@@ -16265,6 +16273,10 @@
       "Database.createToken() @regression @tier1 INSERTs when token not found",
       "Database.createToken() @regression @tier1 UPDATEs when token exists"
     ],
+    "b294ec33d0b8c931": [
+      "1.0.2 dispatch reader boundary @regression @tier1 buries the declared BTC snapshot at 981500",
+      "1.0.2 dispatch reader boundary @regression @tier1 keeps the declared BTC snapshot below 981500"
+    ],
     "b2994765c7a249bc": [
       "price age at block falls back for a null config at activation",
       "price age at block falls back when the hourly key is missing at activation",
@@ -22461,12 +22473,16 @@
       "recovery pending probe follows transaction outcome @regression @tier1 re-counts after a savepoint rollback inside a committing transaction",
       "recovery pending probe follows transaction outcome @regression @tier1 re-counts after beginTransaction abandons an uncommitted connection",
       "recovery pending probe follows transaction outcome @regression @tier1 re-counts when beginTransaction fails to release an abandoned connection"
+    ],
+    "ffdec2d9c9130072": [
+      "1.0.2 bridge revive reader boundary @regression @tier1 carries admission columns on revives at BTC 981500",
+      "1.0.2 bridge revive reader boundary @regression @tier1 keeps admission columns immutable below BTC 981500"
     ]
   },
   "scripts": {
     "test": {
-      "fileCount": 1813,
-      "titleCount": 17358,
+      "fileCount": 1816,
+      "titleCount": 17368,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -24009,6 +24025,9 @@
         "test/unit/protocol_changes/indexer_rows/consensus_bound_indexer_rows.test.js": "6d4320fffe6e67ab",
         "test/unit/protocol_changes/indexer_rows/dispenser_canonical_wire_row.test.js": "992c0b00c4e8caca",
         "test/unit/protocol_changes/indexer_rows/mainnet_102_boundary_rows.test.js": "929ecb76a4d33b7f",
+        "test/unit/protocol_changes/indexer_rows/mainnet_102_chunk_group_reader_boundary.test.js": "0b287352abc2c765",
+        "test/unit/protocol_changes/indexer_rows/mainnet_102_dispatch_reader_boundary.test.js": "b294ec33d0b8c931",
+        "test/unit/protocol_changes/indexer_rows/mainnet_102_revive_reader_boundary.test.js": "ffdec2d9c9130072",
         "test/unit/protocol_changes/indexer_rows/same_token_offer_refusal_row.test.js": "37243a3bb6019c93",
         "test/unit/protocol_changes/indexer_rows/slash_oracle_admission_tail_row.test.js": "e5aa4adb82774f47",
         "test/unit/protocol_changes/indexer_rows/stake_ownership_consistency_row.test.js": "71e5788a7d749817",
@@ -24679,8 +24698,8 @@
       }
     },
     "test:regression": {
-      "fileCount": 1386,
-      "titleCount": 13692,
+      "fileCount": 1389,
+      "titleCount": 13702,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -25858,6 +25877,9 @@
         "test/unit/protocol_changes/indexer_rows/consensus_bound_indexer_rows.test.js": "6d4320fffe6e67ab",
         "test/unit/protocol_changes/indexer_rows/dispenser_canonical_wire_row.test.js": "992c0b00c4e8caca",
         "test/unit/protocol_changes/indexer_rows/mainnet_102_boundary_rows.test.js": "929ecb76a4d33b7f",
+        "test/unit/protocol_changes/indexer_rows/mainnet_102_chunk_group_reader_boundary.test.js": "0b287352abc2c765",
+        "test/unit/protocol_changes/indexer_rows/mainnet_102_dispatch_reader_boundary.test.js": "b294ec33d0b8c931",
+        "test/unit/protocol_changes/indexer_rows/mainnet_102_revive_reader_boundary.test.js": "ffdec2d9c9130072",
         "test/unit/protocol_changes/indexer_rows/same_token_offer_refusal_row.test.js": "37243a3bb6019c93",
         "test/unit/protocol_changes/indexer_rows/slash_oracle_admission_tail_row.test.js": "e5aa4adb82774f47",
         "test/unit/protocol_changes/indexer_rows/stake_ownership_consistency_row.test.js": "71e5788a7d749817",
@@ -26071,8 +26093,8 @@
       }
     },
     "test:regression:fast": {
-      "fileCount": 773,
-      "titleCount": 7776,
+      "fileCount": 776,
+      "titleCount": 7786,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -26716,6 +26738,9 @@
         "test/unit/protocol_changes/indexer_rows/consensus_bound_indexer_rows.test.js": "6d4320fffe6e67ab",
         "test/unit/protocol_changes/indexer_rows/dispenser_canonical_wire_row.test.js": "992c0b00c4e8caca",
         "test/unit/protocol_changes/indexer_rows/mainnet_102_boundary_rows.test.js": "929ecb76a4d33b7f",
+        "test/unit/protocol_changes/indexer_rows/mainnet_102_chunk_group_reader_boundary.test.js": "0b287352abc2c765",
+        "test/unit/protocol_changes/indexer_rows/mainnet_102_dispatch_reader_boundary.test.js": "b294ec33d0b8c931",
+        "test/unit/protocol_changes/indexer_rows/mainnet_102_revive_reader_boundary.test.js": "ffdec2d9c9130072",
         "test/unit/protocol_changes/indexer_rows/same_token_offer_refusal_row.test.js": "37243a3bb6019c93",
         "test/unit/protocol_changes/indexer_rows/slash_oracle_admission_tail_row.test.js": "e5aa4adb82774f47",
         "test/unit/protocol_changes/indexer_rows/stake_ownership_consistency_row.test.js": "71e5788a7d749817",
@@ -26850,8 +26875,8 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 1386,
-      "titleCount": 13692,
+      "fileCount": 1389,
+      "titleCount": 13702,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -28029,6 +28054,9 @@
         "test/unit/protocol_changes/indexer_rows/consensus_bound_indexer_rows.test.js": "6d4320fffe6e67ab",
         "test/unit/protocol_changes/indexer_rows/dispenser_canonical_wire_row.test.js": "992c0b00c4e8caca",
         "test/unit/protocol_changes/indexer_rows/mainnet_102_boundary_rows.test.js": "929ecb76a4d33b7f",
+        "test/unit/protocol_changes/indexer_rows/mainnet_102_chunk_group_reader_boundary.test.js": "0b287352abc2c765",
+        "test/unit/protocol_changes/indexer_rows/mainnet_102_dispatch_reader_boundary.test.js": "b294ec33d0b8c931",
+        "test/unit/protocol_changes/indexer_rows/mainnet_102_revive_reader_boundary.test.js": "ffdec2d9c9130072",
         "test/unit/protocol_changes/indexer_rows/same_token_offer_refusal_row.test.js": "37243a3bb6019c93",
         "test/unit/protocol_changes/indexer_rows/slash_oracle_admission_tail_row.test.js": "e5aa4adb82774f47",
         "test/unit/protocol_changes/indexer_rows/stake_ownership_consistency_row.test.js": "71e5788a7d749817",
