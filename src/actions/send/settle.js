@@ -171,13 +171,19 @@ async function writeLedgerRows(handler, data, ctx){
         await db.doQuery('INSERT INTO debits (amount, action_index, address_id, tick_id) VALUES ' +
             marks(debits.length, 4), debits.flatMap((row) => [row.amount, data['ACTION_INDEX'], row.addressId, row.tickId]));
 
+    let ledger = credits.concat(debits);
     if(db._smtTouched){
-        for(const row of credits.concat(debits)){
-            let info = tokenInfo(ctx, row.tick);
-            db._smtTouched.add(String(row.address) + '\t' + String(info['TICK']));
+        let addressIds = unique(ledger.map((row) => row.addressId));
+        let tickIds = unique(ledger.map((row) => row.tickId));
+        let names = await db.smtTouchNames(addressIds, tickIds);
+        for(const row of ledger){
+            let canonAddr = names.addresses.get(row.addressId);
+            let canonTick = names.ticks.get(row.tickId);
+            if(canonAddr != null && canonAddr !== '' && canonTick != null && canonTick !== '')
+                db._smtTouched.add(canonAddr + '\t' + canonTick);
         }
     }
-    await refreshBalances(handler, credits.concat(debits));
+    await refreshBalances(handler, ledger);
     return true;
 }
 
