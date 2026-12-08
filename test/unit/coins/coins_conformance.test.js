@@ -83,6 +83,11 @@ describe('coin-registry conformance (vendored copy) @regression', function(){
                         delete require.cache[registryPath];
                         require.cache[coinPath] = Object.assign({}, savedCoin, { exports: tampered });
                         const bootCoins = require('../../../src/coins');
+                        assert.deepStrictEqual(
+                            bootCoins.verifyConsensusPin('testnet'),
+                            { ok: true, skipped: false },
+                            `${tick} mainnet tampering must not affect testnet verification`
+                        );
                         assert.throws(
                             () => bootCoins.verifyConsensusPin('mainnet'),
                             new RegExp(`CONSENSUS CONFIG PIN MISMATCH for ${tick}/mainnet`)

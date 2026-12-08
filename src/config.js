@@ -269,7 +269,7 @@ function applyBlockTiming(config){
     // Define block parsing interval (default 5 seconds; override via BLOCK_CHECK_INTERVAL)
     config['BLOCK_CHECK_INTERVAL'] = parseIntMin0(process.env.BLOCK_CHECK_INTERVAL, 5000);
 
-    // Block processing watchdog timeout (default 5 minutes; override via BLOCK_PROCESS_TIMEOUT)
+    // Define the no-completed-statement watchdog window (default 5 minutes; override via BLOCK_PROCESS_TIMEOUT).
     config['BLOCK_PROCESS_TIMEOUT'] = parseIntMin0(process.env.BLOCK_PROCESS_TIMEOUT, 300000);
 
     // Chain-tip push gate. Skip pushChainTip to the hub while the indexer is further

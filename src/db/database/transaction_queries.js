@@ -148,6 +148,9 @@ module.exports = {
             try { this.assertTxNotFenced(); } catch(e){ if(!tx) await db.release(); throw e; }
             try {
                 results = await db.query(query, args);
+                // Keep background queries from extending the block watchdog window.
+                if(tx)
+                    this._blockProgressAt = Date.now();
             } catch (error){
                 this.util.logError('Error running database query :', error);
                 // Inside a transaction, re-throw so the block-level catch triggers a rollback
@@ -184,6 +187,9 @@ module.exports = {
             try { this.assertTxNotFenced(); } catch(e){ if(!tx) await db.release(); throw e; }
             try {
                 results = await db.query(query, args);
+                // Keep background queries from extending the block watchdog window.
+                if(tx)
+                    this._blockProgressAt = Date.now();
             } catch (error){
                 this.util.logError('Error running database query :', error);
                 throw error;

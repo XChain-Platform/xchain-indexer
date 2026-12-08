@@ -266,6 +266,10 @@ module.exports = {
             await stateCommitment.computeAndStoreRoots(this.indexerDb, this.config['COIN'], this.config['NETWORK'], blockToParse, isActivation);
         }
 
+        // Run after every hash and root so the read model can never enter one.
+        // A stats failure follows the engine's reset rules inside this transaction.
+        await this.indexerDb.refreshStatsForBlock(blockToParse);
+
         return [ledger, actions, contracts];
     }
 };
