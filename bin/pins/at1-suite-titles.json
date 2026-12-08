@@ -14315,6 +14315,12 @@
       "early-decide tally watermark never skips a time_weighted poll (window-extension changes weight with no new row)",
       "early-decide tally watermark skips the full re-tally when no input row landed since the last tally"
     ],
+    "99ea3abdae2b7cd8": [
+      "stats execution family @regression @tier1 builds the TDOGE execution totals, statuses, callers and user method buckets",
+      "stats execution family @regression @tier1 keeps the collect and apply statement count fixed from 3 to 300 rows",
+      "stats execution family @regression @tier1 makes a three-block rollback equal a shorter-chain backfill and repairs newest calls",
+      "stats execution family @regression @tier1 uses exact status classes and puts unmatched or NULL joined text in other"
+    ],
     "9a2689c802999b87": [
       "runMigrations() registered utf8mb4-column assertion @regression @tier1 baselines the manual migration only when every manual registry column is wide",
       "runMigrations() registered utf8mb4-column assertion @regression @tier1 halts with every present registered column that regressed to utf8mb3",
@@ -22387,8 +22393,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1805,
-      "titleCount": 17292,
+      "fileCount": 1806,
+      "titleCount": 17296,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -24128,6 +24134,7 @@
         "test/unit/stats/family_contract.test.js": "2c1859c308d69bad",
         "test/unit/stats/family_dispense_week.test.js": "4cdc3ed2a63a2e6a",
         "test/unit/stats/family_dispenser.test.js": "6d20dd1c57da0262",
+        "test/unit/stats/family_execution.test.js": "99ea3abdae2b7cd8",
         "test/unit/stats/family_market.test.js": "f852404aa7d33685",
         "test/unit/stats/family_order.test.js": "db3138776e2bda9e",
         "test/unit/stats/family_reward.test.js": "93df982feecd7b02",
@@ -24593,8 +24600,8 @@
       }
     },
     "test:regression": {
-      "fileCount": 1379,
-      "titleCount": 13650,
+      "fileCount": 1380,
+      "titleCount": 13654,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -25930,6 +25937,7 @@
         "test/unit/stats/family_contract.test.js": "2c1859c308d69bad",
         "test/unit/stats/family_dispense_week.test.js": "4cdc3ed2a63a2e6a",
         "test/unit/stats/family_dispenser.test.js": "6d20dd1c57da0262",
+        "test/unit/stats/family_execution.test.js": "99ea3abdae2b7cd8",
         "test/unit/stats/family_market.test.js": "f852404aa7d33685",
         "test/unit/stats/family_order.test.js": "db3138776e2bda9e",
         "test/unit/stats/family_reward.test.js": "93df982feecd7b02",
@@ -25978,8 +25986,8 @@
       }
     },
     "test:regression:fast": {
-      "fileCount": 766,
-      "titleCount": 7734,
+      "fileCount": 767,
+      "titleCount": 7738,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -26709,6 +26717,7 @@
         "test/unit/stats/family_contract.test.js": "2c1859c308d69bad",
         "test/unit/stats/family_dispense_week.test.js": "4cdc3ed2a63a2e6a",
         "test/unit/stats/family_dispenser.test.js": "6d20dd1c57da0262",
+        "test/unit/stats/family_execution.test.js": "99ea3abdae2b7cd8",
         "test/unit/stats/family_market.test.js": "f852404aa7d33685",
         "test/unit/stats/family_order.test.js": "db3138776e2bda9e",
         "test/unit/stats/family_reward.test.js": "93df982feecd7b02",
@@ -26750,8 +26759,8 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 1379,
-      "titleCount": 13650,
+      "fileCount": 1380,
+      "titleCount": 13654,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -28087,6 +28096,7 @@
         "test/unit/stats/family_contract.test.js": "2c1859c308d69bad",
         "test/unit/stats/family_dispense_week.test.js": "4cdc3ed2a63a2e6a",
         "test/unit/stats/family_dispenser.test.js": "6d20dd1c57da0262",
+        "test/unit/stats/family_execution.test.js": "99ea3abdae2b7cd8",
         "test/unit/stats/family_market.test.js": "f852404aa7d33685",
         "test/unit/stats/family_order.test.js": "db3138776e2bda9e",
         "test/unit/stats/family_reward.test.js": "93df982feecd7b02",
