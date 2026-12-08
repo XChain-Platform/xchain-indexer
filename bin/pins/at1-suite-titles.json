@@ -11118,6 +11118,21 @@
       "retroactive witness block hash source @regression @tier1 records the witness and rolls back when startup boots across a movable gate",
       "retroactive witness block hash source @regression @tier1 refuses a window whose block hash the decoder cannot supply"
     ],
+    "79a47575b73bf906": [
+      "bridge revive admission mirror @regression @tier1 fails closed for a null snapshot on mainnet",
+      "bridge revive admission mirror @regression @tier1 fails closed for a undefined snapshot on mainnet",
+      "bridge revive admission mirror @regression @tier1 fails closed for an unspecified mirror network",
+      "bridge revive admission mirror @regression @tier1 fails real replay quorum over the stored map while testnet remains unarmed",
+      "bridge revive admission mirror @regression @tier1 keeps the complete legacy SQL and stored admission map on unarmed testnet",
+      "bridge revive admission mirror @regression @tier1 preserves the admission map for equal, stale and non-finalized deliveries",
+      "bridge revive admission mirror @regression @tier1 reads the BTC snapshot gate at activation offset -1",
+      "bridge revive admission mirror @regression @tier1 reads the BTC snapshot gate at activation offset 0",
+      "bridge revive admission mirror @regression @tier1 reads the BTC snapshot gate at activation offset 1",
+      "bridge revive admission mirror @regression @tier1 stores every incoming admission column on a higher-generation revive on mainnet",
+      "bridge revive admission mirror @regression @tier1 stores every incoming admission column on a higher-generation revive on regtest",
+      "bridge revive admission mirror @regression @tier1 updates a missed-retraction finalized copy and leaves absent columns untouched",
+      "bridge revive admission mirror @regression @tier1 verifies the stored revived row with real quorum on the unrecorded replay path when armed"
+    ],
     "79b5d66e48d44704": [
       "destroys/sends leg ordinal is a SCHEMA guarantee @regression destroys declares leg_ordinal NOT NULL with a default, so every row has a position",
       "destroys/sends leg ordinal is a SCHEMA guarantee @regression destroys gains the same column and index on the migration path, anchored to the same position",
@@ -22162,8 +22177,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1782,
-      "titleCount": 17113,
+      "fileCount": 1783,
+      "titleCount": 17126,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -23425,6 +23440,7 @@
         "test/unit/hub/hub_db_sync/barriers/price_landing.test.js": "47b8e37ef42628d0",
         "test/unit/hub/hub_db_sync/barriers/price_landing_tbtc_376.test.js": "aea66800a93e3976",
         "test/unit/hub/hub_db_sync/barriers/relay_margin_hub_parity.test.js": "4b6a44f185cc3ea1",
+        "test/unit/hub/hub_db_sync/bridge_revive_admission.test.js": "79a47575b73bf906",
         "test/unit/hub/hub_db_sync/capability_proof/bootstrap_batch.test.js": "6a0eea9298dc58c8",
         "test/unit/hub/hub_db_sync/capability_proof/canonical_height.test.js": "4fd540ec5889ab0a",
         "test/unit/hub/hub_db_sync/capability_proof/held_read.test.js": "352024da6f65f91c",
@@ -24345,8 +24361,8 @@
       }
     },
     "test:regression": {
-      "fileCount": 1359,
-      "titleCount": 13485,
+      "fileCount": 1360,
+      "titleCount": 13498,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -25321,6 +25337,7 @@
         "test/unit/hub/hub_db_sync/barriers/price_landing.test.js": "47b8e37ef42628d0",
         "test/unit/hub/hub_db_sync/barriers/price_landing_tbtc_376.test.js": "aea66800a93e3976",
         "test/unit/hub/hub_db_sync/barriers/relay_margin_hub_parity.test.js": "4b6a44f185cc3ea1",
+        "test/unit/hub/hub_db_sync/bridge_revive_admission.test.js": "79a47575b73bf906",
         "test/unit/hub/hub_db_sync/capability_proof/bootstrap_batch.test.js": "6a0eea9298dc58c8",
         "test/unit/hub/hub_db_sync/capability_proof/canonical_height.test.js": "4fd540ec5889ab0a",
         "test/unit/hub/hub_db_sync/capability_proof/held_read.test.js": "352024da6f65f91c",
@@ -25710,8 +25727,8 @@
       }
     },
     "test:regression:fast": {
-      "fileCount": 747,
-      "titleCount": 7592,
+      "fileCount": 748,
+      "titleCount": 7605,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -26214,6 +26231,7 @@
         "test/unit/hub/hub_db_sync/barriers/price_landing.test.js": "47b8e37ef42628d0",
         "test/unit/hub/hub_db_sync/barriers/price_landing_tbtc_376.test.js": "aea66800a93e3976",
         "test/unit/hub/hub_db_sync/barriers/relay_margin_hub_parity.test.js": "4b6a44f185cc3ea1",
+        "test/unit/hub/hub_db_sync/bridge_revive_admission.test.js": "79a47575b73bf906",
         "test/unit/hub/hub_db_sync/capability_proof/bootstrap_batch.test.js": "6a0eea9298dc58c8",
         "test/unit/hub/hub_db_sync/capability_proof/canonical_height.test.js": "4fd540ec5889ab0a",
         "test/unit/hub/hub_db_sync/capability_proof/held_read.test.js": "352024da6f65f91c",
@@ -26463,8 +26481,8 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 1359,
-      "titleCount": 13485,
+      "fileCount": 1360,
+      "titleCount": 13498,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -27439,6 +27457,7 @@
         "test/unit/hub/hub_db_sync/barriers/price_landing.test.js": "47b8e37ef42628d0",
         "test/unit/hub/hub_db_sync/barriers/price_landing_tbtc_376.test.js": "aea66800a93e3976",
         "test/unit/hub/hub_db_sync/barriers/relay_margin_hub_parity.test.js": "4b6a44f185cc3ea1",
+        "test/unit/hub/hub_db_sync/bridge_revive_admission.test.js": "79a47575b73bf906",
         "test/unit/hub/hub_db_sync/capability_proof/bootstrap_batch.test.js": "6a0eea9298dc58c8",
         "test/unit/hub/hub_db_sync/capability_proof/canonical_height.test.js": "4fd540ec5889ab0a",
         "test/unit/hub/hub_db_sync/capability_proof/held_read.test.js": "352024da6f65f91c",
