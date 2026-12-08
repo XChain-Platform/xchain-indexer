@@ -50,6 +50,7 @@ function tokenHarness(){
 function stateHashBlockHarness(){
     const tokenSupply = { 7: '10.00' };
     const preimages   = [];
+    const statsBlocks = [];
     const util = {
         isNull: value => value === null || value === undefined || value === '',
         bcsub: (left, right) => String(Number(left) - Number(right)),
@@ -81,6 +82,7 @@ function stateHashBlockHarness(){
             return ['ledger', 'actions', 'contracts'];
         },
         async sanityCheck(){},
+        async refreshStatsForBlock(block){ statsBlocks.push(block); },
     };
     db.updateTokenInfo = ledgerChecks.updateTokenInfo;
     db.updateTokens    = tokenQueries.updateTokens;
@@ -91,7 +93,7 @@ function stateHashBlockHarness(){
         util: { async processMarketUpdates(){} },
         indexerDb: db,
     };
-    return { db, indexer, preimages };
+    return { db, indexer, preimages, statsBlocks };
 }
 
 describe('block-scoped token supply refresh @unit @regression @tier1', function () {
@@ -113,6 +115,8 @@ describe('block-scoped token supply refresh @unit @regression @tier1', function 
         assert.deepStrictEqual(perAction.preimages[0].token_supply, [{ tick: 'ALPHA', supply: '13.00' }]);
         assert.deepStrictEqual(deferred.preimages[0].token_supply, [{ tick: 'ALPHA', supply: '13.00' }]);
         assert.strictEqual(JSON.stringify(deferred.preimages[0]), JSON.stringify(perAction.preimages[0]));
+        assert.deepStrictEqual(perAction.statsBlocks, [501]);
+        assert.deepStrictEqual(deferred.statsBlocks, [501]);
     });
 
     it('runs once before the blocks row is hashed and before the sanity check', async function () {
@@ -154,6 +158,7 @@ describe('block-scoped token supply refresh @unit @regression @tier1', function 
                 assert.fail('Unexpected query: ' + query);
             },
             async sanityCheck(block){ calls.push('sanity:' + block); },
+            async refreshStatsForBlock(block){ calls.push('stats:' + block); },
         };
         indexerDb.refreshTokenSuppliesForBlock = tokenQueries.refreshTokenSuppliesForBlock;
         const indexer = {
@@ -181,6 +186,7 @@ describe('block-scoped token supply refresh @unit @regression @tier1', function 
             'block',
             'markets',
             'sanity:501',
+            'stats:501',
         ]);
         assert.deepStrictEqual(updates, [['13.00', 7]]);
     });

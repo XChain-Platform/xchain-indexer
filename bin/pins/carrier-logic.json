@@ -132,7 +132,7 @@
     },
     "protocol_changes": {
       "path": "src/protocol_changes.js",
-      "hash": "dc2188a33784d020048d24909b596c722565dae273c19fba2d8f65533b9bfdbd",
+      "hash": "8c70b216851868da195f0afc4f765acf275785c6489412c8208decaf194f2cae",
       "twins": [],
       "note": "ACTION_ADMISSION_DISPATCHED_ONLY coverage: dispatched-only ACTION admission @regression @tier1"
     },
@@ -2317,6 +2317,13 @@
       "to": "8ea27257cc49ea2dfc27548022e06aa686ad953367029a0af2b8e1ae3fdf91c0",
       "reason": "add ORDER_EXPIRY_MAX_PER_BLOCK for the order expiry cap",
       "date": "2026-12-07"
+    },
+    {
+      "id": "protocol_changes",
+      "from": "dc2188a33784d020048d24909b596c722565dae273c19fba2d8f65533b9bfdbd",
+      "to": "8c70b216851868da195f0afc4f765acf275785c6489412c8208decaf194f2cae",
+      "reason": "Add the tokenizer-complete activation row and exported constants",
+      "date": "2026-12-08"
     }
   ]
 }
