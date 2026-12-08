@@ -10164,6 +10164,12 @@
       "07 Deterministic simultaneous-expiry ordering @regression @tier2 getExpiredCoinpayObligations returns same-block expirations in ascending action_index order",
       "07 Deterministic simultaneous-expiry ordering @regression @tier2 getPendingCoinpayObligationsByOrder returns obligations in ascending action_index order"
     ],
+    "6a5653a10b1d8af2": [
+      "token stats family @regression @tier1 matches a fresh backfill block by block and moves holders through zero",
+      "token stats family @regression @tier1 normalizes exponent supply exactly before writing stats_token",
+      "token stats family @regression @tier1 reverses the last three blocks to the same result as a shorter fresh backfill",
+      "token stats family @regression @tier1 uses the same bulk statement count for 3 and 300 changed pairs"
+    ],
     "6a831bac41f71da0": [
       "ISSUE_INHERITED_MINT_WINDOW gate @regression @tier2 gate OFF: the legacy rejection of an inherited opened window is preserved",
       "ISSUE_INHERITED_MINT_WINDOW gate @regression @tier2 gate ON: an EXPLICIT past MINT_START_BLOCK is still rejected",
@@ -22279,8 +22285,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1790,
-      "titleCount": 17214,
+      "fileCount": 1791,
+      "titleCount": 17218,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -24011,6 +24017,7 @@
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_armed_set.test.js": "8e78b69ca3426aa3",
         "test/unit/state_tree_metric_interval/resolve.test.js": "9d44e5b93c3ff96b",
         "test/unit/state_tree_metric_interval/timer_binding.test.js": "4cdb3917487598cd",
+        "test/unit/stats/family_token.test.js": "6a5653a10b1d8af2",
         "test/unit/stats/stats_block_hook.test.js": "1db8ed3595529741",
         "test/unit/stats/stats_engine.test.js": "4917031237dd8272",
         "test/unit/stats/stats_outside_consensus.test.js": "bbba0c3a55d848c1",
@@ -24470,8 +24477,8 @@
       }
     },
     "test:regression": {
-      "fileCount": 1366,
-      "titleCount": 13583,
+      "fileCount": 1367,
+      "titleCount": 13587,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -25800,6 +25807,7 @@
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees.test.js": "d623f47649b38518",
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_2.test.js": "ee22ef37c7d06c2b",
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_armed_set.test.js": "8e78b69ca3426aa3",
+        "test/unit/stats/family_token.test.js": "6a5653a10b1d8af2",
         "test/unit/stats/stats_block_hook.test.js": "1db8ed3595529741",
         "test/unit/stats/stats_engine.test.js": "4917031237dd8272",
         "test/unit/stats/stats_outside_consensus.test.js": "bbba0c3a55d848c1",
@@ -25842,8 +25850,8 @@
       }
     },
     "test:regression:fast": {
-      "fileCount": 753,
-      "titleCount": 7671,
+      "fileCount": 754,
+      "titleCount": 7675,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -26566,6 +26574,7 @@
         "test/unit/state_commitment/batched_net_balance.test.js": "83bbad471905a8ed",
         "test/unit/state_commitment/db_state_key_collation.test.js": "69f2a0c873378615",
         "test/unit/state_commitment/ledger_keys_block_filter.test.js": "161f7fb283a9bea4",
+        "test/unit/stats/family_token.test.js": "6a5653a10b1d8af2",
         "test/unit/stats/stats_block_hook.test.js": "1db8ed3595529741",
         "test/unit/stats/stats_engine.test.js": "4917031237dd8272",
         "test/unit/stats/stats_outside_consensus.test.js": "bbba0c3a55d848c1",
@@ -26601,8 +26610,8 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 1366,
-      "titleCount": 13583,
+      "fileCount": 1367,
+      "titleCount": 13587,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -27931,6 +27940,7 @@
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees.test.js": "d623f47649b38518",
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_2.test.js": "ee22ef37c7d06c2b",
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_armed_set.test.js": "8e78b69ca3426aa3",
+        "test/unit/stats/family_token.test.js": "6a5653a10b1d8af2",
         "test/unit/stats/stats_block_hook.test.js": "1db8ed3595529741",
         "test/unit/stats/stats_engine.test.js": "4917031237dd8272",
         "test/unit/stats/stats_outside_consensus.test.js": "bbba0c3a55d848c1",
