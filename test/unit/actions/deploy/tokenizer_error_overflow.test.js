@@ -11,7 +11,7 @@
 'use strict';
 
 // A hostile DEPLOY opens with a V8-only token, which ends the depth scans early, then nests
-// deep enough to overflow the V8 compile. It must be refused, never halt the block (XC-6654).
+// deep enough to overflow the V8 compile. It must be refused, never halt the block.
 
 const assert = require('assert');
 
