@@ -62,7 +62,9 @@ const CURSOR_BUCKETS = new Set([
 const PATH_LAST_INDEXES = new Set(READY_FAMILIES.map(name => 'meta.' + name + '.ready').concat([
     'gov.ballots', 'reward_day.20466:anchor_bundle',
     'reward_day_amount.20466:anchor_bundle', 'reward_type_amount.anchor_bundle',
-    'reward_type_count.anchor_bundle', 'total.addresses_used', 'total.rewards', 'total.tokens'
+    'reward_type_count.anchor_bundle', 'total.addresses_used', 'total.markets',
+    'total.markets_active', 'total.markets_native_volume_24h', 'total.markets_priced',
+    'total.rewards', 'total.tokens'
 ]));
 const SNAPSHOT_ORDER = {
     stats_counts: 'scope, bucket',
@@ -70,7 +72,7 @@ const SNAPSHOT_ORDER = {
     stats_token: 'tick_id',
     stats_address: 'source_id',
     stats_dispenser: 'dispenser_action_index',
-    stats_market: 'market_id'
+    stats_market: 'market_tick1_id, market_tick2_id'
 };
 const SNAPSHOT_PRIMARY_KEYS = {
     stats_counts: ['scope', 'bucket'],
@@ -78,7 +80,7 @@ const SNAPSHOT_PRIMARY_KEYS = {
     stats_token: ['tick_id'],
     stats_address: ['source_id'],
     stats_dispenser: ['dispenser_action_index'],
-    stats_market: ['market_id']
+    stats_market: ['market_tick1_id', 'market_tick2_id']
 };
 const MONDAY = Date.UTC(2026, 0, 5) / 1000;
 const STATUS = Object.freeze({
@@ -108,7 +110,7 @@ const LIVE_BACKFILL_UPDATED_BLOCKS = updatedBlockExpectations(30, {
     4: [
         'stats_counts:order_day/1767830400', 'stats_counts:total/markets',
         'stats_counts:total/markets_active', 'stats_counts:total/markets_native_volume_24h',
-        'stats_counts:total/markets_priced', 'stats_members:order/401', 'stats_market:1'
+        'stats_counts:total/markets_priced', 'stats_members:order/401', 'stats_market:0/1'
     ],
     6: [
         'stats_counts:order_day/1768003200', 'stats_counts:order_state/open',
@@ -190,7 +192,7 @@ const ROLLBACK_SHORT_UPDATED_BLOCKS = updatedBlockExpectations(20, {
     4: [
         'stats_counts:order_day/1767830400', 'stats_counts:total/markets',
         'stats_counts:total/markets_active', 'stats_counts:total/markets_native_volume_24h',
-        'stats_counts:total/markets_priced', 'stats_members:order/401', 'stats_market:1'
+        'stats_counts:total/markets_priced', 'stats_members:order/401', 'stats_market:0/1'
     ],
     6: [
         'stats_counts:order_day/1768003200', 'stats_counts:order_state/open',
@@ -614,6 +616,12 @@ function seedReady(venue){
     }
 }
 
+function rekeyMarket(venue, priorId, nextId){
+    venue.sql.db.prepare('UPDATE stats_market SET market_id=? WHERE market_id=?')
+        .run(nextId, priorId);
+    venue.sql.db.prepare('UPDATE markets SET id=? WHERE id=?').run(nextId, priorId);
+}
+
 function updatedBlockExpectations(rightBlock, rowsByLeftBlock){
     const result = {};
     for(const [leftBlock, rows] of Object.entries(rowsByLeftBlock))
@@ -630,12 +638,17 @@ function normalizeSnapshotRow(table, row){
 
 function rawDataSnapshot(venue){
     const result = {};
-    for(const table of STATS_TABLES)
-        result[table] = venue.sql.rows(
-            'SELECT * FROM ' + table + ' ORDER BY ' + SNAPSHOT_ORDER[table]
-        ).filter(row => table !== 'stats_counts' || row.scope !== 'meta' ||
-            !CURSOR_BUCKETS.has(row.bucket)).map(row => Object.fromEntries(
-            Object.entries(row).map(([key, value]) => [key, value == null ? null : String(value)])));
+    for(const table of STATS_TABLES){
+        const select = table === 'stats_market'
+            ? 'SELECT sm.*, m.tick1_id AS market_tick1_id, m.tick2_id AS market_tick2_id ' +
+                'FROM stats_market sm INNER JOIN markets m ON m.id=sm.market_id'
+            : 'SELECT * FROM ' + table;
+        result[table] = venue.sql.rows(select + ' ORDER BY ' + SNAPSHOT_ORDER[table])
+            .filter(row => table !== 'stats_counts' || row.scope !== 'meta' ||
+                !CURSOR_BUCKETS.has(row.bucket)).map(row => Object.fromEntries(
+                Object.entries(row).filter(([key]) => table !== 'stats_market' || key !== 'market_id')
+                    .map(([key, value]) => [key, value == null ? null : String(value)])));
+    }
     return result;
 }
 
@@ -686,7 +699,7 @@ function assertWrongUpdatedBlocksRejected(live, rebuilt){
         ['stats_members', "scope='address_reg' AND entity_id=101", 1],
         ['stats_token', 'tick_id=1', 22],
         ['stats_address', 'source_id=5', 15],
-        ['stats_market', 'market_id=1', 4]
+        ['stats_market', 'market_id=(SELECT id FROM markets WHERE tick1_id=0 AND tick2_id=1)', 4]
     ];
     for(const [table, predicate, original] of mutations){
         const statement = live.sql.db.prepare(
@@ -747,6 +760,10 @@ function expectedPathLastIndexes(readyBlock, state){
         'reward_type_amount.anchor_bundle': state.reward,
         'reward_type_count.anchor_bundle': state.reward,
         'total.addresses_used': state.addresses,
+        'total.markets': state.market,
+        'total.markets_active': state.market,
+        'total.markets_native_volume_24h': state.market,
+        'total.markets_priced': state.market,
         'total.rewards': state.reward,
         'total.tokens': state.tokens
     });
@@ -946,26 +963,30 @@ function assertCursorPaths(live, rebuilt, rolled, shorter){
 function assertPathProvenance(live, rebuilt, rolled, shorter){
     // Live counters retain event or reconcile indexes while backfills recompute at their tip.
     assert.deepStrictEqual(pathLastIndexSnapshot(live), expectedPathLastIndexes(0, {
-        ballots: '2302', reward: '25', addresses: '3001', tokens: '2'
+        ballots: '2302', market: '4', reward: '25', addresses: '3001', tokens: '2'
     }));
     assert.deepStrictEqual(pathLastIndexSnapshot(rebuilt), expectedPathLastIndexes(30, {
-        ballots: '2302', reward: '8', addresses: '3001', tokens: '30'
+        ballots: '2302', market: '30', reward: '8', addresses: '3001', tokens: '30'
     }));
     // Rollback restores values but retains maximum contributor indexes from the traversed path.
     assert.deepStrictEqual(pathLastIndexSnapshot(rolled), expectedPathLastIndexes(0, {
-        ballots: '2302', rewardDay: '25', reward: '25', addresses: '3001', tokens: '2'
+        ballots: '2302', market: '4', rewardDay: '25', reward: '25',
+        addresses: '3001', tokens: '2'
     }));
     assert.deepStrictEqual(pathLastIndexSnapshot(shorter), expectedPathLastIndexes(20, {
-        ballots: '1501', rewardDay: '9', reward: '9', addresses: '1501', tokens: '20'
+        ballots: '1501', market: '20', rewardDay: '9', reward: '9',
+        addresses: '1501', tokens: '20'
     }));
     assert.strictEqual(String(live.sql.rows(
         'SELECT updated_block FROM stats_token WHERE tick_id=1')[0].updated_block), '22');
     assert.strictEqual(String(rebuilt.sql.rows(
         'SELECT updated_block FROM stats_token WHERE tick_id=1')[0].updated_block), '30');
     assert.strictEqual(String(rolled.sql.rows(
-        'SELECT updated_block FROM stats_market WHERE market_id=1')[0].updated_block), '4');
+        'SELECT sm.updated_block FROM stats_market sm INNER JOIN markets m ON m.id=sm.market_id ' +
+        'WHERE m.tick1_id=0 AND m.tick2_id=1')[0].updated_block), '4');
     assert.strictEqual(String(shorter.sql.rows(
-        'SELECT updated_block FROM stats_market WHERE market_id=1')[0].updated_block), '20');
+        'SELECT sm.updated_block FROM stats_market sm INNER JOIN markets m ON m.id=sm.market_id ' +
+        'WHERE m.tick1_id=0 AND m.tick2_id=1')[0].updated_block), '20');
 }
 
 function assertBuildPathColumns(live, rebuilt, rolled, shorter){
@@ -1012,7 +1033,13 @@ describe('stats full-family reorg equivalence @regression @tier1', function(){
         const rebuilt = await buildBackfill(30);
         const rolled = await buildLive(30);
         const shorter = await buildBackfill(20);
+        rekeyMarket(rebuilt, 1, 101);
+        rekeyMarket(shorter, 1, 201);
         try {
+            assert.notStrictEqual(
+                String(live.sql.rows('SELECT market_id FROM stats_market')[0].market_id),
+                String(rebuilt.sql.rows('SELECT market_id FROM stats_market')[0].market_id)
+            );
             assert.strictEqual(live.sql.rows('SELECT COUNT(*) AS n FROM issues')[0].n, 1);
             assert.strictEqual(live.sql.rows('SELECT COUNT(*) AS n FROM sends')[0].n, 1);
             assert.strictEqual(live.sql.rows('SELECT COUNT(*) AS n FROM contracts WHERE block_index=22')[0].n, 1);
