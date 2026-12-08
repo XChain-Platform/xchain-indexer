@@ -2406,15 +2406,6 @@
       "bin/regenerate-identity-pin.js refresh of a block appends the fields the reading carries after the block's own, never env or tip",
       "bin/regenerate-identity-pin.js refresh of a block keeps an armed block's own env as written"
     ],
-    "1ee272a3d0a523fd": [
-      "coverage ratchet floors coverage includes files not loaded by the test suite",
-      "coverage ratchet floors coverage loads the shared Mocha bootstrap",
-      "coverage ratchet floors coverage:check includes files not loaded by the test suite",
-      "coverage ratchet floors coverage:check loads the shared Mocha bootstrap",
-      "coverage ratchet floors enforces every declared floor, at the declared value",
-      "coverage ratchet floors fails the job on a shortfall rather than only reporting it",
-      "coverage ratchet floors ships the coverage:check script the local full venue invokes"
-    ],
     "1ef3d061fbdfa9cd": [
       "Rollback capability slash-restore order @regression @tier3 issues a restore for both capability stake-ledger tables",
       "Rollback capability slash-restore order @regression @tier3 leaves debits below the rollback height applied",
@@ -6558,6 +6549,15 @@
       "getlatestblock hub_push_delivered @regression @tier1 an undelivered push at 100 holds delivery at 99 even with delivered pushes at 101",
       "getlatestblock hub_push_delivered @regression @tier1 an undelivered push whose action is gone reports null",
       "getlatestblock hub_push_delivered @regression @tier1 an unresolvable block time reports null"
+    ],
+    "4bdbcbd6ab8ca369": [
+      "coverage ratchet floors coverage includes files not loaded by the test suite",
+      "coverage ratchet floors coverage loads the shared Mocha bootstrap",
+      "coverage ratchet floors coverage:check includes files not loaded by the test suite",
+      "coverage ratchet floors coverage:check loads the shared Mocha bootstrap",
+      "coverage ratchet floors enforces every declared floor, at the declared value",
+      "coverage ratchet floors fails the job on a shortfall rather than only reporting it",
+      "coverage ratchet floors ships the coverage:check script the local full venue invokes"
     ],
     "4bff0fee163d2611": [
       "Batch @regression @tier3 R7 weighted cost budget (BATCH_COST_WEIGHTING) a weighted action spends the budget faster 10 sub-commands at weight 25 exactly fill the budget",
@@ -21899,6 +21899,9 @@
       "Anchor pre-activation status gate @regression @tier3 reads the old spelling as a non-candidate, so the stamp is what changes the verdict",
       "Anchor pre-activation status gate @regression @tier3 stamps unverified below ANCHOR_ACTIVATION once the gate is active"
     ],
+    "fcede99e481a465c": [
+      "OWNER_WITHDRAW_OPT_IN mainnet activation @regression @tier1 is armed at mainnet block 1 and documents both genesis-active custody gates"
+    ],
     "fd03a37494ac54b9": [
       "admission binding: the mirrored selects issue the C33 form above the activation and today's text below it ARMED at height 0 a select handed no height reads as below the activation (the pre-train call shape)",
       "admission binding: the mirrored selects issue the C33 form above the activation and today's text below it ARMED at height 0 a string height is a height and a null one is not (Number(null) is 0)",
@@ -22159,8 +22162,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1781,
-      "titleCount": 17112,
+      "fileCount": 1782,
+      "titleCount": 17113,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -22694,6 +22697,7 @@
         "test/unit/activations/market_list_source_activation.test.js": "173b05ab37679ee1",
         "test/unit/activations/mirror_admission_activation.test.js": "758d1e1ccf4b54f5",
         "test/unit/activations/mirror_admission_replay_witness.test.js": "4675f3133a96b7c1",
+        "test/unit/activations/owner_withdraw_opt_in_mainnet_activation.test.js": "fcede99e481a465c",
         "test/unit/activations/price_pair_activation.test.js": "ec6404e13c7335df",
         "test/unit/activations/state_hash_activation_delay.test.js": "03972b69204c5a4d",
         "test/unit/activations/swap_edit_rematch_activation.test.js": "182e08cbe8229af5",
@@ -23765,7 +23769,7 @@
         "test/unit/remote_token/remote_token_barrier.test.js": "558ccc867a20fa77",
         "test/unit/repo_guards/carrier_logic_pin.test.js": "0c13b5d1d073adc0",
         "test/unit/repo_guards/consensus_identity_gates_field.test.js": "0b4f10f70d95b773",
-        "test/unit/repo_guards/coverage_thresholds_sync.test.js": "1ee272a3d0a523fd",
+        "test/unit/repo_guards/coverage_thresholds_sync.test.js": "4bdbcbd6ab8ca369",
         "test/unit/repo_guards/hub_db_sync_explorer_twin_guard.test.js": "d4b583cc13c0b3d4",
         "test/unit/repo_guards/hub_push_outbox_tx_only.test.js": "ddae2554907c33d6",
         "test/unit/repo_guards/indexer_prototype_composition.test.js": "b119a047da6992c8",
@@ -24341,8 +24345,8 @@
       }
     },
     "test:regression": {
-      "fileCount": 1358,
-      "titleCount": 13484,
+      "fileCount": 1359,
+      "titleCount": 13485,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -24843,6 +24847,7 @@
         "test/unit/activations/list_owner_activation_armed.test.js": "a148644af845b9ca",
         "test/unit/activations/market_list_source_activation.test.js": "173b05ab37679ee1",
         "test/unit/activations/mirror_admission_activation.test.js": "758d1e1ccf4b54f5",
+        "test/unit/activations/owner_withdraw_opt_in_mainnet_activation.test.js": "fcede99e481a465c",
         "test/unit/activations/price_pair_activation.test.js": "ec6404e13c7335df",
         "test/unit/activations/swap_edit_rematch_activation.test.js": "182e08cbe8229af5",
         "test/unit/activations/testnet_arm/dispenser_collation_arm.test.js": "0bf881f235cb766f",
@@ -25705,8 +25710,8 @@
       }
     },
     "test:regression:fast": {
-      "fileCount": 746,
-      "titleCount": 7591,
+      "fileCount": 747,
+      "titleCount": 7592,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -25878,6 +25883,7 @@
         "test/unit/activations/list/list_tick_coin_activation.test.js": "1dfe94a52f7f8c52",
         "test/unit/activations/list/list_transfer_activation.test.js": "bed80573a8ffe8fa",
         "test/unit/activations/list_owner_activation_armed.test.js": "a148644af845b9ca",
+        "test/unit/activations/owner_withdraw_opt_in_mainnet_activation.test.js": "fcede99e481a465c",
         "test/unit/activations/testnet_arm/dispenser_collation_arm.test.js": "0bf881f235cb766f",
         "test/unit/anchor/anchor_archive_sql_columns.test.js": "bab9c054a0998db8",
         "test/unit/anchor/anchor_fold_sql_family.test.js": "20703ba8a82c0437",
@@ -26457,8 +26463,8 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 1358,
-      "titleCount": 13484,
+      "fileCount": 1359,
+      "titleCount": 13485,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -26959,6 +26965,7 @@
         "test/unit/activations/list_owner_activation_armed.test.js": "a148644af845b9ca",
         "test/unit/activations/market_list_source_activation.test.js": "173b05ab37679ee1",
         "test/unit/activations/mirror_admission_activation.test.js": "758d1e1ccf4b54f5",
+        "test/unit/activations/owner_withdraw_opt_in_mainnet_activation.test.js": "fcede99e481a465c",
         "test/unit/activations/price_pair_activation.test.js": "ec6404e13c7335df",
         "test/unit/activations/swap_edit_rematch_activation.test.js": "182e08cbe8229af5",
         "test/unit/activations/testnet_arm/dispenser_collation_arm.test.js": "0bf881f235cb766f",
