@@ -150,6 +150,8 @@ describe('health() response builder', function(){
         assert.strictEqual(res.reorgsProcessed, 3);
         assert.strictEqual(res.lastReorgBlock, 6_241_887);
         assert.strictEqual(res.lastReorgAt, 1_720_800_000_000);
+        assert.strictEqual(typeof res.malformedReorgEventsDropped, 'number');
+        assert.ok(res.lastMalformedReorgEventId === null || Number.isFinite(res.lastMalformedReorgEventId));
     });
 
     it('reorg counters are null when reorgStats is omitted (DB unread)', async function(){

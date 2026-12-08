@@ -21,6 +21,8 @@
  *
  ********************************************************************/
 
+const malformedReorgAudit = require('../../db/events/malformed_reorg_audit.js');
+
 // Per-type accepted/rejected counts since the process started. Null when the
 // actions instance is not yet initialised (e.g. very early in boot or in unit
 // tests that stub the indexer). Never on any consensus-hashed path.
@@ -37,10 +39,13 @@ function actionCounters(indexer){
 // presenting as an ordinary healthy indexer. Null when the API server did not
 // (or could not) read them.
 function reorgFields(reorgStats){
+    const malformed = malformedReorgAudit.snapshot();
     return {
         reorgsProcessed:  reorgStats ? reorgStats.reorgsProcessed : null,
         lastReorgBlock:   reorgStats ? reorgStats.lastReorgBlock  : null,
-        lastReorgAt:      reorgStats ? reorgStats.lastReorgAt     : null
+        lastReorgAt:      reorgStats ? reorgStats.lastReorgAt     : null,
+        malformedReorgEventsDropped: malformed.malformedReorgEventsDropped,
+        lastMalformedReorgEventId: malformed.lastMalformedReorgEventId
     };
 }
 
