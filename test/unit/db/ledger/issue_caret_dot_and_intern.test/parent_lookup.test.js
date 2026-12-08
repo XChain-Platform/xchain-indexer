@@ -38,6 +38,7 @@ const assert = require('assert');
 const sinon  = require('sinon');
 const { createMockIndexer, createBaseData, createTokenInfo } = require('../../../../fixtures/mocks');
 const Issue = require('../../../../../src/actions/issue/index.js');
+const { indexIdCreationSuppressed } = require('../../../../../src/db/index_tables/resolve_only.js');
 const SOURCE = 'mr9be3iRkfcWj9onyGFzyDSpfRwga2WtxH';
 const GATE   = 'BATCH_ISSUANCE_LIMITS';
 const LOW_BLOCK = 100;
@@ -113,7 +114,7 @@ describe('Issue: caret-dot TICK rejection and ticker-intern gating @regression @
         it('suppresses the parent-name intern even though no error has been set yet', async function(){
             const seen = [];
             indexer.indexerDb.getTokenInfo = sinon.stub().callsFake(async (tick) => {
-                seen.push({ tick, suppress: indexer.indexerDb.suppressIndexIdCreation });
+                seen.push({ tick, suppress: indexIdCreationSuppressed(indexer.indexerDb) });
                 return null;
             });
             const handler = new Issue(makeActionsCtx(indexer, { batchLimitsActive: true }));

@@ -20,6 +20,7 @@ const { createBaseData } = require('../../../../fixtures/mocks');
 const { SOURCE, useBatchHarness } = require('./helpers/batch_harness.js');
 
 const Batch = require('../../../../../src/actions/batch/index.js');
+const { indexIdCreationSuppressed } = require('../../../../../src/db/index_tables/resolve_only.js');
 
 // The harness under test. useBatchHarness rebuilds it before every test and
 // restores sinon after it; bind copies it into the names the tests read.
@@ -286,7 +287,7 @@ describe('Batch @regression @tier3', function () {
                 const seen = [];
                 indexer.indexerDb.suppressIndexIdCreation = false;
                 indexer.indexerDb.getTickerId.callsFake(async () => {
-                    seen.push(indexer.indexerDb.suppressIndexIdCreation);
+                    seen.push(indexIdCreationSuppressed(indexer.indexerDb));
                     return null;
                 });
 
