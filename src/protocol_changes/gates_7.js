@@ -92,10 +92,14 @@ addGate('bridge_revive_admission.BRIDGE_REVIVE_ADMISSION_ACTIVATION', 'height', 
 });
 
 // Expose deposits made by the execution's true source earlier in its transaction
-// as a read-only VM payment context. Mainnet must set this FUTURE placeholder to
-// a coordinated height before the field may affect finalized mainnet history.
+// as a read-only VM payment context. Read at the processing chain's own block index,
+// so mainnet arms for 1.0.2 at BTC 981500 with LTC 3235500 and DOGE 6512500 at the
+// same instant, each boundary still ahead of its own chain's tip.
 addGate('transaction_payment_activation.TRANSACTION_PAYMENT_ACTIVATION', 'height', {
-    mainnet: UNARMED,
+    mainnet: 981500,
+    'BTC:mainnet': 981500,
+    'LTC:mainnet': 3235500,
+    'DOGE:mainnet': 6512500,
     testnet: 0,
     regtest: 0,
 });
