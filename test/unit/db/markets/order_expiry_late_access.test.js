@@ -71,7 +71,7 @@ describe('deferred market expiry access @regression @tier1', function(){
             let seen;
             const title = type === 'order' ? 'Order' : 'Swap';
             const handler = new Handler({
-                config: { NETWORK: 'mainnet', COIN: 'BTC' },
+                config: { NETWORK: 'regtest', COIN: 'BTC' },
                 util: { isNull: value => value == null },
                 indexerDb: {
                     async ['get' + title + 'Info'](){ return info; },
