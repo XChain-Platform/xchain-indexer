@@ -18597,6 +18597,14 @@
       "consensus parameters are frozen (track 8 guard) @regression the indexer NATIVE_FEE_PRICE_TIME_GATE flag-day matches the coordinated 2.0.0 timestamp",
       "consensus parameters are frozen (track 8 guard) @regression vmFailureStatus maps every VM error into the frozen closed token set"
     ],
+    "d47351ce7aa06e0a": [
+      "swap stats family @regression @tier1 counts a match joined to its action and block when its transaction row is missing",
+      "swap stats family @regression @tier1 does not count a match whose action row is missing",
+      "swap stats family @regression @tier1 keeps the bulk refresh statement count fixed from 3 to 300 swaps",
+      "swap stats family @regression @tier1 makes block refresh equal backfill and folds both pair directions",
+      "swap stats family @regression @tier1 maps every supported state plus invalid and unknown and excludes unjoined swaps",
+      "swap stats family @regression @tier1 recomputes a three-block rollback and restores the prior pair last index"
+    ],
     "d4807309ef63e46d": [
       "Airdrop @regression @tier2 recipient allow/block list membership ALLOW_LIST and BLOCK_LIST together: the block list still wins",
       "Airdrop @regression @tier2 recipient allow/block list membership ALLOW_LIST credits only listed recipients",
@@ -22356,8 +22364,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1801,
-      "titleCount": 17269,
+      "fileCount": 1802,
+      "titleCount": 17275,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -24098,6 +24106,7 @@
         "test/unit/stats/family_dispenser.test.js": "6d20dd1c57da0262",
         "test/unit/stats/family_market.test.js": "f852404aa7d33685",
         "test/unit/stats/family_order.test.js": "db3138776e2bda9e",
+        "test/unit/stats/family_swap.test.js": "d47351ce7aa06e0a",
         "test/unit/stats/family_token.test.js": "6a5653a10b1d8af2",
         "test/unit/stats/stats_block_hook.test.js": "1db8ed3595529741",
         "test/unit/stats/stats_engine.test.js": "4917031237dd8272",
@@ -24558,8 +24567,8 @@
       }
     },
     "test:regression": {
-      "fileCount": 1375,
-      "titleCount": 13627,
+      "fileCount": 1376,
+      "titleCount": 13633,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -25896,6 +25905,7 @@
         "test/unit/stats/family_dispenser.test.js": "6d20dd1c57da0262",
         "test/unit/stats/family_market.test.js": "f852404aa7d33685",
         "test/unit/stats/family_order.test.js": "db3138776e2bda9e",
+        "test/unit/stats/family_swap.test.js": "d47351ce7aa06e0a",
         "test/unit/stats/family_token.test.js": "6a5653a10b1d8af2",
         "test/unit/stats/stats_block_hook.test.js": "1db8ed3595529741",
         "test/unit/stats/stats_engine.test.js": "4917031237dd8272",
@@ -25939,8 +25949,8 @@
       }
     },
     "test:regression:fast": {
-      "fileCount": 762,
-      "titleCount": 7711,
+      "fileCount": 763,
+      "titleCount": 7717,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -26671,6 +26681,7 @@
         "test/unit/stats/family_dispenser.test.js": "6d20dd1c57da0262",
         "test/unit/stats/family_market.test.js": "f852404aa7d33685",
         "test/unit/stats/family_order.test.js": "db3138776e2bda9e",
+        "test/unit/stats/family_swap.test.js": "d47351ce7aa06e0a",
         "test/unit/stats/family_token.test.js": "6a5653a10b1d8af2",
         "test/unit/stats/stats_block_hook.test.js": "1db8ed3595529741",
         "test/unit/stats/stats_engine.test.js": "4917031237dd8272",
@@ -26707,8 +26718,8 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 1375,
-      "titleCount": 13627,
+      "fileCount": 1376,
+      "titleCount": 13633,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -28045,6 +28056,7 @@
         "test/unit/stats/family_dispenser.test.js": "6d20dd1c57da0262",
         "test/unit/stats/family_market.test.js": "f852404aa7d33685",
         "test/unit/stats/family_order.test.js": "db3138776e2bda9e",
+        "test/unit/stats/family_swap.test.js": "d47351ce7aa06e0a",
         "test/unit/stats/family_token.test.js": "6a5653a10b1d8af2",
         "test/unit/stats/stats_block_hook.test.js": "1db8ed3595529741",
         "test/unit/stats/stats_engine.test.js": "4917031237dd8272",
