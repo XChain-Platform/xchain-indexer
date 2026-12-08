@@ -8449,6 +8449,12 @@
       "TICK cache null-prototype activation @regression @tier1 uses a null-prototype TICK cache in DESTROY at the gate",
       "TICK cache null-prototype activation @regression @tier1 uses a null-prototype TICK cache in SEND at the gate"
     ],
+    "59850285cee0185a": [
+      "stallReason names only the current hold clears the barrier label when the same block passes its barriers and starts processing",
+      "stallReason names only the current hold drops a reason left over from an earlier pass when this pass defers nothing",
+      "stallReason names only the current hold keeps the hold keyed on the block across passes that re-defer it",
+      "stallReason names only the current hold reports the new reason when the block moves to a different hold"
+    ],
     "59905d2c868c88f0": [
       "Dispenser action handler @regression @tier2 GIVE_OWNERSHIP=1 (ownership dispenser) ownership dispenser: ownership_escrow fee included in unified fees",
       "Dispenser action handler @regression @tier2 GIVE_OWNERSHIP=1 (ownership dispenser) valid ownership-give dispenser calls setTokenEscrow and no balance escrow",
@@ -16110,12 +16116,6 @@
       "createTable retry ownership @regression @tier1 does not retry or DROP when CREATE reports an existing table",
       "createTable retry ownership @regression @tier1 drops and rebuilds only after this call created a partial table"
     ],
-    "b2d8bfb13750e3b1": [
-      "Block-processing watchdog (withTimeout) @regression @tier1 defaults the label to \"operation\" when none is given",
-      "Block-processing watchdog (withTimeout) @regression @tier1 propagates a block-processing error (not just timeouts) so it still rolls back",
-      "Block-processing watchdog (withTimeout) @regression @tier1 rejects with a labeled Watchdog timeout when processing exceeds the budget",
-      "Block-processing watchdog (withTimeout) @regression @tier1 resolves with the block result when processing finishes within budget"
-    ],
     "b361ae8704d52118": [
       "HubDbSync _applyRow cross_chain_calls generation fence @regression @tier1 assigns the fence LAST, so every gated column is judged against the ORIGINAL generation",
       "HubDbSync _applyRow cross_chain_calls generation fence @regression @tier1 gates content on the incoming generation too, so a stale finalized page cannot overwrite newer terms",
@@ -16252,6 +16252,15 @@
       "ISSUE / MINT / SEND / DESTROY Token Lifecycle @regression @tier1 MINT that would exceed MAX_SUPPLY is marked invalid",
       "ISSUE / MINT / SEND / DESTROY Token Lifecycle @regression @tier1 MINT with DESTINATION credits the destination address, not source",
       "ISSUE / MINT / SEND / DESTROY Token Lifecycle @regression @tier1 token with 8 decimals stores and retrieves fractional amounts correctly"
+    ],
+    "b4a4935409ce224c": [
+      "Block-processing no-progress watchdog @regression @tier1 abandons a block when one statement never settles for the window",
+      "Block-processing no-progress watchdog @regression @tier1 commits a slow block while statements keep completing inside the window",
+      "Block-processing no-progress watchdog @regression @tier1 ignores completed background queries while an in-transaction statement is stuck",
+      "Block-processing watchdog (withTimeout) @regression @tier1 defaults the label to \"operation\" when none is given",
+      "Block-processing watchdog (withTimeout) @regression @tier1 propagates a block-processing error (not just timeouts) so it still rolls back",
+      "Block-processing watchdog (withTimeout) @regression @tier1 rejects with a labeled Watchdog timeout when processing exceeds the budget",
+      "Block-processing watchdog (withTimeout) @regression @tier1 resolves with the block result when processing finishes within budget"
     ],
     "b4a74a6aab07c3ad": [
       "HubDbSync drain certification is logged @regression @tier2 logs exactly one drain-complete line when the mirror certifies its drain",
@@ -21033,11 +21042,6 @@
       "anchor-action-query: section vs co-located archive head still reaches the archive head through an explicit archive version filter",
       "anchor-action-query: section vs co-located archive head unfiltered, returns the checkpoint SECTION, not the higher-action_index archive head"
     ],
-    "f141d29da9590843": [
-      "stallReason names only the current hold drops a reason left over from an earlier pass when this pass defers nothing",
-      "stallReason names only the current hold keeps the hold keyed on the block across passes that re-defer it",
-      "stallReason names only the current hold reports the new reason when the block moves to a different hold"
-    ],
     "f16d88684a803df3": [
       "Utility @regression @tier1 isContractAddress() should accept a well-formed contract address",
       "Utility @regression @tier1 isContractAddress() should not throw on null/undefined",
@@ -22246,7 +22250,7 @@
   "scripts": {
     "test": {
       "fileCount": 1786,
-      "titleCount": 17188,
+      "titleCount": 17192,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -24007,7 +24011,7 @@
         "test/unit/xchain_indexer/block_abandoned_promise_log.test.js": "f776c4ebdf58bd9f",
         "test/unit/xchain_indexer/block_loop_db_outage.test.js": "672fb570f601c9ad",
         "test/unit/xchain_indexer/block_parse.test/block_time_sentinel_guard.test.js": "365999ba7f66f31d",
-        "test/unit/xchain_indexer/block_watchdog.test.js": "b2d8bfb13750e3b1",
+        "test/unit/xchain_indexer/block_watchdog.test.js": "b4a4935409ce224c",
         "test/unit/xchain_indexer/bridge_proof_fault_note.test.js": "9f0a9ff75d332065",
         "test/unit/xchain_indexer/db_watchdog_fence.test.js": "9b17c5feeb828337",
         "test/unit/xchain_indexer/decoder_halt_gate.test.js": "ac15b22fd9195f0f",
@@ -24031,7 +24035,7 @@
         "test/unit/xchain_indexer/stall_health.test/reorg_rollback_window.test.js": "77aaf409029b39bb",
         "test/unit/xchain_indexer/stall_health.test/train_activation_halt.test.js": "efb099e2e746f08d",
         "test/unit/xchain_indexer/stall_health_smoke_parity.test.js": "850d161466315079",
-        "test/unit/xchain_indexer/stall_reason_current.test.js": "f141d29da9590843",
+        "test/unit/xchain_indexer/stall_reason_current.test.js": "59850285cee0185a",
         "test/unit/xchain_indexer/stall_reason_retry_block.test.js": "2d87aa9a1fdd4953",
         "test/unit/xchain_indexer/x_chain_indexer_price_mirror_horizon.test.js": "264f17f979deff7c"
       }
@@ -24433,7 +24437,7 @@
     },
     "test:regression": {
       "fileCount": 1362,
-      "titleCount": 13558,
+      "titleCount": 13561,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -25782,7 +25786,7 @@
         "test/unit/xchain_indexer/block_abandoned_promise_log.test.js": "f776c4ebdf58bd9f",
         "test/unit/xchain_indexer/block_loop_db_outage.test.js": "46a0fd81a76c7ce4",
         "test/unit/xchain_indexer/block_parse.test/block_time_sentinel_guard.test.js": "365999ba7f66f31d",
-        "test/unit/xchain_indexer/block_watchdog.test.js": "b2d8bfb13750e3b1",
+        "test/unit/xchain_indexer/block_watchdog.test.js": "b4a4935409ce224c",
         "test/unit/xchain_indexer/bridge_proof_fault_note.test.js": "9f0a9ff75d332065",
         "test/unit/xchain_indexer/db_watchdog_fence.test.js": "9b17c5feeb828337",
         "test/unit/xchain_indexer/decoder_halt_gate.test.js": "ac15b22fd9195f0f",
@@ -25801,7 +25805,7 @@
     },
     "test:regression:fast": {
       "fileCount": 749,
-      "titleCount": 7646,
+      "titleCount": 7649,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -26541,7 +26545,7 @@
         "test/unit/xchain_indexer/block_abandoned_promise_log.test.js": "f776c4ebdf58bd9f",
         "test/unit/xchain_indexer/block_loop_db_outage.test.js": "46a0fd81a76c7ce4",
         "test/unit/xchain_indexer/block_parse.test/block_time_sentinel_guard.test.js": "365999ba7f66f31d",
-        "test/unit/xchain_indexer/block_watchdog.test.js": "b2d8bfb13750e3b1",
+        "test/unit/xchain_indexer/block_watchdog.test.js": "b4a4935409ce224c",
         "test/unit/xchain_indexer/bridge_proof_fault_note.test.js": "9f0a9ff75d332065",
         "test/unit/xchain_indexer/db_watchdog_fence.test.js": "9b17c5feeb828337",
         "test/unit/xchain_indexer/decoder_halt_gate.test.js": "ac15b22fd9195f0f",
@@ -26556,7 +26560,7 @@
     },
     "test:regression:full": {
       "fileCount": 1362,
-      "titleCount": 13558,
+      "titleCount": 13561,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -27905,7 +27909,7 @@
         "test/unit/xchain_indexer/block_abandoned_promise_log.test.js": "f776c4ebdf58bd9f",
         "test/unit/xchain_indexer/block_loop_db_outage.test.js": "46a0fd81a76c7ce4",
         "test/unit/xchain_indexer/block_parse.test/block_time_sentinel_guard.test.js": "365999ba7f66f31d",
-        "test/unit/xchain_indexer/block_watchdog.test.js": "b2d8bfb13750e3b1",
+        "test/unit/xchain_indexer/block_watchdog.test.js": "b4a4935409ce224c",
         "test/unit/xchain_indexer/bridge_proof_fault_note.test.js": "9f0a9ff75d332065",
         "test/unit/xchain_indexer/db_watchdog_fence.test.js": "9b17c5feeb828337",
         "test/unit/xchain_indexer/decoder_halt_gate.test.js": "ac15b22fd9195f0f",
