@@ -17202,6 +17202,11 @@
       "cross-chain VM snapshot forward block reuse @regression @tier1 reuseCrossChainSnapshot refuses cached bounds below a tip that went back without invalidate()",
       "cross-chain VM snapshot forward block reuse @regression @tier1 serves the next block from the cached snapshot without a build"
     ],
+    "bf92b48a036286b8": [
+      "child token independent edits activation pin keeps each testnet coin at its exact activation height",
+      "child token independent edits activation pin keeps every mainnet coin active from genesis",
+      "child token independent edits activation pin keeps regtest active and the bare testnet row unarmed"
+    ],
     "bfb10fe9f39c4a4e": [
       "ATTEST v1 response verification: captured byte vectors @regression @tier1 pre-verification error strings pass through untouched an error set before the verify block skips verification entirely",
       "ATTEST v1 response verification: captured byte vectors @regression @tier1 pre-verification error strings pass through untouched no matching request",
@@ -22502,8 +22507,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1819,
-      "titleCount": 17379,
+      "fileCount": 1820,
+      "titleCount": 17382,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -22758,6 +22763,7 @@
         "test/unit/actions/file_multipart_validate.test.js": "53c18091185cb3af",
         "test/unit/actions/file_multipart_verdict.test.js": "4952d6cf78701508",
         "test/unit/actions/gas_ceiling_parity.test.js": "e2b041d502050259",
+        "test/unit/actions/issue/child_token_independent_edits_pin.test.js": "bf92b48a036286b8",
         "test/unit/actions/issue/settle_owner_history.test.js": "087297546f0ad980",
         "test/unit/actions/list_reference_consumers.test.js": "6db7be8d38f236ff",
         "test/unit/actions/list_wire/address_ref_parse.test.js": "2951405b304467e3",
