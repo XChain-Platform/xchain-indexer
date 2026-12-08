@@ -33,13 +33,43 @@ function isCommit(root, revision) {
   }
 }
 
-function resolveBase(root, requested) {
-  if (requested && isCommit(root, requested)) return requested;
+function mergeBase(root, revision) {
   try {
-    return git(root, ['merge-base', 'HEAD', 'origin/develop']) || null;
+    return git(root, ['merge-base', 'HEAD', revision]) || null;
   } catch (_error) {
     return null;
   }
+}
+
+function remoteDevelopRefs(root) {
+  try {
+    return git(root, ['for-each-ref', '--format=%(refname)', 'refs/remotes'])
+      .split('\n')
+      .filter((ref) => /^refs\/remotes\/[^/]+\/develop$/.test(ref))
+      .filter((ref) => ref !== 'refs/remotes/origin/develop')
+      .sort();
+  } catch (_error) {
+    return [];
+  }
+}
+
+function resolveBase(root, requested = {}, attempted = []) {
+  const candidates =
+    typeof requested === 'string' ? { explicit: requested } : requested;
+  for (const [label, revision] of [
+    ['--base', candidates.explicit],
+    ['PROM_CI_BASE_SHA', candidates.push],
+  ]) {
+    if (!revision) continue;
+    attempted.push(`${label} ${revision}`);
+    if (isCommit(root, revision)) return revision;
+  }
+  for (const revision of ['origin/develop', ...remoteDevelopRefs(root), 'develop']) {
+    attempted.push(revision);
+    const base = mergeBase(root, revision);
+    if (base) return base;
+  }
+  return null;
 }
 
 function changedHubDbSyncFiles(root, base) {
@@ -121,10 +151,14 @@ function main(args = process.argv.slice(2), env = process.env) {
     );
     return 2;
   }
-  const requestedBase = options.base || env.PROM_CI_BASE_SHA;
-  const base = resolveBase(indexer, requestedBase);
+  const attempted = [];
+  const base = resolveBase(
+    indexer,
+    { explicit: options.base, push: env.PROM_CI_BASE_SHA },
+    attempted,
+  );
   if (!base) {
-    console.error('hub_db_sync twin guard: no valid push base or origin/develop merge-base');
+    console.error(`hub_db_sync twin guard: no base resolved; tried ${attempted.join(', ')}`);
     return 2;
   }
 
@@ -167,6 +201,8 @@ module.exports = {
   companionRef,
   fileAtRevision,
   main,
+  mergeBase,
+  remoteDevelopRefs,
   resolveBase,
   sameFile,
   sameFileAtRevision,
