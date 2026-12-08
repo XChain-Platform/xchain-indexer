@@ -38,6 +38,7 @@ const rederiveMethods           = require('./rederive.js');
 const purgeMethods              = require('./purge.js');
 const sweepMethods              = require('./sweeps.js');
 const attestationStatsMethods   = require('./attestation_stats.js');
+const statsRefreshMethods       = require('./stats_refresh.js');
 const commitMethods             = require('./commit.js');
 
 class Rollback {
@@ -160,11 +161,12 @@ class Rollback {
         // concurrent fee-quote dry run uses indexer.util, so it cannot reset or refill them at
         // any await in the entity loop.
         let { markets, addresses, tickers } = await this.collectAffectedEntities(firstActionIndex);
+        let collectedStats = await this.collectStatsScope(block_index);
 
         // The push-generation fence and the durable retraction rows the transaction stages
         // (stageHubRetractions carries the reasoning for both), read after the commit by the
         // live delivery and the completion summary.
-        let staged = await this.runRollbackTransaction(block_index, scope, markets, addresses, tickers);
+        let staged = await this.runRollbackTransaction(block_index, scope, markets, addresses, tickers, collectedStats);
 
         await this.deliverStagedRetractions(firstActionIndex, staged.retractionGeneration, staged.stagedRetractions);
 
@@ -178,7 +180,7 @@ class Rollback {
     // retractions written ahead of the commit so they survive a crash. A throw anywhere
     // inside ends the poll pass and the process: runBlockLoop rides out only flag-free
     // failures before rollback or replay writes start. The restarted indexer re-detects the reorg and retries.
-    async runRollbackTransaction(block_index, scope, markets, addresses, tickers){
+    async runRollbackTransaction(block_index, scope, markets, addresses, tickers, collectedStats){
         this.sweepStats = [];
         // Begin a transaction; all deletes and recalculations are atomic
         await this.indexerDb.beginTransaction();
@@ -188,7 +190,7 @@ class Rollback {
         let txEpoch = this.indexerDb.currentTxEpoch();
         try {
             return await this.indexerDb.runInTxEpoch(txEpoch,
-                () => this.applyRollbackWrites(block_index, scope, markets, addresses, tickers));
+                () => this.applyRollbackWrites(block_index, scope, markets, addresses, tickers, collectedStats));
         } catch(e) {
             // Roll back so the DB is left untouched rather than in a partial rollback state.
             // A rollback that throws too is logged here, so it never replaces `e`.
@@ -229,7 +231,7 @@ class Rollback {
 
     // The writes of the reorg transaction, in order, ending with the commit. Returns the
     // staged hub retractions for the post-commit delivery.
-    async applyRollbackWrites(block_index, scope, markets, addresses, tickers){
+    async applyRollbackWrites(block_index, scope, markets, addresses, tickers, collectedStats){
         let { firstActionIndex, lastActionIndex, unlandedAttestBatches, retractedPriceBatches } = scope;
         // Reverse any cooldown maturities orphaned by this reorg. Runs UNCONDITIONALLY (outside
         // the firstActionIndex guard) and BEFORE the generic deletes: the legacy (pre-flag-day)
@@ -261,6 +263,8 @@ class Rollback {
         await this.recomputeAttestationValidatorStats(block_index);
 
         await this.refreshDerivedProjections(block_index, addresses, tickers, markets);
+
+        await this.applyStatsAfterRollback(collectedStats, block_index - 1);
 
         let staged = await this.stageHubRetractions(firstActionIndex, lastActionIndex, unlandedAttestBatches,
             retractedPriceBatches);
@@ -374,7 +378,7 @@ class Rollback {
 // earlier group's method: every name is defined exactly once across the files.
 Object.assign(Rollback.prototype, readPhaseMethods, cooldownMaturityMethods, inPlaceFlipMethods,
               batchHeadMethods, rederiveMethods, purgeMethods, sweepMethods, attestationStatsMethods,
-              commitMethods);
+              statsRefreshMethods, commitMethods);
 
 module.exports = Rollback;
 
