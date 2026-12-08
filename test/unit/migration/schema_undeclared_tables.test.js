@@ -105,10 +105,8 @@ describe('startup drift detection sees whole live tables no SQL source declares 
         const indexerFiles = new Set(fs.readdirSync(SQL_DIR).filter(f => f.endsWith('.sql')));
         const overlap = fs.readdirSync(syncSql).filter(file => indexerFiles.has(file)).sort();
         const classified = new Set(SYNC_SHAREABLE_DECLARED_TABLES);
-        assert.deepStrictEqual(overlap.map(file => file.slice(0, -4))
-            .filter(table => !classified.has(table)), []);
-        assert.deepStrictEqual(SYNC_SHAREABLE_DECLARED_TABLES
-            .filter(table => !indexerFiles.has(table + '.sql')), []);
+        assert.deepStrictEqual(overlap.map(file => file.slice(0, -4)),
+            SYNC_SHAREABLE_DECLARED_TABLES.slice().sort());
         assert.deepStrictEqual([
             'stats_counts', 'stats_members', 'stats_token',
             'stats_address', 'stats_dispenser', 'stats_market'
