@@ -228,10 +228,8 @@ module.exports = {
         let error_message = data['ERROR_MESSAGE'];
         let emitted_count = data['EMITTED_COUNT'] || 0;
         let block_index  = data['BLOCK_INDEX'];
-        // Deferred chunked-DEPLOY fields: the pending assembler this constructor row
-        // consumed (NULL for inline and self-completed deploys, and for every non-DEPLOY
-        // execution), plus the mode a DEPLOY constructor or EXECUTE paid its fee in
-        // (1 native, 2 XCHAIN). Neither enters a block-hash preimage.
+        // Record the chunk-group assembler/carrier and fee mode (1 native, 2 XCHAIN); leave
+        // the marker NULL when no group was consumed. Neither enters a block-hash preimage.
         let assembler_action_index = this.util.isNull(data['ASSEMBLER_ACTION_INDEX']) ? null : data['ASSEMBLER_ACTION_INDEX'];
         let fee_payment_mode = this.util.isNull(data['FEE_PAYMENT_MODE']) ? null : data['FEE_PAYMENT_MODE'];
         let query  = "SELECT action_index FROM contract_executions WHERE action_index=? LIMIT 1";
