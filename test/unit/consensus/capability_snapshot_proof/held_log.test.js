@@ -29,26 +29,59 @@ function row(overrides = {}){
 afterEach(function () { sinon.restore(); });
 
 describe('capability snapshot proof held-reason diagnostic @regression @tier1', function () {
-    it('logs a held row once a minute per row with its reason', function () {
+    it('backs repeated unavailable reasons off from one minute to a one-hour cap', function () {
+        const warn = sinon.spy();
+        let clock = 0;
+        const log = createHeldLog({ warn, now: () => clock });
+        for(const reason of ['HTTP 404', 'HTTP 503']){
+            clock = 0;
+            const heldRow = row({ snapshot_block: reason === 'HTTP 404' ? 94 : 95 });
+            assert.strictEqual(log(heldRow, reason), true);
+            for(const delay of [60000, 120000, 240000, 480000, 960000, 1920000, 3600000, 3600000]){
+                clock += delay - 1;
+                assert.strictEqual(log(heldRow, reason), false);
+                clock++;
+                assert.strictEqual(log(heldRow, reason), true);
+            }
+        }
+        assert.strictEqual(warn.callCount, 18);
+    });
+
+    it('tracks backoff independently for each row', function () {
         let clock = 0;
         const warn = sinon.spy();
         const log = createHeldLog({ warn, now: () => clock });
         assert.strictEqual(log(row(), 'HTTP 503'), true);
-        assert.strictEqual(warn.firstCall.args[0],
-            'Capability snapshot proof held for snapshot_block 95 capability oracle_publish: HTTP 503');
         clock = 59999;
         assert.strictEqual(log(row(), 'HTTP 503'), false);
-        assert.strictEqual(log(row({ snapshot_block: 106 }), 'HTTP 404'), true);
+        assert.strictEqual(log(row({ snapshot_block: 106 }), 'HTTP 503'), true);
+        assert.strictEqual(warn.callCount, 2);
+    });
+
+    it('resets backoff when the reason changes or the row clears', function () {
+        let clock = 0;
+        const warn = sinon.spy();
+        const log = createHeldLog({ warn, now: () => clock });
+        assert.strictEqual(log(row(), 'HTTP 404'), true);
         clock = 60000;
+        assert.strictEqual(log(row(), 'HTTP 404'), true);
         assert.strictEqual(log(row(), 'HTTP 503'), true);
-        assert.strictEqual(warn.callCount, 3);
+        clock = 119999;
+        assert.strictEqual(log(row(), 'HTTP 503'), false);
+        clock = 120000;
+        assert.strictEqual(log(row(), 'HTTP 503'), true);
+        log.clear(row());
+        assert.strictEqual(log(row(), 'HTTP 503'), true);
+        assert.strictEqual(warn.callCount, 5);
     });
 
     it('never throws when the logger does', function () {
         const log = createHeldLog({ warn: () => { throw new Error('sink down'); } });
         assert.strictEqual(log(row(), 'x'), false);
     });
+});
 
+describe('capability snapshot proof held-reason wiring @regression @tier1', function () {
     it('names the reason when the hub proof fetch fails on a mirror-resolved row', async function () {
         sinon.stub(gates, 'activeAt').withArgs(KEY).returns(true);
         const warn = sinon.stub(getLogger(), 'warn');
