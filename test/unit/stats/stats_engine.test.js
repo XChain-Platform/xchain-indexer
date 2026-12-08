@@ -158,7 +158,7 @@ describe('shared stats engine @regression @tier1', function(){
         venue.sql.close();
     });
 
-    it('advances a delta backfill in time-boxed batches and gates live rows by cursor', async function(){
+    it('finishes a delta backfill in one block when the time budget is unlimited', async function(){
         const venue = makeStatsDb();
         const cursors = [];
         const applied = [];
@@ -176,14 +176,37 @@ describe('shared stats engine @regression @tier1', function(){
         };
         process.env.XCHAIN_STATS_BACKFILL_MS = '0';
         await engine.refreshForBlock(venue.db, 10, { families: [family] });
-        let ready = await engine.readiness(venue.db, { families: [family] });
-        assert.deepStrictEqual(ready.delta, { ready: false, cursor: '2', mode: 'delta' });
-        await engine.refreshForBlock(venue.db, 11, { families: [family] });
-        ready = await engine.readiness(venue.db, { families: [family] });
+        const ready = await engine.readiness(venue.db, { families: [family] });
         assert.deepStrictEqual(ready.delta, { ready: true, cursor: '4', mode: 'delta' });
-        assert.deepStrictEqual(cursors, ['0', '2']);
+        assert.deepStrictEqual(cursors, ['0']);
         assert.deepStrictEqual(applied[0], { keys: [], backfill: false });
-        assert.deepStrictEqual(applied[2], { keys: [1, 2], backfill: false });
+        assert.deepStrictEqual(applied.slice(1), [
+            { keys: [1, 2], backfill: true },
+            { keys: [3, 4], backfill: true }
+        ]);
+        venue.sql.close();
+    });
+
+    it('stops a delta backfill early when its positive time budget expires', async function(){
+        const venue = makeStatsDb();
+        const backfillBatch = sinon.stub();
+        backfillBatch.onFirstCall().resolves({ keys: [1, 2], nextCursor: 2, done: false });
+        backfillBatch.onSecondCall().resolves({ keys: [3, 4], nextCursor: 4, done: true });
+        const family = {
+            name: 'delta', mode: 'delta', scopes: ['delta_count'], tables: ['source'],
+            collect: sinon.stub().resolves([]),
+            apply: sinon.stub().resolves(),
+            backfillBatch
+        };
+        const now = sinon.stub(Date, 'now');
+        now.onFirstCall().returns(100);
+        now.onSecondCall().returns(100);
+        now.onThirdCall().returns(102);
+        process.env.XCHAIN_STATS_BACKFILL_MS = '1';
+        await engine.refreshForBlock(venue.db, 10, { families: [family] });
+        const ready = await engine.readiness(venue.db, { families: [family] });
+        assert.deepStrictEqual(ready.delta, { ready: false, cursor: '2', mode: 'delta' });
+        assert.strictEqual(backfillBatch.callCount, 1);
         venue.sql.close();
     });
 

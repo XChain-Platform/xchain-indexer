@@ -157,7 +157,7 @@ async function backfillFamily(db, family, state, block, ctx, started, budget, ba
             [family.name + '.ready']: state.ready ? '1' : '0'
         }, block);
         turns += 1;
-    } while(!state.ready && turns < 10000 && Date.now() - started < budget);
+    } while(!state.ready && turns < 10000 && (budget === 0 || Date.now() - started < budget));
 }
 
 async function runBackfills(db, families, state, block, ctx, skipped){
