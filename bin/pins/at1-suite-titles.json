@@ -3801,6 +3801,14 @@
       "Mint handler @regression @tier1 valid mint valid mint \u2192 mapper.createMappings called",
       "Mint handler @regression @tier1 valid mint valid mint \u2192 updateBalances and updateTokens called"
     ],
+    "2c1859c308d69bad": [
+      "contract stats family @regression @tier1 builds the TDOGE-shaped totals and orders code templates by deployments then newest",
+      "contract stats family @regression @tier1 counts a deferred deployment at its later write block under its older action index",
+      "contract stats family @regression @tier1 keeps the statement count constant from 3 to 300 contracts",
+      "contract stats family @regression @tier1 makes a three-block rollback identical to a backfill of the shorter chain",
+      "contract stats family @regression @tier1 pins the explorer owner-withdraw declaration predicate byte for byte in behavior",
+      "contract stats family @regression @tier1 walks contracts before contract stakes in bounded backfill batches"
+    ],
     "2cd234a826e24226": [
       "VM emission amount format gate @regression @tier1 a call without a block index keeps the legacy rounding",
       "VM emission amount format gate @regression @tier1 armed at a height: blocks below it keep the legacy rounding",
@@ -22379,8 +22387,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1804,
-      "titleCount": 17286,
+      "fileCount": 1805,
+      "titleCount": 17292,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -24117,6 +24125,7 @@
         "test/unit/state_tree_metric_interval/resolve.test.js": "9d44e5b93c3ff96b",
         "test/unit/state_tree_metric_interval/timer_binding.test.js": "4cdb3917487598cd",
         "test/unit/stats/family_address.test.js": "af4040ec88fcef32",
+        "test/unit/stats/family_contract.test.js": "2c1859c308d69bad",
         "test/unit/stats/family_dispense_week.test.js": "4cdc3ed2a63a2e6a",
         "test/unit/stats/family_dispenser.test.js": "6d20dd1c57da0262",
         "test/unit/stats/family_market.test.js": "f852404aa7d33685",
@@ -24584,8 +24593,8 @@
       }
     },
     "test:regression": {
-      "fileCount": 1378,
-      "titleCount": 13644,
+      "fileCount": 1379,
+      "titleCount": 13650,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -25918,6 +25927,7 @@
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_2.test.js": "ee22ef37c7d06c2b",
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_armed_set.test.js": "8e78b69ca3426aa3",
         "test/unit/stats/family_address.test.js": "af4040ec88fcef32",
+        "test/unit/stats/family_contract.test.js": "2c1859c308d69bad",
         "test/unit/stats/family_dispense_week.test.js": "4cdc3ed2a63a2e6a",
         "test/unit/stats/family_dispenser.test.js": "6d20dd1c57da0262",
         "test/unit/stats/family_market.test.js": "f852404aa7d33685",
@@ -25968,8 +25978,8 @@
       }
     },
     "test:regression:fast": {
-      "fileCount": 765,
-      "titleCount": 7728,
+      "fileCount": 766,
+      "titleCount": 7734,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -26696,6 +26706,7 @@
         "test/unit/state_commitment/db_state_key_collation.test.js": "69f2a0c873378615",
         "test/unit/state_commitment/ledger_keys_block_filter.test.js": "161f7fb283a9bea4",
         "test/unit/stats/family_address.test.js": "af4040ec88fcef32",
+        "test/unit/stats/family_contract.test.js": "2c1859c308d69bad",
         "test/unit/stats/family_dispense_week.test.js": "4cdc3ed2a63a2e6a",
         "test/unit/stats/family_dispenser.test.js": "6d20dd1c57da0262",
         "test/unit/stats/family_market.test.js": "f852404aa7d33685",
@@ -26739,8 +26750,8 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 1378,
-      "titleCount": 13644,
+      "fileCount": 1379,
+      "titleCount": 13650,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -28073,6 +28084,7 @@
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_2.test.js": "ee22ef37c7d06c2b",
         "test/unit/state_subtree_activation.test/state_root_reserved_sub_trees_armed_set.test.js": "8e78b69ca3426aa3",
         "test/unit/stats/family_address.test.js": "af4040ec88fcef32",
+        "test/unit/stats/family_contract.test.js": "2c1859c308d69bad",
         "test/unit/stats/family_dispense_week.test.js": "4cdc3ed2a63a2e6a",
         "test/unit/stats/family_dispenser.test.js": "6d20dd1c57da0262",
         "test/unit/stats/family_market.test.js": "f852404aa7d33685",
