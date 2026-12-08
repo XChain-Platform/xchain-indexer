@@ -31,20 +31,31 @@ const os     = require('os');
 const path   = require('path');
 const { execFileSync } = require('child_process');
 
+const { cleanGitEnv } = require('../../helpers/clean_git_env.js');
 const { siblingCheckout, skipOrFail } = require('../../helpers/sibling_checkout.js');
 
 // Fixture repos live and die in the OS temp directory and are never pushed, so
 // they carry a throwaway identity through the environment. Hooks and signing
 // are switched off per command so a developer's global git config cannot turn
 // a fixture commit into a pinentry prompt or a hook run.
-const FIXTURE_ENV = Object.assign({}, process.env, {
+const FIXTURE_OVERRIDES = {
     GIT_AUTHOR_NAME: 'sibling-fixture', GIT_AUTHOR_EMAIL: 'sibling-fixture@example.invalid',
     GIT_COMMITTER_NAME: 'sibling-fixture', GIT_COMMITTER_EMAIL: 'sibling-fixture@example.invalid',
-});
+    GIT_CONFIG_GLOBAL: os.devNull, GIT_CONFIG_NOSYSTEM: '1',
+};
+const FIXTURE_ENV = cleanGitEnv(process.env, FIXTURE_OVERRIDES);
+
+function runGit(cwd, env, ...args) {
+    return execFileSync('git', ['-c', 'core.hooksPath=/dev/null', '-c', 'commit.gpgsign=false', ...args],
+        { cwd, env, stdio: 'pipe' }).toString();
+}
 
 function git(cwd, ...args) {
-    return execFileSync('git', ['-c', 'core.hooksPath=/dev/null', '-c', 'commit.gpgsign=false', ...args],
-        { cwd, env: FIXTURE_ENV, stdio: 'pipe' }).toString();
+    return runGit(cwd, FIXTURE_ENV, ...args);
+}
+
+function gitWithInheritedEnv(cwd, inheritedEnv, ...args) {
+    return runGit(cwd, cleanGitEnv(inheritedEnv, FIXTURE_OVERRIDES), ...args);
 }
 
 /** A main checkout with one committed file, so clones and worktrees have something to carry. */
@@ -121,6 +132,56 @@ describe('sibling_checkout verdict against real git layouts', function () {
         assert.strictEqual(v.usable, true, v.reason);
     });
 
+});
+
+describe('sibling_checkout Git environment isolation @regression @tier1', function () {
+    this.timeout(120000);
+    before(setupLayouts);
+    after(cleanupLayouts);
+
+    it('removes every inherited GIT_ control before applying fixture controls', function () {
+        const cleaned = cleanGitEnv({
+            PATH: '/fixture-bin',
+            GIT_DIR: '/redirected',
+            GIT_NAMESPACE: 'redirected',
+            GIT_FUTURE_CONTROL: 'redirected',
+        }, FIXTURE_OVERRIDES);
+        assert.strictEqual(cleaned.PATH, '/fixture-bin');
+        assert.strictEqual(cleaned.GIT_DIR, undefined);
+        assert.strictEqual(cleaned.GIT_NAMESPACE, undefined);
+        assert.strictEqual(cleaned.GIT_FUTURE_CONTROL, undefined);
+        assert.strictEqual(cleaned.GIT_AUTHOR_NAME, 'sibling-fixture');
+        assert.strictEqual(cleaned.GIT_CONFIG_GLOBAL, os.devNull);
+        assert.strictEqual(cleaned.GIT_CONFIG_NOSYSTEM, '1');
+    });
+
+    it('keeps inherited Git routing outside fixture repositories', function () {
+        const safeEnv = { PATH: process.env.PATH };
+        const protectedRepo = path.join(T, 'protected.git');
+        const intendedRepo = path.join(T, 'inherited-env-fixture');
+        gitWithInheritedEnv(T, safeEnv, 'init', '--bare', '-q', protectedRepo);
+        gitWithInheritedEnv(T, safeEnv, '--git-dir', protectedRepo,
+            'config', 'fixture.preserved', 'yes');
+        const before = {
+            bare: gitWithInheritedEnv(T, safeEnv, '--git-dir', protectedRepo,
+                'config', '--get', 'core.bare').trim(),
+            config: gitWithInheritedEnv(T, safeEnv, '--git-dir', protectedRepo,
+                'config', '--local', '--list', '--null'),
+        };
+
+        fs.mkdirSync(intendedRepo, { recursive: true });
+        gitWithInheritedEnv(intendedRepo, Object.assign({}, safeEnv, { GIT_DIR: protectedRepo }),
+            'init', '-q');
+
+        assert.deepStrictEqual({
+            bare: gitWithInheritedEnv(T, safeEnv, '--git-dir', protectedRepo,
+                'config', '--get', 'core.bare').trim(),
+            config: gitWithInheritedEnv(T, safeEnv, '--git-dir', protectedRepo,
+                'config', '--local', '--list', '--null'),
+        }, before, 'the protected bare repository config must remain unchanged');
+        assert.strictEqual(fs.existsSync(path.join(intendedRepo, '.git')), true,
+            'git init must create metadata in the intended fixture repository');
+    });
 });
 
 describe('sibling_checkout verdict against real git layouts', function () {
