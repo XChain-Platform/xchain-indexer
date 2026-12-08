@@ -14,15 +14,15 @@
 
 'use strict';
 
-process.env.INDEXER_COIN = 'TDOGE';
-process.env.INDEXER_NETWORK = 'testnet';
-
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 
-const family = require('../../../src/stats/families/contract.js');
 const { toSqlite } = require('../../helpers/sqlMigrationDb.js');
+
+let family;
+let previousCoin;
+let previousNetwork;
 
 const SQL_DIR = path.join(__dirname, '..', '..', '..', 'src', 'sql');
 const TABLES = [
@@ -169,6 +169,21 @@ function total(venue, bucket){
 }
 
 describe('contract stats family @regression @tier1', function(){
+    before(function(){
+        previousCoin = process.env.INDEXER_COIN;
+        previousNetwork = process.env.INDEXER_NETWORK;
+        process.env.INDEXER_COIN = 'TDOGE';
+        process.env.INDEXER_NETWORK = 'testnet';
+        family = require('../../../src/stats/families/contract.js');
+    });
+
+    after(function(){
+        if(previousCoin === undefined) delete process.env.INDEXER_COIN;
+        else process.env.INDEXER_COIN = previousCoin;
+        if(previousNetwork === undefined) delete process.env.INDEXER_NETWORK;
+        else process.env.INDEXER_NETWORK = previousNetwork;
+    });
+
     it('pins the explorer owner-withdraw declaration predicate byte for byte in behavior', function(){
         for(const value of [null, undefined, '', 'null', '[]', 'true', '1', '{',
             '{}', '{"ownerWithdraw":false}', '{"ownerWithdraw":"true"}', '{"ownerWithdraw":1}']){
