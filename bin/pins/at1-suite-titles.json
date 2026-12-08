@@ -20679,6 +20679,14 @@
       "PRICE v0 pair-name widening flag-day @regression what each bound accepts rejects the shapes both bounds always rejected",
       "PRICE v0 pair-name widening flag-day @regression what each bound accepts still rejects a seven-character ticker above the gate"
     ],
+    "ec65fe8856bed2e5": [
+      "staking stats family @regression @tier1 backfills the TBTC-shaped stake, unstake and attestation buckets",
+      "staking stats family @regression @tier1 keeps statement count constant and every source read bounded",
+      "staking stats family @regression @tier1 makes a three-block rollback logically equal a shorter-chain backfill",
+      "staking stats family @regression @tier1 moves an arriving activation and expands only that signing key",
+      "staking stats family @regression @tier1 refreshes a full attestation dump by local ids and removes missing members",
+      "staking stats family @regression @tier1 refreshes an unstake key and a slash target without scanning other keys"
+    ],
     "ec742098d265e021": [
       "bridge_settle: refused transfers and the per-block cap applies exactly the first cap of good rows behind a full cap of quorum refusals",
       "bridge_settle: refused transfers and the per-block cap settles a good row that sorts behind a full cap of quorum refusals",
@@ -22371,8 +22379,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1803,
-      "titleCount": 17280,
+      "fileCount": 1804,
+      "titleCount": 17286,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -24114,6 +24122,7 @@
         "test/unit/stats/family_market.test.js": "f852404aa7d33685",
         "test/unit/stats/family_order.test.js": "db3138776e2bda9e",
         "test/unit/stats/family_reward.test.js": "93df982feecd7b02",
+        "test/unit/stats/family_staking.test.js": "ec65fe8856bed2e5",
         "test/unit/stats/family_swap.test.js": "d47351ce7aa06e0a",
         "test/unit/stats/family_token.test.js": "6a5653a10b1d8af2",
         "test/unit/stats/stats_block_hook.test.js": "1db8ed3595529741",
@@ -24575,8 +24584,8 @@
       }
     },
     "test:regression": {
-      "fileCount": 1377,
-      "titleCount": 13638,
+      "fileCount": 1378,
+      "titleCount": 13644,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -25914,6 +25923,7 @@
         "test/unit/stats/family_market.test.js": "f852404aa7d33685",
         "test/unit/stats/family_order.test.js": "db3138776e2bda9e",
         "test/unit/stats/family_reward.test.js": "93df982feecd7b02",
+        "test/unit/stats/family_staking.test.js": "ec65fe8856bed2e5",
         "test/unit/stats/family_swap.test.js": "d47351ce7aa06e0a",
         "test/unit/stats/family_token.test.js": "6a5653a10b1d8af2",
         "test/unit/stats/stats_block_hook.test.js": "1db8ed3595529741",
@@ -25958,8 +25968,8 @@
       }
     },
     "test:regression:fast": {
-      "fileCount": 764,
-      "titleCount": 7722,
+      "fileCount": 765,
+      "titleCount": 7728,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -26691,6 +26701,7 @@
         "test/unit/stats/family_market.test.js": "f852404aa7d33685",
         "test/unit/stats/family_order.test.js": "db3138776e2bda9e",
         "test/unit/stats/family_reward.test.js": "93df982feecd7b02",
+        "test/unit/stats/family_staking.test.js": "ec65fe8856bed2e5",
         "test/unit/stats/family_swap.test.js": "d47351ce7aa06e0a",
         "test/unit/stats/family_token.test.js": "6a5653a10b1d8af2",
         "test/unit/stats/stats_block_hook.test.js": "1db8ed3595529741",
@@ -26728,8 +26739,8 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 1377,
-      "titleCount": 13638,
+      "fileCount": 1378,
+      "titleCount": 13644,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -28067,6 +28078,7 @@
         "test/unit/stats/family_market.test.js": "f852404aa7d33685",
         "test/unit/stats/family_order.test.js": "db3138776e2bda9e",
         "test/unit/stats/family_reward.test.js": "93df982feecd7b02",
+        "test/unit/stats/family_staking.test.js": "ec65fe8856bed2e5",
         "test/unit/stats/family_swap.test.js": "d47351ce7aa06e0a",
         "test/unit/stats/family_token.test.js": "6a5653a10b1d8af2",
         "test/unit/stats/stats_block_hook.test.js": "1db8ed3595529741",
