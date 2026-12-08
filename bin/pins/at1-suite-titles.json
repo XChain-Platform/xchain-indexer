@@ -14417,6 +14417,11 @@
       "runMigrations() registered utf8mb4-column assertion @regression @tier1 passes when every registered column is still utf8mb4",
       "runMigrations() registered utf8mb4-column assertion @regression @tier1 runs after a lock-skipped migration pass"
     ],
+    "9a3450c73d4328ee": [
+      "stateCommitment: block-scoped node IO @regression counts all statements at two key counts from empty and established trees",
+      "stateCommitment: block-scoped node IO @regression flushes a capped full build several times and matches the eager writer",
+      "stateCommitment: block-scoped node IO @regression matches the eager writer over 2,500 keys across two established blocks"
+    ],
     "9a956c93c1e1307c": [
       "HubDbSync failover move reset resets only hub-specific state to fresh pinned-mode values and is idempotent"
     ],
@@ -22488,8 +22493,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1818,
-      "titleCount": 17371,
+      "fileCount": 1819,
+      "titleCount": 17374,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -24213,6 +24218,7 @@
         "test/unit/state_commitment/state_commitment.test.js": "10e882e03f4a184e",
         "test/unit/state_commitment/state_commitment_batched_node_writes.test.js": "95778e56f402428b",
         "test/unit/state_commitment/state_commitment_batched_node_writes.test/stakes_memo.test.js": "c5c4b726fc0811ec",
+        "test/unit/state_commitment/state_commitment_block_node_writes.test.js": "9a3450c73d4328ee",
         "test/unit/state_commitment/state_commitment_cached_node_reads.test.js": "6e6ea402e07ee421",
         "test/unit/state_commitment/state_commitment_name_memo_block_lifetime.test.js": "33652d5c8fc050a6",
         "test/unit/state_commitment/state_commitment_orphan_stats.test.js": "eb393cd2ff1c041a",
@@ -24707,8 +24713,8 @@
       }
     },
     "test:regression": {
-      "fileCount": 1390,
-      "titleCount": 13704,
+      "fileCount": 1391,
+      "titleCount": 13707,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -26029,6 +26035,7 @@
         "test/unit/state_commitment/state_commitment.test.js": "10e882e03f4a184e",
         "test/unit/state_commitment/state_commitment_batched_node_writes.test.js": "95778e56f402428b",
         "test/unit/state_commitment/state_commitment_batched_node_writes.test/stakes_memo.test.js": "c5c4b726fc0811ec",
+        "test/unit/state_commitment/state_commitment_block_node_writes.test.js": "9a3450c73d4328ee",
         "test/unit/state_commitment/state_commitment_cached_node_reads.test.js": "6e6ea402e07ee421",
         "test/unit/state_commitment/state_commitment_name_memo_block_lifetime.test.js": "33652d5c8fc050a6",
         "test/unit/state_commitment/state_commitment_orphan_stats.test.js": "eb393cd2ff1c041a",
@@ -26886,8 +26893,8 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 1390,
-      "titleCount": 13704,
+      "fileCount": 1391,
+      "titleCount": 13707,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -28208,6 +28215,7 @@
         "test/unit/state_commitment/state_commitment.test.js": "10e882e03f4a184e",
         "test/unit/state_commitment/state_commitment_batched_node_writes.test.js": "95778e56f402428b",
         "test/unit/state_commitment/state_commitment_batched_node_writes.test/stakes_memo.test.js": "c5c4b726fc0811ec",
+        "test/unit/state_commitment/state_commitment_block_node_writes.test.js": "9a3450c73d4328ee",
         "test/unit/state_commitment/state_commitment_cached_node_reads.test.js": "6e6ea402e07ee421",
         "test/unit/state_commitment/state_commitment_name_memo_block_lifetime.test.js": "33652d5c8fc050a6",
         "test/unit/state_commitment/state_commitment_orphan_stats.test.js": "eb393cd2ff1c041a",
