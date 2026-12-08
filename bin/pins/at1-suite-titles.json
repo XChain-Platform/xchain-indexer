@@ -3835,6 +3835,13 @@
       "contract stats family @regression @tier1 pins the explorer owner-withdraw declaration predicate byte for byte in behavior",
       "contract stats family @regression @tier1 walks contracts before contract stakes in bounded backfill batches"
     ],
+    "2cc49b047596242c": [
+      "bin/stats-backfill @regression @tier1 prints ready and counting (not ready) family status followed by the likely next command",
+      "bin/stats-backfill @regression @tier1 prints usage for a missing or interactive command",
+      "bin/stats-backfill @regression @tier1 rejects an unknown family with the family list and no restart",
+      "bin/stats-backfill @regression @tier1 restarts one family once and then prints fresh status",
+      "bin/stats-backfill @regression @tier1 routes an all restart through the Database mixin once"
+    ],
     "2cd234a826e24226": [
       "VM emission amount format gate @regression @tier1 a call without a block index keeps the legacy rounding",
       "VM emission amount format gate @regression @tier1 armed at a height: blocks below it keep the legacy rounding",
@@ -22432,8 +22439,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1809,
-      "titleCount": 17329,
+      "fileCount": 1810,
+      "titleCount": 17334,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -23121,6 +23128,7 @@
         "test/unit/bin/escrow_arming_tools_in_image.test.js": "171bbe3d05660700",
         "test/unit/bin/expiry_scan_probe.test.js": "8019dff4059b7364",
         "test/unit/bin/measure_vm_snapshot_bytes.test.js": "d6fa40e537d3f44b",
+        "test/unit/bin/stats_backfill_bin.test.js": "2cc49b047596242c",
         "test/unit/bin/suite_title_map.test.js": "ab24904df7e00e0b",
         "test/unit/bin/verify_batch_limits_replay_equivalence.test.js": "229a8e2edd0c92c5",
         "test/unit/boundary/addresses/validation.test.js": "c4448f6eb0a1fc3a",
@@ -24642,8 +24650,8 @@
       }
     },
     "test:regression": {
-      "fileCount": 1382,
-      "titleCount": 13663,
+      "fileCount": 1383,
+      "titleCount": 13668,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -25225,6 +25233,7 @@
         "test/unit/bin/backfill_price_v1_mappings.test.js": "277896f6701a1593",
         "test/unit/bin/escrow_arming_tools_in_image.test.js": "171bbe3d05660700",
         "test/unit/bin/expiry_scan_probe.test.js": "8019dff4059b7364",
+        "test/unit/bin/stats_backfill_bin.test.js": "2cc49b047596242c",
         "test/unit/boundary/addresses/validation.test.js": "c4448f6eb0a1fc3a",
         "test/unit/boundary/addresses/validation.test/encoded_destinations.test.js": "f1f4ad4cccc7a65a",
         "test/unit/boundary/amounts/supply_limits.test.js": "a3ff598f6a613223",
@@ -26030,8 +26039,8 @@
       }
     },
     "test:regression:fast": {
-      "fileCount": 769,
-      "titleCount": 7747,
+      "fileCount": 770,
+      "titleCount": 7752,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -26254,6 +26263,7 @@
         "test/unit/attestation/provider_overlay_boot_refusal.test.js": "96334d9b21bb9144",
         "test/unit/attestation/relayed_attestation_requests.test.js": "3904e3eba82ab03f",
         "test/unit/bin/escrow_arming_tools_in_image.test.js": "171bbe3d05660700",
+        "test/unit/bin/stats_backfill_bin.test.js": "2cc49b047596242c",
         "test/unit/boundary/amounts/supply_limits.test.js": "a3ff598f6a613223",
         "test/unit/boundary/amounts/supply_limits.test/mint_supply.test.js": "58519e720c4d8f76",
         "test/unit/boundary/amounts/supply_limits.test/send_and_destroy.test.js": "23b9ae62039215c0",
@@ -26805,8 +26815,8 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 1382,
-      "titleCount": 13663,
+      "fileCount": 1383,
+      "titleCount": 13668,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -27388,6 +27398,7 @@
         "test/unit/bin/backfill_price_v1_mappings.test.js": "277896f6701a1593",
         "test/unit/bin/escrow_arming_tools_in_image.test.js": "171bbe3d05660700",
         "test/unit/bin/expiry_scan_probe.test.js": "8019dff4059b7364",
+        "test/unit/bin/stats_backfill_bin.test.js": "2cc49b047596242c",
         "test/unit/boundary/addresses/validation.test.js": "c4448f6eb0a1fc3a",
         "test/unit/boundary/addresses/validation.test/encoded_destinations.test.js": "f1f4ad4cccc7a65a",
         "test/unit/boundary/amounts/supply_limits.test.js": "a3ff598f6a613223",
