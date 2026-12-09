@@ -14569,38 +14569,6 @@
       "auto migration IGNORE and REPLACE SELECT guard @regression keeps literals, identifiers, functions and plain inserts eligible",
       "auto migration IGNORE and REPLACE SELECT guard @regression refuses statement-local strict-mode bypasses"
     ],
-    "9c1e43c43ff5d854": [
-      "utf8mb3 read RPC lookups answer empty for supplementary text @regression @tier1 anchor action flags a supplementary chain or network as unmatchable, and leaves ASCII keys untouched",
-      "utf8mb3 read RPC lookups answer empty for supplementary text @regression @tier1 anchor action getanchoraction answers not anchored for a supplementary chain or network, like the ASCII control",
-      "utf8mb3 read RPC lookups answer empty for supplementary text @regression @tier1 applied policy snapshot answers no snapshot for a supplementary origin without querying",
-      "utf8mb3 read RPC lookups answer empty for supplementary text @regression @tier1 applied policy snapshot answers no snapshot for a supplementary tick without querying",
-      "utf8mb3 read RPC lookups answer empty for supplementary text @regression @tier1 applied policy snapshot binds representable policy keys and returns no snapshot for the empty control",
-      "utf8mb3 read RPC lookups answer empty for supplementary text @regression @tier1 archive anchor getArchiveAnchorByContent answers an absent head and no chunks for a supplementary key",
-      "utf8mb3 read RPC lookups answer empty for supplementary text @regression @tier1 archive anchor getarchiveanchor by author answers not found for a supplementary author, like the ASCII control",
-      "utf8mb3 read RPC lookups answer empty for supplementary text @regression @tier1 archive anchor getarchiveanchor with a supplementary chain answers the ASCII control shape without querying",
-      "utf8mb3 read RPC lookups answer empty for supplementary text @regression @tier1 archive anchor getarchiveanchor with a supplementary network answers the ASCII control shape without querying",
-      "utf8mb3 read RPC lookups answer empty for supplementary text @regression @tier1 bet listings getBetFeedRows with a supplementary source answers [] like the ASCII control, without querying",
-      "utf8mb3 read RPC lookups answer empty for supplementary text @regression @tier1 bet listings getBetFeedRows with a supplementary status answers [] like the ASCII control, without querying",
-      "utf8mb3 read RPC lookups answer empty for supplementary text @regression @tier1 bet listings getBetRows with a supplementary source answers [] without querying",
-      "utf8mb3 read RPC lookups answer empty for supplementary text @regression @tier1 bet listings getBetRows with a supplementary status answers [] without querying",
-      "utf8mb3 read RPC lookups answer empty for supplementary text @regression @tier1 bet listings getbetfeeds answers the empty page, not a lookup failure",
-      "utf8mb3 read RPC lookups answer empty for supplementary text @regression @tier1 bet listings still binds a supplementary tick, since index_tickers is utf8mb4",
-      "utf8mb3 read RPC lookups answer empty for supplementary text @regression @tier1 bridge escrow proof getBridgeEscrowProof answers a zero-balance absence proof for a supplementary address without binding it",
-      "utf8mb3 read RPC lookups answer empty for supplementary text @regression @tier1 bridge escrow proof getbridgeescrowproof relays the envelope, not a failure, for a supplementary address",
-      "utf8mb3 read RPC lookups answer empty for supplementary text @regression @tier1 bridge escrow proof the escrow address still reads the ledger and proves its balance",
-      "utf8mb3 read RPC lookups answer empty for supplementary text @regression @tier1 cross-chain offer book getOpenCrossChainOffers with a supplementary to_coin answers the empty book without querying",
-      "utf8mb3 read RPC lookups answer empty for supplementary text @regression @tier1 cross-chain offer book getopencrosschainorders answers an empty book, not a lookup failure",
-      "utf8mb3 read RPC lookups answer empty for supplementary text @regression @tier1 oracle fee quote a supplementary fiatCode answers the ASCII control shape without querying",
-      "utf8mb3 read RPC lookups answer empty for supplementary text @regression @tier1 oracle fee quote a supplementary getCoin answers the unknown ASCII pair without binding it",
-      "utf8mb3 read RPC lookups answer empty for supplementary text @regression @tier1 oracle fee quote a supplementary giveCoin answers the ASCII control shape without querying",
-      "utf8mb3 read RPC lookups answer empty for supplementary text @regression @tier1 oracle fee quote a supplementary giveTick answers the ASCII control shape without querying",
-      "utf8mb3 read RPC lookups answer empty for supplementary text @regression @tier1 oracle fee quote a supplementary oracleAddress answers the ASCII control shape without querying",
-      "utf8mb3 read RPC lookups answer empty for supplementary text @regression @tier1 oracle fee quote parameter parsing parses blockTime canonically and refuses coercible values before quoting",
-      "utf8mb3 read RPC lookups answer empty for supplementary text @regression @tier1 oracle fee quote parameter parsing refuses non-string and over-length lookup keys before quoting",
-      "utf8mb3 read RPC lookups answer empty for supplementary text @regression @tier1 oracle fee quote the ASCII control answers no effective oracle price",
-      "utf8mb3 read RPC lookups answer empty for supplementary text @regression @tier1 relayed attestation requests getRelayedAttestationRequests with a supplementary request_id answers [] without querying",
-      "utf8mb3 read RPC lookups answer empty for supplementary text @regression @tier1 relayed attestation requests getrelayedattestation_requests answers the empty page, not a lookup failure"
-    ],
     "9c413eb2335154fc": [
       "Utility @regression @tier1 bcadd() should add large numbers precisely",
       "Utility @regression @tier1 bcadd() should add two numbers",
@@ -24778,7 +24746,7 @@
       }
     },
     "test:regression": {
-      "fileCount": 1392,
+      "fileCount": 1393,
       "titleCount": 13713,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
@@ -25698,7 +25666,8 @@
         "test/unit/db/update_address_balance.test.js": "861b33b0ed92612c",
         "test/unit/db/update_tokens_index_id_concurrency.test.js": "157a12acb2f83ae1",
         "test/unit/db/utf8mb3_address_lookup.test.js": "36192deae8b7f079",
-        "test/unit/db/utf8mb3_read_rpc_lookups.test.js": "9c1e43c43ff5d854",
+        "test/unit/db/utf8mb3_read_rpc_lookups.test.js": "4b3b317e78a9a7d1",
+        "test/unit/db/utf8mb3_read_rpc_lookups_policy.test.js": "478f67b8e7354a3b",
         "test/unit/db/vm_snapshot/cross_block_cache_wiring.test.js": "b9742e252f175ed5",
         "test/unit/db/vm_snapshot/cross_block_snapshot_cache.test.js": "8c1a2b86359acf1e",
         "test/unit/db/vm_snapshot/forward_block_reuse.test.js": "bf8511ddb1fa04d3",
@@ -26176,7 +26145,7 @@
       }
     },
     "test:regression:fast": {
-      "fileCount": 777,
+      "fileCount": 778,
       "titleCount": 7791,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
@@ -26635,7 +26604,8 @@
         "test/unit/db/tokens/supply_refresh_once_per_block.test.js": "1a278c22b8f80e7c",
         "test/unit/db/tokens/supply_representation.test.js": "460cf916bf38b33e",
         "test/unit/db/utf8mb3_address_lookup.test.js": "36192deae8b7f079",
-        "test/unit/db/utf8mb3_read_rpc_lookups.test.js": "9c1e43c43ff5d854",
+        "test/unit/db/utf8mb3_read_rpc_lookups.test.js": "4b3b317e78a9a7d1",
+        "test/unit/db/utf8mb3_read_rpc_lookups_policy.test.js": "478f67b8e7354a3b",
         "test/unit/db/vm_snapshot/cross_block_cache_wiring.test.js": "b9742e252f175ed5",
         "test/unit/db/vm_snapshot/cross_block_snapshot_cache.test.js": "8c1a2b86359acf1e",
         "test/unit/db/vm_snapshot/forward_block_reuse.test.js": "bf8511ddb1fa04d3",
@@ -26959,7 +26929,7 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 1392,
+      "fileCount": 1393,
       "titleCount": 13713,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
@@ -27879,7 +27849,8 @@
         "test/unit/db/update_address_balance.test.js": "861b33b0ed92612c",
         "test/unit/db/update_tokens_index_id_concurrency.test.js": "157a12acb2f83ae1",
         "test/unit/db/utf8mb3_address_lookup.test.js": "36192deae8b7f079",
-        "test/unit/db/utf8mb3_read_rpc_lookups.test.js": "9c1e43c43ff5d854",
+        "test/unit/db/utf8mb3_read_rpc_lookups.test.js": "4b3b317e78a9a7d1",
+        "test/unit/db/utf8mb3_read_rpc_lookups_policy.test.js": "478f67b8e7354a3b",
         "test/unit/db/vm_snapshot/cross_block_cache_wiring.test.js": "b9742e252f175ed5",
         "test/unit/db/vm_snapshot/cross_block_snapshot_cache.test.js": "8c1a2b86359acf1e",
         "test/unit/db/vm_snapshot/forward_block_reuse.test.js": "bf8511ddb1fa04d3",
