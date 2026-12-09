@@ -23,16 +23,18 @@ const sinon  = require('sinon');
 const Utility      = require('../../../../src/utility.js');
 const gateRegistry = require('../../../../src/consensus/gate_registry');
 const blockCommit  = require('../../../../src/XChainIndexer/block_commit.js');
+const { stubActiveAt } = require('../../../helpers/gate_modules.js');
 const { makeDb }   = require('../../db/db_queries.test/helpers/db_stub');
 const { LapWorld, hashOf } = require('./helpers/lap_world.js');
 
 const KEY = 'attest_mirror_lap_scan_activation.ATTEST_MIRROR_LAP_SCAN_ACTIVATION';
+const CHAIN_RESPONSE_KEY = 'attest_chain_response_activation.ATTEST_CHAIN_RESPONSE_ACTIVATION';
 const LAP = { lap_start: 90, lap_rows: 500, after: { block_index: 88, action_index: 4 } };
 
 function gateFrom(height) {
-    const real = gateRegistry.activeAt;
-    return sinon.stub(gateRegistry, 'activeAt').callsFake((key, network, coin, block, ...rest) =>
-        key === KEY ? Number(block) >= height : real.call(gateRegistry, key, network, coin, block, ...rest));
+    const stub = stubActiveAt(sinon, KEY, false);
+    stub.withArgs(KEY).callsFake((key, network, coin, block) => Number(block) >= height);
+    return stub;
 }
 
 function hashedDb() {
@@ -46,6 +48,7 @@ function hashedDb() {
 
 describe('ATTEST mirror lap scan: position and activation', function () {
     this.timeout(120000);
+    beforeEach(function () { stubActiveAt(sinon, CHAIN_RESPONSE_KEY, false); });
     afterEach(function () { sinon.restore(); });
 
     it('reads the previous block row and opens a fresh lap when any position column is NULL', async function () {

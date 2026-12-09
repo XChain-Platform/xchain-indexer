@@ -290,9 +290,11 @@ module.exports = {
     async broadcastFeeReimbursement(request, data, responsible, feeAmount, feeCap){
         if(!responsible || responsible.length === 0) return '0';
 
-        // RETIRED at and above the response-mirror flag day. Nobody broadcasts a
-        // mirror-era response, so there is no miner fee to reimburse and the carve-out
-        // would pay back a cost no validator ever paid. Returning '0' retires all three
+        // RETIRED only in the response-mirror era. Nobody broadcasts a mirror-era
+        // response, so there is no miner fee to reimburse and the carve-out would pay
+        // back a cost no validator ever paid. A chain-era v7 is broadcast on BTC, so it
+        // restores the reimbursement even though its request is above the earlier mirror
+        // flag day. Returning '0' retires all three
         // halves of the carve-out in one place: the caller writes no `attest_bcast` row,
         // leaves `splitPool` as the untouched escrow, and the WHOLE escrow splits among
         // the signers, so per-signer amounts RISE by exactly the retired carve-out for a
@@ -303,7 +305,7 @@ module.exports = {
         // however late its response lands, which is the same plane the gate on the chain
         // handler and the mirror applier use. The mirror applier settles through this same
         // routine, so its fee split is retired here too rather than in a second place.
-        if(this.isMirrorEraRequest(request)) return '0';
+        if(!this.chainEra(request) && this.isMirrorEraRequest(request)) return '0';
 
         let providerId  = String(request.provider_id || '');
         let capNative   = attestBcastFee.broadcastFeeCapNative(

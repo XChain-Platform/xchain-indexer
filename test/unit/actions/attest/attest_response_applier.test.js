@@ -38,10 +38,13 @@ process.env.INDEXER_COIN = 'BTC';
 process.env.INDEXER_NETWORK = 'regtest';
 
 const assert = require('assert');
+const sinon = require('sinon');
 
 const Utility  = require('../../../../src/utility.js');
+const { stubActiveAt } = require('../../../helpers/gate_modules.js');
 const gateRegistry = require('../../../../src/consensus/gate_registry');
 const RESPONSE_MIRROR_KEY = 'attest_response_mirror_activation.ATTEST_RESPONSE_MIRROR_ACTIVATION';
+const CHAIN_RESPONSE_KEY = 'attest_chain_response_activation.ATTEST_CHAIN_RESPONSE_ACTIVATION';
 
 const { REQ_ID, REQ_BLOCK, DEADLINE, EFFECTIVE_T, mirrorRow, requestRow } = require('./attest_response_applier.test/helpers/rows.js');
 
@@ -52,6 +55,13 @@ const { REQ_ID, REQ_BLOCK, DEADLINE, EFFECTIVE_T, mirrorRow, requestRow } = requ
 // selector call they all make through it.
 let util;
 
+function resetUtility(){
+    stubActiveAt(sinon, CHAIN_RESPONSE_KEY, false);
+    util = new Utility();
+}
+
+afterEach(function(){ sinon.restore(); });
+
 function select(blockIndex, blockTime, rows = [mirrorRow()], requests = [requestRow()]) {
     return util.selectApplicableAttestationResponses(rows, requests, blockIndex, blockTime, 'regtest');
 }
@@ -59,7 +69,7 @@ function select(blockIndex, blockTime, rows = [mirrorRow()], requests = [request
 // ---------------------------------------------------------------- binding rule
 describe('ATTEST hub-mirror response applier @regression @tier3', function () {
     describe('§4.1 binding rule (utility.selectApplicableAttestationResponses)', function () {
-        beforeEach(function () { util = new Utility(); });
+        beforeEach(resetUtility);
 
         it('binds at the predicted block, and NOT one block earlier', function () {
             // One second short of the signed effective_time: the row exists, the request
@@ -110,7 +120,7 @@ describe('ATTEST hub-mirror response applier @regression @tier3', function () {
 
 describe('ATTEST hub-mirror response applier @regression @tier3', function () {
     describe('§4.1 binding rule (utility.selectApplicableAttestationResponses)', function () {
-        beforeEach(function () { util = new Utility(); });
+        beforeEach(resetUtility);
 
         it('applies two rows in one block in (request block_index, action_index) order, whatever the insertion order', function () {
             // Ordering is read from the LOCAL request rows. The ids are chosen so that a

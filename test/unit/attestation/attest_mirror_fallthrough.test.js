@@ -37,11 +37,14 @@ process.env.INDEXER_NETWORK = 'regtest';
 
 const assert = require('assert');
 const crypto = require('crypto');
+const sinon = require('sinon');
 
 const Utility = require('../../../src/utility.js');
+const { stubActiveAt } = require('../../helpers/gate_modules.js');
 const gateRegistry = require('../../../src/consensus/gate_registry');
 const RESPONSE_MIRROR_KEY = 'attest_response_mirror_activation.ATTEST_RESPONSE_MIRROR_ACTIVATION';
 const ZERO_CONF_KEY = 'attest_zero_conf_activation.ATTEST_ZERO_CONF_ACTIVATION';
+const CHAIN_RESPONSE_KEY = 'attest_chain_response_activation.ATTEST_CHAIN_RESPONSE_ACTIVATION';
 
 const REQ_ID   = 'd'.repeat(64);
 const PUBKEY_A = 'a'.repeat(64);
@@ -148,7 +151,12 @@ function threeCandidates() {
 }
 
 let util;
-function resetUtility() { util = new Utility(); }
+function resetUtility() {
+    stubActiveAt(sinon, CHAIN_RESPONSE_KEY, false);
+    util = new Utility();
+}
+
+afterEach(function(){ sinon.restore(); });
 
 // ------------------------------------------------------------------ the selector
 describe('ATTEST applier fall-through above the zero-conf height @regression @tier3', function () {

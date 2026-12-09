@@ -28,8 +28,10 @@ const sinon  = require('sinon');
 
 const { NETWORK, ADMIT_AT, LEGACY_AT, load, ARMS } = require('./helpers/arms.js');
 const gateRegistry = require('../../../../src/consensus/gate_registry');
+const { stubActiveAt } = require('../../../helpers/gate_modules.js');
 
 const LAP_SCAN_KEY = 'attest_mirror_lap_scan_activation.ATTEST_MIRROR_LAP_SCAN_ACTIVATION';
+const CHAIN_RESPONSE_KEY = 'attest_chain_response_activation.ATTEST_CHAIN_RESPONSE_ACTIVATION';
 
 const REQ_ID = 'd'.repeat(64);
 const T      = 1700000000;
@@ -43,6 +45,10 @@ describe('admission binding: the attest-response bind predicate', function () {
         describe(arm.name, function () {
             let h, util;
             before(function () { h = load(arm.activation); util = new h.Utility({ COIN: 'BTC', NETWORK: NETWORK }); });
+            // Stub per case: a root-level afterEach(sinon.restore) in another suite file
+            // strips any default-sandbox stub a before hook holds across cases.
+            beforeEach(function () { stubActiveAt(sinon, CHAIN_RESPONSE_KEY, false); });
+            afterEach(function () { sinon.restore(); });
             after(function () { if (h) h.restore(); h = null; });
 
             const sel = (rows, B, t, coin) => util.selectApplicableAttestationResponses(rows, [request()], B, t, NETWORK, coin);
@@ -83,6 +89,10 @@ describe('admission binding: the attest-response bind predicate', function () {
         describe(arm.name, function () {
             let h, util;
             before(function () { h = load(arm.activation); util = new h.Utility({ COIN: 'BTC', NETWORK: NETWORK }); });
+            // Stub per case: a root-level afterEach(sinon.restore) in another suite file
+            // strips any default-sandbox stub a before hook holds across cases.
+            beforeEach(function () { stubActiveAt(sinon, CHAIN_RESPONSE_KEY, false); });
+            afterEach(function () { sinon.restore(); });
             after(function () { if (h) h.restore(); h = null; });
 
             const sel = (rows, B, t, coin) => util.selectApplicableAttestationResponses(rows, [request()], B, t, NETWORK, coin);

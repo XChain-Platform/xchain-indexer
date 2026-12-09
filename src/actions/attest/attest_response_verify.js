@@ -220,6 +220,7 @@ async function buildVerifyCanonical(input, f){
             requestBlock:  declaredBlock,
             network:       network,
             admitBlocks:   (input.admitBlocks === undefined) ? null : input.admitBlocks,
+            forceAdmission: input.forceAdmission === true,
         });
     } catch(e){
         // An error already set upstream (a pre-verification skip) always wins: this

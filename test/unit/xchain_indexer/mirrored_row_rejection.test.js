@@ -132,6 +132,7 @@ function followerHandler(node, actions) {
     const handler = new Attest(actions);
     Object.assign(handler, mirrorApply, {
         isMirrorEraRequest: sinon.stub().returns(true),
+        chainEra: sinon.stub().returns(false),
         verifyMirroredResponse: sinon.stub().resolves({ error: null }),
         stampMirroredResponse: async (data, mirrorRow) => {
             data['STATUS'] = 'valid';
