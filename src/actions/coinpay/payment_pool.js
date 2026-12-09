@@ -1,4 +1,5 @@
 const { getLogger } = require('../../observability/index.js');
+const { logField } = require('../../util/log_field.js');
 /*********************************************************************
  *
  * Copyright © 2025–2026 Dankest, LLC
@@ -120,7 +121,7 @@ module.exports = {
 
         // Early exit: if this output's destination does not match the payee address
         if(!payeeOutput && data['COIN_DESTINATION'] != payee){
-            getLogger().info("\t COINPAY (skip): destination mismatch tx=" + data['COIN_DESTINATION'] + " payee=" + payee);
+            getLogger().info("\t COINPAY (skip): destination mismatch tx=" + logField(data['COIN_DESTINATION']) + " payee=" + logField(payee));
             await this.indexerDb.deleteActionIndex(data['ACTION_INDEX']);
             return false;
         }
@@ -173,7 +174,7 @@ module.exports = {
         // "one payment settles one obligation, not N" is enforced by refusing the later
         // command outright rather than by part-paying it.
         if(this.util.bclt(available, obligationInfo['COIN_AMOUNT'])){
-            getLogger().info("\t COINPAY (skip): amount short tx=" + available + " owed=" + obligationInfo['COIN_AMOUNT']);
+            getLogger().info("\t COINPAY (skip): amount short tx=" + logField(available) + " owed=" + logField(obligationInfo['COIN_AMOUNT']));
             await this.indexerDb.deleteActionIndex(data['ACTION_INDEX']);
             return false;
         }

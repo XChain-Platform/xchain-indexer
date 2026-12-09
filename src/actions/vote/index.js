@@ -32,6 +32,7 @@
  ********************************************************************/
 
 const { getLogger } = require('../../observability/index.js');
+const { logField } = require('../../util/log_field.js');
 const gateRegistry = require('../../consensus/gate_registry');
 
 const VOTE_V3_TICK_EXISTENCE_KEY = 'vote_v3_tick_existence_activation.VOTE_V3_TICK_EXISTENCE_ACTIVATION';
@@ -147,7 +148,7 @@ class Vote {
         let status = (error) ? error : 'valid';
         data['STATUS'] = status;
 
-        getLogger().info("\t VOTE ballot : poll " + data['POLL_REF'] + ' : ' + data['STATUS']);
+        getLogger().info("\t VOTE ballot : poll " + logField(data['POLL_REF']) + ' : ' + logField(data['STATUS']));
 
         // Only a VALID ballot mutates the voter's standing ballot; an invalid one
         // is a no-op (leaves any prior valid ballot intact)
@@ -206,8 +207,8 @@ class Vote {
                ' winner=' + (this.util.isNull(result.winning_option) ? 'none' : result.winning_option) +
                (result.decided_early ? ' (early)' : ''))
             : 'no-op';
-        getLogger().info("\t VOTE v2 finalize : poll " + pollIndex + ' @ ' +
-                    data['EFFECTIVE_CLOSE_BLOCK'] + ' : ' + summary);
+        getLogger().info("\t VOTE v2 finalize : poll " + logField(pollIndex) + ' @ ' +
+                    logField(data['EFFECTIVE_CLOSE_BLOCK']) + ' : ' + logField(summary));
 
         await this.mapper.createMappings(data);
     }
@@ -333,8 +334,8 @@ class Vote {
         let status = (error) ? error : 'valid';
         data['STATUS'] = status;
 
-        getLogger().info("\t VOTE delegate : " + data['TICK'] + ' -> ' +
-                    (clearing ? '(clear)' : data['DELEGATE_TO']) + ' : ' + status);
+        getLogger().info("\t VOTE delegate : " + logField(data['TICK']) + ' -> ' +
+                    logField(clearing ? '(clear)' : data['DELEGATE_TO']) + ' : ' + logField(status));
 
         // Only a valid action writes a delegation event row.
         if(!error)

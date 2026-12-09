@@ -1,4 +1,5 @@
 const { getLogger } = require('../../observability/index.js');
+const { logField } = require('../../util/log_field.js');
 /*********************************************************************
  *
  * Copyright © 2025–2026 Dankest, LLC
@@ -107,7 +108,7 @@ module.exports = {
         data['SETTLEMENT_TYPE'] = isNativeCoinMatch ? 'coinpay' : 'instant';
 
         // Print status message
-        getLogger().info("\t ORDER_MATCH : " + this.util.logAmount(give_amount) + ' ' + orderInfo['GIVE_COIN'] + ':' + (orderInfo['GIVE_TICK'] || orderInfo['GIVE_COIN']) + ' = '  + this.util.logAmount(get_amount) + ' ' + data['GET_COIN'] + ':' + (data['GET_TICK'] || data['GET_COIN']) + ' : ' + data['STATUS']);
+        getLogger().info("\t ORDER_MATCH : " + this.util.logAmount(give_amount) + ' ' + logField(orderInfo['GIVE_COIN']) + ':' + logField(orderInfo['GIVE_TICK'] || orderInfo['GIVE_COIN']) + ' = '  + this.util.logAmount(get_amount) + ' ' + logField(data['GET_COIN']) + ':' + logField(data['GET_TICK'] || data['GET_COIN']) + ' : ' + logField(data['STATUS']));
 
         // Define ORDER_MATCH action
         let action = {}

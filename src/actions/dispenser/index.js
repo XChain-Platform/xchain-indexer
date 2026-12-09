@@ -64,6 +64,7 @@ const controllerGuardPart = require('./controller_guard.js');
 const settlePart = require('./settle.js');
 
 const { getLogger } = require('../../observability/index.js');
+const { logField } = require('../../util/log_field.js');
 const { rethrowIfInfraFault } = require('../../consensus/fault_guard.js');
 class Dispenser {
 
@@ -113,12 +114,12 @@ class Dispenser {
             // null answer the verdict above rests on.
             if(sync && sync.synced === true && sync.halted !== true && sync.lag !== null)
                 return;
-            getLogger().info('DISPENSER_FRESHNESS_STALE : addr=' + data['GET_ADDRESS'] +
-                        ' block=' + data['BLOCK_INDEX'] +
-                        ' synced=' + (sync ? sync.synced : 'unknown') +
-                        ' halted=' + (sync ? (sync.halted === true) : 'unknown') +
-                        ' lag=' + (sync ? sync.lag : 'unknown') +
-                        ' tracker_height=' + (sync ? sync.tracker_height : 'unknown'));
+                    getLogger().info('DISPENSER_FRESHNESS_STALE : addr=' + logField(data['GET_ADDRESS']) +
+                        ' block=' + logField(data['BLOCK_INDEX']) +
+                        ' synced=' + logField(sync ? sync.synced : 'unknown') +
+                        ' halted=' + logField(sync ? (sync.halted === true) : 'unknown') +
+                        ' lag=' + logField(sync ? sync.lag : 'unknown') +
+                        ' tracker_height=' + logField(sync ? sync.tracker_height : 'unknown'));
         } catch (e) {
             // Diagnostic only: a failure here must never disturb the frozen verdict.
         }
@@ -241,7 +242,7 @@ class Dispenser {
             // Halt and retry the block when the tracker gave no answer (a node-local
             // outage); an RPC error answer or a shape violation still reads as not fresh.
             rethrowIfInfraFault(err);
-            getLogger().info('WARNING: utxo-tracker get_first_seen failed for ' + data['GET_ADDRESS'] + ': ', err);
+                getLogger().info('WARNING: utxo-tracker get_first_seen failed for ' + logField(data['GET_ADDRESS']) + ': ', err);
         }
         return isFresh;
     }

@@ -24,6 +24,7 @@
 'use strict';
 
 const { getLogger } = require('../../observability/index.js');
+const { logField } = require('../../util/log_field.js');
 
 /**
  * Network scope: a match is bound to the network it was matched + signed on (also in the
@@ -39,7 +40,7 @@ const { getLogger } = require('../../observability/index.js');
  */
 function matchIsOnThisNetwork(m){
     if(String(m.network || '') !== String(this.config['NETWORK'] || '')){
-        getLogger().warn("\t CROSS_SETTLE : match=" + String(m.match_id).substring(0,16) + '... : network mismatch (' + m.network + ' != ' + this.config['NETWORK'] + ') : skipping');
+        getLogger().warn("\t CROSS_SETTLE : match=" + logField(String(m.match_id).substring(0,16)) + '... : network mismatch (' + logField(m.network) + ' != ' + this.config['NETWORK'] + ') : skipping');
         return false;
     }
     return true;
@@ -106,7 +107,7 @@ async function probeLocalLeg(data, m, leg, coin){
         : await this.indexerDb.getSwapInfo(leg.counterpartyCoin, leg.localActionIndex);
     if(!localInfo && await this.indexerDb.isActionIndexParsed(leg.localActionIndex)){
         this.dismissed.set(m.match_id, { block: blockIndex });
-        getLogger().warn("\t CROSS_SETTLE : match=" + String(m.match_id).substring(0,16) + '... : local ' + leg.localKind + ' ' + coin + ':' + leg.localActionIndex + ' is an indexed action but not a cross-chain ' + leg.localKind + ' : dismissed until a reorg below block ' + blockIndex);
+        getLogger().warn("\t CROSS_SETTLE : match=" + logField(String(m.match_id).substring(0,16)) + '... : local ' + logField(leg.localKind) + ' ' + logField(coin) + ':' + logField(leg.localActionIndex) + ' is an indexed action but not a cross-chain ' + logField(leg.localKind) + ' : dismissed until a reorg below block ' + logField(blockIndex));
         return { dismissed: true };
     }
 

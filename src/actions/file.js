@@ -49,6 +49,7 @@ const {
     MULTIPART_FILE_MAX_BYTES,
 } = require('../protocol/constants.js');
 const { getLogger } = require('../observability/index.js');
+const { logField } = require('../util/log_field.js');
 const { fitsUtf8mb3 } = require('../db/utf8mb3.js');
 const {
     MANIFEST_FORMAT,
@@ -135,7 +136,7 @@ class File {
             PART_DIGEST: digest.partDigest,
             FILL_ORDINAL: fill.ordinal,
         });
-        getLogger().info("\t FILE PART : " + stored['FILE_HASH'] + ' : ' + status);
+        getLogger().info("\t FILE PART : " + logField(stored['FILE_HASH']) + ' : ' + logField(status));
         await this.indexerDb.createPart(stored);
         this.util.addAddressTicker(data['SOURCE']);
         if(fill.completes)
@@ -178,7 +179,7 @@ class File {
             error = 'invalid: GATE_MIN_AMOUNT';
         let status = error || 'valid';
         data['STATUS'] = status;
-        getLogger().info("\t FILE : " + data['NAME'] + ' : ' + data['TYPE'] + ' : ' + (isGated ? ('GATE=' + data['GATE_TICKER'] + ' : ') : '') + data['STATUS']);
+        getLogger().info("\t FILE : " + logField(data['NAME']) + ' : ' + logField(data['TYPE']) + ' : ' + (isGated ? ('GATE=' + logField(data['GATE_TICKER']) + ' : ') : '') + logField(data['STATUS']));
         await this.indexerDb.createFile(data);
         if(isGated && status === 'valid'){
             const gatedData = isManifest ? Object.assign({}, data, { RAW_DATA: null }) : data;

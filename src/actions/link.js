@@ -1,4 +1,5 @@
 const { getLogger } = require('../observability/index.js');
+const { logField } = require('../util/log_field.js');
 /*********************************************************************
  *
  * Copyright © 2025–2026 Dankest, LLC
@@ -77,7 +78,7 @@ class Link {
         data['STATUS'] = status;
 
         // Print status message
-        getLogger().info("\t LINK : " + data['COIN1'] + ':' + data['COIN1_ACTION_INDEX'] + '->' + data['COIN2'] + ':' + data['COIN2_ACTION_INDEX'] + ' : ' + data['STATUS']);
+        getLogger().info("\t LINK : " + logField(data['COIN1']) + ':' + logField(data['COIN1_ACTION_INDEX']) + '->' + logField(data['COIN2']) + ':' + logField(data['COIN2_ACTION_INDEX']) + ' : ' + logField(data['STATUS']));
 
         // Create record in links table
         await this.indexerDb.createLink(data);

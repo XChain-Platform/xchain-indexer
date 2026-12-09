@@ -29,6 +29,7 @@
 
 const { rethrowIfInfraFault } = require('../../consensus/fault_guard.js');
 const { getLogger } = require('../../observability/index.js');
+const { logField } = require('../../util/log_field.js');
 // Vendored protocol constants; the orphan grace is the age-out clock for a
 // result row with no local request (see resultAgedOut).
 const PROTO = require('../../protocol/constants.js');
@@ -124,9 +125,9 @@ async function retireUndeliverableResult(r, data, callId, request, reason, gate)
         BLOCK_INDEX: data['BLOCK_INDEX']
     }, true);
 
-    getLogger().info("\t XCALL result : id=" + callId.substring(0,16) + '...' +
-                ' : undeliverable (' + reason + ') and aged out, retiring' +
-                ' : block=' + data['BLOCK_INDEX']);
+    getLogger().info("\t XCALL result : id=" + logField(callId.substring(0,16)) + '...' +
+                ' : undeliverable (' + logField(reason) + ') and aged out, retiring' +
+                ' : block=' + logField(data['BLOCK_INDEX']));
 
     await this.indexerDb.recordCrossChainCallCallback(
         data['ACTION_INDEX'], callId, 'retired:' + reason, data['BLOCK_INDEX']);
@@ -156,15 +157,15 @@ async function deliverResult(r, data, callId, request, q){
     // result row is never re-evaluated (idempotency row below) but the contract
     // hears exactly one outcome.
     if(request.request_status !== 'pending'){
-        getLogger().info("\t XCALL result : id=" + callId.substring(0,16) + '... : request already ' + request.request_status + ', recording skip');
+        getLogger().info("\t XCALL result : id=" + logField(callId.substring(0,16)) + '... : request already ' + logField(request.request_status) + ', recording skip');
         await this.indexerDb.recordCrossChainCallCallback(
             data['ACTION_INDEX'], callId, 'skipped:' + request.request_status, data['BLOCK_INDEX']);
         return;
     }
 
-    getLogger().info("\t XCALL result : id=" + callId.substring(0,16) + '...' +
-                ' : from=' + r.target_chain + ' : status=' + resultStatus +
-                ' : sigs=' + q.validSigners.length + '/' + q.N);
+    getLogger().info("\t XCALL result : id=" + logField(callId.substring(0,16)) + '...' +
+                ' : from=' + logField(r.target_chain) + ' : status=' + logField(resultStatus) +
+                ' : sigs=' + logField(q.validSigners.length) + '/' + logField(q.N));
 
     // Flip to terminal BEFORE injecting (interlock order; also feeds getCallResult).
     await this.indexerDb.updateCrossChainCallRequestStatus(callId, 'completed', resultStatus, resultPayload, data['BLOCK_INDEX']);
@@ -206,12 +207,12 @@ async function processResult(r, data){
     let request = await this.indexerDb.getCrossChainCallRequestById(callId);
     if(!request){
         if(await this.retireUndeliverableResult(r, data, callId, null, 'no_request')) return;
-        getLogger().warn("\t XCALL result : id=" + callId.substring(0,16) + '... : no matching local request, skipping');
+        getLogger().warn("\t XCALL result : id=" + logField(callId.substring(0,16)) + '... : no matching local request, skipping');
         return;
     }
     if(String(request.target_chain) !== String(r.target_chain)){
         if(await this.retireUndeliverableResult(r, data, callId, request, 'routing')) return;
-        getLogger().warn("\t XCALL result : id=" + callId.substring(0,16) + '... : target_chain mismatch, skipping');
+        getLogger().warn("\t XCALL result : id=" + logField(callId.substring(0,16)) + '... : target_chain mismatch, skipping');
         return;
     }
 
@@ -219,13 +220,13 @@ async function processResult(r, data){
     let q = await this.verifyResultQuorum(r);
     if(!q.synced){
         // Snapshot not mirrored yet; defer (the barriers front-stop this; see xexec.js).
-        getLogger().info("\t XCALL result : id=" + callId.substring(0,16) + '... : capability snapshot not synced, deferring');
+        getLogger().info("\t XCALL result : id=" + logField(callId.substring(0,16)) + '... : capability snapshot not synced, deferring');
         return;
     }
     let N = q.N, validSigners = q.validSigners;
     if(!q.quorumMet){
         if(await this.retireUndeliverableResult(r, data, callId, request, 'no_quorum')) return;
-        getLogger().warn("\t XCALL result : id=" + callId.substring(0,16) + '... : insufficient ' + (q.weighted ? 'signer stake' : 'valid signatures (' + validSigners.length + '/' + N + ')') + ', skipping');
+        getLogger().warn("\t XCALL result : id=" + logField(callId.substring(0,16)) + '... : insufficient ' + (q.weighted ? 'signer stake' : 'valid signatures (' + logField(validSigners.length) + '/' + logField(N) + ')') + ', skipping');
         return;
     }
 

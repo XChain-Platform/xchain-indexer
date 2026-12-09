@@ -1,4 +1,5 @@
 const { getLogger } = require('../../observability/index.js');
+const { logField } = require('../../util/log_field.js');
 const gateRegistry = require('../../consensus/gate_registry');
 
 const EMPTY_ALLOW_LIST_KEY = 'empty_allow_list_denies_activation.EMPTY_ALLOW_LIST_DENIES';
@@ -82,7 +83,7 @@ class Callback {
         data['STATUS'] = callback['STATUS'] = status;
 
         // Print status message
-        getLogger().info("\t CALLBACK : " + data['TICK'] + ' : '  +  data['MEMO'] + ' : ' + data['STATUS']);
+        getLogger().info("\t CALLBACK : " + logField(data['TICK']) + ' : '  +  logField(data['MEMO']) + ' : ' + logField(data['STATUS']));
 
         // Create record in callback table
         await this.indexerDb.createCallback(callback);

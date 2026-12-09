@@ -23,6 +23,7 @@
 'use strict';
 
 const { getLogger } = require('../../observability/index.js');
+const { logField } = require('../../util/log_field.js');
 const { recordProbeLegVerdict } = require('../send/leg_verdicts.js');
 
 // One leg's final STATUS, its destroys row and address bookkeeping, and on the valid
@@ -37,7 +38,7 @@ async function recordLeg(data, destroy, error, guardFee, gas, debits){
     recordProbeLegVerdict(data, destroy, status);
 
     // Print status message
-    getLogger().info("\t DESTROY : " + destroy['TICK'] + ' : ' + this.util.logAmount(destroy['AMOUNT']) + ' : ' + destroy['MEMO'] + ' : '+ data['STATUS']);
+    getLogger().info("\t DESTROY : " + logField(destroy['TICK']) + ' : ' + this.util.logAmount(destroy['AMOUNT']) + ' : ' + logField(destroy['MEMO']) + ' : '+ logField(data['STATUS']));
 
     // Create record in destroys table
     await this.indexerDb.createDestroy(destroy);

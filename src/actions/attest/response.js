@@ -31,6 +31,7 @@ const gateRegistry = require('../../consensus/gate_registry');
 const RESPONSE_MIRROR_KEY = 'attest_response_mirror_activation.ATTEST_RESPONSE_MIRROR_ACTIVATION';
 const { rethrowIfInfraFault } = require('../../consensus/fault_guard.js');
 const { getLogger } = require('../../observability/index.js');
+const { logField } = require('../../util/log_field.js');
 
 // The v1 wire: the fixed-position fields, their structural rules, and the id
 // normalization the rest of the path keys on. Returns the fields plus the verdict,
@@ -141,10 +142,10 @@ module.exports = {
             ? JSON.stringify(verifiedSigs.map(s => ({ pubkey: s.pubkey, sig: s.sig })))
             : null;
 
-        getLogger().info("\t ATTEST v1 : id=" + String(requestId).substring(0,16) + '...' +
-                    ' : status=' + responseStatus +
-                    ' : sigs=' + validSigs + '/' + (request ? request.redundancy : '?') +
-                    ' : ' + data['STATUS']);
+        getLogger().info("\t ATTEST v1 : id=" + logField(String(requestId).substring(0,16)) + '...' +
+                    ' : status=' + logField(responseStatus) +
+                    ' : sigs=' + logField(validSigs) + '/' + logField(request ? request.redundancy : '?') +
+                    ' : ' + logField(data['STATUS']));
 
         // Persist response row (with verified sigs inlined as JSON)
         await this.indexerDb.createAttestationResponse(data);
@@ -257,8 +258,8 @@ module.exports = {
         // `expired` response is terminal and maps to `errored`.)
         const RETRYABLE_STATUSES = new Set(['no_quorum', 'timeout', 'provider_error']);
         if(RETRYABLE_STATUSES.has(String(responseStatus))){
-            getLogger().info("\t ATTEST v1 : id=" + String(requestId).substring(0,16) + '...' +
-                        ' : retryable status=' + responseStatus + ', request left pending for retry');
+            getLogger().info("\t ATTEST v1 : id=" + logField(String(requestId).substring(0,16)) + '...' +
+                        ' : retryable status=' + logField(responseStatus) + ', request left pending for retry');
         } else {
             await this.finishChainResponse(request, data, requestId, responseStatus);
         }
@@ -285,8 +286,8 @@ module.exports = {
         // produce a row whose origin_chain differs from this coin, so no separate
         // activation check is needed and pre-activation replay is untouched.
         if(this.isForeignOrigin(request)){
-            getLogger().info("\t ATTEST v1 : id=" + String(requestId).substring(0,16) + '...' +
-                        ' : origin=' + request.origin_chain + ', callback deferred to the relay leg');
+            getLogger().info("\t ATTEST v1 : id=" + logField(String(requestId).substring(0,16)) + '...' +
+                        ' : origin=' + logField(request.origin_chain) + ', callback deferred to the relay leg');
             return;
         }
 

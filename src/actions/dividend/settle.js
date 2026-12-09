@@ -20,6 +20,7 @@
  ********************************************************************/
 
 const { getLogger } = require('../../observability/index.js');
+const { logField } = require('../../util/log_field.js');
 
 // Installed onto Dividend.prototype by index.js; each method runs with `this` bound to the
 // handler, exactly as the class method it was.
@@ -46,7 +47,7 @@ module.exports = {
         data['STATUS'] = dividend['STATUS'] = status;
 
         // Print status message
-        getLogger().info("\t DIVIDEND : " + dividend['TICK'] + ' : ' + dividend['DIVIDEND_TICK'] + ' : ' + this.util.logAmount(dividend['AMOUNT']) + ' : ' + dividend['STATUS']);
+        getLogger().info("\t DIVIDEND : " + logField(dividend['TICK']) + ' : ' + logField(dividend['DIVIDEND_TICK']) + ' : ' + this.util.logAmount(dividend['AMOUNT']) + ' : ' + logField(dividend['STATUS']));
 
         // Create record in dividends table
         await this.indexerDb.createDividend(dividend);

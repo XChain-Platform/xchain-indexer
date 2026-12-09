@@ -1,4 +1,5 @@
 const { getLogger } = require('../observability/index.js');
+const { logField } = require('../util/log_field.js');
 /*********************************************************************
  *
  * Copyright © 2025–2026 Dankest, LLC
@@ -104,7 +105,7 @@ class Address {
         data['STATUS'] = status;
 
         // Print status message
-        getLogger().info("\t ADDRESS : " + data['SOURCE'] + ' : ' + data['STATUS']);
+        getLogger().info("\t ADDRESS : " + logField(data['SOURCE']) + ' : ' + logField(data['STATUS']));
 
         // Every ADDRESS action writes its `addresses` row, valid or not: that row is the audit trail a
         // client reads the verdict from, so a refused one reads back its `invalid: ...` reason instead of

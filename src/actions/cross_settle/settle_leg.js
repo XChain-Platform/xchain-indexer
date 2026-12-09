@@ -32,6 +32,7 @@ const gateRegistry = require('../../consensus/gate_registry');
 const CROSS_CHAIN_ROYALTY_KEY = 'cross_chain_royalty_activation.CROSS_CHAIN_ROYALTY_ACTIVATION';
 
 const { getLogger } = require('../../observability/index.js');
+const { logField } = require('../../util/log_field.js');
 
 const bounds = require('./settlement_bounds.js');
 
@@ -53,7 +54,7 @@ const bounds = require('./settlement_bounds.js');
 async function settleSwapLeg(data, m, coin, leg, swapInfo){
 
     if(!swapInfo){
-        getLogger().warn("\t CROSS_SETTLE : match=" + String(m.match_id).substring(0,16) + '... : local offer ' + coin + ':' + leg.localActionIndex + ' not found : skipping');
+        getLogger().warn("\t CROSS_SETTLE : match=" + logField(String(m.match_id).substring(0,16)) + '... : local offer ' + logField(coin) + ':' + logField(leg.localActionIndex) + ' not found : skipping');
         return;
     }
     if(swapInfo['SWAP_STATUS'] !== 'open'){
@@ -61,7 +62,7 @@ async function settleSwapLeg(data, m, coin, leg, swapInfo){
         // settlement so we stop re-evaluating it, but move no funds. The record is
         // anchored to a real internal action row so a reorg (which may revive the
         // offer's open status) drops it and the match re-applies.
-        getLogger().info("\t CROSS_SETTLE : match=" + String(m.match_id).substring(0,16) + '... : offer ' + coin + ':' + leg.localActionIndex + ' not open (' + swapInfo['SWAP_STATUS'] + ') : recording no-op settlement');
+        getLogger().info("\t CROSS_SETTLE : match=" + logField(String(m.match_id).substring(0,16)) + '... : offer ' + logField(coin) + ':' + logField(leg.localActionIndex) + ' not open (' + logField(swapInfo['SWAP_STATUS']) + ') : recording no-op settlement');
         await recordNoopSettlement.call(this, data, m, leg.localActionIndex);
         return;
     }
@@ -79,8 +80,8 @@ async function settleSwapLeg(data, m, coin, leg, swapInfo){
     data['ACTION_INDEX'] = await this.indexerDb.createActionIndex(action);
     data['STATUS'] = 'valid';
 
-    getLogger().info("\t CROSS_SETTLE : match=" + String(m.match_id).substring(0,16) + '... : release ' +
-                giveAmount + ' ' + coin + ':' + (leg.giveTick || coin) + ' → ' + leg.payoutAddr + ' : ' + data['STATUS']);
+    getLogger().info("\t CROSS_SETTLE : match=" + logField(String(m.match_id).substring(0,16)) + '... : release ' +
+                logField(giveAmount) + ' ' + logField(coin) + ':' + logField(leg.giveTick || coin) + ' → ' + logField(leg.payoutAddr) + ' : ' + logField(data['STATUS']));
 
     await releaseEscrow.call(this, data, m, coin, leg, giveAmount, swapInfo['SOURCE']);
 
@@ -117,14 +118,14 @@ async function settleOrderLeg(data, m, coin, leg, orderInfo){
     if(orderInfo === undefined)
         orderInfo = await this.indexerDb.getOrderInfo(leg.counterpartyCoin, leg.localActionIndex);
     if(!orderInfo){
-        getLogger().warn("\t CROSS_SETTLE : match=" + String(m.match_id).substring(0,16) + '... : local order ' + coin + ':' + leg.localActionIndex + ' not found : skipping');
+        getLogger().warn("\t CROSS_SETTLE : match=" + logField(String(m.match_id).substring(0,16)) + '... : local order ' + logField(coin) + ':' + logField(leg.localActionIndex) + ' not found : skipping');
         return;
     }
     if(orderInfo['ORDER_STATUS'] !== 'open'){
         // Terminal already (fully filled by a prior pass, cancelled, or expired). Record
         // the settlement so we stop re-evaluating it but move no funds (same
         // reorg-anchored no-op record as the swap leg above).
-        getLogger().info("\t CROSS_SETTLE : match=" + String(m.match_id).substring(0,16) + '... : order ' + coin + ':' + leg.localActionIndex + ' not open (' + orderInfo['ORDER_STATUS'] + ') : recording no-op settlement');
+        getLogger().info("\t CROSS_SETTLE : match=" + logField(String(m.match_id).substring(0,16)) + '... : order ' + logField(coin) + ':' + logField(leg.localActionIndex) + ' not open (' + logField(orderInfo['ORDER_STATUS']) + ') : recording no-op settlement');
         await recordNoopSettlement.call(this, data, m, leg.localActionIndex);
         return;
     }
@@ -170,12 +171,12 @@ async function clampFillToEscrow(data, m, coin, leg, orderInfo){
         let giveRemaining = orderInfo['GIVE_REMAINING'];
         if(giveRemaining !== undefined && giveRemaining !== null){
             if(this.util.bclte(giveRemaining, 0)){
-                getLogger().warn("\t CROSS_SETTLE : match=" + String(m.match_id).substring(0,16) + '... : order ' + coin + ':' + leg.localActionIndex + ' has no give remaining : recording no-op settlement');
+                getLogger().warn("\t CROSS_SETTLE : match=" + logField(String(m.match_id).substring(0,16)) + '... : order ' + logField(coin) + ':' + logField(leg.localActionIndex) + ' has no give remaining : recording no-op settlement');
                 await recordNoopSettlement.call(this, data, m, leg.localActionIndex);
                 return null;
             }
             if(this.util.bclt(giveRemaining, giveAmount)){
-                getLogger().warn("\t CROSS_SETTLE : match=" + String(m.match_id).substring(0,16) + '... : fill ' + giveAmount + ' exceeds give remaining ' + giveRemaining + ' on order ' + coin + ':' + leg.localActionIndex + ' : clamping release to escrow');
+                getLogger().warn("\t CROSS_SETTLE : match=" + logField(String(m.match_id).substring(0,16)) + '... : fill ' + logField(giveAmount) + ' exceeds give remaining ' + logField(giveRemaining) + ' on order ' + logField(coin) + ':' + logField(leg.localActionIndex) + ' : clamping release to escrow');
                 giveAmount = giveRemaining;
             }
         }
@@ -204,8 +205,8 @@ async function applyOrderFill(data, m, coin, leg, orderInfo, giveAmount){
     data['ACTION_INDEX'] = await this.indexerDb.createActionIndex(action);
     data['STATUS'] = 'valid';
 
-    getLogger().info("\t CROSS_SETTLE : match=" + String(m.match_id).substring(0,16) + '... : order fill release ' +
-                giveAmount + ' ' + coin + ':' + (leg.giveTick || coin) + ' → ' + leg.payoutAddr + ' : ' + data['STATUS']);
+    getLogger().info("\t CROSS_SETTLE : match=" + logField(String(m.match_id).substring(0,16)) + '... : order fill release ' +
+                logField(giveAmount) + ' ' + logField(coin) + ':' + logField(leg.giveTick || coin) + ' → ' + logField(leg.payoutAddr) + ' : ' + logField(data['STATUS']));
 
     await releaseEscrow.call(this, data, m, coin, leg, giveAmount, orderInfo['SOURCE']);
 

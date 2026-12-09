@@ -25,6 +25,7 @@ const { buildInjectedExecContext, SYNTH_EXEC_TX_HASH, SYNTH_TAGS } = require('..
 const gateRegistry = require('../../consensus/gate_registry');
 const { callbackParamsOf } = require('../callback_params.js');
 const { getLogger } = require('../../observability/index.js');
+const { logField } = require('../../util/log_field.js');
 
 const CALLBACK_BATCH_POSITION_GATE =
     'attest_callback_batch_position_activation.ATTEST_CALLBACK_BATCH_POSITION_ACTIVATION';
@@ -163,7 +164,7 @@ module.exports = {
         try {
             await this.actions.actionExecute.parse(actionParams, emissionData, null);
             if(emissionData['STATUS'] && emissionData['STATUS'] !== 'valid'){
-                getLogger().warn(warnText + emissionData['STATUS']);
+                getLogger().warn(warnText + logField(emissionData['STATUS']));
             }
             await this.indexerDb.releaseSavepoint(savepoint);
             return emissionActionIndex;

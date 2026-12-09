@@ -38,6 +38,7 @@ const controllerGuardPart = require('./controller_guard.js');
 const settlePart          = require('./settle.js');
 
 const { getLogger } = require('../../observability/index.js');
+const { logField } = require('../../util/log_field.js');
 class Sweep {
 
     // Handle constructing a class instance
@@ -97,7 +98,7 @@ class Sweep {
         data['STATUS'] = sweep['STATUS'] = status;
 
         // Print status message
-        getLogger().info("\t SWEEP : " + sweep['DESTINATION'] + ' : '+ sweep['STATUS']);
+        getLogger().info("\t SWEEP : " + logField(sweep['DESTINATION']) + ' : '+ logField(sweep['STATUS']));
 
         // Create record in sweeps table
         await this.indexerDb.createSweep(sweep);

@@ -22,6 +22,7 @@
  ********************************************************************/
 
 const { getLogger } = require('../../../observability/index.js');
+const { logField } = require('../../../util/log_field.js');
 
 // The strict server rounds a fractional bind to the nearest integer, so an INT UNSIGNED
 // column takes exactly the values inside these two half-unit boundaries.
@@ -40,8 +41,8 @@ async function recordCarrier(carrier, data, slice){
     let storesInU32 = (value) => Number.isFinite(value) &&
         value > U32_ROUNDED_MIN_EXCLUSIVE && value < U32_ROUNDED_MAX_EXCLUSIVE;
     // Print status message
-    getLogger().info("\t DEPLOY v4 : hash=" + data['CODE_HASH'] + ' : ' + chunkIndex + '/' + totalChunks +
-        ' : bytes=' + partBytes + ' : ' + data['STATUS']);
+    getLogger().info("\t DEPLOY v4 : hash=" + logField(data['CODE_HASH']) + ' : ' + logField(chunkIndex) + '/' + logField(totalChunks) +
+        ' : bytes=' + logField(partBytes) + ' : ' + logField(data['STATUS']));
 
     // Persist the chunk (stored valid or invalid so the explorer can surface its status;
     // the DEPLOY assembler reads only VALID rows). A CHUNK_INDEX or TOTAL_CHUNKS that does
