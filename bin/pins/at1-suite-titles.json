@@ -5434,15 +5434,6 @@
       "PersistentSMT.proveMany bounded work @regression falls back to the stored path when the expected leaf differs",
       "PersistentSMT.proveMany bounded work @regression matches per-key proofs, preserves roots, and scales below the prior curve"
     ],
-    "3863f168f47cce2b": [
-      "Utility.logAmount() @regression does not invent a zero for a field an invalid action never supplied",
-      "Utility.logAmount() @regression handles the smallest 18-decimal amounts the protocol allows",
-      "Utility.logAmount() @regression leaves a normal-range bignumber unchanged",
-      "Utility.logAmount() @regression leaves non-numeric text alone rather than coercing it",
-      "Utility.logAmount() @regression passes plain string amounts through byte-identically, trailing zeros included",
-      "Utility.logAmount() @regression renders a sub-1e-7 bignumber in plain decimal, not exponential",
-      "Utility.logAmount() @regression renders an exponential STRING amount in plain decimal too"
-    ],
     "3878ee7e71147c86": [
       "SLASH action handler: equivocation verifier @regression AT the flag-day on mainnet both reads use the BURIED height",
       "SLASH action handler: equivocation verifier @regression BELOW the flag-day both reads use the declared height verbatim",
@@ -6568,6 +6559,16 @@
       "state_checkpoints mirror keeps supersedes_from and rules_digest @regression fresh schema: an ordinary checkpoint mirrors with both fields NULL",
       "state_checkpoints mirror keeps supersedes_from and rules_digest @regression migrated schema: a mirrored superseding row keeps both fields through the INSERT IGNORE apply",
       "state_checkpoints mirror keeps supersedes_from and rules_digest @regression migrated schema: an ordinary checkpoint mirrors with both fields NULL"
+    ],
+    "452ea1b1bb9a0c4c": [
+      "Utility.logAmount() @regression does not invent a zero for a field an invalid action never supplied",
+      "Utility.logAmount() @regression elides an oversized amount so one log line cannot grow with hostile input",
+      "Utility.logAmount() @regression handles the smallest 18-decimal amounts the protocol allows",
+      "Utility.logAmount() @regression leaves a normal-range bignumber unchanged",
+      "Utility.logAmount() @regression leaves non-numeric text alone rather than coercing it",
+      "Utility.logAmount() @regression passes plain string amounts through byte-identically, trailing zeros included",
+      "Utility.logAmount() @regression renders a sub-1e-7 bignumber in plain decimal, not exponential",
+      "Utility.logAmount() @regression renders an exponential STRING amount in plain decimal too"
     ],
     "4549c1e4b7ebd824": [
       "VM oracle stale-round visibility gate (getOracleDataForVM) @regression @tier1 fresh rows are untouched on both sides of the boundary a FRESH tip is identical inert vs active (price present, no marker)",
@@ -22567,7 +22568,7 @@
   "scripts": {
     "test": {
       "fileCount": 1829,
-      "titleCount": 17418,
+      "titleCount": 17419,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -24363,7 +24364,7 @@
         "test/unit/utility/utility.test/fees_and_transforms.test.js": "b0c6c69916c83dff",
         "test/unit/utility/utility.test/format_and_ledger.test.js": "8c20f0a6066f53f4",
         "test/unit/utility/utility.test/validation.test.js": "f16d88684a803df3",
-        "test/unit/utility/utility_log_amount.test.js": "3863f168f47cce2b",
+        "test/unit/utility/utility_log_amount.test.js": "452ea1b1bb9a0c4c",
         "test/unit/utility/value_checks.test.js": "3e3e846e0cb4a5ba",
         "test/unit/xcall-constants-cross-repo.test.js": "049843dad5d3e7f1",
         "test/unit/xchain_indexer/abandon_block_rollback_failure.test.js": "e6d68acf0746746c",
@@ -24799,7 +24800,7 @@
     },
     "test:regression": {
       "fileCount": 1398,
-      "titleCount": 13730,
+      "titleCount": 13731,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -26180,7 +26181,7 @@
         "test/unit/utility/utility.test/fees_and_transforms.test.js": "b0c6c69916c83dff",
         "test/unit/utility/utility.test/format_and_ledger.test.js": "8c20f0a6066f53f4",
         "test/unit/utility/utility.test/validation.test.js": "f16d88684a803df3",
-        "test/unit/utility/utility_log_amount.test.js": "3863f168f47cce2b",
+        "test/unit/utility/utility_log_amount.test.js": "452ea1b1bb9a0c4c",
         "test/unit/xchain_indexer/block_abandoned_promise_log.test.js": "f776c4ebdf58bd9f",
         "test/unit/xchain_indexer/block_loop_db_outage.test.js": "46a0fd81a76c7ce4",
         "test/unit/xchain_indexer/block_parse.test/block_time_sentinel_guard.test.js": "365999ba7f66f31d",
@@ -26992,7 +26993,7 @@
     },
     "test:regression:full": {
       "fileCount": 1398,
-      "titleCount": 13730,
+      "titleCount": 13731,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -28373,7 +28374,7 @@
         "test/unit/utility/utility.test/fees_and_transforms.test.js": "b0c6c69916c83dff",
         "test/unit/utility/utility.test/format_and_ledger.test.js": "8c20f0a6066f53f4",
         "test/unit/utility/utility.test/validation.test.js": "f16d88684a803df3",
-        "test/unit/utility/utility_log_amount.test.js": "3863f168f47cce2b",
+        "test/unit/utility/utility_log_amount.test.js": "452ea1b1bb9a0c4c",
         "test/unit/xchain_indexer/block_abandoned_promise_log.test.js": "f776c4ebdf58bd9f",
         "test/unit/xchain_indexer/block_loop_db_outage.test.js": "46a0fd81a76c7ce4",
         "test/unit/xchain_indexer/block_parse.test/block_time_sentinel_guard.test.js": "365999ba7f66f31d",
