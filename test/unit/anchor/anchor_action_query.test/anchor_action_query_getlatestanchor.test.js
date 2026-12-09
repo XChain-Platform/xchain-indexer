@@ -18,6 +18,7 @@ const assert = require('assert');
 
 const stringifyQueryPlan = require('../../../helpers/query_plan/stringify.js');
 const {
+    CHECKPOINT_SECTION_VERSIONS_SQL,
     LATEST_ANCHOR_SQL,
     validateLatestAnchorParams,
     buildLatestAnchorResponse
@@ -98,7 +99,11 @@ describe('anchor-action-query: getlatestanchor', function () {
         assert.match(LATEST_ANCHOR_SQL, /JOIN index_statuses s FORCE INDEX \(PRIMARY\) ON s\.id = a\.status_id/);
         for (const join of ['index_statuses', 'actions', 'transactions', 'index_transactions', 'blocks'])
             assert.match(LATEST_ANCHOR_SQL, new RegExp('JOIN ' + join + '\\b'), join);
-        assert.match(LATEST_ANCHOR_SQL, /a\.version = 0 AND a\.network = \?/);
+        assert.match(LATEST_ANCHOR_SQL,
+            new RegExp('a\\.version ' + CHECKPOINT_SECTION_VERSIONS_SQL.replace(/[()]/g, '\\$&')));
+        assert.match(LATEST_ANCHOR_SQL, /a\.chain IS NOT NULL/);
+        assert.match(LATEST_ANCHOR_SQL, /a\.network = \?/);
+        assert.doesNotMatch(LATEST_ANCHOR_SQL, /a\.version = 0/);
         assert.match(LATEST_ANCHOR_SQL, /s\.status IN \('valid', 'unverified'\)/);
         assert.match(LATEST_ANCHOR_SQL, /ORDER BY a\.block_index_doge DESC, a\.action_index DESC, a\.section_index DESC\s+LIMIT 1/);
     });

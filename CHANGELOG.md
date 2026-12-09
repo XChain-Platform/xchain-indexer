@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Latest-anchor reads include v3 folded checkpoint sections and exclude rows without a chain.
+
 ## [1.0.0] - 2026-12-05
 
 ### Added
