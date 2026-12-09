@@ -38,9 +38,6 @@
  ********************************************************************/
 'use strict';
 
-process.env.INDEXER_COIN    = process.env.INDEXER_COIN    || 'DOGE';
-process.env.INDEXER_NETWORK = process.env.INDEXER_NETWORK || 'regtest';
-
 const fs     = require('fs');
 const path   = require('path');
 const assert = require('assert');
@@ -177,6 +174,7 @@ async function captureResetQuery(){
 let db, validId;
 
 describe('ATTEST v5 batch head: the reorg reset for an orphaned completion stamp @regression', function(){
+    require('../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     afterEach(function(){ sinon.restore(); });
 
     describe('the query the rollback issues', function(){
@@ -217,6 +215,7 @@ describe('ATTEST v5 batch head: the reorg reset for an orphaned completion stamp
 });
 
 describe('ATTEST v5 batch head: the reorg reset for an orphaned completion stamp @regression', function(){
+    require('../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     afterEach(function(){ sinon.restore(); });
 
     describe('against a real SQL engine', function(){
@@ -275,6 +274,7 @@ describe('ATTEST v5 batch head: the reorg reset for an orphaned completion stamp
 });
 
 describe('ATTEST v5 batch head: the reorg reset for an orphaned completion stamp @regression', function(){
+    require('../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     afterEach(function(){ sinon.restore(); });
 
     describe('against a real SQL engine', function(){
@@ -333,6 +333,7 @@ describe('ATTEST v5 batch head: the reorg reset for an orphaned completion stamp
 // head's verdict is undone only when a chunk of ITS OWN encoding is orphaned, the
 // same (key, author, encoding) identity the forward reassembly reads.
 describe('ATTEST v5 batch head: the reorg reset is scoped to the head\'s own encoding @regression', function(){
+    require('../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     afterEach(function(){ sinon.restore(); });
 
     describe('against a real SQL engine', function(){

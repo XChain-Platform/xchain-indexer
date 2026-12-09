@@ -15,9 +15,6 @@
 // stream can separate them. These cases drive the REAL parser and assert the
 // ANCHOR_FAILED record, and that an accepted anchor emits none.
 
-process.env.INDEXER_COIN = 'DOGE';
-process.env.INDEXER_NETWORK = 'regtest';
-
 const assert = require('assert');
 const sinon  = require('sinon');
 
@@ -67,6 +64,7 @@ function failures() {
 }
 
 describe('ANCHOR_FAILED: a refused anchor is separable from an accepted one @regression', function () {
+    require('../../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     beforeEach(function () {
         observability._resetObservability();
         diag.resetDiagnostics();
@@ -120,6 +118,7 @@ describe('ANCHOR_FAILED: a refused anchor is separable from an accepted one @reg
 });
 
 describe('ANCHOR_FAILED: a refused anchor is separable from an accepted one @regression', function () {
+    require('../../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     beforeEach(function () {
         observability._resetObservability();
         diag.resetDiagnostics();
@@ -179,6 +178,7 @@ describe('ANCHOR_FAILED: a refused anchor is separable from an accepted one @reg
 });
 
 describe('ANCHOR_FAILED: a refused anchor is separable from an accepted one @regression', function () {
+    require('../../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     beforeEach(function () {
         observability._resetObservability();
         diag.resetDiagnostics();

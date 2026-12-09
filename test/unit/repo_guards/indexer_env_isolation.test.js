@@ -12,25 +12,40 @@
 
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const { spawnSync } = require('node:child_process');
+const { spawn } = require('node:child_process');
 
-describe('indexer test environment isolation', function(){
-    it('restores the coin and network after the contract stats test', function(){
-        const repoRoot = path.join(__dirname, '..', '..', '..');
-        const result = spawnSync(process.execPath, [
-            path.join(repoRoot, 'node_modules', 'mocha', 'bin', 'mocha.js'),
-            '--no-config',
-            '--no-package',
-            '--timeout',
-            '30000',
-            '--require',
-            './test/helpers/indexer_env_guard.js',
-            'test/unit/stats/family_contract.test.js',
-        ], {
-            cwd: repoRoot,
-            encoding: 'utf8',
+const REPO_ROOT = path.join(__dirname, '..', '..', '..');
+const GUARD = path.join(REPO_ROOT, 'test', 'helpers', 'indexer_env_guard.js');
+
+function runGuard(args){
+    return new Promise((resolve, reject) => {
+        const child = spawn(process.execPath, [...process.execArgv, GUARD, ...args], {
+            cwd: REPO_ROOT,
+            stdio: ['ignore', 'ignore', 'pipe'],
             timeout: 120000,
         });
-        assert.equal(result.status, 0, result.stdout + result.stderr);
+        let stderr = '';
+        child.stderr.setEncoding('utf8');
+        child.stderr.on('data', chunk => { stderr += chunk; });
+        child.on('error', reject);
+        child.on('close', status => resolve({ status, stderr }));
+    });
+}
+
+describe('indexer test environment isolation', function(){
+    this.timeout(120000);
+
+    it('loads every coverage shard without a coin or network leak', async function(){
+        const results = await Promise.all([1, 2, 3, 4].map(shard =>
+            runGuard([String(shard), '4'])));
+        const failures = results.filter(result => result.status !== 0);
+        assert.deepEqual(failures, []);
+    });
+
+    it('names a deliberate module-load leaker', async function(){
+        const fixture = 'test/fixtures/indexer_env_leaker.fixture.js';
+        const result = await runGuard(['--file', fixture]);
+        assert.equal(result.status, 1);
+        assert.match(result.stderr, /indexer_env_leaker\.fixture\.js: load-time INDEXER_COIN default/);
     });
 });

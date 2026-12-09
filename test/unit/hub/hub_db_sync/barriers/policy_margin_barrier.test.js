@@ -17,9 +17,6 @@
 // connection; the stream watermark is what opens a block on a healthy node otherwise. The
 // list-share barrier's empty-mirror path takes the same drained guard.
 
-process.env.INDEXER_COIN = 'LTC';
-process.env.INDEXER_NETWORK = 'regtest';
-
 const assert = require('assert');
 const sinon  = require('sinon');
 
@@ -45,6 +42,7 @@ const ZERO_STAMP = NOW + 3600;
 const EIGHT_STAMP = NOW + 5 + 240;
 
 describe('policy barrier: content shortcut scoped by the follower stamp window @regression @tier1', function () {
+    require('../../../../helpers/indexer_env.js').useIndexerEnv('LTC', 'regtest');
     it('holds a block while a snapshot signed after the newest local one is due and missing', async function () {
         const sync = makeSync('LTC', ZERO_STAMP);
         await sync.refreshPolicySyncTimestamp(true);
@@ -95,6 +93,7 @@ describe('policy barrier: content shortcut scoped by the follower stamp window @
 });
 
 describe('list share barrier: empty-mirror path needs a drained connection @regression @tier1', function () {
+    require('../../../../helpers/indexer_env.js').useIndexerEnv('LTC', 'regtest');
     it('holds an empty list mirror behind the height watermark until the re-drain', function () {
         const sync = makeSync('LTC', null);
         sync.listShareBootstrapped = true;

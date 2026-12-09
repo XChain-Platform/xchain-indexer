@@ -26,9 +26,6 @@
 // The marker is the whole of that distinction, so these cases pin it on both sides:
 // the after-the-fact stamp always carries it, and no write-time verdict ever does.
 
-process.env.INDEXER_COIN    = 'DOGE';
-process.env.INDEXER_NETWORK = 'regtest';
-
 const assert = require('assert');
 const sinon  = require('sinon');
 const crypto = require('crypto');
@@ -188,6 +185,7 @@ async function writeTimeRefusals(){
 }
 
 describe('ATTEST v5 head: the batch-completion marker @regression', function(){
+    require('../../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
 
     beforeEach(function(){ sinon.stub(ed25519, 'verify').returns(true); });
     afterEach(function(){ sinon.restore(); });
@@ -247,6 +245,7 @@ describe('ATTEST v5 head: the batch-completion marker @regression', function(){
 });
 
 describe('ATTEST v5 head: the batch-completion marker @regression', function(){
+    require('../../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
 
     beforeEach(function(){ sinon.stub(ed25519, 'verify').returns(true); });
     afterEach(function(){ sinon.restore(); });

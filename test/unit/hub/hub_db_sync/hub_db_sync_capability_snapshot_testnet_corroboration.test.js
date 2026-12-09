@@ -20,9 +20,6 @@
 
 'use strict';
 
-process.env.INDEXER_COIN    = 'BTC';
-process.env.INDEXER_NETWORK = 'testnet';
-
 const assert = require('assert');
 const sinon  = require('sinon');
 
@@ -109,6 +106,7 @@ function syncFor(db) {
 afterEach(function () { sinon.restore(); });
 
 describe('capability_snapshots re-derivation on testnet @regression @tier2', function () {
+    require('../../../helpers/indexer_env.js').useIndexerEnv('BTC', 'testnet');
 
     beforeEach(function () { sinon.stub(console, 'error'); });
 

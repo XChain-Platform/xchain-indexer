@@ -10,9 +10,6 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
-process.env.INDEXER_COIN = 'DOGE';
-process.env.INDEXER_NETWORK = 'regtest';
-
 const assert = require('assert');
 
 const AnchorRecovery = require('../../../../bin/recovery.js');
@@ -24,6 +21,7 @@ const quiet = { log: () => {}, util };
 const FORGED = { source_chain: 'LTC', source_action_index: 999999, batch_block_time: 1999999999 };
 
 describe('recovery: unsigned price columns are not proven by the archive', function(){
+    require('../../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     let oracleKeys, crossKeys;
     beforeEach(function(){
         oracleKeys = [makeKeypair(), makeKeypair(), makeKeypair(), makeKeypair()];

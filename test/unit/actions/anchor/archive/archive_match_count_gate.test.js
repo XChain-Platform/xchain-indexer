@@ -10,9 +10,6 @@
 
 'use strict';
 
-process.env.INDEXER_COIN = process.env.INDEXER_COIN || 'DOGE';
-process.env.INDEXER_NETWORK = process.env.INDEXER_NETWORK || 'regtest';
-
 const assert = require('assert');
 const sinon = require('sinon');
 
@@ -107,6 +104,7 @@ function parentRow(network, built){
 }
 
 describe('ANCHOR archive MATCH_COUNT gate', function () {
+    require('../../../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     afterEach(function () { sinon.restore(); });
 
     it('returns null for non-gzip, non-JSON, and archives without a matches array', function () {

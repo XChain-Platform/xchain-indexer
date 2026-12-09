@@ -10,9 +10,6 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
-process.env.INDEXER_COIN = 'DOGE';
-process.env.INDEXER_NETWORK = 'regtest';
-
 const assert = require('assert');
 
 const AnchorRecovery = require('../../../../bin/recovery.js');
@@ -308,4 +305,7 @@ function registerCheckpointPriceTests(){
     registerCheckpointCollisionTest();
 }
 
-describe('AnchorRecovery checkpoint and price tables @regression @tier2', registerCheckpointPriceTests);
+describe('AnchorRecovery checkpoint and price tables @regression @tier2', function(){
+    require('../../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
+    registerCheckpointPriceTests();
+});

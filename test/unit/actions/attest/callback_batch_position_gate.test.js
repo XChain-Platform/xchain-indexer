@@ -10,9 +10,6 @@
 
 'use strict';
 
-process.env.INDEXER_COIN = 'BTC';
-process.env.INDEXER_NETWORK = 'mainnet';
-
 const assert = require('assert');
 const sinon = require('sinon');
 
@@ -23,6 +20,7 @@ const { resolveRootDiscriminator } = require('../../../../src/consensus/batch_ro
 const GATE = 'attest_callback_batch_position_activation.ATTEST_CALLBACK_BATCH_POSITION_ACTIVATION';
 
 describe('ATTEST callback batch position activation @regression @tier3', function () {
+    require('../../../helpers/indexer_env.js').useIndexerEnv('BTC', 'mainnet');
     let handler, executeStub, actionsCtx;
 
     beforeEach(function () {
