@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-06
+
+### Fixed
+
+- The mainnet prelaunch gate admits the operator's exchange addresses as seed sources.
+
 ## [1.0.0] - 2026-12-05
 
 ### Added
