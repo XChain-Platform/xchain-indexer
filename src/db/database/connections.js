@@ -35,6 +35,7 @@ const {
     capabilityReadHeld
 } = require('../../consensus/capability_snapshot_proof/held_read.js');
 const { DB_CONNECTION_UNAVAILABLE } = require('../../consensus/fault_guard.js');
+const { readEnvNow } = require('../../config.js');
 
 const statementTally = new Map();
 const talliedConnections = new WeakMap();
@@ -42,7 +43,7 @@ const tallyConnectionTargets = new WeakMap();
 let statementTallyTimer = null;
 
 function statementTallyEnabled(){
-    return process.env.XCHAIN_INDEXER_STATEMENT_TALLY === '1';
+    return readEnvNow('XCHAIN_INDEXER_STATEMENT_TALLY') === '1';
 }
 
 function statementShape(statement){
@@ -211,9 +212,9 @@ module.exports = {
     // Acquire the transaction mutex (this._txLock). Resolves once the lock is held.
     // Non-reentrant: a single flow must not call this twice before releasing.
     //
-    // `timeoutMs` bounds the WAIT. Unset keeps the block loop's unbounded queue
-    // which is the only correct behaviour for a caller that must eventually run. A public
-    // read-only caller passes a budget instead, because queueing behind a whole block's
+    // `timeoutMs` bounds the WAIT. Unset keeps the block loop's unbounded wait and places
+    // internal work ahead of bounded public waiters while preserving FIFO within each class.
+    // A public read-only caller passes a budget, because queueing behind a whole block's
     // processing is what turned a fee quote into a 25-40s hang and then an explorer 502:
     // the quote's own time box only ever covered the dry-run, never the wait in front of it.
     // Rejects with code TX_LOCK_BUSY, before any connection work, so the caller can answer
@@ -223,14 +224,14 @@ module.exports = {
             this._txLock.locked = true;
             return Promise.resolve();
         }
-        let waiter = { settled: false, grant: null };
-        if(!(Number(timeoutMs) > 0)){
-            return new Promise(resolve => {
+        let bounded = Number(timeoutMs) > 0;
+        let waiter = { settled: false, grant: null, bounded };
+        let wait;
+        if(!bounded){
+            wait = new Promise(resolve => {
                 waiter.grant = resolve;
-                this._txLock.queue.push(waiter);
             });
-        }
-        return new Promise((resolve, reject) => {
+        } else wait = new Promise((resolve, reject) => {
             let timer = setTimeout(() => {
                 if(waiter.settled) return;
                 // Stays in the queue but marked settled; releaseTxLock skips it. Splicing
@@ -244,8 +245,14 @@ module.exports = {
             // Never let a queued waiter's timer alone hold the process open.
             if(timer.unref) timer.unref();
             waiter.grant = () => { clearTimeout(timer); resolve(); };
-            this._txLock.queue.push(waiter);
         });
+        if(bounded) this._txLock.queue.push(waiter);
+        else {
+            let firstBounded = this._txLock.queue.findIndex(next => next.bounded);
+            if(firstBounded === -1) this._txLock.queue.push(waiter);
+            else this._txLock.queue.splice(firstBounded, 0, waiter);
+        }
+        return wait;
     },
 
     // Release the transaction mutex, handing it to the next LIVE waiter. A waiter that
