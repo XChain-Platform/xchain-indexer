@@ -10,9 +10,6 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
-process.env.INDEXER_COIN = process.env.INDEXER_COIN || 'DOGE';
-process.env.INDEXER_NETWORK = process.env.INDEXER_NETWORK || 'regtest';
-
 const assert = require('assert');
 const sinon = require('sinon');
 
@@ -63,6 +60,7 @@ async function run(parentStatus, parentGate, data = chunkData(), parent = parent
 }
 
 describe('ANCHOR chunk-side reassembly parent-status gate @regression @tier1', function () {
+    require('../../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     afterEach(function () { sinon.restore(); });
 
     it('reads mainnet, is boundary-exact on testnet, and is opt-in on regtest', function () {

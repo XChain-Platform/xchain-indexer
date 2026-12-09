@@ -1,8 +1,5 @@
 'use strict';
 
-process.env.INDEXER_COIN = process.env.INDEXER_COIN || 'DOGE';
-process.env.INDEXER_NETWORK = process.env.INDEXER_NETWORK || 'regtest';
-
 // Copyright © 2025-2026 Dankest, LLC
 // Based on XChain Platform by Dankest, LLC - https://dankest.llc
 //
@@ -68,6 +65,7 @@ async function settleMode(feePaymentMode){
 }
 
 describe('EXECUTE fee history @regression @tier1', function () {
+    require('../../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     it('records a native-paid metered fee and its execution payment mode', async function () {
         const { handler } = await settleMode(1);
         assert.strictEqual(handler.feeRecords.length, 1);

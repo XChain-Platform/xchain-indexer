@@ -10,9 +10,6 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
-process.env.INDEXER_COIN = process.env.INDEXER_COIN || 'DOGE';
-process.env.INDEXER_NETWORK = process.env.INDEXER_NETWORK || 'regtest';
-
 const assert = require('assert');
 const sinon = require('sinon');
 const { createBaseData } = require('../../../fixtures/mocks.js');
@@ -28,6 +25,7 @@ function restoreEnv(saved){
 }
 
 describe('ANCHOR v0 checkpoint sequence binding @regression @tier1', function () {
+    require('../../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     let saved;
     let armed;
 

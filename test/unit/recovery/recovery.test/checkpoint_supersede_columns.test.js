@@ -12,9 +12,6 @@
 
 // Exercises archived checkpoint supersede validation and restore fidelity.
 
-process.env.INDEXER_COIN = 'DOGE';
-process.env.INDEXER_NETWORK = 'regtest';
-
 const assert = require('assert');
 
 const { verifyArchive, writeArchive } = require('../../../../bin/recovery/checkpoint_price.js');
@@ -67,6 +64,7 @@ function insertColumns(sql){
 }
 
 describe('recovery checkpoint supersede archive columns @regression @tier1', function(){
+    require('../../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     it('has verifyArchive accept absent, explicit-null, and valid supersede fields', function(){
         for(let row of [base, Object.assign({}, base, {
             supersedes_from: null,

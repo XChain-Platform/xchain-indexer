@@ -10,9 +10,6 @@
 
 'use strict';
 
-process.env.INDEXER_COIN = 'DOGE';
-process.env.INDEXER_NETWORK = 'regtest';
-
 const assert = require('assert');
 const sinon = require('sinon');
 const zlib = require('zlib');
@@ -125,6 +122,7 @@ async function runOrdering(order) {
 }
 
 describe('ANCHOR orphan geometry activation @regression @tier1', function () {
+    require('../../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     let originalActiveAt;
 
     beforeEach(function () {

@@ -40,9 +40,6 @@
 
 'use strict';
 
-process.env.INDEXER_COIN    = 'DOGE';
-process.env.INDEXER_NETWORK = 'regtest';
-
 const assert = require('assert');
 
 const AnchorRecovery = require('../../../bin/recovery.js');
@@ -100,6 +97,7 @@ async function captureDriverSql() {
 }
 
 describe('AnchorRecovery.run() driver replay determinism @regression @tier1', function () {
+    require('../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
 
     it('orders the archive-head driver query by match_batch_seq ASC, action_index ASC', async function () {
         const sql = await captureDriverSql();

@@ -17,9 +17,6 @@
 // the failure modes: CRC corruption, sub-quorum wrapper, fabricated validator
 // sets (the on-chain stake cross-check), and latest-status-wins retraction.
 
-process.env.INDEXER_COIN = 'DOGE';
-process.env.INDEXER_NETWORK = 'regtest';
-
 const assert = require('assert');
 
 const AnchorRecovery = require('../../../bin/recovery.js');
@@ -80,6 +77,7 @@ function foldAwareMemDb(v1s, v2s) {
 }
 
 describe('AnchorRecovery (full-parse recovery) @regression @tier2', function () {
+    require('../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     beforeEach(freshKeys);
 
     it('round-trips a chunked batch: matches + both capability sets rebuilt', async function () {
@@ -129,6 +127,7 @@ describe('AnchorRecovery (full-parse recovery) @regression @tier2', function () 
 });
 
 describe('AnchorRecovery (full-parse recovery) @regression @tier2', function () {
+    require('../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     beforeEach(freshKeys);
 
     it('revive-wins: a later batch re-finalizes a retracted match with NEW content (#3208)', async function () {
@@ -183,6 +182,7 @@ describe('AnchorRecovery (full-parse recovery) @regression @tier2', function () 
 });
 
 describe('AnchorRecovery (full-parse recovery) @regression @tier2', function () {
+    require('../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     beforeEach(freshKeys);
 
     it('skips anchor rows the chain parse recorded as invalid (status filter, not replayed)', async function () {
@@ -239,6 +239,7 @@ describe('AnchorRecovery (full-parse recovery) @regression @tier2', function () 
 });
 
 describe('AnchorRecovery (full-parse recovery) @regression @tier2', function () {
+    require('../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     beforeEach(freshKeys);
 
     // ── The case parse-time authorship cannot judge. A junk chunk broadcast
@@ -355,6 +356,7 @@ function registerFoldArchiveTestsTwo() {
 }
 
 describe('AnchorRecovery (full-parse recovery) @regression @tier2', function () {
+    require('../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     registerFoldEnvironmentHooks();
     registerFoldArchiveTestsOne();
     registerFoldArchiveTestsTwo();

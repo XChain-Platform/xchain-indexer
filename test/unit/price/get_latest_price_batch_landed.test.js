@@ -26,9 +26,6 @@
 
 'use strict';
 
-process.env.INDEXER_COIN    = 'DOGE';
-process.env.INDEXER_NETWORK = 'regtest';
-
 const assert = require('assert');
 const sinon  = require('sinon');
 
@@ -129,6 +126,7 @@ afterEach(function () {
 });
 
 describe('getLatestPrice() landed-batch fee bound @regression @tier1', function () {
+    require('../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
 
     it('the defect, unbounded: the two node kinds price the same block against different rounds', async function () {
         const got = await priceOnBothNodeKinds();
@@ -187,6 +185,7 @@ describe('getLatestPrice() landed-batch fee bound @regression @tier1', function 
 });
 
 describe('PRICE_FEE_BATCH_LANDED_ACTIVATION sizing @regression @tier1', function () {
+    require('../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
 
     // The read src/db/prices/index.js makes, under the key it spells there.
     const at = (height, network, coin) => gateRegistry.activeAt(LANDED_ROW, network, coin, height, null);
