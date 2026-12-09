@@ -79,16 +79,18 @@ describe('HubPushQueue backlog continuation', function () {
         assert.strictEqual(tick.callCount, 1);
         q.stop();
         q.start();
+        const restartedTimer = q.timer;
         gate.resolve({ more: true });
         await clock.tickAsync(0);
-        assert.strictEqual(clock.countTimers(), 1);
+        assert.strictEqual(q.timer, restartedTimer, 'the older generation must not replace the restarted chain');
         await clock.tickAsync(1000);
         assert.strictEqual(tick.callCount, 2);
-        assert.strictEqual(clock.countTimers(), 1);
         await clock.tickAsync(1000);
         assert.strictEqual(tick.callCount, 3);
         q.stop();
-        assert.strictEqual(clock.countTimers(), 0);
+        assert.strictEqual(q.timer, null);
+        await clock.tickAsync(1000);
+        assert.strictEqual(tick.callCount, 3, 'the stopped queue must leave no timer chain alive');
     });
 
     it('keeps the chain alive when a tick rejects', async function () {
