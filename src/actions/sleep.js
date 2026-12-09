@@ -1,4 +1,5 @@
 const { getLogger } = require('../observability/index.js');
+const { logField } = require('../util/log_field.js');
 /*********************************************************************
  *
  * Copyright © 2025–2026 Dankest, LLC
@@ -83,7 +84,7 @@ class Sleep {
         data['STATUS'] = status;
 
         // Print status message
-        getLogger().info("\t SLEEP : " + data['TICK'] + ' : ' + data['RESUME_BLOCK'] + ' : ' + data['STATUS']);
+        getLogger().info("\t SLEEP : " + logField(data['TICK']) + ' : ' + logField(data['RESUME_BLOCK']) + ' : ' + logField(data['STATUS']));
 
         // Create record in messages table
         await this.indexerDb.createSleep(data);

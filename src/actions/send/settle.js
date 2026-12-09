@@ -20,6 +20,7 @@
  ********************************************************************/
 
 const { getLogger } = require('../../observability/index.js');
+const { logField } = require('../../util/log_field.js');
 const { recordProbeLegVerdict } = require('./leg_verdicts.js');
 const ledgerPrecision = require('../../consensus/ledger_amount_precision_gate.js');
 
@@ -228,7 +229,7 @@ module.exports = {
         // Read-only pre-flight only: keep this leg's own verdict (see recordProbeLegVerdict)
         recordProbeLegVerdict(data, send, status);
 
-        getLogger().info("\t SEND : " + send['TICK'] + ' : ' + this.util.logAmount(send['AMOUNT']) + ' : ' + send['DESTINATION'] + ' : '+ data['STATUS']);
+        getLogger().info("\t SEND : " + logField(send['TICK']) + ' : ' + this.util.logAmount(send['AMOUNT']) + ' : ' + logField(send['DESTINATION']) + ' : '+ logField(data['STATUS']));
 
         if(ctx.bulk)
             ctx.sendRows.push(Object.assign({}, send));

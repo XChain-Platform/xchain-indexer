@@ -27,6 +27,7 @@
 const { buildInjectedExecContext, SYNTH_TAGS } = require('../../consensus/exec_context.js');
 const { callbackParamsOf } = require('../callback_params.js');
 const { getLogger } = require('../../observability/index.js');
+const { logField } = require('../../util/log_field.js');
 
 // Callback ceiling: read from the gas schedule so it stays in sync with
 // the VM_XCALL_CALLBACK amount charged at emit time (gateway-emit.js crossExecute).
@@ -118,7 +119,7 @@ async function injectCallback(request, contextData, resultStatus, resultPayload)
     try {
         await this.actions.actionExecute.parse(actionParams, emissionData, null);
         if(emissionData['STATUS'] && emissionData['STATUS'] !== 'valid'){
-            getLogger().warn('XCALL callback execute returned non-valid status: ' + emissionData['STATUS']);
+            getLogger().warn('XCALL callback execute returned non-valid status: ' + logField(emissionData['STATUS']));
         }
         await this.indexerDb.releaseSavepoint(savepoint);
         return emissionActionIndex;

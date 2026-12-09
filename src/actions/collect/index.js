@@ -1,4 +1,5 @@
 const { getLogger } = require('../../observability/index.js');
+const { logField } = require('../../util/log_field.js');
 /*********************************************************************
  *
  * Copyright © 2025–2026 Dankest, LLC
@@ -80,7 +81,7 @@ class Collect {
         data['STATUS'] = status;
 
         // Print status message
-        getLogger().info("\t COLLECT : amount=" + this.util.logAmount(data['AMOUNT']) + ' : ' + data['STATUS']);
+        getLogger().info("\t COLLECT : amount=" + this.util.logAmount(data['AMOUNT']) + ' : ' + logField(data['STATUS']));
 
         // Create record in reward_claims table
         await this.indexerDb.createRewardClaim(data);

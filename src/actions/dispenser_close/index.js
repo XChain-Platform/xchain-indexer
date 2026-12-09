@@ -26,6 +26,7 @@ const closePart  = require('./close.js');
 const settlePart = require('./settle.js');
 
 const { getLogger } = require('../../observability/index.js');
+const { logField } = require('../../util/log_field.js');
 class Dispenser_Close {
 
     // Handle constructing a class instance
@@ -75,7 +76,7 @@ class Dispenser_Close {
             data['STATUS'] = 'valid';
 
             // Print status message
-            getLogger().info("\t DISPENSER_CLOSE : " + this.config['COIN'] + ':' + dispenser['ACTION_INDEX'] + ' : ' + data['STATUS']);
+            getLogger().info("\t DISPENSER_CLOSE : " + this.config['COIN'] + ':' + logField(dispenser['ACTION_INDEX']) + ' : ' + logField(data['STATUS']));
 
             // Observability: a close carrying DISPENSER_STATUS='cancelled' is a
             // cancel (DISPENSER format 1) taking effect. Count it so the volume of

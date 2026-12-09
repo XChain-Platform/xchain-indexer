@@ -50,6 +50,7 @@ const PRICE_WIRE_TRAILING_KEY = 'price_wire_trailing_activation.PRICE_WIRE_TRAIL
 const { isAdmissionEra } = require('../../consensus/gates/mirror_admission_gate.js');
 
 const { getLogger } = require('../../observability/index.js');
+const { logField } = require('../../util/log_field.js');
 class Price {
 
     constructor(action){
@@ -135,7 +136,7 @@ class Price {
 
         this.storePriceBatchFields(data, batch, roundsWire, error);
 
-        getLogger().info("\t PRICE v0 : rounds=" + batch.firstRound + '-' + batch.lastRound + ' count=' + batch.roundCount + ' sigs=' + batch.sigCount + ' : ' + data['STATUS']);
+        getLogger().info("\t PRICE v0 : rounds=" + logField(batch.firstRound) + '-' + logField(batch.lastRound) + ' count=' + logField(batch.roundCount) + ' sigs=' + logField(batch.sigCount) + ' : ' + logField(data['STATUS']));
 
         await this.indexerDb.createPrice(data);
 
@@ -249,7 +250,7 @@ class Price {
         data['STATUS'] = error || 'valid';
 
         // Print status message
-        getLogger().info("\t PRICE v1 : " + data['V1_COIN'] + '/' + data['V1_TICK'] + '/' + data['V1_FIAT'] + ' = ' + data['V1_VALUE'] + ' : ' + data['STATUS']);
+        getLogger().info("\t PRICE v1 : " + logField(data['V1_COIN']) + '/' + logField(data['V1_TICK']) + '/' + logField(data['V1_FIAT']) + ' = ' + logField(data['V1_VALUE']) + ' : ' + logField(data['STATUS']));
 
         // Create record in prices table
         await this.indexerDb.createPrice(data);

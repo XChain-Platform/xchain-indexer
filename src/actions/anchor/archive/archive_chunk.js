@@ -23,6 +23,7 @@ const validate   = require('../validate.js');
 const reassembly = require('../reassembly.js');
 
 const { getLogger } = require('../../../observability/index.js');
+const { logField } = require('../../../util/log_field.js');
 
 // The parent v1 must exist with matching chunk geometry; its absence makes
 // this an orphan (stored, but recovery ignores batches that never assemble).
@@ -75,8 +76,8 @@ async function checkDuplicateChunk(handler, data, parent, scope, error){
 
 // The chunk's log line, failure event and anchor_actions row.
 async function recordChunk(handler, data, parent){
-    getLogger().info("\t ANCHOR v2 : batch " + data['MATCH_BATCH_SEQ'] + ' chunk ' + data['CHUNK_INDEX'] +
-                '/' + data['TOTAL_CHUNKS'] + ' : ' + data['STATUS']);
+    getLogger().info("\t ANCHOR v2 : batch " + logField(data['MATCH_BATCH_SEQ']) + ' chunk ' + logField(data['CHUNK_INDEX']) +
+                '/' + logField(data['TOTAL_CHUNKS']) + ' : ' + logField(data['STATUS']));
 
     // A continuation chunk carries no chain of its own; the batch seq is what
     // ties it back to the head that names one.

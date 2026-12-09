@@ -56,6 +56,7 @@ const { buildInjectedExecContext, SYNTH_TAGS } = require('../../consensus/exec_c
 const XCALL_MAX_HOPS = require('../../protocol/constants.js').XCALL_MAX_HOPS;
 
 const { getLogger } = require('../../observability/index.js');
+const { logField } = require('../../util/log_field.js');
 // The dispatch quorum check and the savepointed target run (./xexec/). Each is called
 // with this handler as the receiver, so both read this.indexerDb / this.actions unchanged.
 const dispatchQuorum = require('./dispatch_quorum.js');
@@ -115,7 +116,7 @@ class Xexec {
     dispatchInScope(c, coin){
         // Network + target scope (belt-and-suspenders; the query pre-filters)
         if(String(c.network || '') !== String(this.config['NETWORK'] || '')){
-            getLogger().warn("\t XEXEC : call=" + String(c.call_id).substring(0,16) + '... : network mismatch (' + c.network + ' != ' + this.config['NETWORK'] + ') - skipping');
+            getLogger().warn("\t XEXEC : call=" + logField(String(c.call_id).substring(0,16)) + '... : network mismatch (' + logField(c.network) + ' != ' + this.config['NETWORK'] + ') - skipping');
             return false;
         }
         if(String(c.target_chain) !== String(coin)) return false;           // not our call
@@ -125,7 +126,7 @@ class Xexec {
         // re-checking here ensures a forged or corrupted mirror row cannot bypass it.
         // Under honest-majority this is never triggered; it guards the injection path.
         if(Number(c.cross_hops) > XCALL_MAX_HOPS){
-            getLogger().warn("\t XEXEC : call=" + String(c.call_id).substring(0,16) + '... : cross_hops (' + c.cross_hops + ') exceeds XCALL_MAX_HOPS (' + XCALL_MAX_HOPS + ') - skipping');
+            getLogger().warn("\t XEXEC : call=" + logField(String(c.call_id).substring(0,16)) + '... : cross_hops (' + logField(c.cross_hops) + ') exceeds XCALL_MAX_HOPS (' + XCALL_MAX_HOPS + ') - skipping');
             return false;
         }
         return true;
@@ -193,7 +194,7 @@ class Xexec {
             // front-stop this (defer the whole block); this early-return is the
             // defensive guard for the residual race / single-host path. The dispatch
             // stays effective + unexecuted and retries on a later block. NOT an error.
-            getLogger().info("\t XEXEC : call=" + String(c.call_id).substring(0,16) + '... : capability snapshot not synced - deferring');
+            getLogger().info("\t XEXEC : call=" + logField(String(c.call_id).substring(0,16)) + '... : capability snapshot not synced - deferring');
             return;
         }
         if(!q.quorumMet){
@@ -239,7 +240,7 @@ class Xexec {
         let detail = q.weighted
             ? 'insufficient signer stake (' + q.validSigners.length + ' valid signers of ' + q.N + ' snapshot keys)'
             : 'insufficient valid signatures (' + q.validSigners.length + '/' + q.N + ')';
-        getLogger().warn("\t XEXEC : call=" + String(c.call_id).substring(0,16) + '... : ' + detail + ' - skipping');
+            getLogger().warn("\t XEXEC : call=" + logField(String(c.call_id).substring(0,16)) + '... : ' + logField(detail) + ' - skipping');
         await this.indexerDb.recordCrossChainCallRejection(
             String(c.call_id).toLowerCase(), 'quorum_not_met', detail, data['BLOCK_INDEX']);
     }
@@ -262,11 +263,11 @@ class Xexec {
     async recordExecutionResult(c, data, coin, executeActionIndex, run){
         let resultStatus = run.resultStatus, returnPayloadB64 = run.returnPayloadB64, gasUsed = run.gasUsed;
 
-        getLogger().info("\t XEXEC : call=" + String(c.call_id).substring(0,16) + '...' +
-                    ' : ' + c.source_chain + ':' + c.source_contract_index +
-                    ' → ' + coin + ':' + c.target_contract_index + ' . ' + c.method +
-                    ' : gas=' + gasUsed + '/' + c.gas_limit +
-                    ' : ' + resultStatus);
+        getLogger().info("\t XEXEC : call=" + logField(String(c.call_id).substring(0,16)) + '...' +
+                    ' : ' + logField(c.source_chain) + ':' + logField(c.source_contract_index) +
+                    ' → ' + logField(coin) + ':' + logField(c.target_contract_index) + ' . ' + logField(c.method) +
+                    ' : gas=' + logField(gasUsed) + '/' + logField(c.gas_limit) +
+                    ' : ' + logField(resultStatus));
 
         await this.indexerDb.recordCrossChainCallExecution(
             data['ACTION_INDEX'], String(c.call_id).toLowerCase(), executeActionIndex,

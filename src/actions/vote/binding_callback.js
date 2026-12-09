@@ -29,6 +29,7 @@ const { rethrowIfInfraFault } = require('../../consensus/fault_guard.js');
 const { buildInjectedExecContext, SYNTH_EXEC_TX_HASH, SYNTH_TAGS } = require('../../consensus/exec_context.js');
 const gateRegistry = require('../../consensus/gate_registry.js');
 const { getLogger } = require('../../observability/index.js');
+const { logField } = require('../../util/log_field.js');
 const { MAX_CODE_SIZE } = require('../../protocol/constants.js');
 const callbackProbeVm = require('./callback_probe_vm.js');
 const { settlementExactAt, exceedsEscrowDecimals, ESCROW_DECIMALS } = require('./validate.js');
@@ -242,7 +243,7 @@ async function fireBindingCallback(poll, data, result){
             if(Number.isInteger(cbDelay) && cbDelay > 0){
                 let dueBlock = parseInt(data['BLOCK_INDEX']) + cbDelay;
                 await this.indexerDb.setPollCallbackDue(poll.action_index, dueBlock);
-                getLogger().info("\t VOTE callback : poll " + poll.action_index + ' timelocked, due at block ' + dueBlock);
+                getLogger().info("\t VOTE callback : poll " + logField(poll.action_index) + ' timelocked, due at block ' + logField(dueBlock));
             } else {
                 let cbIndex = await this.injectCallbackExecute(poll, data, result);
                 if(cbIndex) await this.indexerDb.setPollCallbackIndex(poll.action_index, cbIndex);
@@ -333,10 +334,10 @@ async function runCallbackExecute(poll, actionParams, emissionData, emissionActi
     try {
         await this.actions.actionExecute.parse(actionParams, emissionData, null);
         if(emissionData['STATUS'] && emissionData['STATUS'] !== 'valid')
-            getLogger().warn('\t VOTE callback : execute non-valid (' + emissionData['STATUS'] + '), poll result stands');
+            getLogger().warn('\t VOTE callback : execute non-valid (' + logField(emissionData['STATUS']) + '), poll result stands');
         await this.indexerDb.releaseSavepoint(savepoint);
-        getLogger().info("\t VOTE callback : poll " + poll.action_index + ' -> contract ' +
-                    poll.callback_contract_index + '.' + poll.callback_method + ' (execute ' + emissionActionIndex + ')');
+        getLogger().info("\t VOTE callback : poll " + logField(poll.action_index) + ' -> contract ' +
+                    logField(poll.callback_contract_index) + '.' + logField(poll.callback_method) + ' (execute ' + logField(emissionActionIndex) + ')');
         return emissionActionIndex;
     } catch(e){
         // A throwing callback must not brick the finalized result: roll back only
@@ -347,7 +348,7 @@ async function runCallbackExecute(poll, actionParams, emissionData, emissionActi
         // committing this validator's poll with a silently-dropped callback while
         // healthy peers apply it. A deterministic callback failure still stands.
         rethrowIfInfraFault(e);
-        getLogger().warn('\t VOTE callback : execute threw (' + e.message + '), poll result stands');
+        getLogger().warn('\t VOTE callback : execute threw (' + logField(e && e.message) + '), poll result stands');
         return null;
     }
 }

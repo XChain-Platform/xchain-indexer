@@ -1,4 +1,5 @@
 const { getLogger } = require('../../observability/index.js');
+const { logField } = require('../../util/log_field.js');
 /*********************************************************************
  *
  * Copyright © 2025–2026 Dankest, LLC
@@ -34,11 +35,11 @@ async function recordOrder(handler, st){
 
     // Print status message
     if(format==0)
-        getLogger().info("\t ORDER : " + handler.util.logAmount(data['GIVE_AMOUNT']) + ' ' + handler.config['COIN'] + ':' + data['GIVE_TICK'] + ' = '  +  handler.util.logAmount(data['GET_AMOUNT']) + ' ' + data['GET_COIN'] + ':' + data['GET_TICK'] + ' : ' + data['STATUS']);
+        getLogger().info("\t ORDER : " + handler.util.logAmount(data['GIVE_AMOUNT']) + ' ' + handler.config['COIN'] + ':' + logField(data['GIVE_TICK']) + ' = '  +  handler.util.logAmount(data['GET_AMOUNT']) + ' ' + logField(data['GET_COIN']) + ':' + logField(data['GET_TICK']) + ' : ' + logField(data['STATUS']));
     if(format==1)
-        getLogger().info("\t ORDER_CANCEL : " + handler.config['COIN'] + ':' + data['ORDER_ACTION_INDEX'] + ' : ' + data['STATUS']);
+        getLogger().info("\t ORDER_CANCEL : " + handler.config['COIN'] + ':' + logField(data['ORDER_ACTION_INDEX']) + ' : ' + logField(data['STATUS']));
     if(format==2)
-        getLogger().info("\t ORDER_EDIT: " + handler.config['COIN'] + ':' + data['ORDER_ACTION_INDEX'] + ' : ' + data['STATUS']);
+        getLogger().info("\t ORDER_EDIT: " + handler.config['COIN'] + ':' + logField(data['ORDER_ACTION_INDEX']) + ' : ' + logField(data['STATUS']));
 
     // A cancel or edit whose ORDER_ACTION_INDEX stores as NULL was refused in
     // validateGeneral; its row keeps that refusal under the placeholder 0, which names no

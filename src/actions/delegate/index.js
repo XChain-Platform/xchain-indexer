@@ -1,4 +1,5 @@
 const { getLogger } = require('../../observability/index.js');
+const { logField } = require('../../util/log_field.js');
 /*********************************************************************
  *
  * Copyright © 2025–2026 Dankest, LLC
@@ -110,7 +111,7 @@ class Delegate {
         data['STATUS'] = status;
 
         // Print status message
-        getLogger().info("\t DELEGATE : pubkey=" + data['SIGNING_PUBKEY'] + ' : ' + data['STATUS']);
+        getLogger().info("\t DELEGATE : pubkey=" + logField(data['SIGNING_PUBKEY']) + ' : ' + logField(data['STATUS']));
 
         // Create record in delegations table
         await this.indexerDb.createDelegation(data);
@@ -188,10 +189,10 @@ class Delegate {
         let status = (error) ? error : 'valid';
         data['STATUS'] = status;
 
-        getLogger().info("\t DELEGATE v1 : pubkey=" + String(data['SIGNING_PUBKEY']).substring(0, 16) +
-            '... : target=' + data['TARGET_CONTRACT_INDEX'] +
-            ' : tick=' + data['TICK'] +
-            ' : ' + data['STATUS']);
+        getLogger().info("\t DELEGATE v1 : pubkey=" + logField(String(data['SIGNING_PUBKEY']).substring(0, 16)) +
+            '... : target=' + logField(data['TARGET_CONTRACT_INDEX']) +
+            ' : tick=' + logField(data['TICK']) +
+            ' : ' + logField(data['STATUS']));
 
         await this.indexerDb.createContractDelegation(data);
 
@@ -279,7 +280,7 @@ class Delegate {
         let status = (error) ? error : 'valid';
         data['STATUS'] = status;
 
-        getLogger().info("\t DELEGATE v2 (revoke" + (stakeKeyMode ? ', stake key' : '') + ") : pubkey=" + data['SIGNING_PUBKEY'] + ' : ' + data['STATUS']);
+        getLogger().info("\t DELEGATE v2 (revoke" + (stakeKeyMode ? ', stake key' : '') + ") : pubkey=" + logField(data['SIGNING_PUBKEY']) + ' : ' + logField(data['STATUS']));
 
         // Record the revocation: a stake-key revocation row, or the parent delegation's deactivation
         await this.recordCapabilityRevoke(data, status, stakeKeyMode);
@@ -361,10 +362,10 @@ class Delegate {
         let status = (error) ? error : 'valid';
         data['STATUS'] = status;
 
-        getLogger().info("\t DELEGATE v3 (contract revoke) : pubkey=" + String(data['SIGNING_PUBKEY']).substring(0,16) +
-                    '... : target=' + data['TARGET_CONTRACT_INDEX'] +
-                    ' : tick=' + data['TICK'] +
-                    ' : ' + data['STATUS']);
+        getLogger().info("\t DELEGATE v3 (contract revoke) : pubkey=" + logField(String(data['SIGNING_PUBKEY']).substring(0,16)) +
+                    '... : target=' + logField(data['TARGET_CONTRACT_INDEX']) +
+                    ' : tick=' + logField(data['TICK']) +
+                    ' : ' + logField(data['STATUS']));
 
         // Mark the contract_delegations row's deactivation_block (delegate/settle.js)
         if(status === 'valid')

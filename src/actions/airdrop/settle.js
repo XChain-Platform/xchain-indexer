@@ -20,6 +20,7 @@
  ********************************************************************/
 
 const { getLogger } = require('../../observability/index.js');
+const { logField } = require('../../util/log_field.js');
 const { recordProbeLegVerdict } = require('../send/leg_verdicts.js');
 const gateRegistry = require('../../consensus/gate_registry');
 
@@ -69,7 +70,7 @@ module.exports = {
         // Read-only pre-flight only: keep this leg's own verdict (see recordProbeLegVerdict)
         recordProbeLegVerdict(data, airdrop, status);
 
-        getLogger().info("\t AIRDROP : " + airdrop['TICK'] + ' : ' + this.util.logAmount(airdrop['AMOUNT']) + ' : '+ airdrop['STATUS']);
+        getLogger().info("\t AIRDROP : " + logField(airdrop['TICK']) + ' : ' + this.util.logAmount(airdrop['AMOUNT']) + ' : '+ logField(airdrop['STATUS']));
 
         await this.indexerDb.createAirdrop(airdrop);
 

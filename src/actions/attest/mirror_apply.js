@@ -29,6 +29,7 @@ const avr     = require('./attest_response_verify.js');
 const { rethrowIfInfraFault } = require('../../consensus/fault_guard.js');
 const { synthesizeTxHash, SYNTH_TAGS } = require('../../consensus/exec_context.js');
 const { getLogger } = require('../../observability/index.js');
+const { logField } = require('../../util/log_field.js');
 const { ATTEST_RESPONSE_BODY_MAX_BYTES, MIRROR_TERMINAL_STATUSES } = require('./constants.js');
 const wid     = require('../../consensus/gates/attest_responsible_widening_gate.js');
 
@@ -115,8 +116,8 @@ module.exports = {
         let request   = data['MIRROR_REQUEST'];
         let requestId = String((row && row.request_id) || '').toLowerCase();
         let skip = (why) => {
-            getLogger().info("\t ATTEST mirror : id=" + requestId.substring(0,16) + '...' +
-                        ' : block=' + data['BLOCK_INDEX'] + ' : SKIPPED (' + why + ')');
+            getLogger().info("\t ATTEST mirror : id=" + logField(requestId.substring(0,16)) + '...' +
+                        ' : block=' + logField(data['BLOCK_INDEX']) + ' : SKIPPED (' + logField(why) + ')');
             return { rejected: true, source: 'attestation_responses', row: requestId, code: why };
         };
 
@@ -223,11 +224,11 @@ module.exports = {
             ? JSON.stringify(canonical.map(s => ({ pubkey: s.pubkey, sig: s.sig })))
             : null;
 
-        getLogger().info("\t ATTEST mirror : id=" + requestId.substring(0,16) + '...' +
-                    ' : status=' + data['RESPONSE_STATUS'] +
-                    ' : sigs=' + verdict.validSigs + '/' + request.redundancy +
-                    ' : effective=' + row.effective_time +
-                    ' : block=' + data['BLOCK_INDEX'] + ' (no transaction)');
+        getLogger().info("\t ATTEST mirror : id=" + logField(requestId.substring(0,16)) + '...' +
+                    ' : status=' + logField(data['RESPONSE_STATUS']) +
+                    ' : sigs=' + logField(verdict.validSigs) + '/' + logField(request.redundancy) +
+                    ' : effective=' + logField(row.effective_time) +
+                    ' : block=' + logField(data['BLOCK_INDEX']) + ' (no transaction)');
     },
 
     // Everything the applied row settles: the response row, the request's terminal flip,
@@ -263,8 +264,8 @@ module.exports = {
         // goes back as a v4 and the callback fires there (the same guard the chain path
         // has, for the same reason).
         if(this.isForeignOrigin(request)){
-            getLogger().info("\t ATTEST mirror : id=" + requestId.substring(0,16) + '...' +
-                        ' : origin=' + request.origin_chain + ', callback deferred to the relay leg');
+            getLogger().info("\t ATTEST mirror : id=" + logField(requestId.substring(0,16)) + '...' +
+                        ' : origin=' + logField(request.origin_chain) + ', callback deferred to the relay leg');
             return;
         }
 

@@ -1,6 +1,7 @@
 const { getLogger } = require('../../observability/index.js');
 const gateRegistry = require('../../consensus/gate_registry');
 const { tokenPolicyRejects } = require('../../consensus/order_swap_payout_policy/token_policy');
+const { logField } = require('../../util/log_field.js');
 
 const EMPTY_ALLOW_LIST_KEY = 'empty_allow_list_denies_activation.EMPTY_ALLOW_LIST_DENIES';
 const PAYOUT_POLICY_KEY = 'order_swap_payout_policy_activation.ORDER_SWAP_PAYOUT_POLICY_PER_TOKEN';
@@ -45,7 +46,9 @@ function isTokenReciprocal(orderInfo, matchInfo){
        (String(orderInfo['GIVE_TICK']) !== String(matchInfo['GET_TICK'])  || String(orderInfo['GIVE_COIN']) !== String(matchInfo['GET_COIN']) ||
         String(orderInfo['GET_TICK'])  !== String(matchInfo['GIVE_TICK']) || String(orderInfo['GET_COIN'])  !== String(matchInfo['GIVE_COIN']))){
         if(this.debug)
-            getLogger().info('Skipping non-reciprocal match (tick/coin mismatch)', orderInfo['GIVE_TICK'], orderInfo['GET_TICK'], matchInfo['GIVE_TICK'], matchInfo['GET_TICK']);
+            getLogger().info('Skipping non-reciprocal match (tick/coin mismatch)',
+                logField(orderInfo['GIVE_TICK']), logField(orderInfo['GET_TICK']),
+                logField(matchInfo['GIVE_TICK']), logField(matchInfo['GET_TICK']));
         return false;
     }
     return true;
@@ -195,7 +198,9 @@ module.exports = {
                                  String(orderInfo['GET_COIN']) === String(matchInfo['GIVE_COIN']));
             if(!forwardMirror || !reverseMirror){
                 if(this.debug)
-                    getLogger().info('Skipping non-reciprocal native match (leg mismatch)', orderInfo['GIVE_TICK'], orderInfo['GET_TICK'], matchInfo['GIVE_TICK'], matchInfo['GET_TICK']);
+                    getLogger().info('Skipping non-reciprocal native match (leg mismatch)',
+                        logField(orderInfo['GIVE_TICK']), logField(orderInfo['GET_TICK']),
+                        logField(matchInfo['GIVE_TICK']), logField(matchInfo['GET_TICK']));
                 return false;
             }
         }

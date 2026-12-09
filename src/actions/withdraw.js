@@ -1,4 +1,5 @@
 const { getLogger } = require('../observability/index.js');
+const { logField } = require('../util/log_field.js');
 const { declaresOwnerWithdraw } = require('./deploy/contract_meta.js');
 /*********************************************************************
  *
@@ -94,7 +95,7 @@ class Withdraw {
         data['STATUS'] = status;
 
         // Print status message
-        getLogger().info("\t WITHDRAW : contract=" + data['CONTRACT_ACTION_INDEX'] + ' : ' + data['TICK'] + ' : ' + this.util.logAmount(data['AMOUNT']) + ' : ' + data['STATUS']);
+        getLogger().info("\t WITHDRAW : contract=" + logField(data['CONTRACT_ACTION_INDEX']) + ' : ' + logField(data['TICK']) + ' : ' + this.util.logAmount(data['AMOUNT']) + ' : ' + logField(data['STATUS']));
 
         await this.settleWithdrawal(data, contractAddress, status, guardFee);
     }

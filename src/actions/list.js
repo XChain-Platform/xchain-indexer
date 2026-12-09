@@ -63,6 +63,7 @@ const transferPart   = require('./list/transfer.js');
 const unionPart      = require('./list/union.js');
 
 const { getLogger } = require('../observability/index.js');
+const { logField } = require('../util/log_field.js');
 const { exceedsCodePoints } = require('../db/column_text.js');
 class List {
 
@@ -191,7 +192,7 @@ class List {
         data['STATUS'] = status;
 
         // Print status message
-        getLogger().info("\t LIST : " + data['STATUS']);
+        getLogger().info("\t LIST : " + logField(data['STATUS']));
 
         await this.storeList(data, status, changed.edit, list, changed.invalid, fee);
         await this.rematchMarkets(data, format, status);

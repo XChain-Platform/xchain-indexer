@@ -33,6 +33,7 @@ const gateRegistry = require('../../consensus/gate_registry');
 const { validateKeyProof } = require('../../consensus/key_proof/index.js');
 
 const { getLogger } = require('../../observability/index.js');
+const { logField } = require('../../util/log_field.js');
 
 /**
  * The v1/v2 entry, reached from Stake.parse once FORMAT is known and is not 3.
@@ -230,7 +231,7 @@ async function settleCapabilityStake(data, gas, format, error){
 
     // Print status message
     let label = (format === 2) ? 'STAKE topup' : 'STAKE';
-    getLogger().info("\t " + label + " : amount=" + this.util.logAmount(data['AMOUNT']) + ' : pubkey=' + String(data['SIGNING_PUBKEY']).substring(0, 16) + '... : ' + data['STATUS']);
+    getLogger().info("\t " + logField(label) + " : amount=" + this.util.logAmount(data['AMOUNT']) + ' : pubkey=' + logField(String(data['SIGNING_PUBKEY']).substring(0, 16)) + '... : ' + logField(data['STATUS']));
 
     // Create record in stakes table
     await this.indexerDb.createStake(data);

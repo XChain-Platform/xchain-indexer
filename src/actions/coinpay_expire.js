@@ -1,4 +1,5 @@
 const { getLogger } = require('../observability/index.js');
+const { logField } = require('../util/log_field.js');
 /*********************************************************************
  *
  * Copyright © 2025–2026 Dankest, LLC
@@ -106,7 +107,7 @@ class Coinpay_Expire {
         data['STATUS'] = 'valid';
 
         // Print status message
-        getLogger().info("\t COINPAY_EXPIRE : " + this.config['COIN'] + ':' + obligationInfo['ACTION_INDEX'] + ' : ' + data['STATUS']);
+        getLogger().info("\t COINPAY_EXPIRE : " + this.config['COIN'] + ':' + logField(obligationInfo['ACTION_INDEX']) + ' : ' + logField(data['STATUS']));
 
         // If the seller's order was put into 'cancelling' by a SWEEP with ORDERS=1,
         // residual escrow / ownership must route to the sweep's DESTINATION rather
@@ -131,7 +132,7 @@ class Coinpay_Expire {
                 coinOrder   = getOrderInfo;
                 sellerOrder = giveOrderInfo;
             } else {
-                getLogger().info("\t COINPAY_EXPIRE (skip): ambiguous native roles for match " + obligationInfo['ACTION_INDEX']);
+                getLogger().info("\t COINPAY_EXPIRE (skip): ambiguous native roles for match " + logField(obligationInfo['ACTION_INDEX']));
                 return null;
             }
         } else if(this.util.isNull(giveOrderInfo['GIVE_TICK']) || giveOrderInfo['GIVE_TICK'] == this.config['COIN']){

@@ -23,6 +23,7 @@
 
 const crypto = require('crypto');
 const { getLogger } = require('../../observability/index.js');
+const { logField } = require('../../util/log_field.js');
 const gateRegistry = require('../../consensus/gate_registry');
 
 const REJECTED_CHUNK_STORAGE_CAP_GATE =
@@ -84,9 +85,9 @@ function determineStatus(deploy, run){
     data['STATUS'] = status;
 
     // Print status message
-    getLogger().info("\t DEPLOY : hash=" + run.codeHash + ' : gas=' + run.totalGas +
-        (run.floatWarnings.length > 0 ? ' : FLOAT_WARNINGS=' + run.floatWarnings.length : '') +
-        ' : ' + data['STATUS']);
+    getLogger().info("\t DEPLOY : hash=" + logField(run.codeHash) + ' : gas=' + logField(run.totalGas) +
+        (run.floatWarnings.length > 0 ? ' : FLOAT_WARNINGS=' + logField(run.floatWarnings.length) : '') +
+        ' : ' + logField(data['STATUS']));
 }
 
 /**

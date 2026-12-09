@@ -31,6 +31,7 @@ const ed25519 = require('../../consensus/ed25519.js');
 const swq     = require('../../consensus/stake_weighted_quorum.js');
 
 const { getLogger } = require('../../observability/index.js');
+const { logField } = require('../../util/log_field.js');
 
 /**
  * Verify the cross_chain quorum signatures over the canonical match.
@@ -66,7 +67,7 @@ async function verifyMatchQuorum(m, verdict){
         // the residual race / single-host path. The match stays unsettled + effective and
         // retries on a later block. NOT an error. (Deterministic quorum-N under PARTIAL
         // snapshot arrival is sealed separately by the multi-node design; presence here.)
-        getLogger().info("\t CROSS_SETTLE : match=" + String(m.match_id).substring(0,16) + '... : capability snapshot not synced : deferring');
+        getLogger().info("\t CROSS_SETTLE : match=" + logField(String(m.match_id).substring(0,16)) + '... : capability snapshot not synced : deferring');
         if(verdict) verdict.snapshotAbsent = true;
         return false;
     }
@@ -80,7 +81,7 @@ async function verifyMatchQuorum(m, verdict){
     if(!quorumMet){
         // Genuinely insufficient quorum (the snapshot IS present). Do not
         // record a settlement; a malformed/forged match never settles.
-        getLogger().warn("\t CROSS_SETTLE : match=" + String(m.match_id).substring(0,16) + '... : insufficient ' + (weighted ? 'signer stake' : 'valid signatures (' + validSigners.length + '/' + N + ')') + ' : skipping');
+        getLogger().warn("\t CROSS_SETTLE : match=" + logField(String(m.match_id).substring(0,16)) + '... : insufficient ' + (weighted ? 'signer stake' : 'valid signatures (' + logField(validSigners.length) + '/' + logField(N) + ')') + ' : skipping');
         return false;
     }
 

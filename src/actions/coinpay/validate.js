@@ -1,4 +1,5 @@
 const { getLogger } = require('../../observability/index.js');
+const { logField } = require('../../util/log_field.js');
 /*********************************************************************
  *
  * Copyright © 2025–2026 Dankest, LLC
@@ -33,7 +34,7 @@ module.exports = {
         // Each on-chain output is processed independently; only the output that actually
         // matches a pending obligation settles. Every other output early-exits as a no-op.
         if(!obligationInfo || obligationInfo['COINPAY_STATUS'] != 'pending_coinpay'){
-            getLogger().info("\t COINPAY (skip): obligation " + data['ORDER_MATCH_ACTION_INDEX'] + " " + (obligationInfo ? "status=" + obligationInfo['COINPAY_STATUS'] : "not found"));
+            getLogger().info("\t COINPAY (skip): obligation " + logField(data['ORDER_MATCH_ACTION_INDEX']) + " " + (obligationInfo ? "status=" + logField(obligationInfo['COINPAY_STATUS']) : "not found"));
             await this.indexerDb.deleteActionIndex(data['ACTION_INDEX']);
             return null;
         }

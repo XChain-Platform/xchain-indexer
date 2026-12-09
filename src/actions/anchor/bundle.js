@@ -24,6 +24,7 @@ const quorum   = require('./quorum.js');
 const gateRegistry = require('../../consensus/gate_registry');
 
 const { getLogger } = require('../../observability/index.js');
+const { logField } = require('../../util/log_field.js');
 
 const CHECKPOINT_SEQ_BIND_GATE =
     'anchor_checkpoint_seq_bind_activation.ANCHOR_CHECKPOINT_SEQ_BIND_ACTIVATION';
@@ -102,9 +103,9 @@ async function recordBundle(handler, data, sections, publisherSigs, error){
     data['PUBLISHER_ATTESTATIONS'] = (publisherSigs.length > 0) ? JSON.stringify(publisherSigs) : null;
     if(!data['STATUS']) data['STATUS'] = (error) ? error : 'valid';
 
-    getLogger().info("\t ANCHOR v0 : " + data['NETWORK'] + ' @ snapshot ' + data['SNAPSHOT_BLOCK'] +
-                ' (' + sections.length + ' section(s): ' + sections.map(s => s.CHAIN).join(',') + ')' +
-                ' : ' + data['STATUS']);
+    getLogger().info("\t ANCHOR v0 : " + logField(data['NETWORK']) + ' @ snapshot ' + logField(data['SNAPSHOT_BLOCK']) +
+                ' (' + logField(sections.length) + ' section(s): ' + logField(sections.map(s => s.CHAIN).join(',')) + ')' +
+                ' : ' + logField(data['STATUS']));
 
     // A bundle verdict is all-or-nothing, so one event carries every chain the
     // rejected bundle would have checkpointed. A bundle too malformed to yield

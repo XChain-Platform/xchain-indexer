@@ -32,6 +32,7 @@
 'use strict';
 
 const { getLogger } = require('../../observability/index.js');
+const { logField } = require('../../util/log_field.js');
 const { exceedsText } = require('../../db/column_text.js');
 // The same vendored protocol constants the entry reads (byte-identical to
 // xchain-documentation/protocol/constants.js). Read here rather than passed in
@@ -172,12 +173,12 @@ async function parseRequest(params, data, error){
     let status = (error) ? error : 'valid';
     data['STATUS'] = status;
 
-    getLogger().info("\t XCALL v0 : id=" + (data['CALL_ID'] ? String(data['CALL_ID']).substring(0,16) + '...' : '?') +
-                ' : ' + this.config['COIN'] + ':' + data['CONTRACT_INDEX'] +
-                ' → ' + data['TARGET_CHAIN'] + ':' + data['TARGET_CONTRACT_INDEX'] +
-                ' . ' + data['METHOD'] +
-                ' : gas=' + data['GAS_LIMIT'] + ' hops=' + data['CROSS_HOPS'] +
-                ' : ' + data['STATUS']);
+        getLogger().info("\t XCALL v0 : id=" + logField(data['CALL_ID'] ? String(data['CALL_ID']).substring(0,16) + '...' : '?') +
+                ' : ' + this.config['COIN'] + ':' + logField(data['CONTRACT_INDEX']) +
+                ' → ' + logField(data['TARGET_CHAIN']) + ':' + logField(data['TARGET_CONTRACT_INDEX']) +
+                ' . ' + logField(data['METHOD']) +
+                ' : gas=' + logField(data['GAS_LIMIT']) + ' hops=' + logField(data['CROSS_HOPS']) +
+                ' : ' + logField(data['STATUS']));
 
     await this.indexerDb.createCrossChainCallRequest(data);
     await this.mapper.createMappings(data);

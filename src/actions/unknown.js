@@ -1,4 +1,5 @@
 const { getLogger } = require('../observability/index.js');
+const { logField } = require('../util/log_field.js');
 /*********************************************************************
  *
  * Copyright © 2025–2026 Dankest, LLC
@@ -44,7 +45,7 @@ class Unknown {
         data['STATUS'] = status;
 
         // Print status message
-        getLogger().info("\t UNKNOWN : " + data['STATUS']);
+        getLogger().info("\t UNKNOWN : " + logField(data['STATUS']));
 
         // Store the SOURCE in addresses list
         this.util.addAddressTicker(data['SOURCE']);

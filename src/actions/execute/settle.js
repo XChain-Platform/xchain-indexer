@@ -24,6 +24,7 @@
 'use strict';
 
 const { getLogger } = require('../../observability/index.js');
+const { logField } = require('../../util/log_field.js');
 const gateRegistry = require('../../consensus/gate_registry');
 
 const EXECUTE_FEE_CAP_KEY = 'execute_fee_cap_activation.EXECUTE_FEE_CAP_ACTIVATION';
@@ -116,7 +117,7 @@ async function recordExecution(ctx){
     data['VM_GAS_BILLED']    = ctx.gasBilled;
 
     // Print status message
-    getLogger().info("\t EXECUTE : contract=" + data['CONTRACT_ACTION_INDEX'] + ' : method=' + data['METHOD'] + ' : gas=' + ctx.gasBilled + ((Number(data['CALL_DEPTH']) || 0) > 0 ? ' : depth=' + data['CALL_DEPTH'] : '') + ' : ' + data['STATUS']);
+    getLogger().info("\t EXECUTE : contract=" + logField(data['CONTRACT_ACTION_INDEX']) + ' : method=' + logField(data['METHOD']) + ' : gas=' + logField(ctx.gasBilled) + ((Number(data['CALL_DEPTH']) || 0) > 0 ? ' : depth=' + logField(data['CALL_DEPTH']) : '') + ' : ' + logField(data['STATUS']));
 
     // Create execution record. GAS_USED is the BILLED gas (metered usage net
     // of callee refunds); GAS_LIMIT is this run's ceiling (the caller-funded

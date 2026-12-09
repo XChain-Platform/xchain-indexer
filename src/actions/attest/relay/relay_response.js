@@ -29,6 +29,7 @@ const ATTEST_RELAY_KEY = 'attest_relay_activation.ATTEST_RELAY_ACTIVATION';
 const RELAY_RESPONSE_DEADLINE_KEY = 'attest_relay_response_deadline_activation.ATTEST_RELAY_RESPONSE_DEADLINE_ACTIVATION';
 const { rethrowIfInfraFault } = require('../../../consensus/fault_guard.js');
 const { getLogger } = require('../../../observability/index.js');
+const { logField } = require('../../../util/log_field.js');
 const { HOME_CHAIN } = require('../constants.js');
 
 // The v4 wire, field by field.
@@ -129,11 +130,11 @@ module.exports = {
 
         stampRelayResponseRow.call(this, data, f, request, wire, error);
 
-        getLogger().info("\t ATTEST v4 : id=" + requestId.substring(0,16) + '...' +
-                    ' : home_response=' + homeResponseIdx +
-                    ' : status=' + responseStatus +
-                    ' : snapshot=' + snapshotBlock +
-                    ' : ' + data['STATUS']);
+        getLogger().info("\t ATTEST v4 : id=" + logField(requestId.substring(0,16)) + '...' +
+                    ' : home_response=' + logField(homeResponseIdx) +
+                    ' : status=' + logField(responseStatus) +
+                    ' : snapshot=' + logField(snapshotBlock) +
+                    ' : ' + logField(data['STATUS']));
 
         await this.indexerDb.createAttestationResponse(data);
 

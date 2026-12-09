@@ -48,6 +48,7 @@ const validate   = require('./validate.js');
 const signatures = require('./signatures.js');
 
 const { getLogger } = require('../../observability/index.js');
+const { logField } = require('../../util/log_field.js');
 
 class Rollcall {
 
@@ -135,11 +136,11 @@ class Rollcall {
 
         data['STATUS'] = (error) ? error : 'valid';
 
-        getLogger().info("\t ROLLCALL v" + (v1 ? '1' : '0') + " : epoch=" + epochHeight +
-                    " signers=" + verified.length + "/" + sigs.length +
-                    (v1 ? " gates=" + gates.split(',').length : '') +
-                    " publisher=" + publisher.substring(0, 16) + '...' +
-                    " status=" + data['STATUS']);
+        getLogger().info("\t ROLLCALL v" + (v1 ? '1' : '0') + " : epoch=" + logField(epochHeight) +
+                    " signers=" + logField(verified.length) + "/" + logField(sigs.length) +
+                    (v1 ? " gates=" + logField(gates.split(',').length) : '') +
+                    " publisher=" + logField(publisher.substring(0, 16)) + '...' +
+                    " status=" + logField(data['STATUS']));
 
         return data;
     }

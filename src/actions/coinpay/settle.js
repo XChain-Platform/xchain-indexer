@@ -1,4 +1,5 @@
 const { getLogger } = require('../../observability/index.js');
+const { logField } = require('../../util/log_field.js');
 /*********************************************************************
  *
  * Copyright © 2025–2026 Dankest, LLC
@@ -78,7 +79,7 @@ module.exports = {
                 coinOrder   = getOrderInfo;
                 sellerOrder = giveOrderInfo;
             } else {
-                getLogger().info("\t COINPAY (skip): ambiguous native roles for match " + obligationInfo['ACTION_INDEX']);
+                getLogger().info("\t COINPAY (skip): ambiguous native roles for match " + logField(obligationInfo['ACTION_INDEX']));
                 return null;
             }
         } else if(this.util.isNull(giveOrderInfo['GIVE_TICK']) || giveOrderInfo['GIVE_TICK'] == this.config['COIN']){

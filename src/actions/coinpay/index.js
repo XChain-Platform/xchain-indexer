@@ -1,4 +1,5 @@
 const { getLogger } = require('../../observability/index.js');
+const { logField } = require('../../util/log_field.js');
 /*********************************************************************
  *
  * Copyright © 2025–2026 Dankest, LLC
@@ -120,7 +121,7 @@ class Coinpay {
         this.drawFromPool(pool, obligationInfo, status);
 
         // Print status message
-        getLogger().info("\t COINPAY : " + this.config['COIN'] + ':' + data['ORDER_MATCH_ACTION_INDEX'] + ' : ' + data['STATUS']);
+        getLogger().info("\t COINPAY : " + this.config['COIN'] + ':' + logField(data['ORDER_MATCH_ACTION_INDEX']) + ' : ' + logField(data['STATUS']));
 
         // Record the output this obligation settled against (coinpay/settle.js)
         await this.recordCoinpay(data, obligationInfo, pool, status);

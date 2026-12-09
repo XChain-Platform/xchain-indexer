@@ -1,4 +1,5 @@
 const { getLogger } = require('../../observability/index.js');
+const { logField } = require('../../util/log_field.js');
 /*********************************************************************
  *
  * Copyright © 2025–2026 Dankest, LLC
@@ -61,7 +62,7 @@ class Swap_Expire {
         data['STATUS'] = 'valid';
 
         // Print status message
-        getLogger().info("\t SWAP_EXPIRE : " + this.config['COIN'] + ':' + swapInfo['ACTION_INDEX'] + ' : ' + data['STATUS']);
+        getLogger().info("\t SWAP_EXPIRE : " + this.config['COIN'] + ':' + logField(swapInfo['ACTION_INDEX']) + ' : ' + logField(data['STATUS']));
 
         // Refund the escrow, record the expiry and post the ledger changes (swap_expire/settle.js)
         await this.settleExpiry(data, swapInfo);

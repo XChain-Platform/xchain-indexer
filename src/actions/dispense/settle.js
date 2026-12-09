@@ -25,6 +25,7 @@
 'use strict';
 
 const { getLogger } = require('../../observability/index.js');
+const { logField } = require('../../util/log_field.js');
 
 // Installed onto Dispense.prototype by index.js; each method runs with `this`
 // bound to the handler, exactly as the inline code it was.
@@ -75,7 +76,7 @@ module.exports = {
                 dispenser['GIVE_REMAINING'] = this.util.bcsub(dispenser['GIVE_REMAINING'], dispense['GIVE_AMOUNT'], 64);
 
             // Print status message
-            getLogger().info("\t DISPENSE : " + this.util.logAmount(dispense['GIVE_AMOUNT']) + ' ' + dispenser['GIVE_TICK'] + ' : ' + dispense['STATUS']);
+            getLogger().info("\t DISPENSE : " + this.util.logAmount(dispense['GIVE_AMOUNT']) + ' ' + logField(dispenser['GIVE_TICK']) + ' : ' + logField(dispense['STATUS']));
 
             // Create record in the dispenses table
             await this.indexerDb.createDispense(dispense);

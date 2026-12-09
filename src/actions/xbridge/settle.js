@@ -28,6 +28,7 @@
 'use strict';
 
 const { getLogger } = require('../../observability/index.js');
+const { logField } = require('../../util/log_field.js');
 
 /**
  * Write the verdict, record the action row, and apply the ledger effect of a valid
@@ -57,8 +58,8 @@ async function recordAndSettle(data, xbridge, ctx, fees, format, error){
     xbridge['MIN_DEPTH'] = data['MIN_DEPTH'];
     xbridge['DEST_CHAIN']= data['DEST_CHAIN'];
 
-    getLogger().info("\t XBRIDGE v" + format + " : " + ctx.tick + ' : ' + this.util.logAmount(data['AMOUNT']) +
-                ' : ' + (data['DEST_CHAIN'] || ctx.origin || '') + ' : ' + status);
+    getLogger().info("\t XBRIDGE v" + logField(format) + " : " + logField(ctx.tick) + ' : ' + this.util.logAmount(data['AMOUNT']) +
+                ' : ' + logField(data['DEST_CHAIN'] || ctx.origin || '') + ' : ' + logField(status));
 
     // Record the xbridges row (Database.createXbridge, src/db/xbridges/index.js). The
     // call is unconditional on purpose, because a handler that

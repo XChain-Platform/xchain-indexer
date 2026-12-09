@@ -1,4 +1,5 @@
 const { getLogger } = require('../../observability/index.js');
+const { logField } = require('../../util/log_field.js');
 /*********************************************************************
  *
  * Copyright © 2025–2026 Dankest, LLC
@@ -30,7 +31,7 @@ module.exports = {
         data['STATUS'] = 'valid';
 
         // Print status message
-        getLogger().info("\t SWAP_MATCH : " + this.util.logAmount(swapInfo['GIVE_AMOUNT']) + ' ' + swapInfo['GIVE_COIN'] + ':' + swapInfo['GIVE_TICK'] + ' = '  +  this.util.logAmount(swapInfo['GET_AMOUNT']) + ' ' + swapInfo['GET_COIN'] + ':' + swapInfo['GET_TICK'] + ' : ' + data['STATUS']);
+        getLogger().info("\t SWAP_MATCH : " + this.util.logAmount(swapInfo['GIVE_AMOUNT']) + ' ' + logField(swapInfo['GIVE_COIN']) + ':' + logField(swapInfo['GIVE_TICK']) + ' = '  +  this.util.logAmount(swapInfo['GET_AMOUNT']) + ' ' + logField(swapInfo['GET_COIN']) + ':' + logField(swapInfo['GET_TICK']) + ' : ' + logField(data['STATUS']));
 
         // Array of credits, debits, and escrows
         let credits = [],

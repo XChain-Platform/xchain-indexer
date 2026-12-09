@@ -25,6 +25,7 @@
 
 const divergenceMetrics = require('../../chain/dispenser_divergence_metrics.js');
 const { getLogger } = require('../../observability/index.js');
+const { logField } = require('../../util/log_field.js');
 
 // Installed onto Dispenser.prototype by index.js; each method runs with `this`
 // bound to the handler, exactly as the inline code it was.
@@ -51,11 +52,11 @@ module.exports = {
 
         // Print status message
         if(format==0)
-            getLogger().info("\t DISPENSER : " + this.util.logAmount(data['GIVE_AMOUNT']) + ' ' + this.config['COIN'] + ':' + data['GIVE_TICK'] + ' = '  +  this.util.logAmount(data['GET_AMOUNT']) + ' ' + data['GET_COIN'] + ':' + data['GET_TICK'] + ' : ' + data['STATUS']);
+            getLogger().info("\t DISPENSER : " + this.util.logAmount(data['GIVE_AMOUNT']) + ' ' + this.config['COIN'] + ':' + logField(data['GIVE_TICK']) + ' = '  +  this.util.logAmount(data['GET_AMOUNT']) + ' ' + logField(data['GET_COIN']) + ':' + logField(data['GET_TICK']) + ' : ' + logField(data['STATUS']));
         if(format==1)
-            getLogger().info("\t DISPENSER_CANCEL : " + this.config['COIN'] + ':' + data['DISPENSER_ACTION_INDEX'] + ' : ' + data['STATUS']);
+            getLogger().info("\t DISPENSER_CANCEL : " + this.config['COIN'] + ':' + logField(data['DISPENSER_ACTION_INDEX']) + ' : ' + logField(data['STATUS']));
         if(format==2)
-            getLogger().info("\t DISPENSER_EDIT : " + this.config['COIN'] + ':' + data['DISPENSER_ACTION_INDEX'] + ' : ' + data['STATUS']);
+            getLogger().info("\t DISPENSER_EDIT : " + this.config['COIN'] + ':' + logField(data['DISPENSER_ACTION_INDEX']) + ' : ' + logField(data['STATUS']));
  
         // Create record in dispensers table
         if(format==0)

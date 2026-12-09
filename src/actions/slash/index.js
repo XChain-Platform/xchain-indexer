@@ -85,7 +85,7 @@ const srb     = require('../../consensus/snapshot_reorg_buffer.js');
 const swq = require('../../consensus/stake_weighted_quorum.js'),
       gateRegistry = require('../../consensus/gate_registry.js');
 const { minStakeAt } = require('../../consensus/capability_min_stake_history.js');
-const { getLogger } = require('../../observability/index.js');
+const { getLogger } = require('../../observability/index.js'), { logField } = require('../../util/log_field.js');
 const { exceedsCodePoints } = require('../../db/column_text.js');
 const { fitsUtf8mb3 }       = require('../../db/utf8mb3.js');
 // The proof's own parts. The handler keeps the chain-facing rules (signatures,
@@ -180,10 +180,10 @@ class Slash {
         let status = (error) ? error : 'valid';
         data['STATUS'] = status;
 
-        getLogger().info("\t SLASH : capability=" + String(data['CAPABILITY']) +
-            ' : offender=' + offender.substring(0, 16) + '...' +
-            ' : key=' + equivKey.substring(0, 24) + '...' +
-            ' : ' + status);
+        getLogger().info("\t SLASH : capability=" + logField(data['CAPABILITY']) +
+            ' : offender=' + logField(offender.substring(0, 16)) + '...' +
+            ' : key=' + logField(equivKey.substring(0, 24)) + '...' +
+            ' : ' + logField(status));
 
         await this.settleSlash(data, status, capability, pubkeyId, slot, equivKey);
     }

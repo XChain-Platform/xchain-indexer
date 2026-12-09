@@ -28,6 +28,7 @@ const abw     = require('./attest_batch_wire.js');
 // Picks the row field set a batch must carry from its own signed anchor (see batch_absorb.js).
 const { isAdmissionEra } = require('../../consensus/gates/mirror_admission_gate.js');
 const { getLogger } = require('../../observability/index.js');
+const { logField } = require('../../util/log_field.js');
 const { BATCH_CHAIN } = require('./constants.js');
 
 // Head integer fields must fit their BIGINT UNSIGNED columns on the exact Number the writer binds.
@@ -74,9 +75,9 @@ function stampBatchContinuation(context, data, chunk, error){
     data['STATUS']     = error || 'valid';
     stampBatchColumns(data, chunk, chunk && chunk.ok ? chunk.chunkIndex : null);
 
-    getLogger().info("\t ATTEST v6 : batch=" + String(data['REQUEST_ID']).substring(0,16) + '...' +
-                (chunk && chunk.ok ? ' : chunk=' + chunk.chunkIndex + '/' + chunk.totalChunks : '') +
-                ' : ' + data['STATUS']);
+    getLogger().info("\t ATTEST v6 : batch=" + logField(String(data['REQUEST_ID']).substring(0,16)) + '...' +
+                (chunk && chunk.ok ? ' : chunk=' + logField(chunk.chunkIndex) + '/' + logField(chunk.totalChunks) : '') +
+                ' : ' + logField(data['STATUS']));
 }
 
 // Persist each wire's slot and body slice, plus the head's window fields at slot zero.
@@ -115,12 +116,12 @@ module.exports = {
         data['STATUS']     = error || 'valid';
         stampBatchColumns(data, head, 0);
 
-        getLogger().info("\t ATTEST v5 : batch=" + String(data['REQUEST_ID']).substring(0,16) + '...' +
-                    (head && head.ok ? ' : window=' + head.windowStart + '-' + head.windowEnd +
-                                       ' rows=' + head.rowCount +
-                                       ' anchor=' + head.btcBlockHeight +
-                                       ' chunks=' + head.totalChunks : '') +
-                    ' : ' + data['STATUS']);
+        getLogger().info("\t ATTEST v5 : batch=" + logField(String(data['REQUEST_ID']).substring(0,16)) + '...' +
+                    (head && head.ok ? ' : window=' + logField(head.windowStart) + '-' + logField(head.windowEnd) +
+                                       ' rows=' + logField(head.rowCount) +
+                                       ' anchor=' + logField(head.btcBlockHeight) +
+                                       ' chunks=' + logField(head.totalChunks) : '') +
+                    ' : ' + logField(data['STATUS']));
 
         await this.indexerDb.createAttestationBatchAction(data);
 

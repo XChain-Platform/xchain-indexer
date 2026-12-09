@@ -1,4 +1,5 @@
 const { getLogger } = require('../observability/index.js');
+const { logField } = require('../util/log_field.js');
 /*********************************************************************
  *
  * Copyright © 2025–2026 Dankest, LLC
@@ -89,7 +90,7 @@ class Broadcast {
         data['STATUS'] = status;
 
         // Print status message
-        getLogger().info("\t BROADCAST : " + data['MESSAGE'] + ' : ' +  data['VALUE'] + ' : ' + data['STATUS']);
+        getLogger().info("\t BROADCAST : " + logField(data['MESSAGE']) + ' : ' +  logField(data['VALUE']) + ' : ' + logField(data['STATUS']));
 
         await this.storeBroadcast(data);
 

@@ -37,6 +37,7 @@ const validate = require('./validate.js');
 const settle   = require('./settle.js');
 
 const { getLogger } = require('../../observability/index.js');
+const { logField } = require('../../util/log_field.js');
 class NodeProof {
 
     constructor(action){
@@ -93,11 +94,11 @@ class NodeProof {
 
         data['STATUS'] = (error) ? error : 'valid';
 
-        getLogger().info("\t NODEPROOF v0 : challenge=" + challengeId.substring(0, 16) + '...' +
-                    ' : epoch=' + epochHeight +
-                    ' : pass=' + passList.length +
-                    ' : sigs=' + validSigners +
-                    ' : ' + data['STATUS']);
+        getLogger().info("\t NODEPROOF v0 : challenge=" + logField(challengeId.substring(0, 16)) + '...' +
+                    ' : epoch=' + logField(epochHeight) +
+                    ' : pass=' + logField(passList.length) +
+                    ' : sigs=' + logField(validSigners) +
+                    ' : ' + logField(data['STATUS']));
 
         // A valid verdict writes its verification rows (settle.js).
         if(!error)
