@@ -59,9 +59,9 @@ async function notYetIndexedError(db, blk){
 }
 
 // Emit the bounded rules-filter summary only when the formatter has content.
-function logGatesFilterStats(gatesStats){
+function logGatesFilterStats(gatesStats, rpcName = 'getcapabilityvalidators'){
     let line = gatesFilter.formatGatesFilterStats(gatesStats);
-    if(line) getLogger().info('getcapabilityvalidators: ' + line);
+    if(line) getLogger().info(rpcName + ': ' + line);
 }
 
 // Record whether the effective threshold came from the caller or local config.

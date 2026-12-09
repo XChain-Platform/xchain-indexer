@@ -40,7 +40,7 @@ const { getLogger } = require('../../observability/index.js');
 const { requireStakeWeight, normalizeStakeAmount, capabilityConfig, usesCapabilitySnapshot } = require('../shared.js');
 
 const { createHeldLog } = require('../../consensus/capability_snapshot_proof/held_log.js');
-// Logs, once a minute per row, why a mirror-resolved row is still held.
+// Logs why a mirror-resolved row is still held, with bounded backoff per row and reason.
 const logHeldProof = createHeldLog({ warn: message => getLogger().warn(message) });
 
 const CAPABILITY_SNAPSHOT_PROOF_ACTIVATION =
@@ -87,6 +87,7 @@ async function judgeMirrorResolvedRow(db, row, capability, opts){
         proofRow, proofOpts, capabilityProof.verifyCapabilitySnapshotProof);
     if(result.firstUse) warnFirstUseSetOnce(db, firstUseSetKey);
     if(result.verdict === 'held') logHeldProof(row, result.reason);
+    else logHeldProof.clear(row);
     return result;
 }
 

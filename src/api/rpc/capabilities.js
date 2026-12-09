@@ -228,7 +228,7 @@ function stakeWeightsByCapabilityRpc({ indexer }){
                         db, validators, requestBlock: blk + srb.CANONICAL_REORG_BUFFER,
                         network: indexer.config['NETWORK'], stats: gatesStats
                     });
-                    capabilityValidators.logGatesFilterStats(gatesStats);
+                    capabilityValidators.logGatesFilterStats(gatesStats, 'getstakeweightsbycapability');
                 }
                 let sources = new Set(validators.map(v => v.source));
                 let thresholdSource = (threshold.value !== undefined && threshold.value !== null)

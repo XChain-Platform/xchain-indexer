@@ -97,6 +97,15 @@ function feeQuoteAcquireBudgetMs(CONFIG_ENV){
     return parseInt(CONFIG_ENV.INDEXER_FEEQUOTE_ACQUIRE_TIMEOUT_MS, 10) || 2000;
 }
 
+// Cap how long a public quote that may enter the VM holds the block-loop mutex.
+// Sized so the 2s acquire budget plus this hold fits the explorer's 5s hop.
+const VM_QUOTE_HOLD_CAP_MS = 2500;
+
+function feeQuoteRunTimeoutMs(CONFIG_ENV, entersVm){
+    let timeoutMs = parseInt(CONFIG_ENV.INDEXER_FEEQUOTE_TIMEOUT_MS, 10) || 10000;
+    return entersVm ? Math.min(timeoutMs, VM_QUOTE_HOLD_CAP_MS) : timeoutMs;
+}
+
 // True for the give-up thrown by a bounded transaction-mutex acquire (db.acquireTxLock).
 function isTxLockBusy(e){
     return !!(e && e.code === 'TX_LOCK_BUSY');
@@ -306,7 +315,8 @@ async function mainnetLaunchRefusal(actions, base, action, params, source, known
 //
 // Guardrails for a public endpoint: quotes serialize against the block loop on the db
 // transaction mutex, so each is time-boxed (INDEXER_FEEQUOTE_TIMEOUT_MS, default 10s,
-// instead of the 300s block watchdog) and admission-capped
+// instead of the 300s block watchdog; a run that may enter the VM is further capped at
+// VM_QUOTE_HOLD_CAP_MS) and admission-capped
 // (INDEXER_FEEQUOTE_MAX_PENDING, default 8; beyond it callers get a retryable busy error
 // rather than a queue that could starve block processing).
 // `feeOutputSats` (optional) is the proposed output value in satoshis.
@@ -357,7 +367,8 @@ async function computeFeeQuote(policy, { action, params, source, feeOutputSats }
         return Object.assign(base, { valid: false, busy: true, retryable: true,
             error: 'fee quote busy (' + maxPending + ' quotes already pending); retry shortly' });
 
-    let timeoutMs = parseInt(policy.CONFIG_ENV.INDEXER_FEEQUOTE_TIMEOUT_MS, 10) || 10000;
+    // Kill the dry-run VM worker at this timeout, which bounds the mutex hold.
+    let timeoutMs = feeQuoteRunTimeoutMs(policy.CONFIG_ENV, meteredExecuteQuote || batchExecuteAllowed);
     let acquireMs = feeQuoteAcquireBudgetMs(policy.CONFIG_ENV);
     this._feeQuotePending = (this._feeQuotePending || 0) + 1;
     let run;

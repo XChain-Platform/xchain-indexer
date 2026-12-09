@@ -17,8 +17,17 @@
 const assert = require('assert');
 
 const { actionCounters, reorgFields } = require('../../../../src/api/health/counter_fields');
+const malformedReorgAudit = require('../../../../src/db/events/malformed_reorg_audit.js');
 
 describe('health counter fields', function () {
+    beforeEach(function () {
+        malformedReorgAudit.resetForTests();
+    });
+
+    afterEach(function () {
+        malformedReorgAudit.resetForTests();
+    });
+
     describe('actionCounters()', function () {
         it('returns the action counters from the indexer', function () {
             const counters = { accepted: 4, rejected: 2 };
@@ -44,14 +53,22 @@ describe('health counter fields', function () {
                 lastReorgAt:     1770000000000
             };
 
-            assert.deepStrictEqual(reorgFields(stats), stats);
+            assert.deepStrictEqual(reorgFields(stats), Object.assign({}, stats, {
+                malformedReorgEventsDropped: 0,
+                lastMalformedReorgEventId: null
+            }));
+            malformedReorgAudit.recordMalformedReorgDrop(7, 1770000000000);
+            assert.strictEqual(reorgFields(stats).malformedReorgEventsDropped, 1);
+            assert.strictEqual(reorgFields(stats).lastMalformedReorgEventId, 7);
         });
 
         it('returns null fields when statistics are null or undefined', function () {
             const empty = {
                 reorgsProcessed: null,
                 lastReorgBlock:  null,
-                lastReorgAt:     null
+                lastReorgAt:     null,
+                malformedReorgEventsDropped: 0,
+                lastMalformedReorgEventId: null
             };
 
             assert.deepStrictEqual(reorgFields(null), empty);

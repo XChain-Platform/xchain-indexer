@@ -15,6 +15,7 @@ const sinon = require('sinon');
 
 const HubDbSync = require('../../../../../src/hub/hub_db_sync.js');
 const { HUB_SCHEMA_VERSION } = require('../../../../../src/hub/hub_schema_version.js');
+const { getLogger } = require('../../../../../src/observability/index.js');
 const { CAPABILITY_SNAPSHOT_KEY_CAP, capabilitySnapshotKey } = require(
     '../../../../../src/hub/hub_db_sync/mirror_bounds.js');
 
@@ -362,6 +363,35 @@ describe('capability snapshot proof hold barrier @regression @tier1', function (
         assert.strictEqual(sync.repageOwedSeq('capability_snapshots'), undefined,
             'the retained retry is not a new source gap');
         assert.strictEqual(sync._bootstrapDrained, true, 'the completed bootstrap stays complete');
+    });
+
+    it('summarizes held reasons and snapshot bounds without suppressing retry calls', async function () {
+        const made = makeSync(async row => ({
+            verdict: 'held',
+            reason: row.id === 2 ? 'HTTP 503' : 'HTTP 404',
+        }));
+        const { sync, authoritativeDb } = made;
+        syncs.push(sync);
+        const rows = [
+            proofRow(1, 700, { capability: 'cross_chain' }),
+            proofRow(2, 820, { capability: 'oracle_publish' }),
+            proofRow(3, 920, { capability: 'archive_publish' }),
+        ];
+        for (const heldRow of rows)
+            sync._capabilityProofHolds.set(capabilitySnapshotKey(heldRow), heldRow);
+        const warn = sinon.stub(getLogger(), 'warn');
+
+        await sync.retryHeldCapabilityRows();
+        await sync.retryHeldCapabilityRows();
+
+        assert.strictEqual(authoritativeDb.verifyCapabilitySnapshotRow.callCount, 6,
+            'logging backoff must not suppress a row retry');
+        assert.deepStrictEqual(warn.args.map(args => args[0]), [
+            'Capability snapshot proof retry summary: held by reason HTTP 404=2, HTTP 503=1; ' +
+                'snapshot_block lowest=700 highest=920',
+            'Capability snapshot proof retry summary: held by reason HTTP 404=2, HTTP 503=1; ' +
+                'snapshot_block lowest=700 highest=920',
+        ]);
     });
 
     it('bounds proof requests above a permanent frontier across thousands of rows and drains bridge transfers',
