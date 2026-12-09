@@ -71,12 +71,15 @@ describe('1.0.2 mainnet transaction payment row @regression @tier1', function ()
         }
     });
 
-    it('leaves testnet and regtest active from genesis', function () {
+    it('arms testnet per chain at a recorded height and regtest from genesis', function () {
         const row = ProtocolChanges.get(KEY);
-        assert.strictEqual(row.testnet, 0);
+        assert.strictEqual(row.testnet, ProtocolChanges.UNARMED);
         assert.strictEqual(row.regtest, 0);
         for(const coin of Object.keys(BOUNDARY)){
-            assert.strictEqual(active('testnet', coin, 0), true, coin);
+            const height = row[coin + ':testnet'];
+            assert.ok(Number.isSafeInteger(height) && height > 0, coin);
+            assert.strictEqual(active('testnet', coin, height - 1), false, coin);
+            assert.strictEqual(active('testnet', coin, height), true, coin);
             assert.strictEqual(active('regtest', coin, 0), true, coin);
         }
     });

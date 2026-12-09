@@ -391,7 +391,7 @@ addGate('stateHash.ATTEST_BATCH_HEAD_STATE_HASH_ACTIVATION', 'height', {
 addGate('attest_chain_response_activation.ATTEST_CHAIN_RESPONSE_ACTIVATION', 'height', {
     'BTC:mainnet': 981500,
     mainnet: UNARMED,
-    'BTC:testnet': 166100,
+    'BTC:testnet': 166300,
     testnet: UNARMED,
     regtest: 0,
 });

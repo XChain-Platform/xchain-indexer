@@ -35,8 +35,8 @@ const BODY   = 'hello';
 
 // The heights the selector and the handler are compared at, per network.
 const CASES = {
-    testnet: { mirror: 151324, chain: 166100,
-        blocks: [151323, 151324, 166099, 166100, 166101, null] },
+    testnet: { mirror: 151324, chain: 166300,
+        blocks: [151323, 151324, 166299, 166300, 166301, null] },
     regtest: { mirror: 0, chain: 0, blocks: [0, 1, null] },
     mainnet: { mirror: gateRegistry.get(RESPONSE_MIRROR_KEY).mainnet, chain: 981500,
         blocks: [0, 1, 981499, 981500, null] },
