@@ -244,6 +244,7 @@ run_tier "perf: load regimes (test:perf:regimes)" \
 # Run FROM the parent so sync-coins.sh sees the canonical + vendored pair the
 # way the workflow lays them out (hub checkout beside this repo's checkout).
 sync_coins_check() { (cd "$SIB" && "xchain-hub/bin/sync-coins.sh" --check --only "$(basename "$SELF")"); }
+run_tier "bin test suites" npm run ci:bin
 run_tier "drift: coin-registry byte-identity" sync_coins_check
 run_tier "drift: chain-registry donation projection" node bin/check-chain-registry-donations.js
 run_tier "drift: changed hub_db_sync explorer twins" node bin/check-hub-db-sync-explorer-twins.js
