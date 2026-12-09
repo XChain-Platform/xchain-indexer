@@ -7563,6 +7563,9 @@
       "Utility FIAT dispenser price matching @regression reversePriceMatch() - Mode A, validator snapshot returns null when the oracle produced nothing in the window",
       "Utility FIAT dispenser price matching @regression reversePriceMatch() - Mode A, validator snapshot returns the newest snapshot that yields at least one unit"
     ],
+    "4e73b3e23a390a06": [
+      "action log wire fields @regression @tier1 bounds and escapes hostile fields in representative handler status lines"
+    ],
     "4e8f8ab1fecbfb96": [
       "consensus/vm_lint_destructure_matches_vm: VM activation map @regression @tier1 keeps the indexer regtest activation at genesis",
       "consensus/vm_lint_destructure_matches_vm: VM activation map @regression @tier1 matches every VM mainnet and testnet activation"
@@ -15013,6 +15016,12 @@
       "db.getFullNodeParticipation returns empty when the reward-pass window is non-positive (feature off)",
       "db.getFullNodeParticipation returns the distinct-epoch denominator and per-source passed_epochs + pubkeys"
     ],
+    "a0c7081d41823ec3": [
+      "logField @regression @tier1 bounds a 70000-character field and reports the cut length",
+      "logField @regression @tier1 does not propagate an object string conversion failure",
+      "logField @regression @tier1 escapes CR, LF, tab, ESC and other control bytes",
+      "logField @regression @tier1 handles null, undefined, objects and Buffers without throwing"
+    ],
     "a0cb65e41608df24": [
       "capability proof stall class @regression @tier1 does not classify proof availability as a mirror barrier reason",
       "capability proof stall class @regression @tier1 never refines a wedge away",
@@ -20277,6 +20286,9 @@
       "rollcall_activation the regtest arming opt-in stays inert on every off word, an empty value and a missing env",
       "rollcall_activation the regtest arming opt-in takes a bare non-negative height, for a venue with an indexed prefix"
     ],
+    "e4ae7c1232236dc0": [
+      "security pattern: action status log fields @regression @tier1 wraps concatenated TICK, SOURCE and DESTINATION fields with logField"
+    ],
     "e4bfe77a797e6f03": [
       "Attest (ATTEST) @regression @tier3 ATTEST v5/v6 response batch: a republish after a failed head a republished encoding absorbs although the failed one still fills every low slot",
       "Attest (ATTEST) @regression @tier3 ATTEST v5/v6 response batch: a republish after a failed head a second chunk for a high slot of the republish is still a duplicate",
@@ -22554,8 +22566,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1826,
-      "titleCount": 17412,
+      "fileCount": 1829,
+      "titleCount": 17418,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -22821,6 +22833,7 @@
         "test/unit/actions/list_wire/tick_coin_rules.test.js": "230c6eae15312911",
         "test/unit/actions/list_wire/union_read_bounds.test.js": "841a2b8658cd319e",
         "test/unit/actions/list_wire/union_rules.test.js": "730abbb44622fd07",
+        "test/unit/actions/log_fields/action_log_fields.test.js": "4e73b3e23a390a06",
         "test/unit/actions/market/coinpay.test.js": "c08a70c484e66705",
         "test/unit/actions/market/coinpay.test/order_finalisation.test.js": "f0b2b5a7508e3997",
         "test/unit/actions/market/coinpay.test/roles_and_ownership.test.js": "beeabd8d231e087a",
@@ -23965,6 +23978,7 @@
         "test/unit/list_share/policy/policy_by_reference.test.js": "6cba856a202a9d6f",
         "test/unit/list_share/policy/policy_hash_ref.test.js": "f6c1cdcc5ab66603",
         "test/unit/list_share/policy/policy_ref_due.test.js": "cd23b989ff73f7d3",
+        "test/unit/log_field.test.js": "a0c7081d41823ec3",
         "test/unit/merkle_twin_parity.test.js": "8fae778f6e264e95",
         "test/unit/migration/compat_gate_startup_tables.test.js": "4640ed78651b4c0e",
         "test/unit/migration/db_reconcile_auto_dedup_scope.test.js": "4212b5d3db36de1e",
@@ -24262,6 +24276,7 @@
         "test/unit/security/input-validation/parameter_injection.test.js": "fe3fce070c5e1bad",
         "test/unit/security/sql-safety/decimal_precision.test.js": "347825e427284ec5",
         "test/unit/security/sql-safety/table_whitelist.test.js": "f24b13eaba177c97",
+        "test/unit/security_patterns/action_status_log_fields.test.js": "e4ae7c1232236dc0",
         "test/unit/security_patterns/block_halt_every_action.test.js": "5d8341aa0eac712f",
         "test/unit/security_patterns/block_pass_caps.test.js": "8e5f71bcdccff973",
         "test/unit/security_patterns/dispenser_version_agreement.test.js": "475b1fdd19c3ea74",
@@ -24783,8 +24798,8 @@
       }
     },
     "test:regression": {
-      "fileCount": 1395,
-      "titleCount": 13724,
+      "fileCount": 1398,
+      "titleCount": 13730,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -25043,6 +25058,7 @@
         "test/unit/actions/gas_ceiling_parity.test.js": "e2b041d502050259",
         "test/unit/actions/list_reference_consumers.test.js": "6db7be8d38f236ff",
         "test/unit/actions/list_wire/union_read_bounds.test.js": "841a2b8658cd319e",
+        "test/unit/actions/log_fields/action_log_fields.test.js": "4e73b3e23a390a06",
         "test/unit/actions/market/coinpay.test.js": "c08a70c484e66705",
         "test/unit/actions/market/coinpay.test/order_finalisation.test.js": "f0b2b5a7508e3997",
         "test/unit/actions/market/coinpay.test/roles_and_ownership.test.js": "beeabd8d231e087a",
@@ -25844,6 +25860,7 @@
         "test/unit/list_share/list_share_ticker_fixture.test.js": "8cd03f55d50b185f",
         "test/unit/list_share/parts/list_share_reread.test.js": "66cd41f8bb0bfd3b",
         "test/unit/list_share/plan/list_share_plan.test.js": "0ae3946ca8dca208",
+        "test/unit/log_field.test.js": "a0c7081d41823ec3",
         "test/unit/migration/db_reconcile_auto_dedup_scope.test.js": "4212b5d3db36de1e",
         "test/unit/migration/db_reconcile_fulltext_index.test.js": "918fa176a8537ff6",
         "test/unit/migration/explorer_read_indexes.test.js": "4bff2bbee8505f11",
@@ -26089,6 +26106,7 @@
         "test/unit/security/input-validation/parameter_injection.test.js": "fe3fce070c5e1bad",
         "test/unit/security/sql-safety/decimal_precision.test.js": "347825e427284ec5",
         "test/unit/security/sql-safety/table_whitelist.test.js": "f24b13eaba177c97",
+        "test/unit/security_patterns/action_status_log_fields.test.js": "e4ae7c1232236dc0",
         "test/unit/security_patterns/block_halt_every_action.test.js": "5d8341aa0eac712f",
         "test/unit/security_patterns/block_pass_caps.test.js": "8e5f71bcdccff973",
         "test/unit/security_patterns/dispenser_version_agreement.test.js": "475b1fdd19c3ea74",
@@ -26184,8 +26202,8 @@
       }
     },
     "test:regression:fast": {
-      "fileCount": 780,
-      "titleCount": 7802,
+      "fileCount": 783,
+      "titleCount": 7808,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -26276,6 +26294,7 @@
         "test/unit/actions/file_multipart_uncapped.test.js": "70492ab9942ca4fa",
         "test/unit/actions/file_multipart_verdict.test.js": "4952d6cf78701508",
         "test/unit/actions/gas_ceiling_parity.test.js": "e2b041d502050259",
+        "test/unit/actions/log_fields/action_log_fields.test.js": "4e73b3e23a390a06",
         "test/unit/actions/market/dispense_payment_tally_scale.test.js": "2b43cec5c7ef3f91",
         "test/unit/actions/market/dispenser.test/supplementary_get_address.test.js": "e61d439e6f2e1f69",
         "test/unit/actions/market/dispenser_close.test.js": "b88f87cbbf13cf8b",
@@ -26748,6 +26767,7 @@
         "test/unit/list_share/list_share_ticker_fixture.test.js": "8cd03f55d50b185f",
         "test/unit/list_share/parts/list_share_reread.test.js": "66cd41f8bb0bfd3b",
         "test/unit/list_share/plan/list_share_plan.test.js": "0ae3946ca8dca208",
+        "test/unit/log_field.test.js": "a0c7081d41823ec3",
         "test/unit/migration/db_reconcile_auto_dedup_scope.test.js": "4212b5d3db36de1e",
         "test/unit/migration/key_witness/assert_unique_key_witness.test.js": "bc0fdae14389c0fc",
         "test/unit/migration/key_witness/committed_auto_files.test.js": "47b5ee89067e58ec",
@@ -26915,6 +26935,7 @@
         "test/unit/security/input-validation/parameter_injection.test.js": "fe3fce070c5e1bad",
         "test/unit/security/sql-safety/decimal_precision.test.js": "347825e427284ec5",
         "test/unit/security/sql-safety/table_whitelist.test.js": "f24b13eaba177c97",
+        "test/unit/security_patterns/action_status_log_fields.test.js": "e4ae7c1232236dc0",
         "test/unit/security_patterns/block_halt_every_action.test.js": "5d8341aa0eac712f",
         "test/unit/security_patterns/block_pass_caps.test.js": "8e5f71bcdccff973",
         "test/unit/setup/equivalence_schema_migrations.test.js": "ed1bf127f12c7630",
@@ -26970,8 +26991,8 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 1395,
-      "titleCount": 13724,
+      "fileCount": 1398,
+      "titleCount": 13730,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -27230,6 +27251,7 @@
         "test/unit/actions/gas_ceiling_parity.test.js": "e2b041d502050259",
         "test/unit/actions/list_reference_consumers.test.js": "6db7be8d38f236ff",
         "test/unit/actions/list_wire/union_read_bounds.test.js": "841a2b8658cd319e",
+        "test/unit/actions/log_fields/action_log_fields.test.js": "4e73b3e23a390a06",
         "test/unit/actions/market/coinpay.test.js": "c08a70c484e66705",
         "test/unit/actions/market/coinpay.test/order_finalisation.test.js": "f0b2b5a7508e3997",
         "test/unit/actions/market/coinpay.test/roles_and_ownership.test.js": "beeabd8d231e087a",
@@ -28031,6 +28053,7 @@
         "test/unit/list_share/list_share_ticker_fixture.test.js": "8cd03f55d50b185f",
         "test/unit/list_share/parts/list_share_reread.test.js": "66cd41f8bb0bfd3b",
         "test/unit/list_share/plan/list_share_plan.test.js": "0ae3946ca8dca208",
+        "test/unit/log_field.test.js": "a0c7081d41823ec3",
         "test/unit/migration/db_reconcile_auto_dedup_scope.test.js": "4212b5d3db36de1e",
         "test/unit/migration/db_reconcile_fulltext_index.test.js": "918fa176a8537ff6",
         "test/unit/migration/explorer_read_indexes.test.js": "4bff2bbee8505f11",
@@ -28276,6 +28299,7 @@
         "test/unit/security/input-validation/parameter_injection.test.js": "fe3fce070c5e1bad",
         "test/unit/security/sql-safety/decimal_precision.test.js": "347825e427284ec5",
         "test/unit/security/sql-safety/table_whitelist.test.js": "f24b13eaba177c97",
+        "test/unit/security_patterns/action_status_log_fields.test.js": "e4ae7c1232236dc0",
         "test/unit/security_patterns/block_halt_every_action.test.js": "5d8341aa0eac712f",
         "test/unit/security_patterns/block_pass_caps.test.js": "8e5f71bcdccff973",
         "test/unit/security_patterns/dispenser_version_agreement.test.js": "475b1fdd19c3ea74",
