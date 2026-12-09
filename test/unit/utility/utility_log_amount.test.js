@@ -73,4 +73,12 @@ describe('Utility.logAmount() @regression', function () {
         // Carries an 'e' but is not numeric: must survive the exponential branch.
         assert.strictEqual(util.logAmount('one'), 'one');
     });
+
+    it('elides an oversized amount so one log line cannot grow with hostile input', function () {
+        const out = util.logAmount('1'.repeat(10000));
+        assert.ok(out.length < 200, 'elided output must stay short, got ' + out.length);
+        assert.ok(out.startsWith('1'.repeat(128)));
+        assert.ok(out.endsWith('(10000 chars)'));
+        assert.strictEqual(util.logAmount('1'.repeat(128)), '1'.repeat(128), 'at the cap it is unchanged');
+    });
 });
