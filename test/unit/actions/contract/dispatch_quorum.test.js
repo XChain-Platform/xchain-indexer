@@ -152,17 +152,18 @@ describe('XEXEC dispatch snapshot resolution @regression @tier3', function () {
         assert.strictEqual((await f.verify()).quorumMet, true);
     });
 
-    it('ships mainnet at the 1.0.2 heights, regtest at zero and testnet unarmed', function () {
+    it('ships mainnet at the 1.0.2 heights, regtest at zero and testnet at its armed heights', function () {
         assert.deepStrictEqual(gateRegistry.get(GATE), {
             mainnet: 981500, 'BTC:mainnet': 981500, 'LTC:mainnet': 3235500, 'DOGE:mainnet': 6512500,
+            'BTC:testnet': 166100, 'LTC:testnet': 5162100, 'DOGE:testnet': 68162700,
             testnet: UNARMED, regtest: 0,
         });
     });
 
     it('preserves the testnet declared lookup before its activation', async function () {
-        const f = fixture('BTC', { network: 'testnet' });
-        f.set(declared, [oldSigner.validator]);
-        f.set(buried, [newSigner.validator]);
+        const f = fixture('BTC', { network: 'testnet', snapshot_block: 166099 });
+        f.set(166099, [oldSigner.validator]);
+        f.set(166093, [newSigner.validator]);
         f.sign(oldSigner);
         assert.strictEqual((await f.verify()).quorumMet, true);
     });
