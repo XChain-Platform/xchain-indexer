@@ -19,12 +19,17 @@ process.env.INDEXER_COIN = 'BTC';
 process.env.INDEXER_NETWORK = 'regtest';
 
 const assert = require('assert');
+const sinon = require('sinon');
 
 const Utility = require('../../../../src/utility.js');
+const { stubActiveAt } = require('../../../helpers/gate_modules.js');
 const { LapWorld, hashOf } = require('./helpers/lap_world.js');
 
 // Lap length in blocks: a readable request is examined within 2 * LAP - 1 blocks.
 const LAP = 6;
+const CHAIN_RESPONSE_KEY = 'attest_chain_response_activation.ATTEST_CHAIN_RESPONSE_ACTIVATION';
+
+function pinMirrorEra() { stubActiveAt(sinon, CHAIN_RESPONSE_KEY, false); }
 
 async function run(world, from, to, perBlock) {
     const util = new Utility();
@@ -56,6 +61,8 @@ async function sameDeadlineAttack(inert, grind) {
 
 describe('ATTEST mirror lap scan: inert rows cannot starve a bindable request', function () {
     this.timeout(120000);
+    beforeEach(pinMirrorEra);
+    afterEach(function () { sinon.restore(); });
 
     it('binds a victim behind 200 id-ground inert rows at its own deadline and a guard row at every earlier one', async function () {
         const { world, victim } = await sameDeadlineAttack(200, true);
@@ -114,6 +121,8 @@ async function relayLoad(perBlock, kind) {
 
 describe('ATTEST mirror lap scan: relay-inflated pending sets', function () {
     this.timeout(300000);
+    beforeEach(pinMirrorEra);
+    afterEach(function () { sinon.restore(); });
 
     it('keeps every 20-block request inside its window under 140 inert relay rows a block', async function () {
         const { world, judged, peak } = await relayLoad(140, 'inert');

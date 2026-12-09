@@ -19,8 +19,11 @@ process.env.INDEXER_NETWORK = 'regtest';
 
 const assert = require('assert');
 const crypto = require('crypto');
+const sinon = require('sinon');
 
 const Utility  = require('../../../../../src/utility.js');
+const { stubActiveAt } = require('../../../../helpers/gate_modules.js');
+const CHAIN_RESPONSE_KEY = 'attest_chain_response_activation.ATTEST_CHAIN_RESPONSE_ACTIVATION';
 
 const { REQ_BLOCK, DEADLINE, EFFECTIVE_T, mirrorRow, requestRow } = require('./helpers/rows.js');
 
@@ -62,7 +65,11 @@ const idsOf = (applied) => applied.map(a => a.response.request_id);
 
 describe('ATTEST hub-mirror response applier @regression @tier3', function () {
     describe('per-block cap (ATTEST_MAX_MIRROR_APPLIES_PER_BLOCK)', function () {
-        beforeEach(function () { util = new Utility(); });
+        beforeEach(function () {
+            stubActiveAt(sinon, CHAIN_RESPONSE_KEY, false);
+            util = new Utility();
+        });
+        afterEach(function () { sinon.restore(); });
 
         it('takes exactly the cap at B, in the applier order', function () {
             const { requests, rows, order } = aligned(BURST);

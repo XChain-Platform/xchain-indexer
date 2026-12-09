@@ -80,6 +80,7 @@ function setupEffects() {
     indexer.util.resetLists();
     sinon.stub(swq, 'isStakeWeightedQuorumActive').returns(false);
     stubActiveAt(sinon, 'attest_admission_activation.ATTEST_ADMISSION_ACTIVATION', false);
+    stubActiveAt(sinon, 'attest_chain_response_activation.ATTEST_CHAIN_RESPONSE_ACTIVATION', false);
     sinon.stub(ed25519, 'verify').returns(true);
     return { indexer, actionsCtx, handler, executeStub };
 }

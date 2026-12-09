@@ -32,7 +32,7 @@ describe('validator wire actions @regression @tier1', function(){
         assert.deepStrictEqual(Object.keys(wire.VALIDATOR_WIRE_FORMATS).sort(), Object.keys(admitted).sort());
 
         for(const [name, format] of [['PRICE', 1], ['NODEPROOF', 1], ['ROLLCALL', 2], ['ATTEST', 0],
-            ['ATTEST', 2], ['ANCHOR', 4], ['PRICE', 2], ['NODEPROOF', 9], ['ROLLCALL', 7], ['ATTEST', 7]])
+            ['ATTEST', 2], ['ATTEST', 7], ['ANCHOR', 4], ['PRICE', 2], ['NODEPROOF', 9], ['ROLLCALL', 7]])
             assert.strictEqual(is(join(name, format, 'x')), false, name + ' ' + format);
     });
 

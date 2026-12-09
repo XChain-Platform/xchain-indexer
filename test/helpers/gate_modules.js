@@ -110,6 +110,7 @@ const REPLACED_STEMS = Object.freeze([
 // callers read the row through activeAt() by its literal key from the start.
 // Kept apart from REPLACED_STEMS so that list stays the W4 and W5 census.
 const REGISTRY_ONLY_STEMS = Object.freeze([
+    'attest_chain_response_activation',
     'archive_body_digest_activation',
     'deploy_chunk_group_activation',
     'dispatch_quorum',

@@ -18,11 +18,14 @@ process.env.INDEXER_COIN = 'BTC';
 process.env.INDEXER_NETWORK = 'regtest';
 
 const assert = require('assert');
+const sinon = require('sinon');
 
 const Utility = require('../../../../src/utility.js');
+const { stubActiveAt } = require('../../../helpers/gate_modules.js');
 const { LapWorld, hashOf } = require('./helpers/lap_world.js');
 
 const LAP = 6;
+const CHAIN_RESPONSE_KEY = 'attest_chain_response_activation.ATTEST_CHAIN_RESPONSE_ACTIVATION';
 
 async function run(world, from, to, perBlock) {
     const util = new Utility();
@@ -45,6 +48,8 @@ function mixedLoad(world, b) {
 
 describe('ATTEST mirror lap scan: rules', function () {
     this.timeout(300000);
+    beforeEach(function () { stubActiveAt(sinon, CHAIN_RESPONSE_KEY, false); });
+    afterEach(function () { sinon.restore(); });
 
     it('binds the same requests at the same blocks and stages the same laps whether or not the hub holds the inert rows', async function () {
         const holding = new LapWorld({ holdInert: true });

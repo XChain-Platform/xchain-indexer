@@ -116,7 +116,7 @@ function orderedApplicableAttestationItems(util, deps, mirrorRows, requestRows, 
     // Keyed on B as handed in, never on the coerced `block`: Number(null) is 0, and 0 is
     // above an activation armed at height 0.
     let admission = isMirrorAdmissionConsumerActive(chain, network, blockIndex);
-    let { byId, fallThroughIds } = pendingMirrorRequests(requestRows, block, network);
+    let { byId, fallThroughIds } = pendingMirrorRequests(util, requestRows, block, network);
     if(byId.size === 0) return [];
 
     let { chosen, candidatesById } = chooseMirrorRows(deps, mirrorRows, byId, fallThroughIds,
@@ -135,7 +135,7 @@ function orderedApplicableAttestationItems(util, deps, mirrorRows, requestRows, 
 // full candidate list. Kept beside byId rather than stamped onto the request row
 // because that row is handed to the handler as data['MIRROR_REQUEST'] and must
 // stay the row the local read returned.
-function pendingMirrorRequests(requestRows, block, network){
+function pendingMirrorRequests(util, requestRows, block, network){
     let byId = new Map();
     let fallThroughIds = new Set();
     for(let req of (requestRows || [])){
@@ -145,6 +145,12 @@ function pendingMirrorRequests(requestRows, block, network){
         // local row. actions/attest/response.js's isMirrorEraRequest reads the same row: the
         // applier re-checks it as its own gate, and the chain-side gate calls it too.
         if(!gateRegistry.activeAt(RESPONSE_MIRROR_KEY, network, null, req.block_index, null)) continue;
+        // Lazy to keep the utility entry free of an action-handler load cycle.
+        const responsePart = require('../../actions/attest/response.js');
+        if(responsePart.chainEra.call({ config: {
+            NETWORK: network,
+            COIN: util.config && util.config['COIN'],
+        } }, req)) continue;
         let reqId = String(req.request_id).toLowerCase();
         byId.set(reqId, req);
         // Evaluated HERE, beside the mirror-era check and off the same field:

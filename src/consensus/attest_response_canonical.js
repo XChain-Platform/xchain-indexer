@@ -83,7 +83,7 @@
 'use strict';
 
 // Zero-require module; the encoder and the era gate are the same twin the hub signs with.
-const { admissionCanonicalField } = require('./gates/mirror_admission_gate.js');
+const { admissionCanonicalField, isAdmissionEra, encodeAdmitBlocks } = require('./gates/mirror_admission_gate.js');
 
 // The label the hub's builder hands the era gate, kept identical so the two call shapes match.
 const ADMISSION_FIELD_LABEL = 'AttestationConsensus';
@@ -146,7 +146,10 @@ function buildResponseCanonicalRaw(fields){
     }
     if(fields.requestBlock === undefined) return raw;
     let map = (fields.admitBlocks === undefined) ? null : fields.admitBlocks;
-    return raw + admissionCanonicalField(ADMISSION_FIELD_LABEL, fields.network, fields.requestBlock, map);
+    let tail = admissionCanonicalField(ADMISSION_FIELD_LABEL, fields.network, fields.requestBlock, map);
+    if(fields.forceAdmission === true && !isAdmissionEra(fields.network, fields.requestBlock))
+        tail = MIRROR_FIELD_SEPARATOR + encodeAdmitBlocks(map);
+    return raw + tail;
 }
 
 module.exports = {

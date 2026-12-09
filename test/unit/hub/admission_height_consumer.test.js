@@ -30,6 +30,9 @@ process.env.INDEXER_NETWORK = 'regtest';
 const assert = require('assert');
 const sinon  = require('sinon');
 const path   = require('path');
+const gateRegistry = require('../../../src/consensus/gate_registry');
+
+const CHAIN_RESPONSE_KEY = 'attest_chain_response_activation.ATTEST_CHAIN_RESPONSE_ACTIVATION';
 
 // Every module that closes over the activation resolver at require time.
 const ARMED_MODULES = [
@@ -105,9 +108,28 @@ function mainnetProducerActive(h) {
 
 function setupArmedModules() { armed = armModules(); }
 function restoreArmedModules() { if (armed) armed.restore(); armed = null; }
+// Stub the chain-response row per case: a root-level afterEach(sinon.restore) in another
+// suite file strips any default-sandbox stub a before hook holds across cases.
+function stubChainGate() {
+    const realGet = gateRegistry.get;
+    armed.chainGate = sinon.stub(gateRegistry, 'get').callsFake((key) => {
+        const row = realGet.call(gateRegistry, key);
+        return key === CHAIN_RESPONSE_KEY
+            ? Object.assign({}, row, { regtest: null, 'BTC:regtest': null })
+            : row;
+    });
+}
+function restoreChainGate() {
+    if (armed && armed.chainGate) armed.chainGate.restore();
+    if (armed) armed.chainGate = null;
+}
 const ARMED_TITLE = 'mirror-admission height barriers: ARMED @regression @tier1';
 function describeArmed(register) {
-    describe(ARMED_TITLE, function () { before(setupArmedModules); after(restoreArmedModules); register(); });
+    describe(ARMED_TITLE, function () {
+        before(setupArmedModules); beforeEach(stubChainGate);
+        afterEach(restoreChainGate); after(restoreArmedModules);
+        register();
+    });
 }
 
 describeArmed(function () {
