@@ -113,8 +113,8 @@ function anchorConfirmationsRpc({ indexer }){
     };
 }
 
-// Return the newest usable v0 bundle section for a checkpoint network. The
-// dashboard uses its DOGE landing time to detect a network whose anchors stopped.
+// Return the newest usable checkpoint section, including chain-bearing v3 folds.
+// Exclude chain-less fold archive rows so they cannot hide a checkpoint stall.
 function latestAnchorRpc({ indexer }){
     return {
         async getlatestanchor({network}){

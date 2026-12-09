@@ -26,3 +26,7 @@
 'use strict';
 
 process.env.XCHAIN_LOG_PATCH = '0';
+
+const { mochaHooks } = require('./line_guard.js');
+
+module.exports = { mochaHooks };

@@ -35,7 +35,7 @@ function configureSelectorConnection(sync, hubDb, options) {
     let selector = options.selector || null;
     let mirrorSource = selector && typeof selector.mirrorSource === 'function'
         ? selector.mirrorSource() : null;
-    sync.selector  = mirrorSource ? null : selector;
+    sync.selector  = selector;
     let selectedAddress = sync.selector && typeof sync.selector.current === 'function'
         ? sync.selector.current() : null;
     sync.hubUrl    = mirrorSource || (sync.selector ? '' : (options.hubUrl || readEnvNow('HUB_API_URL') || ''));

@@ -25,6 +25,7 @@
  ********************************************************************/
 
 const { getLogger } = require('../../../observability/index.js');
+const { createHeldRetrySummary } = require('../../../consensus/capability_snapshot_proof/held_log.js');
 const { CAPABILITY_SNAPSHOT_KEY_CAP, capabilitySnapshotKey } = require('../mirror_bounds.js');
 
 const CAPABILITY_PROOF_RETRY_MS = 15000;
@@ -359,6 +360,7 @@ module.exports = {
             this._capabilityProofRetryTimer = null;
         }
         let held = Array.from(this._capabilityProofHolds.entries()).sort(compareHeldRows);
+        const heldSummary = createHeldRetrySummary(message => getLogger().warn(message));
         let capabilityGroups = new Map();
         let proofPubkeys = new Map();
         for (let [key, row] of held) {
@@ -411,6 +413,7 @@ module.exports = {
                     let judgement = { fetchProof: fetchProof, retainHold: true };
                     let refused = await this.refuseUnprovenCapabilitySnapshot(row, judgement);
                     if (judgement.verdict === 'held') {
+                        heldSummary.note(row, judgement.reason);
                         if (judgement.notYetAvailable) unavailable = true;
                         continue;
                     }
@@ -493,6 +496,7 @@ module.exports = {
             }
             await this.retryCapabilityProofOverflow();
         } finally {
+            heldSummary.log();
             this._capabilityProofRetrying = false;
             this.releaseCapabilityProofWaiters();
             this.scheduleCapabilityProofRetry();

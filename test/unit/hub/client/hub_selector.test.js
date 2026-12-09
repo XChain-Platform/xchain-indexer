@@ -149,7 +149,7 @@ function defineAdvanceTests() {
 function defineEnvTests() {
     it('reads HUB_SEED_URLS and HUB_API_URL through the supplied accessor', function () {
         let reads = [];
-        let values = { HUB_SEED_URLS: 'http://from-env.test:10002', HUB_API_URL: 'http://ignored-pin.test:10002' };
+        let values = { HUB_SEED_URLS: 'http://from-env.test:10002', HUB_API_URL: 'http://mirror.test:10002' };
         let selector = createHubSelector({
             network: 'testnet',
             readEnvNow(key) { reads.push(key); return values[key]; },
@@ -157,7 +157,9 @@ function defineEnvTests() {
         });
 
         assert.deepStrictEqual(reads, ['HUB_SEED_URLS', 'HUB_API_URL']);
-        assert.strictEqual(selector.current(), 'http://from-env.test:10002');
+        assert.strictEqual(selector.current(), 'http://mirror.test:10002');
+        assert.deepStrictEqual(selector.status().candidates,
+            ['http://mirror.test:10002', 'http://from-env.test:10002']);
         assert.strictEqual(selector.status().pinned, false);
     });
 
