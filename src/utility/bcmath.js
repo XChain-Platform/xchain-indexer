@@ -23,6 +23,9 @@
 
 const mathjs = require('mathjs');
 
+// Longest amount text a log line carries whole; far above any real amount.
+const LOG_AMOUNT_MAX_CHARS = 128;
+
 // Installed onto Utility.prototype by ../utility.js, non-enumerable; each method runs with
 // `this` bound to the Utility instance, exactly as the class method it was.
 module.exports = {
@@ -75,12 +78,18 @@ module.exports = {
     // sites legitimately print undefined/null/'' for a field an invalid action never
     // supplied. Turning that into "0" would read as a real zero amount.
     //
+    // An amount is user-supplied text until validated, so a hostile one can be
+    // arbitrarily long: past LOG_AMOUNT_MAX_CHARS it is elided to a prefix and its
+    // length rather than printed whole.
+    //
     // Only a value that ALREADY renders exponentially is rewritten, so every other
     // log line stays byte-identical to what it printed before. A blanket
     // bignumber round-trip would also normalize plain strings ('1.50' -> '1.5'),
     // silently disagreeing with the amount as the action supplied it.
     logAmount(value){
         let str = String(value);
+        if(str.length > LOG_AMOUNT_MAX_CHARS)
+            return str.substring(0, LOG_AMOUNT_MAX_CHARS) + "...(" + str.length + " chars)";
         if(str.indexOf('e')==-1 && str.indexOf('E')==-1)
             return str;
         if(!this.isNumeric(value))
