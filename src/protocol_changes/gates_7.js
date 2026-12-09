@@ -34,8 +34,11 @@ addGate('stake_key_proof_activation.STAKE_KEY_PROOF_ACTIVATION', 'height', {
 // 6512500 at the same instant (each tip plus 2405 BTC blocks at 144, 576 and 1440 a
 // day), so every indexer records a boundary still ahead of its own tip.
 
-// Testnet arms the same five rows at BTC 166100, LTC 5162100 and DOGE 68162700, sized
-// 2026-12-09 from the testnet tips plus the roll window.
+// Testnet arms the same five rows at BTC 166300, LTC 5162100 and DOGE 68166900, sized
+// 2026-12-09 from the testnet tips so none arms before 2026-12-11T04:00Z. BTC clears the
+// fastest 6 h window (tip 165701 at 17:29Z, 10.1 blocks per hour, about 166050 by then)
+// with room for a min-difficulty burst and stays below the transaction payment height.
+// DOGE sits 900 blocks above the DOGE transaction payment height below.
 
 // Verify BTC dispatch signatures against the buried local stake snapshot. DOGE and LTC
 // readers keep the declared mirror label; their keys set only the recorded boundary.
@@ -44,9 +47,9 @@ addGate('dispatch_quorum.DISPATCH_SNAPSHOT_BURIAL_ACTIVATION', 'height', {
     'BTC:mainnet': 981500,
     'LTC:mainnet': 3235500,
     'DOGE:mainnet': 6512500,
-    'BTC:testnet': 166100,
+    'BTC:testnet': 166300,
     'LTC:testnet': 5162100,
-    'DOGE:testnet': 68162700,
+    'DOGE:testnet': 68166900,
     testnet: UNARMED,
     regtest: 0,
 });
@@ -58,9 +61,9 @@ addGate('deploy_chunk_group_activation.DEPLOY_CHUNK_GROUP_ACTIVATION', 'height',
     'BTC:mainnet': 981500,
     'LTC:mainnet': 3235500,
     'DOGE:mainnet': 6512500,
-    'BTC:testnet': 166100,
+    'BTC:testnet': 166300,
     'LTC:testnet': 5162100,
-    'DOGE:testnet': 68162700,
+    'DOGE:testnet': 68166900,
     testnet: UNARMED,
     regtest: 0,
 });
@@ -72,9 +75,9 @@ addGate('archive_body_digest_activation.ARCHIVE_BODY_DIGEST_ACTIVATION', 'height
     'BTC:mainnet': 981500,
     'LTC:mainnet': 3235500,
     'DOGE:mainnet': 6512500,
-    'BTC:testnet': 166100,
+    'BTC:testnet': 166300,
     'LTC:testnet': 5162100,
-    'DOGE:testnet': 68162700,
+    'DOGE:testnet': 68166900,
     testnet: UNARMED,
     regtest: 0,
 });
@@ -88,9 +91,9 @@ addGate('order_expiry_cap_activation.ORDER_EXPIRY_CAP_ACTIVATION', 'height', {
     'BTC:mainnet': 981500,
     'LTC:mainnet': 3235500,
     'DOGE:mainnet': 6512500,
-    'BTC:testnet': 166100,
+    'BTC:testnet': 166300,
     'LTC:testnet': 5162100,
-    'DOGE:testnet': 68162700,
+    'DOGE:testnet': 68166900,
     testnet: UNARMED,
     regtest: 0,
 });
@@ -102,22 +105,41 @@ addGate('bridge_revive_admission.BRIDGE_REVIVE_ADMISSION_ACTIVATION', 'height', 
     'BTC:mainnet': 981500,
     'LTC:mainnet': 3235500,
     'DOGE:mainnet': 6512500,
-    'BTC:testnet': 166100,
+    'BTC:testnet': 166300,
     'LTC:testnet': 5162100,
-    'DOGE:testnet': 68162700,
+    'DOGE:testnet': 68166900,
     testnet: UNARMED,
     regtest: 0,
 });
 
+// Testnet arming heights for the transaction payment gate, one per chain. Each is a future
+// height at the tips read on 2026-12-09, so a testnet indexer boots 1.0.2 with the boundary
+// still ahead of its tip. The LTC value is the owner's pick from the tip of 5128123, where the
+// 2026-12-09 block-time windows ran 20 s (last 10000 blocks) to 460 s (last 100 blocks) per block.
+// The DOGE value clears 2026-12-11T04:00Z under the higher of two rules: the fastest 6 h
+// window (tip 68153315 at 17:31Z, 291.5 blocks per hour) reaches about 68163367 by then,
+// and a fixed 10.4 s per block from tip 68152946 at 15:47Z reaches 68165483.
+// The owner confirms or moves these here and nowhere else.
+const TRANSACTION_PAYMENT_TESTNET_HEIGHTS = {
+    BTC: 166800,
+    LTC: 5132500,
+    DOGE: 68166000,
+};
+
 // Expose deposits made by the execution's true source earlier in its transaction
 // as a read-only VM payment context. Read at the processing chain's own block index,
 // so mainnet arms for 1.0.2 at BTC 981500 with LTC 3235500 and DOGE 6512500 at the
-// same instant, each boundary still ahead of its own chain's tip.
+// same instant, each boundary still ahead of its own chain's tip. Testnet arms per chain
+// at the heights above; the bare testnet entry changes from 0 to UNARMED so no other testnet
+// coin reads the gate, and regtest is active from genesis.
 addGate('transaction_payment_activation.TRANSACTION_PAYMENT_ACTIVATION', 'height', {
     mainnet: 981500,
     'BTC:mainnet': 981500,
     'LTC:mainnet': 3235500,
     'DOGE:mainnet': 6512500,
-    testnet: 0,
+    'BTC:testnet': TRANSACTION_PAYMENT_TESTNET_HEIGHTS.BTC,
+    'LTC:testnet': TRANSACTION_PAYMENT_TESTNET_HEIGHTS.LTC,
+    'DOGE:testnet': TRANSACTION_PAYMENT_TESTNET_HEIGHTS.DOGE,
+    testnet: UNARMED,
     regtest: 0,
 });

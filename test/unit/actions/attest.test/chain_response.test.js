@@ -202,10 +202,10 @@ describe('Attest (ATTEST) v7 chain response @regression @tier3', function(){
         handler.config.NETWORK = 'testnet';
         handler.config.COIN = 'BTC';
         indexer.indexerDb.getAttestationRequestById.resolves(
-            makeRequestRow({ block_index: 166099, redundancy: 1 }));
+            makeRequestRow({ block_index: 166299, redundancy: 1 }));
 
-        const v7 = v7Data({ BLOCK_INDEX: 166100 });
-        const unknown = v7Data({ FORMAT: 9, BLOCK_INDEX: 166100 });
+        const v7 = v7Data({ BLOCK_INDEX: 166300 });
+        const unknown = v7Data({ FORMAT: 9, BLOCK_INDEX: 166300 });
         await handler.parse(v7Params(), v7, null);
         await handler.parse(['9'], unknown, null);
 

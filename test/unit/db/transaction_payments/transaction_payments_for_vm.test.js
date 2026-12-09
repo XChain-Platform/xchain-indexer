@@ -10,14 +10,15 @@ const gateRegistry = require('../../../../src/consensus/gate_registry.js');
 const ACTIVATION = 'transaction_payment_activation.TRANSACTION_PAYMENT_ACTIVATION';
 
 describe('VM transaction payment attribution', function () {
-    it('arms Mainnet at the 1.0.2 heights while testnet and regtest are active', function () {
+    it('arms Mainnet at the 1.0.2 heights while testnet arms per chain and regtest is active', function () {
         const row = gateRegistry.get(ACTIVATION);
         assert.strictEqual(row.mainnet, 981500);
-        assert.strictEqual(row.testnet, 0);
         assert.strictEqual(row.regtest, 0);
         assert.strictEqual(gateRegistry.activeAt(ACTIVATION, 'mainnet', 'BTC', 100, null), false);
         assert.strictEqual(gateRegistry.activeAt(ACTIVATION, 'mainnet', 'BTC', 981500, null), true);
-        assert.strictEqual(gateRegistry.activeAt(ACTIVATION, 'testnet', 'BTC', 0, null), true);
+        assert.strictEqual(gateRegistry.activeAt(ACTIVATION, 'testnet', 'BTC', row['BTC:testnet'] - 1, null), false);
+        assert.strictEqual(gateRegistry.activeAt(ACTIVATION, 'testnet', 'BTC', row['BTC:testnet'], null), true);
+        assert.strictEqual(gateRegistry.activeAt(ACTIVATION, 'regtest', 'BTC', 0, null), true);
     });
 
     it('selects only earlier valid deposits in the execution transaction from its true source', async function () {
