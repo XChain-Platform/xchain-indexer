@@ -491,7 +491,8 @@ function collectHelpers(text, roots, outRanges) {
         if (!name || !param) continue;
         const open = m.index + m[0].length - 1;
         const body = bodySlice(text, open, 2000);
-        const call = new RegExp(`([A-Za-z_$][\\w$]*)\\s*\\.\\s*(?:join|resolve)\\s*\\(\\s*([A-Za-z_$][\\w$]*)[^)]*\\b${param}\\b`).exec(body);
+        const escapedParam = param.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const call = new RegExp(`([A-Za-z_$][\\w$]*)\\s*\\.\\s*(?:join|resolve)\\s*\\(\\s*([A-Za-z_$][\\w$]*)[^)]*\\b${escapedParam}\\b`).exec(body);
         if (!call || !isPathAlias(call[1])) continue;
         const prefix = roots.has(call[2]) ? roots.get(call[2]) : rootPrefix(body);
         if (prefix === null) continue;
@@ -833,7 +834,10 @@ function computedRequireSites(text, dirRel) {
     const lists = collectLoopLists(text);
     const sites = [...concatRequires(text), ...joinRequires(text), ...boundRequires(text)];
     return sites.sort((a, b) => a.index - b.index).map((site) => {
-        const items = site.ident ? loopVariableItems(text, lists, site.ident, site.index) : null;
+        const items = site.ident
+            ? (loopVariableItems(text, lists, site.ident, site.index)
+                || transformedBindingItems(text, lists, site.ident, site.index))
+            : null;
         const candidates = (items || [])
             .map((item) => path.posix.normalize(path.posix.join(dirRel, ...site.segs, `${site.pre}${item}${site.post}`)))
             .filter((p) => p.startsWith('src/'));
@@ -870,6 +874,25 @@ function concatTail(o) {
 
 function literalSegments(list) {
     return (list.match(/(['"])[^'"]*\1/g) || []).map((s) => s.slice(1, -1));
+}
+
+/** Items for a bound path that transforms a loop variable with replace(). */
+function transformedBindingItems(text, lists, ident, index) {
+    const escaped = ident.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp('(?:const|let|var)\\s+' + escaped
+        + '\\s*=\\s*path\\s*\\.\\s*(?:join|resolve)\\s*\\(\\s*'
+        + '((?:[\'\"][^\'\"]*[\'\"]\\s*,\\s*)*)([A-Za-z_$][\\w$]*)'
+        + '\\s*\\.\\s*replace\\(\\s*\\/([^/]+)\\/([dgimsuvy]*)\\s*,\\s*([\'\"])([^\'\"]*)\\5\\s*\\)'
+        + '\\s*\\+\\s*([\'\"])([^\'\"]*)\\7\\s*\\)', 'g');
+    let match;
+    let binding = null;
+    while ((match = re.exec(text)) !== null && match.index < index) binding = match;
+    if (!binding) return null;
+    const items = loopVariableItems(text, lists, binding[2], binding.index);
+    if (!items) return null;
+    const replace = new RegExp(binding[3], binding[4]);
+    const prefix = literalSegments(binding[1]);
+    return items.map((item) => path.posix.join(...prefix, item.replace(replace, binding[6]) + binding[8]));
 }
 
 function concatRequires(text) {

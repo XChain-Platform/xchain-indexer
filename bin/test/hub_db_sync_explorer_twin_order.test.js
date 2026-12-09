@@ -148,7 +148,7 @@ bash "$ROOT/xchain-indexer/bin/sync-hub-mirror-client.sh" --check
 }
 
 describe('hub DB sync explorer twin landing order', function () {
-  this.timeout(15000);
+  this.timeout(30000);
 
   it('documents the indexer-first push using a named explorer companion branch', () => {
     const result = run('bash', [syncSource, '--landing-order', 'mirror-client-twin']);

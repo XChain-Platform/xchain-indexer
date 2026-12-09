@@ -258,6 +258,14 @@ jobs:
         with:
           node-version: "22.23.4"
 
+      - name: Install dependencies
+        working-directory: xchain-indexer
+        run: if [ -f package-lock.json ]; then npm ci; else npm install; fi
+
+      - name: Bin test suites
+        working-directory: xchain-indexer
+        run: npm run ci:bin
+
       - name: Coin-registry byte-identity vs canonical
         run: xchain-hub/bin/sync-coins.sh --check --only xchain-indexer
 

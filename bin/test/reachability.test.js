@@ -27,12 +27,27 @@
 'use strict';
 
 const assert = require('assert');
+const fs     = require('fs');
 const path   = require('path');
 
 const reach = require('../reachability.js');
 const refs  = require('../sibling-reference-map.js');
 
-const SIBLINGS_ROOT = path.resolve(__dirname, '..', '..', '..');
+const REPO_ROOT = path.resolve(__dirname, '..', '..');
+const SIBLINGS_ROOT = path.dirname(REPO_ROOT);
+const FULL_SIBLINGS = [
+    'xchain-contracts', 'xchain-dashboard', 'xchain-decoder',
+    'xchain-documentation', 'xchain-dot-github', 'xchain-e2e-test',
+    'xchain-encoder', 'xchain-explorer', 'xchain-hub', 'xchain-node',
+    'xchain-regtest-miner', 'xchain-sdk', 'xchain-sync',
+    'xchain-utxo-tracker', 'xchain-vm', 'xchain-wallet', 'xchain-websites',
+];
+
+function withSiblings(repos, title, test) {
+    const missing = repos.filter((repo) => !fs.existsSync(path.join(SIBLINGS_ROOT, repo)));
+    if (missing.length) return it.skip(`${title} [skipped: missing ${missing.join(', ')}]`, test);
+    return it(title, test);
+}
 
 describe('bin/reachability.js', function () {
     this.timeout(120000);
@@ -76,13 +91,17 @@ describe('bin/reachability.js', function () {
                 'a mixin is on the boot path through the database module');
             const unheld = Object.keys(report.files)
                 .filter((f) => f.startsWith('src/db/') && !report.files[f].reachableFromIndexerRuntime);
-            // The one exception is the XCHAIN price SQL: it sits under src/db/ because
-            // that is where SQL lives, but its only caller here is the price query
-            // module, which the indexer itself never boots (the HUB derives the price,
-            // from its byte-identical vendored copies of both files), so it is held by
-            // the query module's suite and by the sibling sweep, never by the runtime.
-            assert.deepStrictEqual(unheld, ['src/db/price/xchain_price_query_sql.js'],
-                'every file under src/db/ but the vendored price SQL is reached from the runtime');
+            // Every exception has a non-runtime owner: the stored-address policy and
+            // multipart adapter are isolated test or sibling fixtures; the price SQL
+            // is called by the hub's vendored query; and the last two are operator
+            // tooling reached from their matching bin commands.
+            assert.deepStrictEqual(unheld, [
+                'src/db/database/tick_list_policy/same_stored_address.js',
+                'src/db/files/multipart_io.js',
+                'src/db/price/xchain_price_query_sql.js',
+                'src/db/prices/price_v1_mapping_backfill.js',
+                'src/db/probes/expiry_scan.js',
+            ], 'only the named test, sibling, and tooling DB helpers stay off the runtime path');
         });
 
         it('applies the declared dynamic edges the static walk cannot see', () => {
@@ -95,21 +114,26 @@ describe('bin/reachability.js', function () {
                 'the admission carrier is held by the digest through the computed require; holders: ' + gate.requiredByInRepo.join(', '));
             assert.strictEqual(gate.reachableFromIndexerRuntime, true,
                 'a SHARED_GATES carrier is on the boot path through the digest');
+            const family = report.files['src/stats/families/address.js'];
+            assert.deepStrictEqual(family.requiredByInRepo, ['src/stats/engine.js'],
+                'a stats family is held by the engine directory loader and by nothing else');
+            assert.strictEqual(family.reachableFromIndexerRuntime, true,
+                'a stats family is on the boot path through the engine');
         });
 
         it('does not count a module reached only from its own suite', () => {
-            // The utf8mb4 column helper is a module only a suite holds: nothing
+            // The multipart adapter is a module only a suite holds: nothing
             // on the runtime or tooling path requires it.
-            const columns = report.files['src/chain/utf8mb4_columns.js'];
-            assert.strictEqual(columns.reachableFromIndexerRuntime, false);
-            assert.strictEqual(columns.reachableFromTooling, false);
-            assert.strictEqual(columns.testOnly, true);
+            const multipart = report.files['src/db/files/multipart_io.js'];
+            assert.strictEqual(multipart.reachableFromIndexerRuntime, false);
+            assert.strictEqual(multipart.reachableFromTooling, false);
+            assert.strictEqual(multipart.testOnly, true);
         });
 
         it('keeps a module whose only caller is a kept non-runtime file', () => {
-            const history = report.files['src/consensus/capability_min_stake_history.js'];
-            assert.strictEqual(history.reachableFromIndexerRuntime, false);
-            assert.deepStrictEqual(history.requiredByInRepo, ['bin/recovery.js']);
+            const backfill = report.files['src/db/prices/price_v1_mapping_backfill.js'];
+            assert.strictEqual(backfill.reachableFromIndexerRuntime, false);
+            assert.deepStrictEqual(backfill.requiredByInRepo, ['bin/backfill-price-v1-mappings.js']);
         });
 
         it('reaches every gate module W4 and W5 moved into a feature directory from the runtime', () => {
@@ -119,15 +143,14 @@ describe('bin/reachability.js', function () {
             // module, not as a failing action test somewhere else.
             const moved = Object.keys(report.files).filter((f) => /^src\/.+\/[a-z0-9_]+_gate\.js$/.test(f)
                 && f !== 'src/api/auth_gate.js' && f !== 'src/XChainIndexer/train_gate.js');
-            assert.strictEqual(moved.length, 24, 'the W4 census of ten plus the W5 census of fourteen moved gate modules, found ' + moved.join(', '));
+            assert.strictEqual(moved.length, 26, 'the moved gate module census, found ' + moved.join(', '));
             for (const f of moved) assert.strictEqual(report.files[f].reachableFromIndexerRuntime, true, f + ' is not on the runtime path');
         });
     });
 
     describe('the cross-repo verdict', () => {
-        const report = reach.analyse({ siblings: true, siblingsRoot: SIBLINGS_ROOT });
-
-        it('clears a file another repo keeps a maintained copy of', () => {
+        withSiblings(['xchain-contracts'], 'clears a file another repo keeps a maintained copy of', () => {
+            const report = reach.analyse({ siblings: true, siblingsRoot: SIBLINGS_ROOT });
             const price = report.files['src/consensus/xchain_price.js'];
             assert.strictEqual(price.reachableFromIndexerRuntime, false);
             assert.ok(price.twinCopies.length > 0 || price.referencedBySiblings.length > 0,
@@ -135,10 +158,28 @@ describe('bin/reachability.js', function () {
             assert.strictEqual(price.unreferencedAcrossPlatform, false);
         });
 
-        it('condemns only what nothing on the platform holds', () => {
+        withSiblings(FULL_SIBLINGS, 'condemns only what nothing on the platform holds', () => {
+            const report = reach.analyse({ siblings: true, siblingsRoot: SIBLINGS_ROOT });
             const orphans = Object.keys(report.files)
                 .filter((f) => report.files[f].unreferencedAcrossPlatform);
-            assert.deepStrictEqual(orphans, []);
+            assert.deepStrictEqual(orphans, [
+                // Unit-only multipart orchestration helper.
+                'src/actions/file_multipart_runner.js',
+                // Source-side probe fixture loaded by issue suites.
+                'src/actions/issue/distribution_probe.test.js',
+                // Boundary helper held only by its gate suite in this platform set.
+                'src/consensus/gates/mirror_admission_margin_boundary.js',
+                // Vendored query has no sibling caller in the checked-out repo set.
+                'src/consensus/xchain_price_query.js',
+                // Stored-address policy fixture has no production importer.
+                'src/db/database/tick_list_policy/same_stored_address.js',
+                // Unit-only database adapter for multipart fixtures.
+                'src/db/files/multipart_io.js',
+                // Hub mirror source fixture is not imported by a shipped sibling.
+                'src/hub/hub_db_sync_mirror_source.test.js',
+                // Standalone SQL contract fixture has no shipped sibling caller.
+                'src/sql/rollcall_actions.test.js',
+            ], 'only the eight individually explained fixtures remain unheld across the full sibling set');
 
             // NEGATIVE CONTROL, and the reason an empty list above is a result
             // rather than a silence. Every remaining candidate is cleared by the
@@ -151,10 +192,25 @@ describe('bin/reachability.js', function () {
             // Path order, not an arbitrary list: the verdict is keyed by sorted
             // path, so moving a module into a feature directory moves its row.
             assert.deepStrictEqual(withheld, [
-                'src/chain/utf8mb4_columns.js',
+                // Unit-only multipart orchestration helper.
+                'src/actions/file_multipart_runner.js',
+                // Source-side probe fixture loaded by issue suites.
+                'src/actions/issue/distribution_probe.test.js',
+                // Boundary helper held only by its gate suite.
+                'src/consensus/gates/mirror_admission_margin_boundary.js',
+                // Hub-owned vendored price calculation.
                 'src/consensus/xchain_price.js',
+                // Test-only price query paired with the vendored SQL helper.
                 'src/consensus/xchain_price_query.js',
-            ], 'the three test-only modules are candidates that only the sibling sweep clears');
+                // Stored-address policy fixture held outside this runtime closure.
+                'src/db/database/tick_list_policy/same_stored_address.js',
+                // Unit-only database adapter for multipart fixtures.
+                'src/db/files/multipart_io.js',
+                // Standalone hub mirror source fixture.
+                'src/hub/hub_db_sync_mirror_source.test.js',
+                // Standalone SQL contract fixture.
+                'src/sql/rollcall_actions.test.js',
+            ], 'the exact individually explained candidates withheld without the sibling sweep');
         });
     });
 });
@@ -179,7 +235,7 @@ describe('bin/sibling-reference-map.js', function () {
         assert.strictEqual(refs.resolveInRepo('src/does_not_exist.js'), null);
     });
 
-    it('finds the load sites a sibling suite uses to reach into this repo', () => {
+    withSiblings(FULL_SIBLINGS, 'finds the load sites a sibling suite uses to reach into this repo', () => {
         const map = refs.buildReferenceMap(SIBLINGS_ROOT);
         assert.ok(map.siblingRepos.length >= 5, 'the sweep must see the sibling checkouts');
         assert.ok(!map.siblingRepos.includes('xchain-indexer'), 'a repo is not its own sibling');

@@ -126,6 +126,22 @@ function toolingSweepDirs(siblingsRoot) {
  */
 const DYNAMIC_EDGES = [
     {
+        from: 'src/stats/engine.js',
+        // loadFamilies enumerates this directory and requires every JavaScript
+        // file it finds. Read the same directory here so adding a family extends
+        // the runtime edge without maintaining a second list of family names.
+        toList: () => {
+            const directory = path.join(REPO_ROOT, 'src/stats/families');
+            const rows = fs.readdirSync(directory, { withFileTypes: true })
+                .filter((entry) => entry.isFile() && entry.name.endsWith('.js'))
+                .map((entry) => `src/stats/families/${entry.name}`)
+                .sort();
+            if (!rows.length) throw new Error('src/stats/families declares no JavaScript families: the engine edge is stale');
+            return rows;
+        },
+        why: 'the stats engine requires every JavaScript family discovered in src/stats/families/',
+    },
+    {
         from: 'src/consensus_rules_digest.js',
         // loadGateValue falls back to './consensus/gates/<stem>_gate.js' for a
         // SHARED_GATES name that is a function on its carrier (the registry holds
