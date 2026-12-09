@@ -22,6 +22,7 @@
 'use strict';
 
 const { getLogger } = require('../../observability/index.js');
+const { logField } = require('../../util/log_field.js');
 
 // The final STATUS, the mints row and the address bookkeeping every MINT gets, valid or
 // not. Returns the status so the entry knows whether to settle.
@@ -33,7 +34,7 @@ async function recordMint(ctx){
     data['STATUS'] = mint['STATUS'] = status;
 
     // Print status message
-    getLogger().info("\t MINT : " + data['TICK'] + ' : '  +  this.util.logAmount(data['AMOUNT']) + ' : ' + data['STATUS']);
+    getLogger().info("\t MINT : " + logField(data['TICK']) + ' : '  +  this.util.logAmount(data['AMOUNT']) + ' : ' + logField(data['STATUS']));
 
     // Create record in mints table
     await this.indexerDb.createMint(mint);

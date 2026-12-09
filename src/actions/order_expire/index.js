@@ -1,4 +1,5 @@
 const { getLogger } = require('../../observability/index.js');
+const { logField } = require('../../util/log_field.js');
 /*********************************************************************
  *
  * Copyright © 2025–2026 Dankest, LLC
@@ -61,7 +62,7 @@ class Order_Expire {
         data['STATUS'] = 'valid';
 
         // Print status message
-        getLogger().info("\t ORDER_EXPIRE : " + this.config['COIN'] + ':' + orderInfo['ACTION_INDEX'] + ' : ' + data['STATUS']);
+        getLogger().info("\t ORDER_EXPIRE : " + this.config['COIN'] + ':' + logField(orderInfo['ACTION_INDEX']) + ' : ' + logField(data['STATUS']));
 
         // Expire the order (or park it as 'expiring' behind pending COINPay obligations)
         // and post the ledger changes (order_expire/settle.js)

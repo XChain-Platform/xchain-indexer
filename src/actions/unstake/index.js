@@ -1,4 +1,5 @@
 const { getLogger } = require('../../observability/index.js');
+const { logField } = require('../../util/log_field.js');
 const gateRegistry = require('../../consensus/gate_registry.js');
 const STAKE_OWNERSHIP_CONSISTENCY =
     'stake_ownership_consistency_activation.STAKE_OWNERSHIP_CONSISTENCY_ACTIVATION';
@@ -108,7 +109,7 @@ class Unstake {
         data['STATUS'] = status;
 
         // Print status message
-        getLogger().info("\t UNSTAKE : pubkey=" + String(data['SIGNING_PUBKEY']).substring(0, 16) + '... : amount=' + this.util.logAmount(data['AMOUNT']) + ' : ' + data['STATUS']);
+        getLogger().info("\t UNSTAKE : pubkey=" + logField(String(data['SIGNING_PUBKEY']).substring(0, 16)) + '... : amount=' + this.util.logAmount(data['AMOUNT']) + ' : ' + logField(data['STATUS']));
 
         // Create record in unstakes table
         await this.indexerDb.createUnstake(data);
@@ -247,11 +248,11 @@ class Unstake {
         data['STATUS'] = status;
 
         // Print status message
-        getLogger().info("\t UNSTAKE v1 : pubkey=" + String(data['SIGNING_PUBKEY']).substring(0, 16) +
-            '... : target=' + data['TARGET_CONTRACT_INDEX'] +
-            ' : tick=' + data['TICK'] +
-            ' : amount=' + data['AMOUNT'] +
-            ' : ' + data['STATUS']);
+        getLogger().info("\t UNSTAKE v1 : pubkey=" + logField(String(data['SIGNING_PUBKEY']).substring(0, 16)) +
+            '... : target=' + logField(data['TARGET_CONTRACT_INDEX']) +
+            ' : tick=' + logField(data['TICK']) +
+            ' : amount=' + logField(data['AMOUNT']) +
+            ' : ' + logField(data['STATUS']));
 
         // Write the contract_unstakes row
         await this.indexerDb.createContractUnstake(data);

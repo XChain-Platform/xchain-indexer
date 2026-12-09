@@ -29,6 +29,7 @@ const attestRequestCap = require('./gates/attest_request_cap_gate.js');
 // network whose ROLLCALL_GATES_ACTIVATION is null, where it never queries.
 const rgf     = require('./gates/rollcall_gates_filter.js');
 const { getLogger } = require('../../observability/index.js');
+const { logField } = require('../../util/log_field.js');
 const { HOME_CHAIN } = require('./constants.js');
 
 // The v0 wire, field by field. Positional throughout, so the only thing that can
@@ -123,12 +124,12 @@ module.exports = {
 
         let status = this.stampRequestStatus(data, error, relayOrigin);
 
-        getLogger().info("\t ATTEST v0 : id=" + (data['REQUEST_ID'] ? String(data['REQUEST_ID']).substring(0,16) + '...' : '?') +
-                    ' : provider=' + data['PROVIDER_ID'] +
-                    ' : contract=' + data['CONTRACT_INDEX'] +
-                    ' : redundancy=' + data['REDUNDANCY'] +
-                    ' : fee=' + (fee.feePresent ? data['FEE_AMOUNT'] + ' ' + data['FEE_TICK'] : 'none') +
-                    ' : ' + data['STATUS']);
+        getLogger().info("\t ATTEST v0 : id=" + logField(data['REQUEST_ID'] ? String(data['REQUEST_ID']).substring(0,16) + '...' : '?') +
+                    ' : provider=' + logField(data['PROVIDER_ID']) +
+                    ' : contract=' + logField(data['CONTRACT_INDEX']) +
+                    ' : redundancy=' + logField(data['REDUNDANCY']) +
+                    ' : fee=' + (fee.feePresent ? logField(data['FEE_AMOUNT']) + ' ' + logField(data['FEE_TICK']) : 'none') +
+                    ' : ' + logField(data['STATUS']));
 
         await this.pinRequestResponsibleSet(data, admission.set);
 
@@ -223,7 +224,7 @@ module.exports = {
                     ? 'invalid: REDUNDANCY (rules-aware set ' + admissionSet.length + ' < ' + neededSlots + ' at request block)'
                     : 'invalid: REDUNDANCY (responsible set ' + admissionSet.length + ' < ' + neededSlots + ' at request block)';
                 let line = rgf.formatGatesFilterStats(gatesStats);
-                if(line) getLogger().info("\t ATTEST v0 : " + line);
+                if(line) getLogger().info("\t ATTEST v0 : " + logField(line));
             }
         }
 

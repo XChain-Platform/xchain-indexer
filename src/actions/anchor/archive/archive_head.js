@@ -28,6 +28,7 @@ const gateRegistry = require('../../../consensus/gate_registry');
 const { archiveReissueRefusal } = require('./archive_reissue_guard.js');
 
 const { getLogger } = require('../../../observability/index.js');
+const { logField } = require('../../../util/log_field.js');
 
 const CHECKPOINT_SEQ_BIND_GATE =
     'anchor_checkpoint_seq_bind_activation.ANCHOR_CHECKPOINT_SEQ_BIND_ACTIVATION';
@@ -134,10 +135,10 @@ async function recordHead(handler, data, sigs, publisherSigs, error, format){
     data['PUBLISHER_ATTESTATIONS'] = (publisherSigs.length > 0) ? JSON.stringify(publisherSigs) : null;
     if(!data['STATUS']) data['STATUS'] = (error) ? error : 'valid';
 
-    getLogger().info("\t ANCHOR v" + format + " : " + data['CHAIN'] + '/' + data['NETWORK'] +
-                ' @ ' + data['BLOCK_INDEX_CHECKPOINTED'] + ' seq ' + data['CHECKPOINT_SEQ'] +
-                ' batch ' + data['MATCH_BATCH_SEQ'] + ' (' + data['MATCH_COUNT'] + ' matches, ' + data['TOTAL_CHUNKS'] + ' chunk(s))' +
-                ' : ' + data['STATUS']);
+    getLogger().info("\t ANCHOR v" + logField(format) + " : " + logField(data['CHAIN']) + '/' + logField(data['NETWORK']) +
+                ' @ ' + logField(data['BLOCK_INDEX_CHECKPOINTED']) + ' seq ' + logField(data['CHECKPOINT_SEQ']) +
+                ' batch ' + logField(data['MATCH_BATCH_SEQ']) + ' (' + logField(data['MATCH_COUNT']) + ' matches, ' + logField(data['TOTAL_CHUNKS']) + ' chunk(s))' +
+                ' : ' + logField(data['STATUS']));
 
     // A refused archive head prints through the same console.log as an
     // accepted one, at the same level, one word apart. The event separates

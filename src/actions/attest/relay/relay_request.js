@@ -26,6 +26,7 @@
 const gateRegistry = require('../../../consensus/gate_registry');
 const ATTEST_RELAY_KEY = 'attest_relay_activation.ATTEST_RELAY_ACTIVATION';
 const { getLogger } = require('../../../observability/index.js');
+const { logField } = require('../../../util/log_field.js');
 const { HOME_CHAIN, ALLOWED_ORIGIN_CHAINS } = require('../constants.js');
 
 // Flag-day gate, and it takes BOTH planes because the two answer different
@@ -161,12 +162,12 @@ module.exports = {
 
         stampRelayRequestRow.call(this, data, f, error);
 
-        getLogger().info("\t ATTEST v3 : id=" + requestId.substring(0,16) + '...' +
-                    ' : origin=' + originChain + ':' + originAction +
-                    ' : provider=' + providerId +
-                    ' : redundancy=' + redundancy +
-                    ' : snapshot=' + snapshotBlock +
-                    ' : ' + data['STATUS']);
+        getLogger().info("\t ATTEST v3 : id=" + logField(requestId.substring(0,16)) + '...' +
+                    ' : origin=' + logField(originChain) + ':' + logField(originAction) +
+                    ' : provider=' + logField(providerId) +
+                    ' : redundancy=' + logField(redundancy) +
+                    ' : snapshot=' + logField(snapshotBlock) +
+                    ' : ' + logField(data['STATUS']));
 
         await this.pinRelayResponsibleSet(data, f);
 

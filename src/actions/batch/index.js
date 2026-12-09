@@ -32,6 +32,7 @@
  ********************************************************************/
 
 const { getLogger } = require('../../observability/index.js');
+const { logField } = require('../../util/log_field.js');
 // The probe-path sub-action refusal is NOT required from actions/index.js here: that loader
 // requires this handler while it is still being evaluated, so a top-level require would bind an
 // empty exports object, and one action never requires another. The loader instance this class
@@ -94,7 +95,7 @@ async function parse(params, data, error){
     data['STATUS'] = batch['STATUS'] = status;
 
     // Print status message
-    getLogger().info("\t BATCH : " + data['SOURCE'] + ' : ' + data['STATUS']);
+    getLogger().info("\t BATCH : " + logField(data['SOURCE']) + ' : ' + logField(data['STATUS']));
 
     // Create record in batches table
     await this.indexerDb.createBatch(batch);

@@ -29,6 +29,7 @@
 
 const { validateKeyProof } = require('../../consensus/key_proof/index.js');
 const { getLogger } = require('../../observability/index.js');
+const { logField } = require('../../util/log_field.js');
 
 /**
  * The v3 entry, reached from Stake.parse on FORMAT 3.
@@ -279,10 +280,10 @@ async function settleContractStake(data, guardFee, error){
     data['STATUS'] = status;
 
     getLogger().info("\t STAKE v3 : amount=" + this.util.logAmount(data['AMOUNT']) +
-        ' : pubkey=' + String(data['SIGNING_PUBKEY']).substring(0, 16) +
-        '... : target=' + data['TARGET_CONTRACT_INDEX'] +
-        ' : tick=' + data['TICK'] +
-        ' : ' + data['STATUS']);
+        ' : pubkey=' + logField(String(data['SIGNING_PUBKEY']).substring(0, 16)) +
+        '... : target=' + logField(data['TARGET_CONTRACT_INDEX']) +
+        ' : tick=' + logField(data['TICK']) +
+        ' : ' + logField(data['STATUS']));
 
     // Write the contract_stakes row
     await this.indexerDb.createContractStake(data);
