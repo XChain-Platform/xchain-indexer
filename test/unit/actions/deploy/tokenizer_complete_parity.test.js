@@ -11,7 +11,7 @@ const { lintContractCode } = require('../../../../src/actions/deploy/lint.js');
 const ProtocolChanges = require('../../../../src/protocol_changes.js');
 const { getTestConfig } = require('../../../fixtures/config.js');
 
-const UNARMED = 9999999999;
+const TESTNET_TIME = 1796947200;
 const UNFINISHED = 'var a, b, x;\nx = a ? {} : {} / 2;\nif(a){}else if(a){}';
 const FINISHING = 'var x = (1 + 2);';
 const REFUSAL = 'invalid: CODE_ENCODING (unsupported syntax (ES2020 maximum): ' +
@@ -56,12 +56,16 @@ describe('DEPLOY tokenizer-complete network parity @regression @tier1', function
             assert.strictEqual(await deployVerdict('mainnet', 0, height, UNFINISHED), REFUSAL);
     });
 
-    it('accepts an unfinished-tokenizer source on testnet below the sentinel', async function () {
-        assert.strictEqual(await deployVerdict('testnet', UNARMED - 1, 10000000, UNFINISHED), null);
+    it('accepts an unfinished-tokenizer source on testnet before its activation time', async function () {
+        assert.strictEqual(await deployVerdict('testnet', TESTNET_TIME - 1, 10000000, UNFINISHED), null);
+    });
+
+    it('refuses an unfinished-tokenizer source on testnet from its activation time', async function () {
+        assert.strictEqual(await deployVerdict('testnet', TESTNET_TIME, 10000000, UNFINISHED), REFUSAL);
     });
 
     it('accepts a finishing source on both networks when each gate is active', async function () {
         assert.strictEqual(await deployVerdict('mainnet', 0, 0, FINISHING), null);
-        assert.strictEqual(await deployVerdict('testnet', UNARMED, 0, FINISHING), null);
+        assert.strictEqual(await deployVerdict('testnet', TESTNET_TIME, 0, FINISHING), null);
     });
 });

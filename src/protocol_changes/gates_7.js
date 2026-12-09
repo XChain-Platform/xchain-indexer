@@ -34,6 +34,9 @@ addGate('stake_key_proof_activation.STAKE_KEY_PROOF_ACTIVATION', 'height', {
 // 6512500 at the same instant (each tip plus 2405 BTC blocks at 144, 576 and 1440 a
 // day), so every indexer records a boundary still ahead of its own tip.
 
+// Testnet arms the same five rows at BTC 166100, LTC 5162100 and DOGE 68162700, sized
+// 2026-12-09 from the testnet tips plus the roll window.
+
 // Verify BTC dispatch signatures against the buried local stake snapshot. DOGE and LTC
 // readers keep the declared mirror label; their keys set only the recorded boundary.
 addGate('dispatch_quorum.DISPATCH_SNAPSHOT_BURIAL_ACTIVATION', 'height', {
@@ -41,6 +44,9 @@ addGate('dispatch_quorum.DISPATCH_SNAPSHOT_BURIAL_ACTIVATION', 'height', {
     'BTC:mainnet': 981500,
     'LTC:mainnet': 3235500,
     'DOGE:mainnet': 6512500,
+    'BTC:testnet': 166100,
+    'LTC:testnet': 5162100,
+    'DOGE:testnet': 68162700,
     testnet: UNARMED,
     regtest: 0,
 });
@@ -52,6 +58,9 @@ addGate('deploy_chunk_group_activation.DEPLOY_CHUNK_GROUP_ACTIVATION', 'height',
     'BTC:mainnet': 981500,
     'LTC:mainnet': 3235500,
     'DOGE:mainnet': 6512500,
+    'BTC:testnet': 166100,
+    'LTC:testnet': 5162100,
+    'DOGE:testnet': 68162700,
     testnet: UNARMED,
     regtest: 0,
 });
@@ -63,6 +72,9 @@ addGate('archive_body_digest_activation.ARCHIVE_BODY_DIGEST_ACTIVATION', 'height
     'BTC:mainnet': 981500,
     'LTC:mainnet': 3235500,
     'DOGE:mainnet': 6512500,
+    'BTC:testnet': 166100,
+    'LTC:testnet': 5162100,
+    'DOGE:testnet': 68162700,
     testnet: UNARMED,
     regtest: 0,
 });
@@ -76,6 +88,9 @@ addGate('order_expiry_cap_activation.ORDER_EXPIRY_CAP_ACTIVATION', 'height', {
     'BTC:mainnet': 981500,
     'LTC:mainnet': 3235500,
     'DOGE:mainnet': 6512500,
+    'BTC:testnet': 166100,
+    'LTC:testnet': 5162100,
+    'DOGE:testnet': 68162700,
     testnet: UNARMED,
     regtest: 0,
 });
@@ -87,6 +102,9 @@ addGate('bridge_revive_admission.BRIDGE_REVIVE_ADMISSION_ACTIVATION', 'height', 
     'BTC:mainnet': 981500,
     'LTC:mainnet': 3235500,
     'DOGE:mainnet': 6512500,
+    'BTC:testnet': 166100,
+    'LTC:testnet': 5162100,
+    'DOGE:testnet': 68162700,
     testnet: UNARMED,
     regtest: 0,
 });
