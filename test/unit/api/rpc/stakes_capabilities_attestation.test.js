@@ -214,6 +214,23 @@ describe('JSON-RPC capability family: getfullnodeverifiers @regression @tier1', 
 describe('JSON-RPC capability family: getstakeweightsbycapability @regression @tier1', function () {
     afterEach(function () { sinon.restore(); });
 
+    it('labels rules-filter stats with the RPC that requested them', async function () {
+        const info = sinon.stub(observability.getLogger(), 'info');
+        sinon.stub(gatesFilter, 'filterByRolledGates').callsFake(async ({ validators, stats }) => {
+            Object.assign(stats, { dropped: 1, epochHeight: 20, closeBlock: 25, needed: 3 });
+            return validators;
+        });
+        const rpc = buildCapabilitiesRpc({ indexer: fakeIndexer({ view: capView() }) });
+        await rpc.getstakeweightsbycapability({
+            capability: 'attestation', block_index: 20, rules_filtered: true
+        });
+        await rpc.getcapabilityvalidators({ capability: 'attestation', block_index: 20 });
+        const rulesLines = info.args.map(args => args[0])
+            .filter(line => line.includes('rules-aware attestation set'));
+        assert.ok(rulesLines[0].startsWith('getstakeweightsbycapability: '));
+        assert.ok(rulesLines[1].startsWith('getcapabilityvalidators: '));
+    });
+
     it('getstakeweightsbycapability answers keys, sources and the threshold provenance in its log line', async function () {
         const info = sinon.stub(observability.getLogger(), 'info');
         const view = capView({ getStakeWeightsByCapability: validators([{ pubkey: 'a', source: 's1' }, { pubkey: 'b', source: 's1' }], true) });

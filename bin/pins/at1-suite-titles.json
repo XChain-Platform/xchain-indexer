@@ -142,6 +142,12 @@
       "legacy_reward_pins supports the one-shot helper and an empty list",
       "legacy_reward_pins treats a missing default file as no pins"
     ],
+    "02cf3121bb1ad250": [
+      "getlatestanchor against MariaDB @tier3 plans the ordered scan on idx_anchor_block_doge",
+      "getlatestanchor against MariaDB @tier3 returns a chain-bearing v3 section when no v0 section exists",
+      "getlatestanchor against MariaDB @tier3 returns no row when the network has only invalid anchors",
+      "getlatestanchor against MariaDB @tier3 returns the newest valid or unverified checkpoint section for the requested network"
+    ],
     "02e7b2c23202395a": [
       "list share settlement recording anchors to the last applied leg and leaves the input unchanged",
       "list share settlement recording converts a string leg index to a number",
@@ -2530,6 +2536,13 @@
       "db.getList() consensus ordering (3c05dcb9) @regression @tier1 TICK list (type 1) orders by the resolved tick with a binary collation",
       "db.getList() consensus ordering (3c05dcb9) @regression @tier1 binary collation is required so the sort is independent of the folding index_addresses default"
     ],
+    "1f862516526657f8": [
+      "capability snapshot proof held-reason diagnostic @regression @tier1 backs repeated unavailable reasons off from one minute to a one-hour cap",
+      "capability snapshot proof held-reason diagnostic @regression @tier1 never throws when the logger does",
+      "capability snapshot proof held-reason diagnostic @regression @tier1 resets backoff when the reason changes or the row clears",
+      "capability snapshot proof held-reason diagnostic @regression @tier1 tracks backoff independently for each row",
+      "capability snapshot proof held-reason wiring @regression @tier1 names the reason when the hub proof fetch fails on a mirror-resolved row"
+    ],
     "1fa17ac9627ebc9d": [
       "the admission map rides the on-chain price wire one slot per round (rows 17 and 26) is ARMED for this suite, so neither era case is vacuous",
       "the admission map rides the on-chain price wire one slot per round (rows 17 and 26) the on-chain batch action, driven through the real parser THE CARRIER: an admission-era batch carries one map per round, parsed, stored and pushed as signed",
@@ -4235,6 +4248,21 @@
       "08 Fast Chain (DOGE cadence, 10 blocks/s) processes the fast chain without errors",
       "08 Fast Chain (DOGE cadence, 10 blocks/s) still holds the 10 blocks/s per-block budget at the end of the run"
     ],
+    "30a007f3ef013450": [
+      "sibling_checkout Git environment isolation @regression @tier1 keeps inherited Git routing outside fixture repositories",
+      "sibling_checkout Git environment isolation @regression @tier1 removes every inherited GIT_ control before applying fixture controls",
+      "sibling_checkout skipOrFail fails a refused sibling naming the reason when siblings were declared supplied",
+      "sibling_checkout skipOrFail lets a usable sibling through without skipping",
+      "sibling_checkout skipOrFail skips a refused sibling in soft mode",
+      "sibling_checkout verdict against real git layouts refuses a linked worktree reading a symlink into a live main checkout",
+      "sibling_checkout verdict against real git layouts refuses a missing sibling",
+      "sibling_checkout verdict against real git layouts trusts --shared clones laid side by side",
+      "sibling_checkout verdict against real git layouts trusts a linked worktree beside a real sibling checkout directory",
+      "sibling_checkout verdict against real git layouts trusts a linked worktree reading a symlink into another linked worktree",
+      "sibling_checkout verdict against real git layouts trusts a path that is not a sibling of the checkout at all",
+      "sibling_checkout verdict against real git layouts trusts a real sibling directory beside a main checkout",
+      "sibling_checkout verdict against real git layouts trusts plain clones laid side by side, as a CI venue lays them"
+    ],
     "30eea5c9ebd63b22": [
       "checkpoint supersede rules @regression @tier1 supersedeSuffix emits exact SUPERSEDE bytes and lowercases an uppercase rules_digest",
       "checkpoint supersede rules @regression @tier1 supersedeSuffix returns an empty suffix when supersedes_from and rules_digest are absent or null",
@@ -5711,11 +5739,6 @@
       "NOT NULL row keys refuse instead of halting @regression @tier2 shared storage predicates merges a storable SEND total formed from an overlong leading-zero leg",
       "NOT NULL row keys refuse instead of halting @regression @tier2 shared storage predicates normalizes an invalid overlong amount to the existing '0' placeholder"
     ],
-    "3a581170e0daad5f": [
-      "capability snapshot proof held-reason diagnostic @regression @tier1 logs a held row once a minute per row with its reason",
-      "capability snapshot proof held-reason diagnostic @regression @tier1 names the reason when the hub proof fetch fails on a mirror-resolved row",
-      "capability snapshot proof held-reason diagnostic @regression @tier1 never throws when the logger does"
-    ],
     "3a62e4b9d42d3dc4": [
       "mirror-admission margin cross-repo parity hub admitBlocks stamps the indexer row margin and the consumer target certifies the opening tip on regtest",
       "mirror-admission margin cross-repo parity hub and indexer agree on both sides of a stubbed DOGE testnet boundary",
@@ -6295,32 +6318,6 @@
       "Vote invariants (escrow conservation + callback metering) @regression @tier1 VOTE_POLL_TICK_VISIBLE flag-day (/ poll electorate TICK to callback) gate ACTIVE: inserts the resolved electorate TICK after min_voters_met, before the developer params",
       "Vote invariants (escrow conservation + callback metering) @regression @tier1 VOTE_POLL_TICK_VISIBLE flag-day (/ poll electorate TICK to callback) gate INACTIVE: signature is byte-identical to the pre-flag layout (no tick slot, no getTicker read)"
     ],
-    "41d8ab629c2e46fe": [
-      "capability snapshot proof hold barrier @regression @tier1 P1 applies newer checkpointed groups when the oldest group stays 404",
-      "capability snapshot proof hold barrier @regression @tier1 P2 isolates an unavailable proof frontier to its capability",
-      "capability snapshot proof hold barrier @regression @tier1 P3 falls back per row after a multi-pubkey 503",
-      "capability snapshot proof hold barrier @regression @tier1 R4 probes a provable group between permanent oldest and newest holes",
-      "capability snapshot proof hold barrier @regression @tier1 R5 retries a frontier-held multi-pubkey group one row at a time after a 503",
-      "capability snapshot proof hold barrier @regression @tier1 R6 drains every group between two permanent holes within the rotating probe bound",
-      "capability snapshot proof hold barrier @regression @tier1 a frontier hold ends the drain and leaves the heartbeat gate open",
-      "capability snapshot proof hold barrier @regression @tier1 a held frontier retry does not reopen the bootstrap drain",
-      "capability snapshot proof hold barrier @regression @tier1 a retained bootstrap hold preserves a re-page reason the drain opened under",
-      "capability snapshot proof hold barrier @regression @tier1 applies and releases a held row when a retry can no longer judge it",
-      "capability snapshot proof hold barrier @regression @tier1 bounds proof requests above a permanent frontier across thousands of rows and drains bridge transfers",
-      "capability snapshot proof hold barrier @regression @tier1 bounds the hold map, notes a full map once, and leaves overflow for a re-page",
-      "capability snapshot proof hold barrier @regression @tier1 chunks a large held-row retry by encoded request path length",
-      "capability snapshot proof hold barrier @regression @tier1 classifies only 404, 503, checkpoint-missing, proof-unavailable and indexer-behind holds as not yet available",
-      "capability snapshot proof hold barrier @regression @tier1 deduplicates proof fetches by snapshot block and capability during one retry pass",
-      "capability snapshot proof hold barrier @regression @tier1 does not treat a proof response mismatch as not yet available",
-      "capability snapshot proof hold barrier @regression @tier1 encodes every proof endpoint parameter",
-      "capability snapshot proof hold barrier @regression @tier1 keeps a held row absent, blocks, then applies and releases it after proof arrives",
-      "capability snapshot proof hold barrier @regression @tier1 keeps refused rows absent and applies unknown rows without creating a hold",
-      "capability snapshot proof hold barrier @regression @tier1 keeps the barrier closed for overflow until the required re-page drains",
-      "capability snapshot proof hold barrier @regression @tier1 paces proof request starts below the indexer rate limit",
-      "capability snapshot proof hold barrier @regression @tier1 re-serves and later applies a held row after a restart with persisted local rows",
-      "capability snapshot proof hold barrier @regression @tier1 releases an existing waiter when ordinary redelivery verifies the held row",
-      "capability snapshot proof hold barrier @regression @tier1 retries around an unavailable middle group without stranding a newer group"
-    ],
     "4212b5d3db36de1e": [
       "index reconciler auto-dedup is scoped to the vetted index @regression @tier1 dedupes the declared addr_tick on (address_id, tick_id) and retries the ADD",
       "index reconciler auto-dedup is scoped to the vetted index @regression @tier1 deletes nothing for a different UNIQUE declared on balances",
@@ -6508,6 +6505,13 @@
       "hub rate-limit handling on the price-push rails readRateLimitHeaders reset forms reads an epoch reset as the time left until it",
       "hub rate-limit handling on the price-push rails readRateLimitHeaders reset forms still prefers Retry-After over any reset header",
       "hub rate-limit handling on the price-push rails readRateLimitHeaders reset forms treats an epoch reset already in the past as no advertised wait"
+    ],
+    "446a472ab01f9659": [
+      "DEPLOY chunk-group consumption SQL schema @regression @tier1 binds the lookup in source, hash and action order against declared DDL columns",
+      "DEPLOY chunk-group consumption SQL schema @regression @tier1 continues assembly when no execution row consumed the group",
+      "DEPLOY chunk-group consumption SQL schema @regression @tier1 reports a consumed group from a matching execution row",
+      "DEPLOY chunk-group consumption SQL schema @regression @tier1 skips the lookup when the source address is unknown",
+      "DEPLOY chunk-group consumption SQL schema @regression @tier1 skips the lookup while the hardening gate is inactive"
     ],
     "44760e88af686de8": [
       "bridge_settle: the XBRIDGE settle pass SLASH: the bridge engines are a slashable family maps XBRIDGE and XPOLICY to a capability, where an unmapped tag is refused",
@@ -6775,6 +6779,11 @@
       "migration live-schema MODIFY guard: signed AUTO_INCREMENT id to unsigned @regression @tier1 still refuses a narrower rank even when the id is AUTO_INCREMENT and unsigned",
       "migration live-schema MODIFY guard: signed AUTO_INCREMENT id to unsigned @regression @tier1 still refuses a signed to unsigned retype of a column without AUTO_INCREMENT",
       "migration live-schema MODIFY guard: signed AUTO_INCREMENT id to unsigned @regression @tier1 still refuses unsigned to signed on an AUTO_INCREMENT id"
+    ],
+    "478f67b8e7354a3b": [
+      "utf8mb3 read RPC lookups answer empty for supplementary text @regression @tier1 applied policy snapshot answers no snapshot for a supplementary origin without querying",
+      "utf8mb3 read RPC lookups answer empty for supplementary text @regression @tier1 applied policy snapshot answers no snapshot for a supplementary tick without querying",
+      "utf8mb3 read RPC lookups answer empty for supplementary text @regression @tier1 applied policy snapshot binds representable policy keys and returns no snapshot for the empty control"
     ],
     "47918a353044a5d4": [
       "archiveReissueRefusal() does not read when the author is missing",
@@ -8554,19 +8563,6 @@
       "AnchorRecovery (full-parse recovery) @regression @tier2 completeness cross-check (REC-SUBSET-1) fails closed when the on-chain resolution is truncated",
       "AnchorRecovery (full-parse recovery) @regression @tier2 completeness cross-check (REC-SUBSET-1) rejects a dropped source whose weight is below the archive OWN minimum (threshold-inflation forge, #4269)",
       "AnchorRecovery (full-parse recovery) @regression @tier2 completeness cross-check (REC-SUBSET-1) rejects a subset snapshot that dropped a qualifying source (the forge)"
-    ],
-    "595bbb01e039e4ad": [
-      "sibling_checkout skipOrFail fails a refused sibling naming the reason when siblings were declared supplied",
-      "sibling_checkout skipOrFail lets a usable sibling through without skipping",
-      "sibling_checkout skipOrFail skips a refused sibling in soft mode",
-      "sibling_checkout verdict against real git layouts refuses a linked worktree reading a symlink into a live main checkout",
-      "sibling_checkout verdict against real git layouts refuses a missing sibling",
-      "sibling_checkout verdict against real git layouts trusts --shared clones laid side by side",
-      "sibling_checkout verdict against real git layouts trusts a linked worktree beside a real sibling checkout directory",
-      "sibling_checkout verdict against real git layouts trusts a linked worktree reading a symlink into another linked worktree",
-      "sibling_checkout verdict against real git layouts trusts a path that is not a sibling of the checkout at all",
-      "sibling_checkout verdict against real git layouts trusts a real sibling directory beside a main checkout",
-      "sibling_checkout verdict against real git layouts trusts plain clones laid side by side, as a CI venue lays them"
     ],
     "59609cbe4c7bfed4": [
       "runMigrations() bridge-tables assertion @regression @tier1 accepts the names case-folded",
@@ -10404,6 +10400,12 @@
       "strict same-chain price landings @regression @tier1 keeps the inclusive query byte-for-byte when strict landing is unarmed",
       "strict same-chain price landings @regression @tier1 leaves BTC inclusive even when the strict gate seam is forced active",
       "strict same-chain price landings @regression @tier1 waits for the preceding own landing block instead of own protocol time"
+    ],
+    "6b7ea0bfac603c5f": [
+      "hub selector mirror failover fails over from an unhealthy mirror to a configured seed",
+      "hub selector mirror failover keeps a healthy mirror ahead of configured seeds",
+      "hub selector mirror failover keeps a lone mirror URL pinned",
+      "hub selector mirror failover uses configured seeds when no mirror URL is set"
     ],
     "6ba155881978b478": [
       "HubClient: a reorg retraction to a hub without that engine is terminal does not drop a forward push on an engine-not-active reply",
@@ -12417,6 +12419,33 @@
       "HubDbSync stall detector spares a re-page that is still moving @regression @tier1 never forces a resync while drain ticks keep moving, and does once they stop",
       "HubDbSync stall detector spares a re-page that is still moving @regression @tier1 still resyncs a frozen mirror when no bootstrap is running"
     ],
+    "81ae464ff15a776d": [
+      "capability snapshot proof hold barrier @regression @tier1 P1 applies newer checkpointed groups when the oldest group stays 404",
+      "capability snapshot proof hold barrier @regression @tier1 P2 isolates an unavailable proof frontier to its capability",
+      "capability snapshot proof hold barrier @regression @tier1 P3 falls back per row after a multi-pubkey 503",
+      "capability snapshot proof hold barrier @regression @tier1 R4 probes a provable group between permanent oldest and newest holes",
+      "capability snapshot proof hold barrier @regression @tier1 R5 retries a frontier-held multi-pubkey group one row at a time after a 503",
+      "capability snapshot proof hold barrier @regression @tier1 R6 drains every group between two permanent holes within the rotating probe bound",
+      "capability snapshot proof hold barrier @regression @tier1 a frontier hold ends the drain and leaves the heartbeat gate open",
+      "capability snapshot proof hold barrier @regression @tier1 a held frontier retry does not reopen the bootstrap drain",
+      "capability snapshot proof hold barrier @regression @tier1 a retained bootstrap hold preserves a re-page reason the drain opened under",
+      "capability snapshot proof hold barrier @regression @tier1 applies and releases a held row when a retry can no longer judge it",
+      "capability snapshot proof hold barrier @regression @tier1 bounds proof requests above a permanent frontier across thousands of rows and drains bridge transfers",
+      "capability snapshot proof hold barrier @regression @tier1 bounds the hold map, notes a full map once, and leaves overflow for a re-page",
+      "capability snapshot proof hold barrier @regression @tier1 chunks a large held-row retry by encoded request path length",
+      "capability snapshot proof hold barrier @regression @tier1 classifies only 404, 503, checkpoint-missing, proof-unavailable and indexer-behind holds as not yet available",
+      "capability snapshot proof hold barrier @regression @tier1 deduplicates proof fetches by snapshot block and capability during one retry pass",
+      "capability snapshot proof hold barrier @regression @tier1 does not treat a proof response mismatch as not yet available",
+      "capability snapshot proof hold barrier @regression @tier1 encodes every proof endpoint parameter",
+      "capability snapshot proof hold barrier @regression @tier1 keeps a held row absent, blocks, then applies and releases it after proof arrives",
+      "capability snapshot proof hold barrier @regression @tier1 keeps refused rows absent and applies unknown rows without creating a hold",
+      "capability snapshot proof hold barrier @regression @tier1 keeps the barrier closed for overflow until the required re-page drains",
+      "capability snapshot proof hold barrier @regression @tier1 paces proof request starts below the indexer rate limit",
+      "capability snapshot proof hold barrier @regression @tier1 re-serves and later applies a held row after a restart with persisted local rows",
+      "capability snapshot proof hold barrier @regression @tier1 releases an existing waiter when ordinary redelivery verifies the held row",
+      "capability snapshot proof hold barrier @regression @tier1 retries around an unavailable middle group without stranding a newer group",
+      "capability snapshot proof hold barrier @regression @tier1 summarizes held reasons and snapshot bounds without suppressing retry calls"
+    ],
     "81e3a88cf8ac262a": [
       "pushvalidatorrewards is retired outright @regression @tier1 declares no handler in src/api.js",
       "pushvalidatorrewards is retired outright @regression @tier1 holds no reward-write call site anywhere in the controller surface",
@@ -12437,6 +12466,10 @@
       "Price v2 (PRICE batch) @regression @tier3 batch anchor rule (step 3) judges the SAME signature set under the honest count rule once the header is truthful",
       "Price v2 (PRICE batch) @regression @tier3 batch anchor rule (step 3) refuses a header anchor that is not the last round anchor, before either quorum gate resolves",
       "Price v2 (PRICE batch) @regression @tier3 batch anchor rule (step 3) refuses a header anchor that is off by one in either direction"
+    ],
+    "8265225d2e75a51e": [
+      "line-length guard child process allows short stdout lines",
+      "line-length guard child process fails an oversized stdout line with a named verdict"
     ],
     "827eb356c9c62f1e": [
       "Programmable policy layer : Phase B enforcement @regression feequote GUARD_INERT : public dry-run must not enter the controller VM GUARD_INERT + at/above activation \u2192 refuses with the sentinel, guard VM never runs",
@@ -12501,6 +12534,10 @@
       "Smoke: REST /status SM-05f: GET /status stays 200 during plain catch-up (no stall)",
       "Smoke: REST /status SM-05g: GET /status marks a future-stamped-block wait distinctly and stays 200",
       "Smoke: REST /status SM-05h: a real barrier defer is NOT reported as a future-stamp wait"
+    ],
+    "83536ef3b29f8fc0": [
+      "sibling_checkout Git environment isolation @regression @tier1 keeps inherited Git routing outside fixture repositories",
+      "sibling_checkout Git environment isolation @regression @tier1 removes every inherited GIT_ control before applying fixture controls"
     ],
     "83809485b9700838": [
       "four flag days registered on 2026-10-07, armed per testnet coin by the release cut bridge_policy_refusal_record_activation.BRIDGE_POLICY_REFUSAL_RECORD_ACTIVATION is a frozen height row with explicit network defaults",
@@ -12968,6 +13005,12 @@
       "retroactive replay witness next phase @regression @tier1 does not carry a prior change result when it is omitted",
       "retroactive replay witness next phase @regression @tier1 rejects invalid transitions and change results",
       "retroactive replay witness next phase @regression @tier1 retains explicit boolean change results after witnessing"
+    ],
+    "8b75f227e59e7d85": [
+      "malformed decoder REORG audit counts a dropped id once across repeated reads and publishes metric and health fields",
+      "malformed decoder REORG audit does not count a valid partial initial scan",
+      "malformed decoder REORG audit does not count when the cursor guard rejects a decoder rebuild before the scan",
+      "malformed decoder REORG audit does not count when the decoder REORG read fails"
     ],
     "8bbd628a51fbd98d": [
       "Controller custody guard ALLOW legs and metered GAS burn allows an all-bound deposit above the custody-guard activation",
@@ -16634,6 +16677,31 @@
       "collectTokenSupply query shape @regression drives from the derived UNION and carries no tick_id IN filter",
       "collectTokenSupply query shape @regression keeps six parameters equal to the block and the binary tick sort",
       "collectTokenSupply query shape @regression passes the rows the database returns through unchanged"
+    ],
+    "b73e8bc66c71714c": [
+      "JSON-RPC attestation family @regression @tier1 attestation listings reject malformed filters and cursors before reading",
+      "JSON-RPC attestation family @regression @tier1 every attestation read refuses without a database and reports a throw",
+      "JSON-RPC attestation family @regression @tier1 getactionconfirmations reports depth from one tip snapshot, or exists:false",
+      "JSON-RPC attestation family @regression @tier1 getpendingattestation_requests clamps the limit and honours a complete keyset cursor",
+      "JSON-RPC attestation family @regression @tier1 getrelayedattestation_requests scopes to this coin, clamps and pages the same way",
+      "JSON-RPC capability family: getcapabilityvalidators @regression @tier1 getcapabilityvalidators answers a non-attestation set untouched by the rules rail",
+      "JSON-RPC capability family: getcapabilityvalidators @regression @tier1 getcapabilityvalidators filters attestation at the raw request height and keeps the pre-filter truncation flag",
+      "JSON-RPC capability family: getcapabilityvalidators @regression @tier1 getcapabilityvalidators rejects oversized capabilities and malformed thresholds before reading",
+      "JSON-RPC capability family: getcapabilityvalidators @regression @tier1 getcapabilityvalidators reports config drift, a future block, a missing db and a throw",
+      "JSON-RPC capability family: getfullnodeverifiers @regression @tier1 getfullnodeverifiers falls back to per-pubkey probes when the capability read truncated",
+      "JSON-RPC capability family: getfullnodeverifiers @regression @tier1 getfullnodeverifiers intersects the proof-window set with one batched full_node read",
+      "JSON-RPC capability family: getfullnodeverifiers @regression @tier1 getfullnodeverifiers validates its block and reports a throw",
+      "JSON-RPC capability family: getstakeweightsbycapability @regression @tier1 getstakeweightsbycapability answers keys, sources and the threshold provenance in its log line",
+      "JSON-RPC capability family: getstakeweightsbycapability @regression @tier1 getstakeweightsbycapability rejects oversized capabilities and malformed thresholds before reading",
+      "JSON-RPC capability family: getstakeweightsbycapability @regression @tier1 getstakeweightsbycapability validates in API order and reports a throw",
+      "JSON-RPC capability family: getstakeweightsbycapability @regression @tier1 labels rules-filter stats with the RPC that requested them",
+      "JSON-RPC stake family @regression @tier1 getactivestakeweights answers the set at the block with the truncation flag echoed",
+      "JSON-RPC stake family @regression @tier1 getactivestakeweights validates block_index, refuses a future block and reports a throw",
+      "JSON-RPC stake family @regression @tier1 getactivevalidators answers the set at the block with the truncation flag echoed",
+      "JSON-RPC stake family @regression @tier1 getactivevalidators validates block_index, refuses a future block and reports a throw",
+      "JSON-RPC stake family @regression @tier1 getownstake resolves the effective stake at the committed tip, lower-casing the key",
+      "JSON-RPC stake family @regression @tier1 getownstake validates the key, refuses without a database and reports a throw",
+      "JSON-RPC stake family @regression @tier1 getstakesourcebypubkey delegates to stake_source.js against the same indexer"
     ],
     "b75a3cc2916688fa": [
       "getcapabilitystakeproof @regression @tier1 answers the BTC-only, parameter, and missing-tree errors",
@@ -20448,30 +20516,6 @@
       "Amount representability @regression @tier1 isRepresentableAmount() rule rejects undefined at 8 decimals (undefined)",
       "Amount representability @regression @tier1 isRepresentableAmount() rule rejects {} at 8 decimals (a raw object: rendering is safeToString's job, not this rule's)"
     ],
-    "e78d9331ac6c7a43": [
-      "JSON-RPC attestation family @regression @tier1 attestation listings reject malformed filters and cursors before reading",
-      "JSON-RPC attestation family @regression @tier1 every attestation read refuses without a database and reports a throw",
-      "JSON-RPC attestation family @regression @tier1 getactionconfirmations reports depth from one tip snapshot, or exists:false",
-      "JSON-RPC attestation family @regression @tier1 getpendingattestation_requests clamps the limit and honours a complete keyset cursor",
-      "JSON-RPC attestation family @regression @tier1 getrelayedattestation_requests scopes to this coin, clamps and pages the same way",
-      "JSON-RPC capability family: getcapabilityvalidators @regression @tier1 getcapabilityvalidators answers a non-attestation set untouched by the rules rail",
-      "JSON-RPC capability family: getcapabilityvalidators @regression @tier1 getcapabilityvalidators filters attestation at the raw request height and keeps the pre-filter truncation flag",
-      "JSON-RPC capability family: getcapabilityvalidators @regression @tier1 getcapabilityvalidators rejects oversized capabilities and malformed thresholds before reading",
-      "JSON-RPC capability family: getcapabilityvalidators @regression @tier1 getcapabilityvalidators reports config drift, a future block, a missing db and a throw",
-      "JSON-RPC capability family: getfullnodeverifiers @regression @tier1 getfullnodeverifiers falls back to per-pubkey probes when the capability read truncated",
-      "JSON-RPC capability family: getfullnodeverifiers @regression @tier1 getfullnodeverifiers intersects the proof-window set with one batched full_node read",
-      "JSON-RPC capability family: getfullnodeverifiers @regression @tier1 getfullnodeverifiers validates its block and reports a throw",
-      "JSON-RPC capability family: getstakeweightsbycapability @regression @tier1 getstakeweightsbycapability answers keys, sources and the threshold provenance in its log line",
-      "JSON-RPC capability family: getstakeweightsbycapability @regression @tier1 getstakeweightsbycapability rejects oversized capabilities and malformed thresholds before reading",
-      "JSON-RPC capability family: getstakeweightsbycapability @regression @tier1 getstakeweightsbycapability validates in API order and reports a throw",
-      "JSON-RPC stake family @regression @tier1 getactivestakeweights answers the set at the block with the truncation flag echoed",
-      "JSON-RPC stake family @regression @tier1 getactivestakeweights validates block_index, refuses a future block and reports a throw",
-      "JSON-RPC stake family @regression @tier1 getactivevalidators answers the set at the block with the truncation flag echoed",
-      "JSON-RPC stake family @regression @tier1 getactivevalidators validates block_index, refuses a future block and reports a throw",
-      "JSON-RPC stake family @regression @tier1 getownstake resolves the effective stake at the committed tip, lower-casing the key",
-      "JSON-RPC stake family @regression @tier1 getownstake validates the key, refuses without a database and reports a throw",
-      "JSON-RPC stake family @regression @tier1 getstakesourcebypubkey delegates to stake_source.js against the same indexer"
-    ],
     "e79ac0050019ab3e": [
       "HubClient response-lifecycle settling leaves the push queue drainable after a truncated hub response",
       "HubClient response-lifecycle settling rejects at the wall-clock deadline when the hub drip-feeds the body",
@@ -20601,11 +20645,6 @@
       "archive_publish BTC capability reads @regression @tier1 derives weights, validators, distinct count and membership from the filtered set",
       "archive_publish BTC capability reads @regression @tier1 serves archive_publish through getstakeweightsbycapability without rewriting the key",
       "archive_publish BTC capability reads @regression @tier1 treats archive_publish as configured exactly when oracle_publish is configured"
-    ],
-    "e97f8262693c9103": [
-      "getlatestanchor against MariaDB @tier3 plans the ordered scan on idx_anchor_block_doge",
-      "getlatestanchor against MariaDB @tier3 returns no row when the network has only invalid anchors",
-      "getlatestanchor against MariaDB @tier3 returns the newest valid or unverified v0 section for the requested network"
     ],
     "e98be917c6937bc3": [
       "bridge barrier timeout message above the activation names the admission height and drops the mirror time",
@@ -21476,6 +21515,14 @@
       "AnchorRecovery revived bridge transfers @regression @tier2 keeps a retraction status-only so it never rewrites the finalized content",
       "AnchorRecovery revived bridge transfers @regression @tier2 overwrites snapshot_block and every revive column on a finalized row that already exists",
       "AnchorRecovery revived bridge transfers @regression @tier2 takes the revive round content across finalized, retracted, finalized batches"
+    ],
+    "f34232a64446af3c": [
+      "block transaction-lock wait behind public quotes VM quote hold cap selection a lower INDEXER_FEEQUOTE_TIMEOUT_MS still wins over the cap",
+      "block transaction-lock wait behind public quotes VM quote hold cap selection caps an exact mandatory-native BATCH, which may run EXECUTE, and not the keyless one",
+      "block transaction-lock wait behind public quotes VM quote hold cap selection passes the hold cap to a VM-entering exact quote and the full timeout elsewhere",
+      "block transaction-lock wait behind public quotes VM quote hold cap under load bounds a block's lock wait by the cap under a back-to-back exact quote stream",
+      "block transaction-lock wait behind public quotes VM quote hold cap with live quotes queued ahead grants a block that queued behind re-issued live quotes before any of them",
+      "block transaction-lock wait behind public quotes grants an unbounded block waiter before queued public quotes"
     ],
     "f371a9f41529fe7a": [
       "Contract State Reorg: rollback of contract tables @regression @tier3 reorg below a DEPLOY clears contracts / stakes / deposits and restores balances"
@@ -22507,8 +22554,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1820,
-      "titleCount": 17382,
+      "fileCount": 1826,
+      "titleCount": 17412,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -22725,6 +22772,7 @@
         "test/unit/actions/contract/xexec.test.js": "59b7b8fc88f1b6e2",
         "test/unit/actions/cross_chain_remote_token_accept.test.js": "cd1e44eb5d10c034",
         "test/unit/actions/cross_chain_remote_token_signatures.test.js": "387988e713715415",
+        "test/unit/actions/deploy/chunk_group_consumed_schema.test.js": "446a472ab01f9659",
         "test/unit/actions/deploy/nesting_depth_parity.test.js": "321baaba9c5cb966",
         "test/unit/actions/deploy/regex_group_depth_parity.test.js": "8ac05ebd675684df",
         "test/unit/actions/deploy/tokenizer_complete_parity.test.js": "a9c008206e58f9ce",
@@ -23153,7 +23201,7 @@
         "test/unit/api/rpc/price_landing_clear_rpc.test.js": "0dfb24ebd7634c7e",
         "test/unit/api/rpc/prototype_method_dispatch.test.js": "ee581ba43130a351",
         "test/unit/api/rpc/shared_list_params.test.js": "2add00a3c2a3b74f",
-        "test/unit/api/rpc/stakes_capabilities_attestation.test.js": "e78d9331ac6c7a43",
+        "test/unit/api/rpc/stakes_capabilities_attestation.test.js": "b73e8bc66c71714c",
         "test/unit/api/rpc/system_and_fees.test.js": "b97d2027d5c02535",
         "test/unit/api/rpc/system_and_fees.test/oracle_fee_quote_escrow.test.js": "bc1e1bfdd87ac1be",
         "test/unit/api/rpc/token_policy_by_reference.test.js": "3c9c6d401385d0db",
@@ -23334,7 +23382,7 @@
         "test/unit/consensus/bridge_proof_client/checkpoint_v3_section_reads.test.js": "9d1c25cb28fab947",
         "test/unit/consensus/bridge_settle/sub_gate_deferral.test.js": "fa4bd1452ca551bd",
         "test/unit/consensus/capability_snapshot_proof/below_gate.test.js": "73bc28c46ff62005",
-        "test/unit/consensus/capability_snapshot_proof/held_log.test.js": "3a581170e0daad5f",
+        "test/unit/consensus/capability_snapshot_proof/held_log.test.js": "1f862516526657f8",
         "test/unit/consensus/capability_snapshot_proof/mirror_judgement.test.js": "d94045d298f4485f",
         "test/unit/consensus/capability_snapshot_proof/pinned.test.js": "0a2fc0a50228f0e1",
         "test/unit/consensus/capability_snapshot_proof/proof_binding.test.js": "abdaaa8e11bc14ba",
@@ -23562,6 +23610,7 @@
         "test/unit/db/db_ticker_exact.test.js": "f8aba0f29edf15ac",
         "test/unit/db/db_ticker_id_allocation.test.js": "de4c1c4eb850aa9e",
         "test/unit/db/deploys/refused_deploy_chunk_text.test.js": "a03766e6d8a3c0b4",
+        "test/unit/db/events/malformed_reorg_audit.test.js": "8b75f227e59e7d85",
         "test/unit/db/events/reorg_cursor_guards.test.js": "d18641680b374c5c",
         "test/unit/db/events/retroactive_go.test.js": "74966a599042da53",
         "test/unit/db/events/retroactive_replay_marker.test.js": "fedd8c98879ad2e0",
@@ -23690,6 +23739,7 @@
         "test/unit/db/update_tokens_index_id_concurrency.test.js": "157a12acb2f83ae1",
         "test/unit/db/utf8mb3_address_lookup.test.js": "36192deae8b7f079",
         "test/unit/db/utf8mb3_read_rpc_lookups.test.js": "4b3b317e78a9a7d1",
+        "test/unit/db/utf8mb3_read_rpc_lookups_policy.test.js": "478f67b8e7354a3b",
         "test/unit/db/vm_snapshot/cross_block_cache_wiring.test.js": "b9742e252f175ed5",
         "test/unit/db/vm_snapshot/cross_block_snapshot_cache.test.js": "8c1a2b86359acf1e",
         "test/unit/db/vm_snapshot/cross_chain_snapshot_golden.test.js": "0cb9a34b3a919984",
@@ -23712,6 +23762,7 @@
         "test/unit/fees/fee_quote.test.js": "80c8410771963ebc",
         "test/unit/fees/fee_quote.test/airdrop_leg_draw_parity.test.js": "03533bd5b864e86b",
         "test/unit/fees/fee_quote.test/batch_fee_quote.test.js": "f8e908a5e7264baa",
+        "test/unit/fees/fee_quote.test/block_lock_wait.test.js": "f34232a64446af3c",
         "test/unit/fees/fee_quote.test/chain_time_anchoring.test.js": "a147574d481bc948",
         "test/unit/fees/fee_quote.test/committed_view_isolation.test.js": "75221d7016194788",
         "test/unit/fees/fee_quote.test/compute_fee_quote.test.js": "f617f8c3e61185f6",
@@ -23753,6 +23804,7 @@
         "test/unit/hub/client/hub_rate_limit.test.js": "443daccf4ca4d682",
         "test/unit/hub/client/hub_selector.test.js": "5eda3afa01cb5509",
         "test/unit/hub/client/hub_selector_learned_bound.test.js": "0a4ac8a2365a20bf",
+        "test/unit/hub/client/hub_selector_mirror_failover.test.js": "6b7ea0bfac603c5f",
         "test/unit/hub/client/json_http_failure.test.js": "b95a06770694af62",
         "test/unit/hub/hash_coverage.test.js": "74513e474bce99e9",
         "test/unit/hub/hash_coverage.test/attest_batch_link_excluded.test.js": "27767578c21e1894",
@@ -23783,7 +23835,7 @@
         "test/unit/hub/hub_db_sync/capability_proof/bootstrap_batch.test.js": "6a0eea9298dc58c8",
         "test/unit/hub/hub_db_sync/capability_proof/canonical_height.test.js": "4fd540ec5889ab0a",
         "test/unit/hub/hub_db_sync/capability_proof/held_read.test.js": "352024da6f65f91c",
-        "test/unit/hub/hub_db_sync/capability_proof/hold.test.js": "41d8ab629c2e46fe",
+        "test/unit/hub/hub_db_sync/capability_proof/hold.test.js": "81ae464ff15a776d",
         "test/unit/hub/hub_db_sync/capability_proof/judge_failure_hold.test.js": "9066cb88d17359f3",
         "test/unit/hub/hub_db_sync/capability_proof/mirrored_skip.test.js": "9905578f0abd08aa",
         "test/unit/hub/hub_db_sync/capability_proof/retry_after.test.js": "d37decb95f3187b2",
@@ -24136,10 +24188,11 @@
         "test/unit/repo_guards/hub_push_outbox_tx_only.test.js": "ddae2554907c33d6",
         "test/unit/repo_guards/indexer_env_isolation.test.js": "64f6334776e8684a",
         "test/unit/repo_guards/indexer_prototype_composition.test.js": "b119a047da6992c8",
+        "test/unit/repo_guards/line_length_guard.test.js": "8265225d2e75a51e",
         "test/unit/repo_guards/protocol_changes_unarmed_literal.test.js": "d573bb85ee824d7f",
         "test/unit/repo_guards/reading_scripts_documented.test.js": "aecb8d3a7d8be1fc",
         "test/unit/repo_guards/reading_scripts_ship.test.js": "f06356417a9239f4",
-        "test/unit/repo_guards/sibling_checkout.test.js": "595bbb01e039e4ad",
+        "test/unit/repo_guards/sibling_checkout.test.js": "30a007f3ef013450",
         "test/unit/repo_guards/sibling_coverage.test.js": "d8d1e52267ea606f",
         "test/unit/repo_guards/vendor_vm_check_guard.test/fast_tier_strict.test.js": "1dc9f9aa4950d771",
         "test/unit/repo_guards/vendor_vm_check_guard.test/missing_source.test.js": "ebe79f2f562a4c4d",
@@ -24464,8 +24517,8 @@
       }
     },
     "test:integration": {
-      "fileCount": 78,
-      "titleCount": 480,
+      "fileCount": 79,
+      "titleCount": 483,
       "files": {
         "test/integration/anchor_confirmations_pagination.test.js": "3fcd109353e0dc95",
         "test/integration/anchor_fold/archive_anchor_fold_content_db.test.js": "08c918d20deecf68",
@@ -24480,7 +24533,7 @@
         "test/integration/datetime_migrations_real.test.js": "db5cccdf7f214cc5",
         "test/integration/execution_text_clip_db.test.js": "7d0a4c1edba09f78",
         "test/integration/hub_push_starvation.test.js": "069bda22e540c578",
-        "test/integration/latest_anchor.test.js": "e97f8262693c9103",
+        "test/integration/latest_anchor.test.js": "02cf3121bb1ad250",
         "test/integration/ledger_balance_tick_filter.test.js": "5e264992bfb49d8e",
         "test/integration/markets_native_coin_migration.test.js": "3bd193539b3a5957",
         "test/integration/migration_live_schema_guard.test.js": "5cf7909ec297886d",
@@ -24530,6 +24583,7 @@
         "test/integration/scenarios/core/12_action_sequence_properties.test.js": "e2f8842a152f0b7d",
         "test/integration/scenarios/core/28_output_fanout_collapse.test.js": "dd6dd6eadac5e8ba",
         "test/integration/scenarios/core/contract_state_reorg.test.js": "f371a9f41529fe7a",
+        "test/integration/scenarios/core/send_case_variant_touch_key.test.js": "467931bb9c1901d3",
         "test/integration/scenarios/genesis_expiry/22_genesis_bootstrap.test.js": "aa57282a4041cc35",
         "test/integration/scenarios/genesis_expiry/23_genesis_dump_import.test.js": "240787e089822a69",
         "test/integration/scenarios/genesis_expiry/27_expiry_pushdown_characterization.test.js": "ae8c9d39d6d00e45",
@@ -24548,8 +24602,8 @@
       }
     },
     "test:integration:ci": {
-      "fileCount": 78,
-      "titleCount": 480,
+      "fileCount": 79,
+      "titleCount": 483,
       "files": {
         "test/integration/anchor_confirmations_pagination.test.js": "3fcd109353e0dc95",
         "test/integration/anchor_fold/archive_anchor_fold_content_db.test.js": "08c918d20deecf68",
@@ -24564,7 +24618,7 @@
         "test/integration/datetime_migrations_real.test.js": "db5cccdf7f214cc5",
         "test/integration/execution_text_clip_db.test.js": "7d0a4c1edba09f78",
         "test/integration/hub_push_starvation.test.js": "069bda22e540c578",
-        "test/integration/latest_anchor.test.js": "e97f8262693c9103",
+        "test/integration/latest_anchor.test.js": "02cf3121bb1ad250",
         "test/integration/ledger_balance_tick_filter.test.js": "5e264992bfb49d8e",
         "test/integration/markets_native_coin_migration.test.js": "3bd193539b3a5957",
         "test/integration/migration_live_schema_guard.test.js": "5cf7909ec297886d",
@@ -24614,6 +24668,7 @@
         "test/integration/scenarios/core/12_action_sequence_properties.test.js": "e2f8842a152f0b7d",
         "test/integration/scenarios/core/28_output_fanout_collapse.test.js": "dd6dd6eadac5e8ba",
         "test/integration/scenarios/core/contract_state_reorg.test.js": "f371a9f41529fe7a",
+        "test/integration/scenarios/core/send_case_variant_touch_key.test.js": "467931bb9c1901d3",
         "test/integration/scenarios/genesis_expiry/22_genesis_bootstrap.test.js": "aa57282a4041cc35",
         "test/integration/scenarios/genesis_expiry/23_genesis_dump_import.test.js": "240787e089822a69",
         "test/integration/scenarios/genesis_expiry/27_expiry_pushdown_characterization.test.js": "ae8c9d39d6d00e45",
@@ -24728,8 +24783,8 @@
       }
     },
     "test:regression": {
-      "fileCount": 1392,
-      "titleCount": 13710,
+      "fileCount": 1395,
+      "titleCount": 13724,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -24960,6 +25015,7 @@
         "test/unit/actions/contract/xexec.test.js": "59b7b8fc88f1b6e2",
         "test/unit/actions/cross_chain_remote_token_accept.test.js": "cd1e44eb5d10c034",
         "test/unit/actions/cross_chain_remote_token_signatures.test.js": "387988e713715415",
+        "test/unit/actions/deploy/chunk_group_consumed_schema.test.js": "446a472ab01f9659",
         "test/unit/actions/deploy/tokenizer_complete_parity.test.js": "a9c008206e58f9ce",
         "test/unit/actions/execute.test.js": "7a6b77bff3698035",
         "test/unit/actions/execute.test/cross_contract.test.js": "c1156153bb6a807f",
@@ -25290,7 +25346,7 @@
         "test/unit/api/rpc/price_anchor_rollcall_reorg.test.js": "0ab4f97b24ec6efe",
         "test/unit/api/rpc/price_batches_reads.test.js": "b81ad434e3fdfc3a",
         "test/unit/api/rpc/price_landing_clear_rpc.test.js": "0dfb24ebd7634c7e",
-        "test/unit/api/rpc/stakes_capabilities_attestation.test.js": "e78d9331ac6c7a43",
+        "test/unit/api/rpc/stakes_capabilities_attestation.test.js": "b73e8bc66c71714c",
         "test/unit/api/rpc/system_and_fees.test.js": "b97d2027d5c02535",
         "test/unit/api/rpc/system_and_fees.test/oracle_fee_quote_escrow.test.js": "bc1e1bfdd87ac1be",
         "test/unit/api/rpc/token_policy_u64_exact.test.js": "c08ee7609951ba59",
@@ -25382,7 +25438,7 @@
         "test/unit/consensus/bridge_proof_client/checkpoint_v3_section_pick.test.js": "12793023aa7e5d43",
         "test/unit/consensus/bridge_proof_client/checkpoint_v3_section_reads.test.js": "9d1c25cb28fab947",
         "test/unit/consensus/capability_snapshot_proof/below_gate.test.js": "73bc28c46ff62005",
-        "test/unit/consensus/capability_snapshot_proof/held_log.test.js": "3a581170e0daad5f",
+        "test/unit/consensus/capability_snapshot_proof/held_log.test.js": "1f862516526657f8",
         "test/unit/consensus/capability_snapshot_proof/mirror_judgement.test.js": "d94045d298f4485f",
         "test/unit/consensus/capability_snapshot_proof/proof_binding.test.js": "abdaaa8e11bc14ba",
         "test/unit/consensus/capability_snapshot_proof/startup_pin.test.js": "e44564e3fb3fe405",
@@ -25649,6 +25705,7 @@
         "test/unit/db/update_tokens_index_id_concurrency.test.js": "157a12acb2f83ae1",
         "test/unit/db/utf8mb3_address_lookup.test.js": "36192deae8b7f079",
         "test/unit/db/utf8mb3_read_rpc_lookups.test.js": "4b3b317e78a9a7d1",
+        "test/unit/db/utf8mb3_read_rpc_lookups_policy.test.js": "478f67b8e7354a3b",
         "test/unit/db/vm_snapshot/cross_block_cache_wiring.test.js": "b9742e252f175ed5",
         "test/unit/db/vm_snapshot/cross_block_snapshot_cache.test.js": "8c1a2b86359acf1e",
         "test/unit/db/vm_snapshot/forward_block_reuse.test.js": "bf8511ddb1fa04d3",
@@ -25713,7 +25770,7 @@
         "test/unit/hub/hub_db_sync/capability_proof/bootstrap_batch.test.js": "6a0eea9298dc58c8",
         "test/unit/hub/hub_db_sync/capability_proof/canonical_height.test.js": "4fd540ec5889ab0a",
         "test/unit/hub/hub_db_sync/capability_proof/held_read.test.js": "352024da6f65f91c",
-        "test/unit/hub/hub_db_sync/capability_proof/hold.test.js": "41d8ab629c2e46fe",
+        "test/unit/hub/hub_db_sync/capability_proof/hold.test.js": "81ae464ff15a776d",
         "test/unit/hub/hub_db_sync/capability_proof/judge_failure_hold.test.js": "9066cb88d17359f3",
         "test/unit/hub/hub_db_sync/capability_proof/mirrored_skip.test.js": "9905578f0abd08aa",
         "test/unit/hub/hub_db_sync/capability_snapshot_stake_memo.test.js": "b94434c87d719100",
@@ -25977,6 +26034,7 @@
         "test/unit/repo_guards/protocol_changes_unarmed_literal.test.js": "d573bb85ee824d7f",
         "test/unit/repo_guards/reading_scripts_documented.test.js": "aecb8d3a7d8be1fc",
         "test/unit/repo_guards/reading_scripts_ship.test.js": "f06356417a9239f4",
+        "test/unit/repo_guards/sibling_checkout.test.js": "83536ef3b29f8fc0",
         "test/unit/repo_guards/vendor_vm_check_guard.test/fast_tier_strict.test.js": "1dc9f9aa4950d771",
         "test/unit/repo_guards/vendor_vm_check_guard.test/missing_source.test.js": "ebe79f2f562a4c4d",
         "test/unit/rewards/create_validator_reward_callsites.test.js": "42b3ffd148cc346b",
@@ -26126,8 +26184,8 @@
       }
     },
     "test:regression:fast": {
-      "fileCount": 777,
-      "titleCount": 7788,
+      "fileCount": 780,
+      "titleCount": 7802,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -26197,6 +26255,7 @@
         "test/unit/actions/contract/deploy_contract_meta.test/storage.test.js": "ecb7501f02dad476",
         "test/unit/actions/contract/execute_host_fault.test.js": "044af0ce102bf587",
         "test/unit/actions/contract/execute_slash_ledger_consolidation.test.js": "5cc340e05ad6f3cf",
+        "test/unit/actions/deploy/chunk_group_consumed_schema.test.js": "446a472ab01f9659",
         "test/unit/actions/deploy/tokenizer_complete_parity.test.js": "a9c008206e58f9ce",
         "test/unit/actions/execute.test/guard_async_emission_deny.test.js": "3b9f1cee5508f432",
         "test/unit/actions/execute.test/guard_emitted_host_discriminator.test.js": "5a6db7a73fd1307e",
@@ -26340,7 +26399,7 @@
         "test/unit/api/rpc/price_anchor_rollcall_reorg.test.js": "0ab4f97b24ec6efe",
         "test/unit/api/rpc/price_batches_reads.test.js": "b81ad434e3fdfc3a",
         "test/unit/api/rpc/price_landing_clear_rpc.test.js": "0dfb24ebd7634c7e",
-        "test/unit/api/rpc/stakes_capabilities_attestation.test.js": "e78d9331ac6c7a43",
+        "test/unit/api/rpc/stakes_capabilities_attestation.test.js": "b73e8bc66c71714c",
         "test/unit/api/rpc/system_and_fees.test.js": "b97d2027d5c02535",
         "test/unit/api/rpc/system_and_fees.test/oracle_fee_quote_escrow.test.js": "bc1e1bfdd87ac1be",
         "test/unit/api/rpc/token_policy_u64_exact.test.js": "c08ee7609951ba59",
@@ -26374,7 +26433,7 @@
         "test/unit/consensus/bridge_proof_client/checkpoint_v3_section_pick.test.js": "12793023aa7e5d43",
         "test/unit/consensus/bridge_proof_client/checkpoint_v3_section_reads.test.js": "9d1c25cb28fab947",
         "test/unit/consensus/capability_snapshot_proof/below_gate.test.js": "73bc28c46ff62005",
-        "test/unit/consensus/capability_snapshot_proof/held_log.test.js": "3a581170e0daad5f",
+        "test/unit/consensus/capability_snapshot_proof/held_log.test.js": "1f862516526657f8",
         "test/unit/consensus/capability_snapshot_proof/mirror_judgement.test.js": "d94045d298f4485f",
         "test/unit/consensus/capability_snapshot_proof/proof_binding.test.js": "abdaaa8e11bc14ba",
         "test/unit/consensus/capability_snapshot_proof/startup_pin.test.js": "e44564e3fb3fe405",
@@ -26586,6 +26645,7 @@
         "test/unit/db/tokens/supply_representation.test.js": "460cf916bf38b33e",
         "test/unit/db/utf8mb3_address_lookup.test.js": "36192deae8b7f079",
         "test/unit/db/utf8mb3_read_rpc_lookups.test.js": "4b3b317e78a9a7d1",
+        "test/unit/db/utf8mb3_read_rpc_lookups_policy.test.js": "478f67b8e7354a3b",
         "test/unit/db/vm_snapshot/cross_block_cache_wiring.test.js": "b9742e252f175ed5",
         "test/unit/db/vm_snapshot/cross_block_snapshot_cache.test.js": "8c1a2b86359acf1e",
         "test/unit/db/vm_snapshot/forward_block_reuse.test.js": "bf8511ddb1fa04d3",
@@ -26638,7 +26698,7 @@
         "test/unit/hub/hub_db_sync/capability_proof/bootstrap_batch.test.js": "6a0eea9298dc58c8",
         "test/unit/hub/hub_db_sync/capability_proof/canonical_height.test.js": "4fd540ec5889ab0a",
         "test/unit/hub/hub_db_sync/capability_proof/held_read.test.js": "352024da6f65f91c",
-        "test/unit/hub/hub_db_sync/capability_proof/hold.test.js": "41d8ab629c2e46fe",
+        "test/unit/hub/hub_db_sync/capability_proof/hold.test.js": "81ae464ff15a776d",
         "test/unit/hub/hub_db_sync/capability_proof/judge_failure_hold.test.js": "9066cb88d17359f3",
         "test/unit/hub/hub_db_sync/capability_proof/mirrored_skip.test.js": "9905578f0abd08aa",
         "test/unit/hub/hub_db_sync/hub_db_sync.test/anchor_and_height_watermarks.test.js": "7e58f34f86e67cdc",
@@ -26828,6 +26888,7 @@
         "test/unit/repo_guards/protocol_changes_unarmed_literal.test.js": "d573bb85ee824d7f",
         "test/unit/repo_guards/reading_scripts_documented.test.js": "aecb8d3a7d8be1fc",
         "test/unit/repo_guards/reading_scripts_ship.test.js": "f06356417a9239f4",
+        "test/unit/repo_guards/sibling_checkout.test.js": "83536ef3b29f8fc0",
         "test/unit/repo_guards/vendor_vm_check_guard.test/fast_tier_strict.test.js": "1dc9f9aa4950d771",
         "test/unit/repo_guards/vendor_vm_check_guard.test/missing_source.test.js": "ebe79f2f562a4c4d",
         "test/unit/rewards/create_validator_reward_callsites.test.js": "42b3ffd148cc346b",
@@ -26909,8 +26970,8 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 1392,
-      "titleCount": 13710,
+      "fileCount": 1395,
+      "titleCount": 13724,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -27141,6 +27202,7 @@
         "test/unit/actions/contract/xexec.test.js": "59b7b8fc88f1b6e2",
         "test/unit/actions/cross_chain_remote_token_accept.test.js": "cd1e44eb5d10c034",
         "test/unit/actions/cross_chain_remote_token_signatures.test.js": "387988e713715415",
+        "test/unit/actions/deploy/chunk_group_consumed_schema.test.js": "446a472ab01f9659",
         "test/unit/actions/deploy/tokenizer_complete_parity.test.js": "a9c008206e58f9ce",
         "test/unit/actions/execute.test.js": "7a6b77bff3698035",
         "test/unit/actions/execute.test/cross_contract.test.js": "c1156153bb6a807f",
@@ -27471,7 +27533,7 @@
         "test/unit/api/rpc/price_anchor_rollcall_reorg.test.js": "0ab4f97b24ec6efe",
         "test/unit/api/rpc/price_batches_reads.test.js": "b81ad434e3fdfc3a",
         "test/unit/api/rpc/price_landing_clear_rpc.test.js": "0dfb24ebd7634c7e",
-        "test/unit/api/rpc/stakes_capabilities_attestation.test.js": "e78d9331ac6c7a43",
+        "test/unit/api/rpc/stakes_capabilities_attestation.test.js": "b73e8bc66c71714c",
         "test/unit/api/rpc/system_and_fees.test.js": "b97d2027d5c02535",
         "test/unit/api/rpc/system_and_fees.test/oracle_fee_quote_escrow.test.js": "bc1e1bfdd87ac1be",
         "test/unit/api/rpc/token_policy_u64_exact.test.js": "c08ee7609951ba59",
@@ -27563,7 +27625,7 @@
         "test/unit/consensus/bridge_proof_client/checkpoint_v3_section_pick.test.js": "12793023aa7e5d43",
         "test/unit/consensus/bridge_proof_client/checkpoint_v3_section_reads.test.js": "9d1c25cb28fab947",
         "test/unit/consensus/capability_snapshot_proof/below_gate.test.js": "73bc28c46ff62005",
-        "test/unit/consensus/capability_snapshot_proof/held_log.test.js": "3a581170e0daad5f",
+        "test/unit/consensus/capability_snapshot_proof/held_log.test.js": "1f862516526657f8",
         "test/unit/consensus/capability_snapshot_proof/mirror_judgement.test.js": "d94045d298f4485f",
         "test/unit/consensus/capability_snapshot_proof/proof_binding.test.js": "abdaaa8e11bc14ba",
         "test/unit/consensus/capability_snapshot_proof/startup_pin.test.js": "e44564e3fb3fe405",
@@ -27830,6 +27892,7 @@
         "test/unit/db/update_tokens_index_id_concurrency.test.js": "157a12acb2f83ae1",
         "test/unit/db/utf8mb3_address_lookup.test.js": "36192deae8b7f079",
         "test/unit/db/utf8mb3_read_rpc_lookups.test.js": "4b3b317e78a9a7d1",
+        "test/unit/db/utf8mb3_read_rpc_lookups_policy.test.js": "478f67b8e7354a3b",
         "test/unit/db/vm_snapshot/cross_block_cache_wiring.test.js": "b9742e252f175ed5",
         "test/unit/db/vm_snapshot/cross_block_snapshot_cache.test.js": "8c1a2b86359acf1e",
         "test/unit/db/vm_snapshot/forward_block_reuse.test.js": "bf8511ddb1fa04d3",
@@ -27894,7 +27957,7 @@
         "test/unit/hub/hub_db_sync/capability_proof/bootstrap_batch.test.js": "6a0eea9298dc58c8",
         "test/unit/hub/hub_db_sync/capability_proof/canonical_height.test.js": "4fd540ec5889ab0a",
         "test/unit/hub/hub_db_sync/capability_proof/held_read.test.js": "352024da6f65f91c",
-        "test/unit/hub/hub_db_sync/capability_proof/hold.test.js": "41d8ab629c2e46fe",
+        "test/unit/hub/hub_db_sync/capability_proof/hold.test.js": "81ae464ff15a776d",
         "test/unit/hub/hub_db_sync/capability_proof/judge_failure_hold.test.js": "9066cb88d17359f3",
         "test/unit/hub/hub_db_sync/capability_proof/mirrored_skip.test.js": "9905578f0abd08aa",
         "test/unit/hub/hub_db_sync/capability_snapshot_stake_memo.test.js": "b94434c87d719100",
@@ -28158,6 +28221,7 @@
         "test/unit/repo_guards/protocol_changes_unarmed_literal.test.js": "d573bb85ee824d7f",
         "test/unit/repo_guards/reading_scripts_documented.test.js": "aecb8d3a7d8be1fc",
         "test/unit/repo_guards/reading_scripts_ship.test.js": "f06356417a9239f4",
+        "test/unit/repo_guards/sibling_checkout.test.js": "83536ef3b29f8fc0",
         "test/unit/repo_guards/vendor_vm_check_guard.test/fast_tier_strict.test.js": "1dc9f9aa4950d771",
         "test/unit/repo_guards/vendor_vm_check_guard.test/missing_source.test.js": "ebe79f2f562a4c4d",
         "test/unit/rewards/create_validator_reward_callsites.test.js": "42b3ffd148cc346b",

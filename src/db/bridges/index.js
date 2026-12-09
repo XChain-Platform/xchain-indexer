@@ -19,6 +19,8 @@
  *
  ********************************************************************/
 
+const { fitsUtf8mb3 } = require('../utf8mb3.js');
+
 module.exports = {
 
     // Pending XBRIDGE locks (v0/v3) and burns (v1/v4) for the federation relay
@@ -114,6 +116,8 @@ module.exports = {
     // exist before its first snapshot lands (the in-leg barrier gates on it, the read does
     // not).
     async getAppliedPolicySnapshot(origin, tick, blockIndex){
+        // Reject text these utf8mb3 columns cannot contain before binding it.
+        if(!fitsUtf8mb3(String(tick)) || !fitsUtf8mb3(String(origin))) return null;
         let blockClause = (blockIndex === undefined) ? '' : ' AND bs.block_index <= ?';
         let localArgs = [String(tick)];
         if(blockIndex !== undefined) localArgs.push(blockIndex);
