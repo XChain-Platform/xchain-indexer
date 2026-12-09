@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - Latest-anchor reads include v3 folded checkpoint sections and exclude rows without a chain.
+- Applied bridge-policy lookups return no snapshot before querying when origin or tick text cannot fit utf8mb3.
 
 ## [1.0.0] - 2026-12-05
 
