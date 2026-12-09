@@ -204,8 +204,8 @@ describe('armed_map/manifest: collectRows', function () {
             .map(([k, resolve]) => [k, resolve()]);
         const row = new Map(rows).get(key);
         assert.deepStrictEqual(row, { mainnet: 981500, 'BTC:mainnet': 981500, 'LTC:mainnet': 3235500,
-            'DOGE:mainnet': 6512500, 'BTC:testnet': 166100, 'LTC:testnet': 5162100,
-            'DOGE:testnet': 68162700, testnet: ProtocolChanges.UNARMED, regtest: 0 });
+            'DOGE:mainnet': 6512500, 'BTC:testnet': 166300, 'LTC:testnet': 5162100,
+            'DOGE:testnet': 68166900, testnet: ProtocolChanges.UNARMED, regtest: 0 });
         assert.strictEqual(ProtocolChanges.registry.unitOf(key), 'height');
         const { fingerprint } = require('../../../../src/consensus/armed_map/canonical.js');
         const original = fingerprint(rows);

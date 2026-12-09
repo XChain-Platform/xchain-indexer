@@ -6132,6 +6132,10 @@
       "Attest (ATTEST) @regression @tier3 E1: request fees \u00a711: leader broadcast-fee reimbursement reads the oracle at the SETTLE block, not the request block",
       "Attest (ATTEST) @regression @tier3 E1: request fees \u00a711: leader broadcast-fee reimbursement the reimbursement is ON TOP of the broadcaster share (REDUNDANCY 3)"
     ],
+    "3fbfb0b4068b9b78": [
+      "VM transaction payment attribution arms Mainnet at the 1.0.2 heights while testnet arms per chain and regtest is active",
+      "VM transaction payment attribution selects only earlier valid deposits in the execution transaction from its true source"
+    ],
     "3fc3ca95409f973e": [
       "train gate verdict characterization: halts @regression gives halt at the boundary and above it",
       "train gate verdict characterization: halts @regression gives halt for a null height, naming no BTC height",
@@ -11363,6 +11367,24 @@
       "SLASH action handler: equivocation verifier @regression still ACCEPTS a real same-round XORACLE double-sign",
       "SLASH action handler: equivocation verifier @regression the XORACLEB discrimination is NOT gated on SLASH_ORACLE_ROUND_DISCRIMINATED"
     ],
+    "7673fec19c7f4994": [
+      "1.0.2 transaction payment gate testnet heights @regression @tier1 arms BTC testnet at a height above the tip read on 2026-12-09",
+      "1.0.2 transaction payment gate testnet heights @regression @tier1 arms DOGE testnet at a height above the tip read on 2026-12-09",
+      "1.0.2 transaction payment gate testnet heights @regression @tier1 arms LTC testnet at a height above the tip read on 2026-12-09",
+      "1.0.2 transaction payment gate testnet heights @regression @tier1 holds the payment context off below the BTC testnet height and on from it",
+      "1.0.2 transaction payment gate testnet heights @regression @tier1 holds the payment context off below the DOGE testnet height and on from it",
+      "1.0.2 transaction payment gate testnet heights @regression @tier1 holds the payment context off below the LTC testnet height and on from it",
+      "1.0.2 transaction payment gate testnet heights @regression @tier1 keeps the BTC mainnet boundary and refuses a first 1.0.2 boot past it",
+      "1.0.2 transaction payment gate testnet heights @regression @tier1 keeps the DOGE mainnet boundary and refuses a first 1.0.2 boot past it",
+      "1.0.2 transaction payment gate testnet heights @regression @tier1 keeps the LTC mainnet boundary and refuses a first 1.0.2 boot past it",
+      "1.0.2 transaction payment gate testnet heights @regression @tier1 keeps the mainnet row and regtest, and turns the bare testnet entry from 0 to UNARMED",
+      "1.0.2 transaction payment gate testnet heights @regression @tier1 lets a BTC testnet indexer boot 1.0.2 over a record that lacks the gate",
+      "1.0.2 transaction payment gate testnet heights @regression @tier1 lets a DOGE testnet indexer boot 1.0.2 over a record that lacks the gate",
+      "1.0.2 transaction payment gate testnet heights @regression @tier1 lets a LTC testnet indexer boot 1.0.2 over a record that lacks the gate",
+      "1.0.2 transaction payment gate testnet heights @regression @tier1 refuses a BTC testnet indexer already at or past the testnet height",
+      "1.0.2 transaction payment gate testnet heights @regression @tier1 refuses a DOGE testnet indexer already at or past the testnet height",
+      "1.0.2 transaction payment gate testnet heights @regression @tier1 refuses a LTC testnet indexer already at or past the testnet height"
+    ],
     "76791c0dac4ca9f7": [
       "JSON body limit vs JSON-escaped legal payloads accepts 380,000 chars of newline text (about 570 KB on the wire)",
       "JSON body limit vs JSON-escaped legal payloads accepts 380,000 chars of quote text",
@@ -12346,10 +12368,6 @@
       "ANCHOR v3 replay watermark after a regtest chain reset @regression @tier3 judges a regtest fold against valid rows so an unverified high row cannot poison it",
       "ANCHOR v3 replay watermark after a regtest chain reset @regression @tier3 keeps the mainnet fold on the all-status watermark",
       "ANCHOR v3 replay watermark after a regtest chain reset @regression @tier3 keeps the testnet fold on the all-status watermark"
-    ],
-    "80397d88ba9019e0": [
-      "VM transaction payment attribution arms Mainnet at the 1.0.2 heights while testnet and regtest are active",
-      "VM transaction payment attribution selects only earlier valid deposits in the execution transaction from its true source"
     ],
     "8070a2ba28b917ea": [
       "ROLLCALL canonical builder against the frozen vectors @regression every vector signature verifies over the expected canonical and every invalid case does not",
@@ -15226,6 +15244,16 @@
       "Database.slashContractStake() mid-cooldown double-count guard @regression @tier1 routes a mid-cooldown slash to contract_unstakes only (never the deactivated phantom)",
       "Database.slashContractStake() mid-cooldown double-count guard @regression @tier1 still slashes an active (never-unstaked) staker from contract_stakes (Pass 1)"
     ],
+    "a442fe0453b9d0b6": [
+      "1.0.2 mainnet transaction payment row @regression @tier1 arms testnet per chain at a recorded height and regtest from genesis",
+      "1.0.2 mainnet transaction payment row @regression @tier1 hands the VM the payment context only from the BTC boundary",
+      "1.0.2 mainnet transaction payment row @regression @tier1 hands the VM the payment context only from the DOGE boundary",
+      "1.0.2 mainnet transaction payment row @regression @tier1 hands the VM the payment context only from the LTC boundary",
+      "1.0.2 mainnet transaction payment row @regression @tier1 holds the payment context off below the BTC boundary and on at it",
+      "1.0.2 mainnet transaction payment row @regression @tier1 holds the payment context off below the DOGE boundary and on at it",
+      "1.0.2 mainnet transaction payment row @regression @tier1 holds the payment context off below the LTC boundary and on at it",
+      "1.0.2 mainnet transaction payment row @regression @tier1 records a future boundary on every mainnet indexer, so an in-place upgrade moves no gate"
+    ],
     "a484b19e776b9ef5": [
       "anchor reward copies: armed selection @regression @tier1 defers while no copy proves and one is undecided, and pays nothing when every copy is rejected",
       "anchor reward copies: armed selection @regression @tier1 mints once from the proven copy whichever arrived first: a short signature list",
@@ -16791,30 +16819,6 @@
       "state_hash tolerantQuery read errors @regression rethrows an error with no numeric errno, such as a transaction fence",
       "state_hash tolerantQuery read errors @regression returns an empty class for a missing table (1146) or column (1054)"
     ],
-    "b8b7e94e233b207a": [
-      "1.0.2 mainnet boundary rows @regression @tier1 holds ARCHIVE_BODY_DIGEST_ACTIVATION off below BTC 981500 and on at it",
-      "1.0.2 mainnet boundary rows @regression @tier1 holds BRIDGE_REVIVE_ADMISSION_ACTIVATION off below BTC 981500 and on at it",
-      "1.0.2 mainnet boundary rows @regression @tier1 holds DEPLOY_CHUNK_GROUP_ACTIVATION off below the BTC boundary and on at it",
-      "1.0.2 mainnet boundary rows @regression @tier1 holds DEPLOY_CHUNK_GROUP_ACTIVATION off below the DOGE boundary and on at it",
-      "1.0.2 mainnet boundary rows @regression @tier1 holds DEPLOY_CHUNK_GROUP_ACTIVATION off below the LTC boundary and on at it",
-      "1.0.2 mainnet boundary rows @regression @tier1 holds DISPATCH_SNAPSHOT_BURIAL_ACTIVATION off below BTC 981500 and on at it",
-      "1.0.2 mainnet boundary rows @regression @tier1 holds ORDER_EXPIRY_CAP_ACTIVATION off below the BTC boundary and on at it",
-      "1.0.2 mainnet boundary rows @regression @tier1 holds ORDER_EXPIRY_CAP_ACTIVATION off below the DOGE boundary and on at it",
-      "1.0.2 mainnet boundary rows @regression @tier1 holds ORDER_EXPIRY_CAP_ACTIVATION off below the LTC boundary and on at it",
-      "1.0.2 mainnet boundary rows @regression @tier1 leaves testnet unarmed and regtest at genesis",
-      "1.0.2 mainnet boundary rows @regression @tier1 reads the archive digest and expiry cap through their own readers at the boundary",
-      "1.0.2 mainnet boundary rows @regression @tier1 records a future boundary on every mainnet indexer, so an in-place upgrade moves no gate",
-      "1.0.2 testnet boundary rows @regression @tier1 holds ARCHIVE_BODY_DIGEST_ACTIVATION off below BTC testnet 166100 and on at it",
-      "1.0.2 testnet boundary rows @regression @tier1 holds BRIDGE_REVIVE_ADMISSION_ACTIVATION off below BTC testnet 166100 and on at it",
-      "1.0.2 testnet boundary rows @regression @tier1 holds DEPLOY_CHUNK_GROUP_ACTIVATION off below the BTC testnet boundary and on at it",
-      "1.0.2 testnet boundary rows @regression @tier1 holds DEPLOY_CHUNK_GROUP_ACTIVATION off below the DOGE testnet boundary and on at it",
-      "1.0.2 testnet boundary rows @regression @tier1 holds DEPLOY_CHUNK_GROUP_ACTIVATION off below the LTC testnet boundary and on at it",
-      "1.0.2 testnet boundary rows @regression @tier1 holds DISPATCH_SNAPSHOT_BURIAL_ACTIVATION off below BTC testnet 166100 and on at it",
-      "1.0.2 testnet boundary rows @regression @tier1 holds ORDER_EXPIRY_CAP_ACTIVATION off below the BTC testnet boundary and on at it",
-      "1.0.2 testnet boundary rows @regression @tier1 holds ORDER_EXPIRY_CAP_ACTIVATION off below the DOGE testnet boundary and on at it",
-      "1.0.2 testnet boundary rows @regression @tier1 holds ORDER_EXPIRY_CAP_ACTIVATION off below the LTC testnet boundary and on at it",
-      "1.0.2 testnet boundary rows @regression @tier1 records the testnet boundary of every row on every testnet indexer"
-    ],
     "b94434c87d719100": [
       "capability_snapshots stake set memo @regression @tier2 does not pin a failed read",
       "capability_snapshots stake set memo @regression @tier2 re-derives for a different snapshot block",
@@ -16910,16 +16914,6 @@
       "controller guard stake snapshot decimal gate @regression @tier1 keeps the slash-window flag independent",
       "controller guard stake snapshot decimal gate @regression @tier1 passes false while GUARD_STAKE_SNAPSHOT_DECIMAL_STRINGS is off",
       "controller guard stake snapshot decimal gate @regression @tier1 passes true once GUARD_STAKE_SNAPSHOT_DECIMAL_STRINGS is on"
-    ],
-    "ba80f420e3fa198c": [
-      "1.0.2 mainnet transaction payment row @regression @tier1 hands the VM the payment context only from the BTC boundary",
-      "1.0.2 mainnet transaction payment row @regression @tier1 hands the VM the payment context only from the DOGE boundary",
-      "1.0.2 mainnet transaction payment row @regression @tier1 hands the VM the payment context only from the LTC boundary",
-      "1.0.2 mainnet transaction payment row @regression @tier1 holds the payment context off below the BTC boundary and on at it",
-      "1.0.2 mainnet transaction payment row @regression @tier1 holds the payment context off below the DOGE boundary and on at it",
-      "1.0.2 mainnet transaction payment row @regression @tier1 holds the payment context off below the LTC boundary and on at it",
-      "1.0.2 mainnet transaction payment row @regression @tier1 leaves testnet and regtest active from genesis",
-      "1.0.2 mainnet transaction payment row @regression @tier1 records a future boundary on every mainnet indexer, so an in-place upgrade moves no gate"
     ],
     "ba8cef305ec99df4": [
       "PRICE_FEE_BATCH_LANDED_ACTIVATION sizing @regression @tier1 declared keys follow the row, testnet chains arm at v0.21.3, and an undeclared one is inert",
@@ -20445,13 +20439,6 @@
       "/status schemaReady stays false when migrations are lock-skipped",
       "/status schemaReady stays false when migrations fail"
     ],
-    "e62d2ef1b98e13b8": [
-      "ATTEST mirror-era seam: selector and handler agree on every network gives the same verdict on mainnet at [0,1,981499,981500,null]",
-      "ATTEST mirror-era seam: selector and handler agree on every network gives the same verdict on regtest at [0,1,null]",
-      "ATTEST mirror-era seam: selector and handler agree on every network gives the same verdict on testnet at [151323,151324,166099,166100,166101,null]",
-      "ATTEST mirror-era seam: selector and handler agree on every network never treats an off-BTC local request height as a BTC era height",
-      "ATTEST mirror-era seam: selector and handler agree on every network reads the activation heights this file was written against"
-    ],
     "e635dc21a592569f": [
       "requiredFeeSatsExact dry-run raw view mirrors the priced string",
       "requiredFeeSatsExact exempt answer carries zero in both forms",
@@ -21022,6 +21009,13 @@
       "Rollback @regression @tier3 reverses cooldown maturities even when the orphaned range has NO actions (firstActionIndex null)",
       "Rollback @regression @tier3 still issues the request_status reset when the orphaned range holds no actions"
     ],
+    "edc4abf28f027f90": [
+      "ATTEST mirror-era seam: selector and handler agree on every network gives the same verdict on mainnet at [0,1,981499,981500,null]",
+      "ATTEST mirror-era seam: selector and handler agree on every network gives the same verdict on regtest at [0,1,null]",
+      "ATTEST mirror-era seam: selector and handler agree on every network gives the same verdict on testnet at [151323,151324,166299,166300,166301,null]",
+      "ATTEST mirror-era seam: selector and handler agree on every network never treats an off-BTC local request height as a BTC era height",
+      "ATTEST mirror-era seam: selector and handler agree on every network reads the activation heights this file was written against"
+    ],
     "ede0dbeb6d5c60c8": [
       "Database.runMigrations() applies the declared-key drop guard @regression @tier1 refuses an auto file that drops a declared UNIQUE key before running any statement",
       "committed mode=auto migrations drop no declared key @regression @tier1 2026-05-30-balances-composite-index.sql: if tagged mode=auto, passes the declared-key drop guard",
@@ -21568,6 +21562,30 @@
     "f28f4fd6949fe068": [
       "consensus/vm_lint_optional_chain_matches_vm: optional-chain activation parity @regression @tier1 keeps the indexer regtest activation at genesis",
       "consensus/vm_lint_optional_chain_matches_vm: optional-chain activation parity @regression @tier1 matches every VM mainnet and testnet activation"
+    ],
+    "f2c4fda09120e5f4": [
+      "1.0.2 mainnet boundary rows @regression @tier1 holds ARCHIVE_BODY_DIGEST_ACTIVATION off below BTC 981500 and on at it",
+      "1.0.2 mainnet boundary rows @regression @tier1 holds BRIDGE_REVIVE_ADMISSION_ACTIVATION off below BTC 981500 and on at it",
+      "1.0.2 mainnet boundary rows @regression @tier1 holds DEPLOY_CHUNK_GROUP_ACTIVATION off below the BTC boundary and on at it",
+      "1.0.2 mainnet boundary rows @regression @tier1 holds DEPLOY_CHUNK_GROUP_ACTIVATION off below the DOGE boundary and on at it",
+      "1.0.2 mainnet boundary rows @regression @tier1 holds DEPLOY_CHUNK_GROUP_ACTIVATION off below the LTC boundary and on at it",
+      "1.0.2 mainnet boundary rows @regression @tier1 holds DISPATCH_SNAPSHOT_BURIAL_ACTIVATION off below BTC 981500 and on at it",
+      "1.0.2 mainnet boundary rows @regression @tier1 holds ORDER_EXPIRY_CAP_ACTIVATION off below the BTC boundary and on at it",
+      "1.0.2 mainnet boundary rows @regression @tier1 holds ORDER_EXPIRY_CAP_ACTIVATION off below the DOGE boundary and on at it",
+      "1.0.2 mainnet boundary rows @regression @tier1 holds ORDER_EXPIRY_CAP_ACTIVATION off below the LTC boundary and on at it",
+      "1.0.2 mainnet boundary rows @regression @tier1 leaves testnet unarmed and regtest at genesis",
+      "1.0.2 mainnet boundary rows @regression @tier1 reads the archive digest and expiry cap through their own readers at the boundary",
+      "1.0.2 mainnet boundary rows @regression @tier1 records a future boundary on every mainnet indexer, so an in-place upgrade moves no gate",
+      "1.0.2 testnet boundary rows @regression @tier1 holds ARCHIVE_BODY_DIGEST_ACTIVATION off below BTC testnet 166300 and on at it",
+      "1.0.2 testnet boundary rows @regression @tier1 holds BRIDGE_REVIVE_ADMISSION_ACTIVATION off below BTC testnet 166300 and on at it",
+      "1.0.2 testnet boundary rows @regression @tier1 holds DEPLOY_CHUNK_GROUP_ACTIVATION off below the BTC testnet boundary and on at it",
+      "1.0.2 testnet boundary rows @regression @tier1 holds DEPLOY_CHUNK_GROUP_ACTIVATION off below the DOGE testnet boundary and on at it",
+      "1.0.2 testnet boundary rows @regression @tier1 holds DEPLOY_CHUNK_GROUP_ACTIVATION off below the LTC testnet boundary and on at it",
+      "1.0.2 testnet boundary rows @regression @tier1 holds DISPATCH_SNAPSHOT_BURIAL_ACTIVATION off below BTC testnet 166300 and on at it",
+      "1.0.2 testnet boundary rows @regression @tier1 holds ORDER_EXPIRY_CAP_ACTIVATION off below the BTC testnet boundary and on at it",
+      "1.0.2 testnet boundary rows @regression @tier1 holds ORDER_EXPIRY_CAP_ACTIVATION off below the DOGE testnet boundary and on at it",
+      "1.0.2 testnet boundary rows @regression @tier1 holds ORDER_EXPIRY_CAP_ACTIVATION off below the LTC testnet boundary and on at it",
+      "1.0.2 testnet boundary rows @regression @tier1 records the testnet boundary of every row on every testnet indexer"
     ],
     "f30340cc58c06c7d": [
       "Database._destructiveAutoStatement() DROP target @regression @tier1 flags a DROP of a backtick-quoted column named like a metadata keyword",
@@ -22628,8 +22646,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1831,
-      "titleCount": 17476,
+      "fileCount": 1832,
+      "titleCount": 17492,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -23293,7 +23311,7 @@
         "test/unit/api/tip_block_time.test.js": "5fd61225b4760c51",
         "test/unit/attest/attest_mirror_differential.test.js": "0e0f077c9786ceee",
         "test/unit/attestation/attest_broadcast_fee_activation.test.js": "b65ffc6b93616abf",
-        "test/unit/attestation/attest_mirror_era_parity.test.js": "e62d2ef1b98e13b8",
+        "test/unit/attestation/attest_mirror_era_parity.test.js": "edc4abf28f027f90",
         "test/unit/attestation/attest_mirror_fallthrough.test.js": "9868adc1e4c7f3d1",
         "test/unit/attestation/attest_request_cap_activation.test.js": "aee3b085c2dff406",
         "test/unit/attestation/attest_response_barrier.test.js": "09ea9cfee44d1731",
@@ -23811,7 +23829,7 @@
         "test/unit/db/tokens/supply_refresh_once_per_block.test.js": "1a278c22b8f80e7c",
         "test/unit/db/tokens/supply_representation.test.js": "460cf916bf38b33e",
         "test/unit/db/transaction_payments/real_schema.test.js": "54ea8fa4b29e5fef",
-        "test/unit/db/transaction_payments/transaction_payments_for_vm.test.js": "80397d88ba9019e0",
+        "test/unit/db/transaction_payments/transaction_payments_for_vm.test.js": "3fbfb0b4068b9b78",
         "test/unit/db/update_address_balance.test.js": "861b33b0ed92612c",
         "test/unit/db/update_tokens_index_id_concurrency.test.js": "157a12acb2f83ae1",
         "test/unit/db/utf8mb3_address_lookup.test.js": "36192deae8b7f079",
@@ -24181,7 +24199,7 @@
         "test/unit/protocol_changes/indexer_rows/bridge_policy_detach_row.test.js": "ba06f8c6cd5c48d2",
         "test/unit/protocol_changes/indexer_rows/consensus_bound_indexer_rows.test.js": "6d4320fffe6e67ab",
         "test/unit/protocol_changes/indexer_rows/dispenser_canonical_wire_row.test.js": "992c0b00c4e8caca",
-        "test/unit/protocol_changes/indexer_rows/mainnet_102_boundary_rows.test.js": "b8b7e94e233b207a",
+        "test/unit/protocol_changes/indexer_rows/mainnet_102_boundary_rows.test.js": "f2c4fda09120e5f4",
         "test/unit/protocol_changes/indexer_rows/mainnet_102_chunk_group_reader_boundary.test.js": "0b287352abc2c765",
         "test/unit/protocol_changes/indexer_rows/mainnet_102_dispatch_reader_boundary.test.js": "b294ec33d0b8c931",
         "test/unit/protocol_changes/indexer_rows/mainnet_102_revive_reader_boundary.test.js": "ffdec2d9c9130072",
@@ -24189,7 +24207,8 @@
         "test/unit/protocol_changes/indexer_rows/slash_oracle_admission_tail_row.test.js": "e5aa4adb82774f47",
         "test/unit/protocol_changes/indexer_rows/stake_ownership_consistency_row.test.js": "71e5788a7d749817",
         "test/unit/protocol_changes/indexer_rows/stake_snapshot_decimal_strings_row.test.js": "f4277377aee6d353",
-        "test/unit/protocol_changes/indexer_rows/transaction_payment_boundary_row.test.js": "ba80f420e3fa198c",
+        "test/unit/protocol_changes/indexer_rows/transaction_payment_boundary_row.test.js": "a442fe0453b9d0b6",
+        "test/unit/protocol_changes/indexer_rows/transaction_payment_gate_boot.test.js": "7673fec19c7f4994",
         "test/unit/protocol_changes/order_get_address_coin_row.test.js": "048c86dc7fb809f1",
         "test/unit/protocol_changes/owner_withdraw_opt_in_row.test.js": "360e7a6cbfdb6372",
         "test/unit/protocol_changes/predicate_parity.test.js": "93331423446faa5c",
@@ -24862,8 +24881,8 @@
       }
     },
     "test:regression": {
-      "fileCount": 1400,
-      "titleCount": 13786,
+      "fileCount": 1401,
+      "titleCount": 13802,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -26047,7 +26066,7 @@
         "test/unit/protocol_changes/file_multipart_row.test.js": "17c15f7e4d1ae097",
         "test/unit/protocol_changes/indexer_rows/consensus_bound_indexer_rows.test.js": "6d4320fffe6e67ab",
         "test/unit/protocol_changes/indexer_rows/dispenser_canonical_wire_row.test.js": "992c0b00c4e8caca",
-        "test/unit/protocol_changes/indexer_rows/mainnet_102_boundary_rows.test.js": "b8b7e94e233b207a",
+        "test/unit/protocol_changes/indexer_rows/mainnet_102_boundary_rows.test.js": "f2c4fda09120e5f4",
         "test/unit/protocol_changes/indexer_rows/mainnet_102_chunk_group_reader_boundary.test.js": "0b287352abc2c765",
         "test/unit/protocol_changes/indexer_rows/mainnet_102_dispatch_reader_boundary.test.js": "b294ec33d0b8c931",
         "test/unit/protocol_changes/indexer_rows/mainnet_102_revive_reader_boundary.test.js": "ffdec2d9c9130072",
@@ -26055,7 +26074,8 @@
         "test/unit/protocol_changes/indexer_rows/slash_oracle_admission_tail_row.test.js": "e5aa4adb82774f47",
         "test/unit/protocol_changes/indexer_rows/stake_ownership_consistency_row.test.js": "71e5788a7d749817",
         "test/unit/protocol_changes/indexer_rows/stake_snapshot_decimal_strings_row.test.js": "f4277377aee6d353",
-        "test/unit/protocol_changes/indexer_rows/transaction_payment_boundary_row.test.js": "ba80f420e3fa198c",
+        "test/unit/protocol_changes/indexer_rows/transaction_payment_boundary_row.test.js": "a442fe0453b9d0b6",
+        "test/unit/protocol_changes/indexer_rows/transaction_payment_gate_boot.test.js": "7673fec19c7f4994",
         "test/unit/protocol_changes/order_get_address_coin_row.test.js": "048c86dc7fb809f1",
         "test/unit/protocol_changes/owner_withdraw_opt_in_row.test.js": "360e7a6cbfdb6372",
         "test/unit/protocol_changes/predicate_parity.test.js": "93331423446faa5c",
@@ -26268,8 +26288,8 @@
       }
     },
     "test:regression:fast": {
-      "fileCount": 783,
-      "titleCount": 7826,
+      "fileCount": 784,
+      "titleCount": 7842,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -26916,7 +26936,7 @@
         "test/unit/protocol_changes/file_multipart_row.test.js": "17c15f7e4d1ae097",
         "test/unit/protocol_changes/indexer_rows/consensus_bound_indexer_rows.test.js": "6d4320fffe6e67ab",
         "test/unit/protocol_changes/indexer_rows/dispenser_canonical_wire_row.test.js": "992c0b00c4e8caca",
-        "test/unit/protocol_changes/indexer_rows/mainnet_102_boundary_rows.test.js": "b8b7e94e233b207a",
+        "test/unit/protocol_changes/indexer_rows/mainnet_102_boundary_rows.test.js": "f2c4fda09120e5f4",
         "test/unit/protocol_changes/indexer_rows/mainnet_102_chunk_group_reader_boundary.test.js": "0b287352abc2c765",
         "test/unit/protocol_changes/indexer_rows/mainnet_102_dispatch_reader_boundary.test.js": "b294ec33d0b8c931",
         "test/unit/protocol_changes/indexer_rows/mainnet_102_revive_reader_boundary.test.js": "ffdec2d9c9130072",
@@ -26924,7 +26944,8 @@
         "test/unit/protocol_changes/indexer_rows/slash_oracle_admission_tail_row.test.js": "e5aa4adb82774f47",
         "test/unit/protocol_changes/indexer_rows/stake_ownership_consistency_row.test.js": "71e5788a7d749817",
         "test/unit/protocol_changes/indexer_rows/stake_snapshot_decimal_strings_row.test.js": "f4277377aee6d353",
-        "test/unit/protocol_changes/indexer_rows/transaction_payment_boundary_row.test.js": "ba80f420e3fa198c",
+        "test/unit/protocol_changes/indexer_rows/transaction_payment_boundary_row.test.js": "a442fe0453b9d0b6",
+        "test/unit/protocol_changes/indexer_rows/transaction_payment_gate_boot.test.js": "7673fec19c7f4994",
         "test/unit/protocol_changes/order_get_address_coin_row.test.js": "048c86dc7fb809f1",
         "test/unit/protocol_changes/owner_withdraw_opt_in_row.test.js": "360e7a6cbfdb6372",
         "test/unit/protocol_changes/predicate_parity.test.js": "93331423446faa5c",
@@ -27057,8 +27078,8 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 1400,
-      "titleCount": 13786,
+      "fileCount": 1401,
+      "titleCount": 13802,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -28242,7 +28263,7 @@
         "test/unit/protocol_changes/file_multipart_row.test.js": "17c15f7e4d1ae097",
         "test/unit/protocol_changes/indexer_rows/consensus_bound_indexer_rows.test.js": "6d4320fffe6e67ab",
         "test/unit/protocol_changes/indexer_rows/dispenser_canonical_wire_row.test.js": "992c0b00c4e8caca",
-        "test/unit/protocol_changes/indexer_rows/mainnet_102_boundary_rows.test.js": "b8b7e94e233b207a",
+        "test/unit/protocol_changes/indexer_rows/mainnet_102_boundary_rows.test.js": "f2c4fda09120e5f4",
         "test/unit/protocol_changes/indexer_rows/mainnet_102_chunk_group_reader_boundary.test.js": "0b287352abc2c765",
         "test/unit/protocol_changes/indexer_rows/mainnet_102_dispatch_reader_boundary.test.js": "b294ec33d0b8c931",
         "test/unit/protocol_changes/indexer_rows/mainnet_102_revive_reader_boundary.test.js": "ffdec2d9c9130072",
@@ -28250,7 +28271,8 @@
         "test/unit/protocol_changes/indexer_rows/slash_oracle_admission_tail_row.test.js": "e5aa4adb82774f47",
         "test/unit/protocol_changes/indexer_rows/stake_ownership_consistency_row.test.js": "71e5788a7d749817",
         "test/unit/protocol_changes/indexer_rows/stake_snapshot_decimal_strings_row.test.js": "f4277377aee6d353",
-        "test/unit/protocol_changes/indexer_rows/transaction_payment_boundary_row.test.js": "ba80f420e3fa198c",
+        "test/unit/protocol_changes/indexer_rows/transaction_payment_boundary_row.test.js": "a442fe0453b9d0b6",
+        "test/unit/protocol_changes/indexer_rows/transaction_payment_gate_boot.test.js": "7673fec19c7f4994",
         "test/unit/protocol_changes/order_get_address_coin_row.test.js": "048c86dc7fb809f1",
         "test/unit/protocol_changes/owner_withdraw_opt_in_row.test.js": "360e7a6cbfdb6372",
         "test/unit/protocol_changes/predicate_parity.test.js": "93331423446faa5c",

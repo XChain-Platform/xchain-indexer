@@ -67,7 +67,7 @@ describe('DEPLOY chunk group activation @regression @tier2', function () {
         assert.strictEqual(row.mainnet, 981500);
         assert.strictEqual(registry.activeAt(GATE, 'mainnet', 'LTC', 3235499, null), false);
         assert.strictEqual(registry.activeAt(GATE, 'mainnet', 'LTC', 3235500, null), true);
-        const testnetHeights = { BTC: 166100, LTC: 5162100, DOGE: 68162700 };
+        const testnetHeights = { BTC: 166300, LTC: 5162100, DOGE: 68166900 };
         for(const coin of ['BTC', 'LTC', 'DOGE']){
             assert.strictEqual(registry.activeAt(GATE, 'testnet', coin, testnetHeights[coin] - 1, null), false);
             assert.strictEqual(registry.activeAt(GATE, 'testnet', coin, testnetHeights[coin], null), true);
