@@ -10,7 +10,7 @@ const ProtocolChanges = require('../../../../src/protocol_changes.js');
 const table = require('../../../../src/protocol_changes/changes_5.js');
 
 const KEY = 'protocol_changes.changes.LINT_TOKENIZER_COMPLETE';
-const UNARMED = 9999999999;
+const TESTNET_TIME = 1796947200;
 
 function enabledAt(name, network, time) {
     const pc = new ProtocolChanges({
@@ -29,17 +29,17 @@ describe('protocol_changes/LINT_TOKENIZER_COMPLETE row @regression @tier1', func
         assert.deepStrictEqual(changes.LINT_TOKENIZER_COMPLETE, ProtocolChanges.get(KEY));
         assert.deepStrictEqual(entry, [
             'LINT_TOKENIZER_COMPLETE', '0.2.0', 0,
-            UNARMED, 0, 0, 0, 0
+            TESTNET_TIME, 0, 0, 0, 0
         ]);
     });
 
-    it('is active from mainnet and regtest genesis and unarmed on testnet', async function () {
+    it('is active from mainnet and regtest genesis and from its armed time on testnet', async function () {
         const row = ProtocolChanges.get(KEY);
         assert.strictEqual(row.mainnet_time, 0);
-        assert.strictEqual(row.testnet_time, UNARMED);
+        assert.strictEqual(row.testnet_time, TESTNET_TIME);
         assert.strictEqual(row.regtest_time, 0);
-        assert.strictEqual(await enabledAt('LINT_TOKENIZER_COMPLETE', 'testnet', UNARMED - 1), false);
-        assert.strictEqual(await enabledAt('LINT_TOKENIZER_COMPLETE', 'testnet', UNARMED), true);
+        assert.strictEqual(await enabledAt('LINT_TOKENIZER_COMPLETE', 'testnet', TESTNET_TIME - 1), false);
+        assert.strictEqual(await enabledAt('LINT_TOKENIZER_COMPLETE', 'testnet', TESTNET_TIME), true);
         assert.strictEqual(await enabledAt('LINT_TOKENIZER_COMPLETE', 'mainnet', 0), true);
         assert.strictEqual(await enabledAt('LINT_TOKENIZER_COMPLETE', 'regtest', 0), true);
         assert.strictEqual(ProtocolChanges.LINT_TOKENIZER_COMPLETE_MAINNET_TIME, 0);

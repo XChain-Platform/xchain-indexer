@@ -139,13 +139,15 @@ describe('order expiry per-block cap @regression @tier1', function(){
         assert.strictEqual(gateRegistry.activeAt(GATE, 'mainnet', 'BTC', 981499, null), false);
         assert.strictEqual(gateRegistry.activeAt(GATE, 'mainnet', 'BTC', 981500, null), true);
         assert.strictEqual(gateRegistry.activeAt(GATE, 'regtest', 'BTC', 0, null), true);
-        assert.strictEqual(gateRegistry.activeAt(GATE, 'testnet', 'BTC', 165449, null), false);
-        for(const coin of ['BTC', 'LTC', 'DOGE'])
-            assert.strictEqual(gateRegistry.activeAt(GATE, 'testnet', coin, 999999999, null), false);
+        const testnetHeights = { BTC: 166100, LTC: 5162100, DOGE: 68162700 };
+        for(const coin of ['BTC', 'LTC', 'DOGE']){
+            assert.strictEqual(gateRegistry.activeAt(GATE, 'testnet', coin, testnetHeights[coin] - 1, null), false);
+            assert.strictEqual(gateRegistry.activeAt(GATE, 'testnet', coin, testnetHeights[coin], null), true);
+        }
     });
 
     it('keeps the legacy full-drain behavior below activation', async function(){
-        const result = await runNode(CAP + 2, 'testnet', [165449]);
+        const result = await runNode(CAP + 2, 'testnet', [166099]);
 
         assert.deepStrictEqual(result.limits, [undefined]);
         assert.strictEqual(result.blocks[0].length, CAP + 2);

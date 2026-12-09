@@ -28,11 +28,12 @@ const CHAIN_CLOCKED = [
     'order_expiry_cap_activation.ORDER_EXPIRY_CAP_ACTIVATION',
 ];
 const BOUNDARY = { BTC: 981500, LTC: 3235500, DOGE: 6512500 };
+const TESTNET_BOUNDARY = { BTC: 166100, LTC: 5162100, DOGE: 68162700 };
 // Mainnet tips read for the 1.0.2 cut; every boundary sits above them.
 const TIPS = { BTC: 979251, LTC: 3225900, DOGE: 6488366 };
 
-function active(key, coin, height){
-    return ProtocolChanges.registry.activeAt(key, 'mainnet', coin, height, null);
+function active(key, coin, height, network = 'mainnet'){
+    return ProtocolChanges.registry.activeAt(key, network, coin, height, null);
 }
 
 describe('1.0.2 mainnet boundary rows @regression @tier1', function () {
@@ -85,6 +86,34 @@ describe('1.0.2 mainnet boundary rows @regression @tier1', function () {
             assert.strictEqual(row.regtest, 0, key);
             for(const coin of Object.keys(BOUNDARY))
                 assert.strictEqual(ProtocolChanges.registry.activeAt(key, 'regtest', coin, 0, null), true, key);
+        }
+    });
+});
+
+describe('1.0.2 testnet boundary rows @regression @tier1', function () {
+    for(const key of BTC_CLOCKED){
+        it('holds ' + key.split('.')[1] + ' off below BTC testnet 166100 and on at it', function () {
+            assert.strictEqual(active(key, 'BTC', 0, 'testnet'), false);
+            assert.strictEqual(active(key, 'BTC', TESTNET_BOUNDARY.BTC - 1, 'testnet'), false);
+            assert.strictEqual(active(key, 'BTC', TESTNET_BOUNDARY.BTC, 'testnet'), true);
+        });
+    }
+
+    for(const key of CHAIN_CLOCKED){
+        for(const coin of Object.keys(TESTNET_BOUNDARY)){
+            it('holds ' + key.split('.')[1] + ' off below the ' + coin + ' testnet boundary and on at it', function () {
+                assert.strictEqual(active(key, coin, 0, 'testnet'), false);
+                assert.strictEqual(active(key, coin, TESTNET_BOUNDARY[coin] - 1, 'testnet'), false);
+                assert.strictEqual(active(key, coin, TESTNET_BOUNDARY[coin], 'testnet'), true);
+            });
+        }
+    }
+
+    it('records the testnet boundary of every row on every testnet indexer', function () {
+        for(const coin of Object.keys(TESTNET_BOUNDARY)){
+            const current = gateHeightMap(ProtocolChanges, 'testnet', coin);
+            for(const key of BTC_CLOCKED.concat(CHAIN_CLOCKED))
+                assert.strictEqual(current[key], TESTNET_BOUNDARY[coin], key + ' on ' + coin);
         }
     });
 });
