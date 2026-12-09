@@ -22,6 +22,8 @@ const assert = require('assert');
 const sinon  = require('sinon');
 
 const Utility  = require('../../../../../src/utility.js');
+const { stubActiveAt } = require('../../../../helpers/gate_modules.js');
+const CHAIN_RESPONSE_KEY = 'attest_chain_response_activation.ATTEST_CHAIN_RESPONSE_ACTIVATION';
 
 const { REQ_ID, BLOCK_TIME, EFFECTIVE_T, mirrorRow, requestRow } = require('./helpers/rows.js');
 
@@ -35,6 +37,7 @@ let util, db, actionsSpy;
 describe('ATTEST hub-mirror response applier @regression @tier3', function () {
     describe('§4.1 applier pass (utility.processAttestationResponses)', function () {
         beforeEach(function () {
+            stubActiveAt(sinon, CHAIN_RESPONSE_KEY, false);
             util = new Utility();
             db = {
                 config: { NETWORK: 'regtest' },
@@ -92,6 +95,7 @@ describe('ATTEST hub-mirror response applier @regression @tier3', function () {
 describe('ATTEST hub-mirror response applier @regression @tier3', function () {
     describe('§4.1 applier pass (utility.processAttestationResponses)', function () {
         beforeEach(function () {
+            stubActiveAt(sinon, CHAIN_RESPONSE_KEY, false);
             util = new Utility();
             db = {
                 config: { NETWORK: 'regtest' },

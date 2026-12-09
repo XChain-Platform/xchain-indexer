@@ -29,6 +29,7 @@ const avr     = require('./attest_response_verify.js');
 // applier pass's selection.
 const gateRegistry = require('../../consensus/gate_registry');
 const RESPONSE_MIRROR_KEY = 'attest_response_mirror_activation.ATTEST_RESPONSE_MIRROR_ACTIVATION';
+const CHAIN_RESPONSE_KEY = 'attest_chain_response_activation.ATTEST_CHAIN_RESPONSE_ACTIVATION';
 const { rethrowIfInfraFault } = require('../../consensus/fault_guard.js');
 const { getLogger } = require('../../observability/index.js');
 const { logField } = require('../../util/log_field.js');
@@ -102,22 +103,39 @@ function parseResponseSigs(params, error){
     return { sigs, error };
 }
 
+function chainEra(request){
+    if(!request) return false;
+    if(String(this.config['COIN'] || '').toUpperCase() !== 'BTC') return false;
+    return gateRegistry.activeAt(
+        CHAIN_RESPONSE_KEY, this.config['NETWORK'], 'BTC', request.block_index, null);
+}
+
 module.exports = {
+    chainEra,
     // ATTEST v1: Response (validator broadcast)
     async parseResponse(params, data, error){
 
         let wire = readResponseWire.call(this, params, error);
         error    = wire.error;
-        let { requestId, providerId, responsePayload, responseStatus, meta } = wire;
-
         let parsed = parseResponseSigs.call(this, params, error);
         error = parsed.error;
 
-        let lookup  = await this.responseRequestError(requestId, providerId, data, error);
+        return await this.applyParsedChainResponse(wire, parsed.sigs, data, error, 1);
+    },
+
+    // Shared persistence and effects path for the historical v1 wire and the v7
+    // chain-response wire. Each parser owns its wire fields, while lookup,
+    // verification, first-wins state, settlement and callback injection stay one
+    // implementation.
+    async applyParsedChainResponse(wire, sigs, data, error, version){
+        let { requestId, providerId, responsePayload, responseStatus, meta } = wire;
+
+        let lookup  = await this.responseRequestError(
+            requestId, providerId, data, error, Number(version) === 7);
         let request = lookup.request;
         error       = lookup.error;
 
-        let verdict      = await this.verifyChainResponse(wire, request, parsed.sigs, data, error);
+        let verdict      = await this.verifyChainResponse(wire, request, sigs, data, error);
         error            = verdict.error;
         let validSigs    = verdict.validSigs;
         let verifiedSigs = verdict.verifiedSigs;
@@ -142,7 +160,7 @@ module.exports = {
             ? JSON.stringify(verifiedSigs.map(s => ({ pubkey: s.pubkey, sig: s.sig })))
             : null;
 
-        getLogger().info("\t ATTEST v1 : id=" + logField(String(requestId).substring(0,16)) + '...' +
+        getLogger().info("\t ATTEST v" + String(version) + ' : id=' + logField(String(requestId).substring(0,16)) + '...' +
                     ' : status=' + logField(responseStatus) +
                     ' : sigs=' + logField(validSigs) + '/' + logField(request ? request.redundancy : '?') +
                     ' : ' + logField(data['STATUS']));
@@ -158,14 +176,16 @@ module.exports = {
 
     // The original request this response answers, and every reason a stored one cannot
     // be answered by this wire.
-    async responseRequestError(requestId, providerId, data, error){
+    async responseRequestError(requestId, providerId, data, error, requireChainEra = false){
         // Look up the original request
         let request = null;
         if(!error){
             request = await this.indexerDb.getAttestationRequestById(requestId);
             if(!request){
                 error = 'invalid: REQUEST_ID (no matching request)';
-            } else if(this.isMirrorEraRequest(request)){
+            } else if(requireChainEra && !this.chainEra(request)){
+                error = 'invalid: ATTEST v7 before chain-response activation';
+            } else if(!requireChainEra && (this.isMirrorEraRequest(request) || this.chainEra(request))){
                 // THE FLAG-DAY GATE. At or above the response-mirror height a response
                 // reaches every indexer through the hub mirror, so an on-chain v1 for such
                 // a request is refused: without this a stale hub still running the legacy
@@ -222,6 +242,9 @@ module.exports = {
             responseStatus,
             meta,
             responseBodyBytes,
+            effectiveTime:   wire.effectiveTime,
+            admitBlocks:     wire.admitBlocks,
+            forceAdmission:  wire.forceAdmission === true,
             atBlock:         data['BLOCK_INDEX'],
             gateBlock:       data['BLOCK_INDEX'],
             error,
@@ -321,6 +344,8 @@ module.exports = {
     // request.block_index is already the BTC block the flag day keys on.
     isMirrorEraRequest(request){
         if(!request) return false;
-        return gateRegistry.activeAt(RESPONSE_MIRROR_KEY, this.config['NETWORK'], null, request.block_index, null);
+        return gateRegistry.activeAt(
+            RESPONSE_MIRROR_KEY, this.config['NETWORK'], null, request.block_index, null) &&
+            !chainEra.call(this, request);
     }
 };

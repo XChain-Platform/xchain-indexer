@@ -104,6 +104,7 @@ function setupVectors() {
     // verdict instead of the canonical/quorum verdict it exists to pin. These vectors
     // are the LEGACY era's; the gate has its own cases in attest.test.js.
     stubActiveAt(sinon, 'attest_response_mirror_activation.ATTEST_RESPONSE_MIRROR_ACTIVATION', false);
+    stubActiveAt(sinon, 'attest_chain_response_activation.ATTEST_CHAIN_RESPONSE_ACTIVATION', false);
 
     state.indexer = indexer;
     state.handler = handler;

@@ -28,6 +28,7 @@ const { stubActiveAt, stubGate } = require('../../../../helpers/gate_modules.js'
 const RELAY_KEY = 'attest_relay_activation.ATTEST_RELAY_ACTIVATION';
 const RELAY_RESPONSE_DEADLINE_KEY = 'attest_relay_response_deadline_activation.ATTEST_RELAY_RESPONSE_DEADLINE_ACTIVATION';
 const RESPONSE_MIRROR_KEY = 'attest_response_mirror_activation.ATTEST_RESPONSE_MIRROR_ACTIVATION';
+const CHAIN_RESPONSE_KEY = 'attest_chain_response_activation.ATTEST_CHAIN_RESPONSE_ACTIVATION';
 const ed25519      = require('../../../../../src/consensus/ed25519.js');
 
 const PUBKEY_A = 'a'.repeat(64);
@@ -146,6 +147,7 @@ function setupRelay() {
     // request with exactly that wire. The relay legs themselves are untouched by that
     // era, so these fixtures run below it (attest.test.js owns the gate's own cases).
     stubActiveAt(sinon, RESPONSE_MIRROR_KEY, false);
+    stubActiveAt(sinon, CHAIN_RESPONSE_KEY, false);
     // Signature verification is stubbed: these tests are about the relay's
     // structure and gating, not about ed25519 itself.
     sinon.stub(ed25519, 'verify').returns(true);

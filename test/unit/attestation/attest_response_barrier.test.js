@@ -37,6 +37,26 @@ function makeSync() {
 // fee. Missing the row is a permanent fork, not a lag, so the barrier is pure
 // stream watermark and fails closed in every ambiguous case.
 describe('HubDbSync attestation-response barrier @regression @tier1', function () {
+    it('retires only after the last pre-gate provider deadline can pass', async function () {
+        const sync = new HubDbSync({ doQuery: sinon.stub().resolves([]) },
+            { hubUrl: 'http://hub.test', coin: 'BTC', network: 'regtest' });
+        sync.streamWatermark = 0;
+        assert.strictEqual(sync.attestResponseSyncSatisfied(1000, 99), false);
+        assert.strictEqual(sync.attestResponseSyncSatisfied(1000, 100), true);
+        assert.strictEqual(await sync.waitForAttestationResponseSync(1000, 10, 100), 0);
+    });
+
+    it('retires at exactly the largest provider deadline window the registry declares', function () {
+        const ProviderRegistry = require('../../../src/attestation/provider_registry.js');
+        const widest = Math.max(...Object.values(ProviderRegistry.PROVIDERS)
+            .map(provider => Number(provider.deadline_window_blocks)));
+        const sync = new HubDbSync({ doQuery: sinon.stub().resolves([]) },
+            { hubUrl: 'http://hub.test', coin: 'BTC', network: 'regtest' });
+        sync.streamWatermark = 0;
+        assert.strictEqual(sync.attestResponseSyncSatisfied(1000, widest - 1), false);
+        assert.strictEqual(sync.attestResponseSyncSatisfied(1000, widest), true);
+    });
+
     it('is NOT satisfied one second below blockTime + grace', function () {
         const { sync } = makeSync();
         sync.streamWatermark = 1000 + sync.attestResponseWatermarkGraceS - 1;
