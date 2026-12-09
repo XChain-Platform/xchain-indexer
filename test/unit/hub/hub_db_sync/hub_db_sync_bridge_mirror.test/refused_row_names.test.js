@@ -8,9 +8,6 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
-process.env.INDEXER_COIN = 'DOGE';
-process.env.INDEXER_NETWORK = 'regtest';
-
 // The hub-mirror fences refuse a row before any settlement screen can see it, so the
 // mirror's own log line is the only record that the row was refused. Policy AT4 on the
 // bridge rail (L014-9-la, 2026-09-29) forged a policy_snapshots row with a foreign
@@ -120,6 +117,7 @@ function registerPurgeTests() {
 }
 
 describe('HubDbSync refused-row names @regression @tier2', function () {
+    require('../../../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     afterEach(function () { sinon.restore(); });
 
     registerNetworkFenceTests();

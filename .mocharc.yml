@@ -1,5 +1,6 @@
 timeout: 5000
 recursive: true
+require: ./test/helpers/setup.js
 spec:
   - test/unit/**/*.test.js
   - test/unit/*.test.js

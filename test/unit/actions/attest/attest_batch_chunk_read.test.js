@@ -21,9 +21,6 @@
 // limit is above every chunk count the wire geometry can produce, so an honest chunk
 // set is never truncated.
 
-process.env.INDEXER_COIN = 'DOGE';
-process.env.INDEXER_NETWORK = 'regtest';
-
 const assert = require('assert');
 const sinon  = require('sinon');
 const crypto = require('crypto');
@@ -106,8 +103,8 @@ function storedRows(encoded, author, firstActionIndex) {
 }
 
 describe('ATTEST batch chunk read: the publisher partition and its row limit (row 59) @regression', function () {
+    require('../../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     afterEach(function () { sinon.restore(); });
-
     it('carries no author term and no limit when nothing is scoped, the legacy shape', async function () {
         const db = readerFor([]);
         await db.getAttestBatchChunks('a'.repeat(64));
@@ -167,6 +164,7 @@ describe('ATTEST batch chunk read: the publisher partition and its row limit (ro
 });
 
 describe('ATTEST batch chunk read: the publisher partition and its row limit (row 59) @regression', function () {
+    require('../../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     afterEach(function () { sinon.restore(); });
 
     it('is bounded at the PARSER ceiling, not at the encoder\'s habits @regression', function () {

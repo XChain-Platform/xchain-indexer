@@ -15,9 +15,6 @@
 // The remote-token pin read and its accept call shape either side of
 // remote_token_admission_activation.
 
-process.env.INDEXER_COIN = 'LTC';
-process.env.INDEXER_NETWORK = 'regtest';
-
 const assert = require('assert');
 const sinon = require('sinon');
 const gateRegistry = require('../../../src/consensus/gate_registry');
@@ -46,6 +43,7 @@ function bindMixin(responses, indexer){
 }
 
 describe('remote-token admitted pin read @regression @tier1', function () {
+    require('../../helpers/indexer_env.js').useIndexerEnv('LTC', 'regtest');
 
     it('keeps the presence read byte for byte when no admission is passed', async function () {
         const { db, calls } = bindMixin([[]]);
@@ -90,6 +88,7 @@ describe('remote-token admitted pin read @regression @tier1', function () {
 });
 
 describe('remote-token accept call shape either side of the admission activation @regression @tier2', function () {
+    require('../../helpers/indexer_env.js').useIndexerEnv('LTC', 'regtest');
     afterEach(() => sinon.restore());
 
     function handler(pinned){
@@ -132,6 +131,7 @@ describe('remote-token accept call shape either side of the admission activation
 });
 
 describe('remote_token_admission_activation registry row @regression @tier1', function () {
+    require('../../helpers/indexer_env.js').useIndexerEnv('LTC', 'regtest');
     const ARM = 'XC_REMOTE_TOKEN_ADMISSION_REGTEST_ACTIVATION';
     const active = (network, coin, h) => gateRegistry.activeAt(REMOTE_TOKEN_ADMISSION_KEY, network, coin, h, null);
     afterEach(() => { delete process.env[ARM]; });

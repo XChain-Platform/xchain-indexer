@@ -10,9 +10,6 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
-process.env.INDEXER_COIN = 'DOGE';
-process.env.INDEXER_NETWORK = 'regtest';
-
 const assert = require('assert');
 const zlib = require('zlib');
 
@@ -134,6 +131,7 @@ function listMemDb(v1s, v2s, initial){
 }
 
 describe('AnchorRecovery list snapshots @regression @tier2', function () {
+    require('../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     beforeEach(freshKeys);
 
     it('registers list_snapshots for archive recovery', function () {

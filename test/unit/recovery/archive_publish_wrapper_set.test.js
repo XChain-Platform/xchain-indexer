@@ -10,9 +10,6 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
-process.env.INDEXER_COIN = 'DOGE';
-process.env.INDEXER_NETWORK = 'regtest';
-
 const assert = require('assert');
 const zlib = require('zlib');
 const sinon = require('sinon');
@@ -48,6 +45,7 @@ function repack(batch, mutate, signingKeys){
 afterEach(function(){ sinon.restore(); });
 
 describe('AnchorRecovery archive_publish wrapper set @regression @tier1', function(){
+    require('../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     it('recovers an active wrapper whose archive predates archive_publish snapshots', async function(){
         let oracleKeys = [makeKeypair(), makeKeypair(), makeKeypair(), makeKeypair()];
         let crossKeys = [makeKeypair(), makeKeypair(), makeKeypair(), makeKeypair()];

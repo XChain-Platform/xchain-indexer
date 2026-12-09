@@ -14,9 +14,6 @@
 
 'use strict';
 
-process.env.INDEXER_COIN = process.env.INDEXER_COIN || 'DOGE';
-process.env.INDEXER_NETWORK = process.env.INDEXER_NETWORK || 'regtest';
-
 const assert = require('assert');
 const sinon = require('sinon');
 const zlib = require('zlib');
@@ -113,6 +110,7 @@ function foldedRows(rows) {
 }
 
 describe('ANCHOR archive section verdict integration', function () {
+    require('../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     afterEach(function () {
         sinon.restore();
     });

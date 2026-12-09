@@ -28,9 +28,6 @@
 // They also pin the slot-occupancy rule: a foreign publisher cannot reserve a chunk
 // index in the real publisher's batch, even when its transaction lands first.
 
-process.env.INDEXER_COIN = 'DOGE';
-process.env.INDEXER_NETWORK = 'regtest';
-
 const assert = require('assert');
 const sinon  = require('sinon');
 const zlib   = require('zlib');
@@ -131,6 +128,7 @@ function seedJunkHeadAheadOfTheRealOne(totalChunks) {
 }
 
 describe('ANCHOR archive batch capture by a junk head @regression @tier1', function () {
+    require('../../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     beforeEach(setupCaptureFixture);
     afterEach(function () { sinon.restore(); });
 
@@ -173,6 +171,7 @@ describe('ANCHOR archive batch capture by a junk head @regression @tier1', funct
 });
 
 describe('ANCHOR archive batch capture by a junk head @regression @tier1', function () {
+    require('../../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     beforeEach(setupCaptureFixture);
     afterEach(function () { sinon.restore(); });
 
@@ -230,6 +229,7 @@ describe('ANCHOR archive batch capture by a junk head @regression @tier1', funct
 });
 
 describe('ANCHOR archive batch capture by a junk head @regression @tier1', function () {
+    require('../../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     beforeEach(setupCaptureFixture);
     afterEach(function () { sinon.restore(); });
 
@@ -248,6 +248,7 @@ describe('ANCHOR archive batch capture by a junk head @regression @tier1', funct
 });
 
 describe('ANCHOR archive batch capture by a junk head @regression @tier1', function () {
+    require('../../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     beforeEach(setupCaptureFixture);
     afterEach(function () { sinon.restore(); });
 

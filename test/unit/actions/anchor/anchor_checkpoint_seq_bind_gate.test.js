@@ -10,9 +10,6 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
-process.env.INDEXER_COIN = process.env.INDEXER_COIN || 'DOGE';
-process.env.INDEXER_NETWORK = process.env.INDEXER_NETWORK || 'regtest';
-
 const assert = require('assert');
 const { createBaseData } = require('../../../fixtures/mocks.js');
 const gateRegistry = require('../../../../src/consensus/gate_registry.js');
@@ -32,6 +29,7 @@ function restoreEnv(saved){
 }
 
 describe('ANCHOR checkpoint sequence binding gate @regression @tier1', function () {
+    require('../../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     it('reads the mainnet value, stays boundary-exact on testnet, and is inert on regtest', function () {
         const saved = process.env[ENV];
         try {

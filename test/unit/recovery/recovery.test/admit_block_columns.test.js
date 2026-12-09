@@ -14,9 +14,6 @@
 // rebuilt from the archive carry admit_block_btc/ltc/doge when the archived row
 // has them, and stay at the legacy NULL when it does not.
 
-process.env.INDEXER_COIN = 'DOGE';
-process.env.INDEXER_NETWORK = 'regtest';
-
 const assert = require('assert');
 
 const AnchorRecovery = require('../../../../bin/recovery.js');
@@ -43,6 +40,7 @@ function recordingDb(v1s) {
 }
 
 describe('AnchorRecovery admission heights @regression @tier2', function () {
+    require('../../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     beforeEach(function () {
         oracleKeys = [makeKeypair(), makeKeypair(), makeKeypair(), makeKeypair()];
         crossKeys  = [makeKeypair(), makeKeypair(), makeKeypair(), makeKeypair()];

@@ -16,9 +16,6 @@
 // honest validator's staking source. Part of the suite whose entry is
 // test/unit/recovery.test.js.
 
-process.env.INDEXER_COIN = 'DOGE';
-process.env.INDEXER_NETWORK = 'regtest';
-
 const assert = require('assert');
 
 const AnchorRecovery = require('../../../../bin/recovery.js');
@@ -64,6 +61,7 @@ function forgedBatch() {
 }
 
 describe('AnchorRecovery (full-parse recovery) @regression @tier2', function () {
+    require('../../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     beforeEach(freshKeys);
 
     it('--verify-stakes kills a fabricated validator set with no on-chain stakes', async function () {
@@ -117,6 +115,7 @@ describe('AnchorRecovery (full-parse recovery) @regression @tier2', function () 
 });
 
 describe('AnchorRecovery (full-parse recovery) @regression @tier2', function () {
+    require('../../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     beforeEach(freshKeys);
 
     it('delegated-key admission resolves the KEY-COMPLETE count resolver at a LOOSE threshold', async function () {
@@ -169,6 +168,7 @@ describe('AnchorRecovery (full-parse recovery) @regression @tier2', function () 
 });
 
 describe('AnchorRecovery (full-parse recovery) @regression @tier2', function () {
+    require('../../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     beforeEach(freshKeys);
 
     it('stake cross-check is gated on the explicit flag, not btcDb presence (restore runs against an EMPTY pre-reindex BTC DB)', async function () {
@@ -212,6 +212,7 @@ describe('AnchorRecovery (full-parse recovery) @regression @tier2', function () 
 });
 
 describe('AnchorRecovery (full-parse recovery) @regression @tier2', function () {
+    require('../../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     beforeEach(freshKeys);
 
     describe('key-source binding cross-check (REC-BIND-1)', function () {

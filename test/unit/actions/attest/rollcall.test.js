@@ -18,9 +18,6 @@
 // malformed shape is rejected with its own reason, and that the handler does NOT
 // reach for verdicts it has no standing to make.
 
-process.env.INDEXER_COIN = 'DOGE';
-process.env.INDEXER_NETWORK = 'regtest';
-
 const assert = require('assert');
 const sinon  = require('sinon');
 
@@ -67,6 +64,7 @@ function runV1(params, dataOver, coin){
 }
 
 describe('ROLLCALL handler (§3.3) - AT7 reason falsification', function(){
+    require('../../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     before(setupRollcall);
     after(restoreRollcall);
 
@@ -121,6 +119,7 @@ describe('ROLLCALL handler (§3.3) - AT7 reason falsification', function(){
 });
 
 describe('ROLLCALL handler (§3.3) - AT7 reason falsification', function(){
+    require('../../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     before(setupRollcall);
     after(restoreRollcall);
     it('invalid: SIG_COUNT - a declared count shorter than the pairs present', async function(){
@@ -149,6 +148,7 @@ describe('ROLLCALL handler (§3.3) - AT7 reason falsification', function(){
 });
 
 describe('ROLLCALL handler (§3.3) - AT7 reason falsification', function(){
+    require('../../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     before(setupRollcall);
     after(restoreRollcall);
     describe('the boundary the handler must not cross', function(){
@@ -198,6 +198,7 @@ describe('ROLLCALL handler (§3.3) - AT7 reason falsification', function(){
 });
 
 describe('ROLLCALL handler (§3.3) - AT7 reason falsification', function(){
+    require('../../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     before(setupRollcall);
     after(restoreRollcall);
     // ── ROLLCALL v1: the GATES form ──────────────────────────────────────────
@@ -235,6 +236,7 @@ describe('ROLLCALL handler (§3.3) - AT7 reason falsification', function(){
 });
 
 describe('ROLLCALL handler (§3.3) - AT7 reason falsification', function(){
+    require('../../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     before(setupRollcall);
     after(restoreRollcall);
     describe('v1 (GATES)', function(){
@@ -270,6 +272,7 @@ describe('ROLLCALL handler (§3.3) - AT7 reason falsification', function(){
 });
 
 describe('ROLLCALL handler (§3.3) - AT7 reason falsification', function(){
+    require('../../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     before(setupRollcall);
     after(restoreRollcall);
     describe('v1 (GATES)', function(){
@@ -319,6 +322,7 @@ describe('ROLLCALL handler (§3.3) - AT7 reason falsification', function(){
 });
 
 describe('ROLLCALL handler (§3.3) - AT7 reason falsification', function(){
+    require('../../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     before(setupRollcall);
     after(restoreRollcall);
     describe('v1 (GATES)', function(){

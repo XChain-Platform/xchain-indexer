@@ -10,9 +10,6 @@
 
 'use strict';
 
-process.env.INDEXER_COIN = 'DOGE';
-process.env.INDEXER_NETWORK = 'regtest';
-
 const assert = require('assert');
 
 const AnchorRecovery = require('../../../../bin/recovery.js');
@@ -24,6 +21,7 @@ const quiet = { log: () => {}, util };
 const ID = 'a'.repeat(64);
 
 describe('AnchorRecovery revived bridge transfers @regression @tier2', function () {
+    require('../../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     let oracleKeys, crossKeys;
     beforeEach(function () {
         oracleKeys = [makeKeypair(), makeKeypair(), makeKeypair(), makeKeypair()];

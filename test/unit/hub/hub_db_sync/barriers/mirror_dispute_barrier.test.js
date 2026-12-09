@@ -21,9 +21,6 @@
 // with the MariaDB ODKU spelled as the equivalent sqlite upsert), because a regex over
 // the SQL text cannot say which row a mirror ends up holding.
 
-process.env.INDEXER_COIN = 'DOGE';
-process.env.INDEXER_NETWORK = 'regtest';
-
 const assert = require('assert');
 const sinon  = require('sinon');
 const { DatabaseSync } = require('node:sqlite');
@@ -65,6 +62,7 @@ function round(over) {
 }
 
 describe('hub_db_sync price dispute reaches a running mirror @regression @tier1', function () {
+    require('../../../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     it('a disputed row takes a mirrored finalized round out of the finalized set', function () {
         const m = priceDb();
         m.apply(round());
@@ -144,6 +142,7 @@ function certify(sync, table, watermark = 0, heights = null) {
 const t = 20000;
 
 describe('hub_db_sync match and call content shortcuts read one relay margin @regression @tier1', function () {
+    require('../../../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
 
     it('match: a DOGE/BTC match stamped 2400 s ahead does not vouch for a DOGE/LTC match due earlier', async function () {
         // DOGE/BTC finalized at t carries t + 2400; a DOGE/LTC match finalized at t + 100
@@ -190,6 +189,7 @@ describe('hub_db_sync match and call content shortcuts read one relay margin @re
 });
 
 describe('hub_db_sync bridge content shortcut and empty-mirror paths @regression @tier1', function () {
+    require('../../../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     it('bridge: an out-leg stamped with a longer margin does not open the shortcut, an in-leg does', async function () {
         // offrail-mirror bridge_content_escape: on DOGE, a DOGE -> BTC out-leg finalized at t
         // carries t + 2400 while an LTC -> DOGE in-leg finalized at t + 100 carries t + 340.
@@ -234,6 +234,7 @@ describe('hub_db_sync bridge content shortcut and empty-mirror paths @regression
 });
 
 describe('hub_db_sync per-table connection certificates @regression @tier1', function () {
+    require('../../../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     const cases = [
         {
             name: 'match', table: 'cross_chain_matches',

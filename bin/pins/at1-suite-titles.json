@@ -9264,6 +9264,10 @@
       "a fee quote answers for the action it was asked about which dispatches capture a primary verdict an ordinary action captures nothing, so nothing else changes shape",
       "a fee quote answers for the action it was asked about which dispatches capture a primary verdict only the FIRST matcher wins, so a second fill cannot overwrite the verdict"
     ],
+    "5ff43b842db3cb86": [
+      "indexer test environment isolation loads every coverage shard without a coin or network leak",
+      "indexer test environment isolation names a deliberate module-load leaker"
+    ],
     "5ffad40443c0c537": [
       "Sweep @regression @tier3 BALANCES=1 all balances transferred to destination",
       "Sweep @regression @tier3 BALANCES=1 createSweep called: balances debited from SOURCE, credited to DESTINATION",
@@ -9698,9 +9702,6 @@
       "capability-snapshot reorg burial @regression @tier1 party 3: archive recovery _verifyCompleteness accepts an honest archive that omits a source activating inside (N-6, N]",
       "capability-snapshot reorg burial @regression @tier1 party 3: archive recovery _verifyStakes accepts an honest archive whose signer deactivates inside (N-6, N]",
       "capability-snapshot reorg burial @regression @tier1 party 3: archive recovery still rejects a genuinely fabricated key (the existence guard is not weakened)"
-    ],
-    "64f6334776e8684a": [
-      "indexer test environment isolation restores the coin and network after the contract stats test"
     ],
     "6578016e10366496": [
       "Multi-chain action processing @regression @tier1 ISSUE/MINT/SEND lifecycle produces identical ledger state on BTC, LTC and DOGE",
@@ -22568,7 +22569,7 @@
   "scripts": {
     "test": {
       "fileCount": 1829,
-      "titleCount": 17419,
+      "titleCount": 17420,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -24201,7 +24202,7 @@
         "test/unit/repo_guards/coverage_thresholds_sync.test.js": "4bdbcbd6ab8ca369",
         "test/unit/repo_guards/hub_db_sync_explorer_twin_guard.test.js": "0a48e65b6918b36b",
         "test/unit/repo_guards/hub_push_outbox_tx_only.test.js": "ddae2554907c33d6",
-        "test/unit/repo_guards/indexer_env_isolation.test.js": "64f6334776e8684a",
+        "test/unit/repo_guards/indexer_env_isolation.test.js": "5ff43b842db3cb86",
         "test/unit/repo_guards/indexer_prototype_composition.test.js": "b119a047da6992c8",
         "test/unit/repo_guards/line_length_guard.test.js": "8265225d2e75a51e",
         "test/unit/repo_guards/protocol_changes_unarmed_literal.test.js": "d573bb85ee824d7f",

@@ -12,9 +12,6 @@
 // chain's in-order draw. Decoded transactions and BATCH legs never carry the disclosure;
 // an XCHAIN-balance dry run carries it even though that payment mode has no native tally.
 
-process.env.INDEXER_COIN = 'BTC';
-process.env.INDEXER_NETWORK = 'mainnet';
-
 const assert = require('assert');
 const sinon = require('sinon');
 const { nativeFeeAirdrop } = require('./helpers/native_fee_legs.js');
@@ -38,6 +35,7 @@ async function runAirdrop(opts = {}) {
 }
 
 describe('Airdrop FEE_PROBE per-leg native fee disclosure @regression @tier1', function () {
+    require('../../../../helpers/indexer_env.js').useIndexerEnv('BTC', 'mainnet');
     afterEach(function () {
         sinon.restore();
     });

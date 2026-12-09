@@ -8,9 +8,6 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
-process.env.INDEXER_COIN = 'BTC';
-process.env.INDEXER_NETWORK = 'mainnet';
-
 const assert = require('assert');
 const sinon = require('sinon');
 const { nativeFeeAirdrop } = require('./helpers/native_fee_legs.js');
@@ -45,6 +42,7 @@ async function xchainOutcome(gasBalance) {
 }
 
 describe('Airdrop multi-leg XCHAIN-balance fee row with a failed leg @regression @tier1', function () {
+    require('../../../../helpers/indexer_env.js').useIndexerEnv('BTC', 'mainnet');
     afterEach(function () {
         sinon.restore();
     });

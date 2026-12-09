@@ -10,9 +10,6 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
-process.env.INDEXER_COIN = 'DOGE';
-process.env.INDEXER_NETWORK = 'regtest';
-
 const assert = require('assert');
 
 const AnchorRecovery = require('../../../../bin/recovery.js');
@@ -40,6 +37,7 @@ class PreBridgePolicyWriterRecovery extends AnchorRecovery {
 }
 
 describe('AnchorRecovery bridge and policy tables @regression @tier2', function () {
+    require('../../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     beforeEach(freshKeys);
 
     it('uses the ABP archive key orders and only the full writer restores both tables', async function () {

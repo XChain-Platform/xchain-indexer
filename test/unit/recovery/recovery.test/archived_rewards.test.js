@@ -15,9 +15,6 @@
 // per-batch transaction that keeps a failed batch from leaving any row behind.
 // Part of the suite whose entry is test/unit/recovery.test.js.
 
-process.env.INDEXER_COIN = 'DOGE';
-process.env.INDEXER_NETWORK = 'regtest';
-
 const assert = require('assert');
 
 const AnchorRecovery = require('../../../../bin/recovery.js');
@@ -46,6 +43,7 @@ function reward(overrides) {
 }
 
 describe('AnchorRecovery (full-parse recovery) @regression @tier2', function () {
+    require('../../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     beforeEach(freshKeys);
 
     // ── Anchor-publish reward restore (BTC indexer DB) ──────────────────────
@@ -88,6 +86,7 @@ describe('AnchorRecovery (full-parse recovery) @regression @tier2', function () 
 });
 
 describe('AnchorRecovery (full-parse recovery) @regression @tier2', function () {
+    require('../../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     beforeEach(freshKeys);
 
     describe('archived rewards', function () {
@@ -111,6 +110,7 @@ describe('AnchorRecovery (full-parse recovery) @regression @tier2', function () 
 });
 
 describe('AnchorRecovery (full-parse recovery) @regression @tier2', function () {
+    require('../../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     beforeEach(freshKeys);
 
     describe('archived rewards', function () {
@@ -164,6 +164,7 @@ describe('AnchorRecovery (full-parse recovery) @regression @tier2', function () 
 });
 
 describe('AnchorRecovery (full-parse recovery) @regression @tier2', function () {
+    require('../../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     beforeEach(freshKeys);
 
     describe('archived rewards', function () {
@@ -211,6 +212,7 @@ describe('AnchorRecovery (full-parse recovery) @regression @tier2', function () 
 });
 
 describe('AnchorRecovery (full-parse recovery) @regression @tier2', function () {
+    require('../../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     beforeEach(freshKeys);
 
     describe('archived rewards', function () {
@@ -234,6 +236,7 @@ describe('AnchorRecovery (full-parse recovery) @regression @tier2', function () 
 });
 
 describe('AnchorRecovery (full-parse recovery) @regression @tier2', function () {
+    require('../../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     beforeEach(freshKeys);
 
     describe('archived rewards', function () {

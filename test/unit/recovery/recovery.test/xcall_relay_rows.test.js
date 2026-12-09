@@ -15,9 +15,6 @@
 // content, and relay rows verified against the archived cross_chain set only.
 // Part of the suite whose entry is test/unit/recovery.test.js.
 
-process.env.INDEXER_COIN = 'DOGE';
-process.env.INDEXER_NETWORK = 'regtest';
-
 const assert = require('assert');
 
 const AnchorRecovery = require('../../../../bin/recovery.js');
@@ -38,6 +35,7 @@ function freshKeys() {
 const quiet = { log: () => {}, util };
 
 describe('AnchorRecovery (full-parse recovery) @regression @tier2', function () {
+    require('../../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     beforeEach(freshKeys);
 
     // ── XCALL relay-row restore (cross_chain_calls; the XCALL recoverability leg) ──
@@ -90,6 +88,7 @@ describe('AnchorRecovery (full-parse recovery) @regression @tier2', function () 
 });
 
 describe('AnchorRecovery (full-parse recovery) @regression @tier2', function () {
+    require('../../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     beforeEach(freshKeys);
 
     describe('archived XCALL relay rows', function () {
@@ -145,6 +144,7 @@ describe('AnchorRecovery (full-parse recovery) @regression @tier2', function () 
 });
 
 describe('AnchorRecovery (full-parse recovery) @regression @tier2', function () {
+    require('../../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     beforeEach(freshKeys);
 
     describe('archived XCALL relay rows', function () {

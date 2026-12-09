@@ -14,9 +14,6 @@
 // against the same crafted signature lists as its hub twin. Part of the suite whose
 // entry is test/unit/recovery.test.js.
 
-process.env.INDEXER_COIN = 'DOGE';
-process.env.INDEXER_NETWORK = 'regtest';
-
 const assert = require('assert');
 
 const AnchorRecovery = require('../../../../bin/recovery.js');
@@ -49,6 +46,7 @@ function rec() {
 }
 
 describe('AnchorRecovery (full-parse recovery) @regression @tier2', function () {
+    require('../../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     beforeEach(freshKeys);
 
     // Pkg 13 / the recovery tally marks a pubkey into the dedupe set only

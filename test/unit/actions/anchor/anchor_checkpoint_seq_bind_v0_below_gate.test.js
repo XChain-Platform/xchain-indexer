@@ -10,9 +10,6 @@
 
 'use strict';
 
-process.env.INDEXER_COIN = 'BTC';
-process.env.INDEXER_NETWORK = 'mainnet';
-
 const assert = require('assert');
 const { createBaseData } = require('../../../fixtures/mocks');
 const { armAnchor, disarmAnchor, v0Params } = require('./anchor.test/helpers/anchor_fixtures.js');
@@ -22,6 +19,7 @@ const anchorActivation = protocolChanges.copy('anchor_activation.ANCHOR_ACTIVATI
 const BIND_GATE = 'anchor_checkpoint_seq_bind_activation.ANCHOR_CHECKPOINT_SEQ_BIND_ACTIVATION';
 
 describe('ANCHOR v0 checkpoint sequence binding below gate @regression @tier3', function () {
+    require('../../../helpers/indexer_env.js').useIndexerEnv('BTC', 'mainnet');
     for(const network of ['mainnet', 'testnet']){
         it('keeps ' + network + ' sequence and snapshot independent on the all-rows watermark', async function () {
             const armed = armAnchor();
