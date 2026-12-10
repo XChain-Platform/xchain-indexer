@@ -31,7 +31,8 @@
  *                 invalid). Chain data, so every honest node reaches the same verdict:
  *                 SKIP this row forever, deterministically. The statuses that are a
  *                 NODE-CLASS verdict rather than chain data are excluded from it by
- *                 NODE_CLASS_DEPENDENT_STATUS below, or this guarantee is false.
+ *                 NODE_CLASS_DEPENDENT_STATUS below (and, from the replay-status gate, the
+ *                 stale-replay statuses), or this guarantee is false.
  *   'unknown'   - no DOGE indexer wired, unreachable, malformed reply, or the anchor is
  *                 present but still shallow. The caller must DEFER the block (never
  *                 advance past it) rather than derive a set that another node would
@@ -68,7 +69,7 @@ function archiveRowTerminated(a, e){
     if(!REWARD_FAMILY_VERSIONS.archive.includes(Number(a.version))) return false;
     let network = String(e.network || '');
     let publisher = String(e.publisher || '').toLowerCase();
-    if(!isRewardCandidateRow(a, network, publisher)) return false;
+    if(!isRewardCandidateRow(a, network, publisher, e.replayNodeClass === true)) return false;
     // Judge both gates in the DOGE domain, at the anchor's own block_index_doge. BTC derive
     // (anchor_reward_derive.js rowGatesActive) judges them at the row's BTC snapshot_block and
     // either refusal drops the reward, so termination is the union of the two domains.
@@ -150,6 +151,8 @@ class AnchorProofClient {
     //   expect.minConfirmations- required DOGE burial depth
     //   expect.legacyDropped   - exactly true above the LEGACY_ANCHOR_REWARD_PIN gate: the
     //                            pre-restart bytes 6 and 7 no longer prove a reward
+    //   expect.replayNodeClass - exactly true from the anchor replay-status gate: the
+    //                            stale-replay statuses are node-class verdicts, not evidence
     // Returns 'verified' | 'rejected' | 'unknown'.
     async proveMined(expect){
         let e = expect || {};
@@ -187,8 +190,8 @@ class AnchorProofClient {
     // is process-lifetime state, that leak also made the derived set restart-dependent, which
     // is a COLLECT-rail fork. Normalize exactly as judge does, or two spellings of one tuple
     // miss each other. A field added to judge must be added here too, legacyDropped
-    // included: it changes which versions bind, so a verdict reached under one value never
-    // answers for the other. judge's chain term needs
+    // and replayNodeClass included: each changes which rows bind, so a verdict reached under
+    // one value never answers for the other. judge's chain term needs
     // no entry of its own, and neither does the reward FAMILY or the round term it selects:
     // all three are derived from rewardType, which is already a term here.
     memoKey(txid, e){
@@ -199,7 +202,8 @@ class AnchorProofClient {
                 String(e.publisher || '').toLowerCase(),
                 String(e.network || ''),
                 Number(e.minConfirmations),
-                e.legacyDropped === true].join('|');
+                e.legacyDropped === true,
+                e.replayNodeClass === true].join('|');
     }
 
     // Apply the indexer-only archive gate before the shared binding.
