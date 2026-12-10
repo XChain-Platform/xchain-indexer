@@ -81,4 +81,28 @@ module.exports = {
         results = await this.doQuery(query, args);
     },
 
+    // Create/Update one `sends` leg whose malformed DESTINATION was recorded with no address
+    // id, matched by its wire position and NULL id so a re-parse updates it and mints no id
+    async createUnregisteredSend(data, ordinal){
+        data             = this.normalizeDataValues(data);
+        let tick_id      = await this.createTicker(data['TICK']);
+        let memo_id      = await this.createMemo(data['MEMO']);
+        let status_id    = await this.createStatus(data['STATUS']);
+        let action_index = data['ACTION_INDEX'];
+        let amount       = data['AMOUNT'];
+        let leg = [action_index, ordinal, tick_id, amount];
+        let results = await this.doQuery(
+            'SELECT action_index FROM sends WHERE action_index=? AND leg_ordinal=? AND tick_id=? AND destination_id IS NULL AND amount=?',
+            leg);
+        if(results.length > 0){
+            await this.doQuery(
+                'UPDATE sends SET memo_id=?, status_id=? WHERE action_index=? AND leg_ordinal=? AND tick_id=? AND destination_id IS NULL AND amount=?',
+                [memo_id, status_id, ...leg]);
+            return;
+        }
+        await this.doQuery(
+            'INSERT INTO sends (tick_id, destination_id, amount, memo_id, status_id, action_index, leg_ordinal) VALUES (?, NULL, ?, ?, ?, ?, ?)',
+            [tick_id, amount, memo_id, status_id, action_index, ordinal]);
+    },
+
 };

@@ -24,6 +24,8 @@
 
 const gateRegistry = require('../../consensus/gate_registry');
 const { DISPATCHED_ACTIONS } = require('../actions_class/dispatch.js');
+const sendLegs = require('../send/legs.js');
+const { touchedKeyCapActive, MAX_TOUCHED_KEYS_PER_TX } = require('../../consensus/gates/touched_key_cap.js');
 
 const ACTION_ADMISSION_GATE = 'action_admission_dispatched_only.ACTION_ADMISSION_DISPATCHED_ONLY';
 
@@ -57,6 +59,7 @@ async function checkBatch(data, error, gates){
     let commands;
     ({ commands, error } = readCommands.call(this, data, error));
     error = await commandCapError.call(this, commands, data, error, gates);
+    error = sendLegCapError.call(this, commands, data, error, gates.normalize);
     let tally = tallyActions.call(this, commands, gates);
 
     /*****************************************************************
@@ -132,6 +135,27 @@ async function commandCapError(commands, data, error, gates){
         }
     }
     return error;
+}
+
+// Above the touched-key gate, the wire legs of every SEND sub-command together against the cap,
+// second after the command cap. Each sub-command is split, upper-cased and normalized as the
+// dispatch loop does, and its legs are read by the SEND handler's own reader, with no database read.
+function sendLegCapError(commands, data, error, normalize){
+    if(error || !touchedKeyCapActive(this.config, data['BLOCK_INDEX']))
+        return error;
+    let legs = 0;
+    for(let command of commands){
+        let params = String(command).split('|');
+        let action = String(params.shift()).toUpperCase();
+        if(normalize)
+            action = this.normalizeSubAction(action, params);
+        if(action !== 'SEND')
+            continue;
+        let sends = [];
+        sendLegs.pushSendLegs.call(null, sends, params, this.util.getFormatVersion(params[0]), null);
+        legs += sends.length;
+    }
+    return legs > MAX_TOUCHED_KEYS_PER_TX ? 'invalid: BATCH (too many legs)' : error;
 }
 
 // Count each ACTION's uses in the BATCH, in first-appearance order, collecting MINT TICKs.
