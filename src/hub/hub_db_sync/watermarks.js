@@ -178,6 +178,9 @@ module.exports = {
     // claimed tip BEFORE this gate, because a tip the gate refuses is exactly the evidence the
     // stall detector runs on.
     handleWatermarkFrame(event) {
+        // The coverage advertisement and BTC tip ride every heartbeat and certify no delivery,
+        // so they are read ahead of every latch: a withdrawal must reach a gated mirror too.
+        this.noteCapabilityCoverage(event);
         if (this._schemaMismatchSeen || this._applyFailureSeen) return;
         this.advanceCertifiedTableWatermarks((event || {}).ts, (event || {}).heights);
         if (!this._bootstrapDrained) return;
@@ -205,6 +208,7 @@ module.exports = {
         }
         const advanced = heightsAdvanced(this.heightWatermarks, next);
         this.heightWatermarks = next;
+        this.settleCoverageHold();
         // Stamp the first install too: until one lands, the height axis is a COLD START and
         // the stall detector must stay quiet on it, exactly as a null lastAdvanceAt does on
         // the seconds axis.
@@ -212,6 +216,18 @@ module.exports = {
         this.reconcileHeightShortfalls();
         if (advanced) this.releaseHeightWaiters();
         return advanced;
+    },
+
+    // End the coverage hold clock and the lapse latch (capability_snapshot_proof/held_read.js)
+    // once published capability_snapshots coverage reaches their anchor. Run on every heights
+    // install, so a stall that ended between reads cannot hand its old clock to the next one
+    // after a reconnect or hub restart drops coverage.
+    settleCoverageHold() {
+        const covered = this.publishedHeight('capability_snapshots', 'BTC');
+        if (covered === null) return;
+        if (this._coverageHold && covered >= this._coverageHold.anchor) this._coverageHold = null;
+        if (Number.isSafeInteger(this._coverageHoldLapsed) && covered >= this._coverageHoldLapsed)
+            this._coverageHoldLapsed = null;
     },
 
     // This indexer's own chain code, normalised the way the hub keys the map. Null when the
