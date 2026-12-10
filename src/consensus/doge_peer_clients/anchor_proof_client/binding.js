@@ -132,9 +132,24 @@ function rewardFamilyVersions(family, { legacyDropped = false } = {}){
 // them: anchor_reward_derive.verifyAttestation re-runs it BTC-side before proveMined.
 // Every other 'invalid: ...' status the parser under src/actions/anchor/ writes is
 // decided from the wire bytes plus replayed DOGE chain state, so it stays a
-// deterministic reject.
+// deterministic reject, with one exception armed by a gate: the stale-replay verdicts below.
 const NODE_CLASS_DEPENDENT_STATUS =
     /^(?:unverified|invalid: insufficient|invalid: SECTION \d+ insufficient|invalid_archive)/i;
+
+// The stale-replay verdicts of the checkpoint-seq and archive-batch guards (v0 sections, v1
+// heads and v3 folds). Each is read against the highest VALID watermark the node's own
+// anchor_actions hold, and a node with no mirrored oracle_publish snapshot stamps every
+// earlier row 'unverified', so its watermark is empty and it never writes these statuses
+// for the very anchor a mirrored node stamps stale. They are node-class verdicts exactly as
+// the four above, but only from the replay-status gate: below it they stay deterministic
+// rejects, so verdicts for already-judged rewards do not move.
+const REPLAY_STALE_STATUS =
+    /^invalid: (?:SECTION \d+ )?(?:CHECKPOINT_SEQ|MATCH_BATCH_SEQ) \(stale; replay of an older /i;
+
+function isNodeClassStatus(status, replayNodeClass){
+    return NODE_CLASS_DEPENDENT_STATUS.test(status) ||
+        (replayNodeClass === true && REPLAY_STALE_STATUS.test(status));
+}
 
 // Can this row be evidence for the reward tuple at all? The three chain-data terms judge's
 // evidence loop applies before it will accept a row: not deterministically invalid, right
@@ -143,9 +158,9 @@ const NODE_CLASS_DEPENDENT_STATUS =
 // with EXACTLY the predicates the loop will later apply, and the two can never drift apart
 // into a header no candidate row can equal. The version-family term stays at each call site,
 // which already knows which family it is asking about.
-function isRewardCandidateRow(a, network, publisher){
+function isRewardCandidateRow(a, network, publisher, replayNodeClass){
     let status = String((a && a.status) || '');
-    if(/^invalid/i.test(status) && !NODE_CLASS_DEPENDENT_STATUS.test(status)) return false;
+    if(/^invalid/i.test(status) && !isNodeClassStatus(status, replayNodeClass)) return false;
     if(String((a && a.checkpoint_network) || '') !== network) return false;
     if(String((a && a.publisher) || '').toLowerCase() !== publisher) return false;
     return true;
@@ -192,7 +207,7 @@ function isRewardCandidateRow(a, network, publisher){
 // accept or reject is a consensus change and ships behind its own activation row.
 //
 // Returns { byAction: Map(action_index -> header block), filtered: old-peer maximum or null }.
-function bundleHeaderBlocks(anchors, network, publisher, versions = REWARD_FAMILY_VERSIONS.bundle){
+function bundleHeaderBlocks(anchors, network, publisher, versions = REWARD_FAMILY_VERSIONS.bundle, replayNodeClass = false){
     let byAction = new Map();
     let filtered = null;
     for(let a of anchors){
@@ -212,7 +227,7 @@ function bundleHeaderBlocks(anchors, network, publisher, versions = REWARD_FAMIL
         // Old-peer fallback only. Sections of one action share status, network and
         // publisher (they are written from one decoded action), so filtering here
         // never drops a genuine section of a bundle this node could prove.
-        if(!isRewardCandidateRow(a, network, publisher)) continue;
+        if(!isRewardCandidateRow(a, network, publisher, replayNodeClass)) continue;
         if(filtered === null || b > filtered) filtered = b;
     }
     return { byAction: byAction, filtered: filtered };
@@ -240,7 +255,7 @@ function bindsToTuple(a, t, headers){
     // publisher tail and one reward keyed on the bundle SNAPSHOT_BLOCK, so it is bound to
     // the BUNDLE and names no chain at all. The retired per-chain family was the only one
     // that needed the term, and it can no longer be proven at all (see rewardFamily).
-    if(!isRewardCandidateRow(a, t.network, t.publisher)) return false;
+    if(!isRewardCandidateRow(a, t.network, t.publisher, t.replayNodeClass)) return false;
     // On a v0 section row this column is the SECTION's own snapshot block, not the
     // bundle header's, because a lagging chain rides a bundle at its own block. So the
     // bundle leg holds the row to BOTH values: the reward's snapshot block and the
@@ -284,9 +299,12 @@ function judgeAnchors(anchors, e){
         family:    family,
         isArchive: family === 'archive',
         // Only an exact true drops the pre-restart wires; any other value changes nothing.
-        versions:  rewardFamilyVersions(family, { legacyDropped: e.legacyDropped === true })
+        versions:  rewardFamilyVersions(family, { legacyDropped: e.legacyDropped === true }),
+        // Only an exact true reads the stale-replay statuses as node-class verdicts.
+        replayNodeClass: e.replayNodeClass === true
     };
-    let headers = (family === 'bundle') ? bundleHeaderBlocks(anchors, t.network, t.publisher, t.versions) : null;
+    let headers = (family === 'bundle')
+        ? bundleHeaderBlocks(anchors, t.network, t.publisher, t.versions, t.replayNodeClass) : null;
     let sawAttested = false;
     for(let a of anchors){
         if(!ATTESTED_VERSIONS.includes(Number(a.version))) continue;   // a sibling anchor in the same tx, not our proof
@@ -306,6 +324,6 @@ function judgeAnchors(anchors, e){
 
 module.exports = {
     ATTESTED_VERSIONS, REWARD_FAMILY_VERSIONS, NODE_CLASS_DEPENDENT_STATUS,
-    rewardFamily, rewardFamilyVersions, isRewardCandidateRow, isBundleSectionRow, bundleHeaderBlocks, bindsToTuple,
+    REPLAY_STALE_STATUS, isNodeClassStatus, rewardFamily, rewardFamilyVersions, isRewardCandidateRow, isBundleSectionRow, bundleHeaderBlocks, bindsToTuple,
     judgeAnchors
 };

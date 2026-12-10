@@ -22,6 +22,7 @@ const BTC_CLOCKED = [
     'dispatch_quorum.DISPATCH_SNAPSHOT_BURIAL_ACTIVATION',
     'archive_body_digest_activation.ARCHIVE_BODY_DIGEST_ACTIVATION',
     'bridge_revive_admission.BRIDGE_REVIVE_ADMISSION_ACTIVATION',
+    'anchor_replay_status_node_class_activation.ANCHOR_REPLAY_STATUS_NODE_CLASS_ACTIVATION',
 ];
 const CHAIN_CLOCKED = [
     'deploy_chunk_group_activation.DEPLOY_CHUNK_GROUP_ACTIVATION',

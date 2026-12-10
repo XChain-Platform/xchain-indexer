@@ -23,6 +23,10 @@
 const arKey = require('../../actions/anchor/anchor_reward_key.js');
 const { getLogger } = require('../../observability/index.js');
 const { isLegacyRewardPinned } = require('./legacy_reward_pins.js');
+const gateRegistry = require('../gate_registry.js');
+
+const REPLAY_STATUS_NODE_CLASS =
+    'anchor_replay_status_node_class_activation.ANCHOR_REPLAY_STATUS_NODE_CLASS_ACTIVATION';
 
 // Thrown when a matured reward cannot be PROVEN either way at this block (no DOGE
 // visibility, DOGE unreachable, or the anchor is not yet buried deep enough). The block
@@ -100,7 +104,9 @@ async function proveRow(row, m){
         publisher:       String(row.publisher).toLowerCase(),
         network:         String(row.network),
         minConfirmations: m.minConfirmations,
-        legacyDropped:   legacyDropped
+        legacyDropped:   legacyDropped,
+        replayNodeClass: gateRegistry.activeAt(REPLAY_STATUS_NODE_CLASS, String(row.network), 'BTC',
+                                               Number(m.blockIndex), null) === true
     }) : 'unknown');
 }
 
