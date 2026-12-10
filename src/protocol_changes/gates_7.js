@@ -143,3 +143,18 @@ addGate('transaction_payment_activation.TRANSACTION_PAYMENT_ACTIVATION', 'height
     testnet: UNARMED,
     regtest: 0,
 });
+
+// Pay a fulfilled ATTEST fee to the request's widened responsible set, never to the
+// signer subset one hub delivered. Read at the request's own block; only BTC computes
+// a responsible set, so the LTC and DOGE keys set only the recorded boundary.
+addGate('attest_responsible_pay_activation.ATTEST_RESPONSIBLE_PAY_ACTIVATION', 'height', {
+    mainnet: 981500,
+    'BTC:mainnet': 981500,
+    'LTC:mainnet': 3235500,
+    'DOGE:mainnet': 6512500,
+    'BTC:testnet': 166300,
+    'LTC:testnet': 5162100,
+    'DOGE:testnet': 68166900,
+    testnet: UNARMED,
+    regtest: 0,
+});

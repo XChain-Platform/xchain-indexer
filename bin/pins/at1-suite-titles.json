@@ -15601,6 +15601,12 @@
       "action-scoped price barrier skip-flag lifecycle in the block loop a committed block clears the skip flag and retires its own escalation",
       "action-scoped price barrier skip-flag lifecycle in the block loop a rolled-back block clears the skip flag but KEEPS its escalation"
     ],
+    "a94734768b16902b": [
+      "ATTEST fee settle: the pay set does not follow hub delivery @regression @tier3 arms mainnet at the 1.0.2 heights, testnet per chain at TN2 and regtest at genesis",
+      "ATTEST fee settle: the pay set does not follow hub delivery @regression @tier3 regtest: two indexers given opposite hub signer trios write identical reward rows",
+      "ATTEST fee settle: the pay set does not follow hub delivery @regression @tier3 testnet at the TN2 height: identical reward rows from opposite hub trios",
+      "ATTEST fee settle: the pay set does not follow hub delivery @regression @tier3 testnet one block below TN2: the old signer split stands, so the two trios still differ"
+    ],
     "a95e9ad2b91123c7": [
       "Price v2 (PRICE batch) @regression @tier3 structural checks (step 2) accepts exactly PRICE_BATCH_MAX_ROUND_COUNT and refuses one more",
       "Price v2 (PRICE batch) @regression @tier3 structural checks (step 2) applies v0 per-round pair rules, and a single bad pair invalidates the WHOLE batch",
@@ -22646,8 +22652,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1832,
-      "titleCount": 17492,
+      "fileCount": 1833,
+      "titleCount": 17496,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -23316,6 +23322,7 @@
         "test/unit/attestation/attest_request_cap_activation.test.js": "aee3b085c2dff406",
         "test/unit/attestation/attest_response_barrier.test.js": "09ea9cfee44d1731",
         "test/unit/attestation/attest_response_canonical.test.js": "f97778729bf1d79c",
+        "test/unit/attestation/attest_responsible_pay.test.js": "a94734768b16902b",
         "test/unit/attestation/attest_responsible_widening_activation.test.js": "f3dbd2f38e5ce835",
         "test/unit/attestation/attest_settle_signers.test.js": "ad23c39c3336973d",
         "test/unit/attestation/attestation_response_mirror_charset.test.js": "ba5d245d7d8b432e",
@@ -24881,8 +24888,8 @@
       }
     },
     "test:regression": {
-      "fileCount": 1401,
-      "titleCount": 13802,
+      "fileCount": 1402,
+      "titleCount": 13806,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -25456,6 +25463,7 @@
         "test/unit/attestation/attest_mirror_fallthrough.test.js": "9868adc1e4c7f3d1",
         "test/unit/attestation/attest_request_cap_activation.test.js": "aee3b085c2dff406",
         "test/unit/attestation/attest_response_barrier.test.js": "09ea9cfee44d1731",
+        "test/unit/attestation/attest_responsible_pay.test.js": "a94734768b16902b",
         "test/unit/attestation/attest_settle_signers.test.js": "ad23c39c3336973d",
         "test/unit/attestation/attestation_response_mirror_charset.test.js": "ba5d245d7d8b432e",
         "test/unit/attestation/db_get_attestation_data_for_vm.test.js": "ed0ea09f32a095eb",
@@ -27078,8 +27086,8 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 1401,
-      "titleCount": 13802,
+      "fileCount": 1402,
+      "titleCount": 13806,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -27653,6 +27661,7 @@
         "test/unit/attestation/attest_mirror_fallthrough.test.js": "9868adc1e4c7f3d1",
         "test/unit/attestation/attest_request_cap_activation.test.js": "aee3b085c2dff406",
         "test/unit/attestation/attest_response_barrier.test.js": "09ea9cfee44d1731",
+        "test/unit/attestation/attest_responsible_pay.test.js": "a94734768b16902b",
         "test/unit/attestation/attest_settle_signers.test.js": "ad23c39c3336973d",
         "test/unit/attestation/attestation_response_mirror_charset.test.js": "ba5d245d7d8b432e",
         "test/unit/attestation/db_get_attestation_data_for_vm.test.js": "ed0ea09f32a095eb",

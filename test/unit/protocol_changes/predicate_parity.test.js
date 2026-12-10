@@ -92,8 +92,10 @@ describe('protocol_changes/predicate_parity: every gate predicate against active
 
     it('every replaced row is still a registry row and has no module left in src/ to read it through', function () {
         assert.strictEqual(REPLACED.size, 30, 'the W4 census of 20 predicate-only shims plus the 11 predicate-only twins of W5');
-        assert.strictEqual(REGISTRY_ONLY.size, 124,
-            'the registry-only gate census moved after attest_chain_response_activation');
+        assert.strictEqual(REGISTRY_ONLY.size, 125,
+            'the registry-only gate census moved after attest_chain_response_activation and attest_responsible_pay_activation');
+        assert.ok(REGISTRY_ONLY.has('attest_responsible_pay_activation.ATTEST_RESPONSIBLE_PAY_ACTIVATION'),
+            'the ATTEST responsible-pay gate is registry-only');
         assert.ok(REGISTRY_ONLY.has('bridge_revive_admission.BRIDGE_REVIVE_ADMISSION_ACTIVATION'),
             'the bridge revive admission gate is registry-only');
         assert.ok(REGISTRY_ONLY.has('transaction_payment_activation.TRANSACTION_PAYMENT_ACTIVATION'),
