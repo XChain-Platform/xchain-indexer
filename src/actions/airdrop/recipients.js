@@ -21,12 +21,47 @@
 
 const gateRegistry = require('../../consensus/gate_registry');
 const { collectTickHolders } = require('../../utility/list_tick/airdrop_holders.js');
+const { touchedKeyCapActive, MAX_TOUCHED_KEYS_PER_TX } = require('../../consensus/gates/touched_key_cap.js');
 
 const LIST_TICK_COIN_GATE = 'list_tick_coin_activation.LIST_TICK_COIN_ACTIVATION';
 
 // Installed onto Airdrop.prototype by index.js; each method runs with `this` bound to the
 // handler, exactly as the class method it was.
 module.exports = {
+
+    // Above the touched-key gate, judge and expand every leg before any is recorded and keep the
+    // verdicts on ctx.expanded for the leg loop. Legs that together reach more recipients than
+    // the cap refuse the whole action, recorded as one leg. Returns the legs to process.
+    async capAirdropRecipients(airdrops, data, ctx){
+        ctx.expanded = null;
+        if(!touchedKeyCapActive(this.config, data['BLOCK_INDEX']))
+            return airdrops;
+        let legs = [];
+        let reached = 0;
+        for(let info of airdrops){
+            let tokenInfo;
+            ({ data, tokenInfo } = this.setAirdropLegFields(info, data, ctx.origError, ctx.ticks));
+            let leg = await this.validateAirdropLeg(data, tokenInfo, data, ctx.origError, ctx.lookupBudget);
+            let recipients = await this.expandAirdropRecipients(leg.type, leg.list, data, leg.error);
+            legs.push({ leg, recipients });
+            reached += recipients.size;
+            if(reached > MAX_TOUCHED_KEYS_PER_TX){
+                ctx.origError = 'invalid: AIRDROP (too many recipients)';
+                return airdrops.slice(0, 1);
+            }
+        }
+        ctx.expanded = legs;
+        return airdrops;
+    },
+
+    // One leg's verdict and recipients: the pre-pass's when it ran, else judged here in leg order
+    async judgeAirdropLeg(idx, airdrop, tokenInfo, data, error, ctx){
+        if(ctx.expanded)
+            return ctx.expanded[idx];
+        let leg = await this.validateAirdropLeg(airdrop, tokenInfo, data, error, ctx.lookupBudget);
+        let recipients = await this.expandAirdropRecipients(leg.type, leg.list, data, leg.error);
+        return { leg, recipients };
+    },
 
     // The addresses a leg's LIST reaches: every current holder of each listed tick for a TICK
     // LIST, exactly the listed addresses for an ADDRESS LIST, none when the leg already failed

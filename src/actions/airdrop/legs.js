@@ -95,6 +95,19 @@ module.exports = {
         return airdrops;
     },
 
+    // Load one wire leg onto the shared transaction object, then normalize its NUMBER fields in
+    // place unless the action already failed. Returns { data, tokenInfo }; `data` is the same object.
+    setAirdropLegFields(info, data, error, ticks){
+        data['TICK']              = info[0];
+        data['AMOUNT']            = info[1];
+        data['LIST_ACTION_INDEX'] = info[2];
+        data['MEMO']              = info[3];
+        let tokenInfo = ticks[data['TICK']];
+        if(!error)
+            data = this.util.setNumberFormats(data);
+        return { data, tokenInfo };
+    },
+
     // Fetch token info for each distinct TICK once, up front, instead of per airdrop leg.
     async fetchAirdropTicks(airdrops, data){
         let ticks = createTickCache(this, data);

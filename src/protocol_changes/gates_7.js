@@ -173,3 +173,19 @@ addGate('anchor_replay_status_node_class_activation.ANCHOR_REPLAY_STATUS_NODE_CL
     testnet: UNARMED,
     regtest: 0,
 });
+
+// Cap the ledger keys one SEND, AIRDROP, DIVIDEND or SWEEP touches, and one BATCH's SEND legs;
+// the gate also keeps a SEND with malformed destinations batched. Read at the processing chain's
+// own block index, so mainnet and testnet arm per chain at the 1.0.2 heights above.
+addGate('touched_key_cap_activation.TOUCHED_KEY_CAP_ACTIVATION', 'height', {
+    mainnet: 981500,
+    'BTC:mainnet': 981500,
+    'LTC:mainnet': 3235500,
+    'DOGE:mainnet': 6512500,
+    'BTC:testnet': 166300,
+    'LTC:testnet': 5162100,
+    'DOGE:testnet': 68166900,
+    testnet: UNARMED,
+    regtest: 0,
+});
+addGate('touched_key_cap_activation.MAX_TOUCHED_KEYS_PER_TX', 'constant', 1000);

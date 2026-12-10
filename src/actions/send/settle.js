@@ -39,6 +39,11 @@ function tokenInfo(ctx, tick){
     return null;
 }
 
+// A malformed destination kept on the batched path above the touched-key gate, recorded with no id
+function unregisteredDestination(ctx, row){
+    return Boolean(ctx.unregisteredDestinations && ctx.unregisteredDestinations.has(String(row['DESTINATION'])));
+}
+
 async function memoIds(handler, rows){
     let db = handler.indexerDb;
     let memos = unique(rows.map((row) => row['MEMO']).filter((memo) => !handler.util.isNull(memo)));
@@ -62,7 +67,10 @@ async function writeSendRows(handler, ctx){
     let existing = await db.doQuery('SELECT action_index FROM sends WHERE action_index=? LIMIT 1',
         [rows[0]['ACTION_INDEX']]);
     if(existing.length > 0){
-        for(const row of rows) await db.createSend(row);
+        for(const [ordinal, row] of rows.entries()){
+            if(unregisteredDestination(ctx, row)) await db.createUnregisteredSend(row, ordinal);
+            else await db.createSend(row);
+        }
         return;
     }
 
@@ -81,6 +89,8 @@ async function writeSendRows(handler, ctx){
     let values = rows.map((row, ordinal) => {
         let tickId = tickIds.get(String(row['TICK']));
         let addressId = ctx.addressIds.get(String(row['DESTINATION']));
+        if(addressId === undefined && unregisteredDestination(ctx, row))
+            addressId = null;
         return {
             tickId,
             addressId,

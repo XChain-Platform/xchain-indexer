@@ -1661,6 +1661,11 @@
       "touched-set guard @regression returns early when the block moved no ledger keys (the common case is free)",
       "touched-set guard @regression runs on the incremental branch only"
     ],
+    "14b91bbc70c95e69": [
+      "DIVIDEND touched-key cap @regression @tier1 pays a DIVIDEND to exactly the cap",
+      "DIVIDEND touched-key cap @regression @tier1 pays the same DIVIDEND below the testnet activation",
+      "DIVIDEND touched-key cap @regression @tier1 refuses a DIVIDEND one recipient over the cap with no debit"
+    ],
     "14e116e28ea9b377": [
       "Dispenser action handler @regression @tier2 GET_ADDRESS different from SOURCE validation (freshness) oracle-shape flag-day (malformed tracker reply must not grant freshness) a boolean height is NOT permitted at/after the flag day",
       "Dispenser action handler @regression @tier2 GET_ADDRESS different from SOURCE validation (freshness) oracle-shape flag-day (malformed tracker reply must not grant freshness) a boolean height still GRANTS freshness one block below the flag day (replay unchanged)",
@@ -5106,6 +5111,12 @@
       "13 \u2013 Cross-node equivalence @regression @tier1 2. a block-by-block follower equals a single catch-up pass",
       "13 \u2013 Cross-node equivalence @regression @tier1 3. a reorg survivor equals a fresh re-parse (replacement reuses known entities)",
       "13 \u2013 Cross-node equivalence @regression @tier1 4. survivor equals resync even when ORPHANED blocks introduced novel entities"
+    ],
+    "34efa4fb10ec4b02": [
+      "AIRDROP touched-key cap @regression @tier1 pays an AIRDROP that reaches exactly the cap",
+      "AIRDROP touched-key cap @regression @tier1 pays the same two legs below the testnet activation",
+      "AIRDROP touched-key cap @regression @tier1 records an under-cap AIRDROP with a refused leg the same above and below the activation",
+      "AIRDROP touched-key cap @regression @tier1 refuses the whole AIRDROP once its legs together reach past the cap"
     ],
     "3504b9c89af4189f": [
       "LIST shared-list fees @regression @tier3 accepts a DOGE native fee output",
@@ -9694,6 +9705,16 @@
       "HubDbSync refused own-chain price re-page ownership @regression @tier1 only marks the debt while a bootstrap pass is running",
       "HubDbSync refused own-chain price re-page ownership @regression @tier1 stops looping once the mirror is no longer certified",
       "HubDbSync serialized rollback price re-page @regression @tier1 keeps reorg drains single-flight 12 seconds apart and resumes above the floor"
+    ],
+    "64b0771a1d216ea8": [
+      "SEND malformed destinations under the touched-key gate @regression @tier1 keeps the batched path with malformed destinations, refusing only those legs",
+      "SEND malformed destinations under the touched-key gate @regression @tier1 matches an unregistered leg by its wire position and NULL id, never resolving its address",
+      "SEND malformed destinations under the touched-key gate @regression @tier1 re-parses malformed destinations by their missing id, minting none",
+      "SEND malformed destinations under the touched-key gate @regression @tier1 settles a leg with no destination leg by leg above the gate",
+      "SEND malformed destinations under the touched-key gate @regression @tier1 settles malformed destinations leg by leg below the testnet activation",
+      "SEND touched-key cap @regression @tier1 refuses a SEND one leg over the cap as a whole, recording one refused leg",
+      "SEND touched-key cap @regression @tier1 settles a SEND of exactly the cap on the batched path",
+      "SEND touched-key cap @regression @tier1 settles the same over-cap SEND whole below the testnet activation"
     ],
     "64b41c6b97257367": [
       "consensus parameters are frozen (track 8 guard) @regression GAS_SCHEDULE + GAS_PRICE equal the golden on every chain (identical across BTC/LTC/DOGE)",
@@ -15813,6 +15834,17 @@
       "deferred market expiry access @regression @tier1 swap: matching uses valid non-null edits, null-as-zero and the strict boundary",
       "deferred market expiry access @regression @tier1 swap: rematching uses the triggering block clock"
     ],
+    "aae4f56a456aa43d": [
+      "1.0.2 touched-key cap row @regression @tier1 caps a fan-out transaction at one thousand touched keys",
+      "1.0.2 touched-key cap row @regression @tier1 holds the cap off below the BTC mainnet boundary and on at it",
+      "1.0.2 touched-key cap row @regression @tier1 holds the cap off below the BTC testnet boundary and on at it",
+      "1.0.2 touched-key cap row @regression @tier1 holds the cap off below the DOGE mainnet boundary and on at it",
+      "1.0.2 touched-key cap row @regression @tier1 holds the cap off below the DOGE testnet boundary and on at it",
+      "1.0.2 touched-key cap row @regression @tier1 holds the cap off below the LTC mainnet boundary and on at it",
+      "1.0.2 touched-key cap row @regression @tier1 holds the cap off below the LTC testnet boundary and on at it",
+      "1.0.2 touched-key cap row @regression @tier1 leaves bare testnet unarmed and regtest active from genesis",
+      "1.0.2 touched-key cap row @regression @tier1 records a future boundary on every mainnet and testnet indexer, so an upgrade moves no gate"
+    ],
     "aaed2124c8f1290a": [
       "VOTE v1 refuses a value its votes row cannot store @regression @tier1 POLL_REF as a hexadecimal literal -> invalid: POLL_REF (format)",
       "VOTE v1 refuses a value its votes row cannot store @regression @tier1 POLL_REF half past the column maximum, which the column rounds up past it -> invalid: POLL_REF (format)",
@@ -17339,6 +17371,11 @@
       "Coinpay (COINPAY) @regression @tier2 seller vs coin order role determination giveOrderInfo GIVE_TICK is a real token (not null/COIN) \u2192 giveOrder is seller, getOrder is coin",
       "Coinpay (COINPAY) @regression @tier2 seller vs coin order role determination refuses to settle when neither order gives native coin (ambiguous roles, flag ON)"
     ],
+    "bf6daded008aeea3": [
+      "SWEEP touched-key cap @regression @tier1 refuses a SWEEP one balance over the cap before any balance moves",
+      "SWEEP touched-key cap @regression @tier1 sweeps exactly the cap of balances",
+      "SWEEP touched-key cap @regression @tier1 sweeps the same balances below the testnet activation"
+    ],
     "bf8511ddb1fa04d3": [
       "cross-chain VM snapshot forward block reuse @regression @tier1 builds fresh outside a block pass",
       "cross-chain VM snapshot forward block reuse @regression @tier1 does not reuse a pre-rollback snapshot when the tip went back without invalidate()",
@@ -18314,6 +18351,12 @@
       "UtxoTracker boundary tests @regression @tier1 UTX-B08: edge address inputs forwarded verbatim an oversized (10k-char) address is forwarded without truncation",
       "UtxoTracker boundary tests @regression @tier1 UTX-B09: constructor port boundary a numeric-string port is truthy \u2192 client enabled, endpoint built",
       "UtxoTracker boundary tests @regression @tier1 UTX-B09: constructor port boundary port 0 is falsy \u2192 client disabled, endpoint null, _call throws"
+    ],
+    "cc83ec74b44c7f14": [
+      "BATCH SEND leg tally @regression @tier3 admits SEND sub-commands that together carry exactly the cap",
+      "BATCH SEND leg tally @regression @tier3 counts malformed SEND sub-commands without throwing",
+      "BATCH SEND leg tally @regression @tier3 leaves the same BATCH to its sub-commands below the testnet activation",
+      "BATCH SEND leg tally @regression @tier3 refuses a BATCH whose SEND sub-commands carry more legs than the cap together"
     ],
     "cc91537bca695659": [
       "HubDbSync attest waiter timeout self-heal @regression @tier2 anchor reward: resolves when completeness advanced without the release event",
@@ -22687,8 +22730,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1836,
-      "titleCount": 17525,
+      "fileCount": 1842,
+      "titleCount": 17556,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -23045,6 +23088,7 @@
         "test/unit/actions/rollcall/rollcall_canonical_vectors.test.js": "8070a2ba28b917ea",
         "test/unit/actions/rollcall/signatures.test.js": "8c9c2189fe754abc",
         "test/unit/actions/send/multi_leg_query_count.test.js": "1b10de65179c1364",
+        "test/unit/actions/send/touched_key_cap.test.js": "64b0771a1d216ea8",
         "test/unit/actions/slash/content_parsers.test.js": "6672c77f4b647ec8",
         "test/unit/actions/slash/revive_discriminator.test.js": "5f496cfc1da49c9e",
         "test/unit/actions/stake/collect.test.js": "6ea9b4fd29f9e873",
@@ -23115,6 +23159,7 @@
         "test/unit/actions/token/airdrop.test/multi_leg_native_fee_tally.test.js": "9c95541b9ad230ad",
         "test/unit/actions/token/airdrop.test/multi_leg_xchain_fee_failed_leg.test.js": "d14673f26a6c6cb1",
         "test/unit/actions/token/airdrop.test/recipient_lists.test.js": "d4807309ef63e46d",
+        "test/unit/actions/token/airdrop.test/touched_key_cap.test.js": "34efa4fb10ec4b02",
         "test/unit/actions/token/airdrop.test/unparsable_amount_gate_off.test.js": "dc93ad5538dab979",
         "test/unit/actions/token/airdrop.test/validation_branches.test.js": "8022508cbe8ef5e8",
         "test/unit/actions/token/airdrop.test/zero_legs_gate.test.js": "7590fca287aba1d1",
@@ -23132,6 +23177,7 @@
         "test/unit/actions/token/batch.test/issuance_limits.test.js": "d73f1514348d69e0",
         "test/unit/actions/token/batch.test/limit_composition.test.js": "58140c764617368e",
         "test/unit/actions/token/batch.test/limit_precedence.test.js": "52c65c431929e0c6",
+        "test/unit/actions/token/batch.test/send_leg_tally.test.js": "cc83ec74b44c7f14",
         "test/unit/actions/token/batch.test/spam_collapse_creates.test.js": "9931e18386ea70e0",
         "test/unit/actions/token/batch.test/spam_collapse_execute.test.js": "bee640ffa66ca578",
         "test/unit/actions/token/batch.test/subaction_normalization.test.js": "b5503fa91f2c7c06",
@@ -23146,6 +23192,7 @@
         "test/unit/actions/token/dividend.test/fee_handling.test.js": "c2bcef01bd400303",
         "test/unit/actions/token/dividend.test/holder_lists.test.js": "4df0f225c7a91ad2",
         "test/unit/actions/token/dividend.test/rejected_holder_scan_gate.test.js": "4c4aed0496a905eb",
+        "test/unit/actions/token/dividend.test/touched_key_cap.test.js": "14b91bbc70c95e69",
         "test/unit/actions/token/issue.test.js": "347aa055e2f6d5f2",
         "test/unit/actions/token/issue.test/bridged_copy_detach.test.js": "03ce4f3a725593dd",
         "test/unit/actions/token/issue.test/distribution_probe_collected.test.js": "8cffad06854c547e",
@@ -23177,6 +23224,7 @@
         "test/unit/actions/token/sweep.test/all_flags.test.js": "c01993c1f2cce74e",
         "test/unit/actions/token/sweep.test/escrows.test.js": "d07aa94cb20f1e15",
         "test/unit/actions/token/sweep.test/ownerships.test.js": "02fe8001dd141484",
+        "test/unit/actions/token/sweep.test/touched_key_cap.test.js": "bf6daded008aeea3",
         "test/unit/actions/token/sweep.test/zero_amount_legs.test.js": "fb114901412b7f81",
         "test/unit/actions/token/sweep/sweep_callback_unified_fee.test.js": "9769262aca6e43a0",
         "test/unit/actions/token/sweep/sweep_ticker_memoization.test.js": "856558ff8c380713",
@@ -24252,6 +24300,7 @@
         "test/unit/protocol_changes/indexer_rows/slash_oracle_admission_tail_row.test.js": "e5aa4adb82774f47",
         "test/unit/protocol_changes/indexer_rows/stake_ownership_consistency_row.test.js": "71e5788a7d749817",
         "test/unit/protocol_changes/indexer_rows/stake_snapshot_decimal_strings_row.test.js": "f4277377aee6d353",
+        "test/unit/protocol_changes/indexer_rows/touched_key_cap_boundary_row.test.js": "aae4f56a456aa43d",
         "test/unit/protocol_changes/indexer_rows/transaction_payment_boundary_row.test.js": "a442fe0453b9d0b6",
         "test/unit/protocol_changes/indexer_rows/transaction_payment_gate_boot.test.js": "7673fec19c7f4994",
         "test/unit/protocol_changes/order_get_address_coin_row.test.js": "048c86dc7fb809f1",
@@ -24926,8 +24975,8 @@
       }
     },
     "test:regression": {
-      "fileCount": 1405,
-      "titleCount": 13835,
+      "fileCount": 1411,
+      "titleCount": 13866,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -25269,6 +25318,7 @@
         "test/unit/actions/quote_request_params.test.js": "57d04e89a493ffe1",
         "test/unit/actions/rollcall/rollcall_canonical_vectors.test.js": "8070a2ba28b917ea",
         "test/unit/actions/send/multi_leg_query_count.test.js": "1b10de65179c1364",
+        "test/unit/actions/send/touched_key_cap.test.js": "64b0771a1d216ea8",
         "test/unit/actions/stake/collect.test.js": "6ea9b4fd29f9e873",
         "test/unit/actions/stake/delegate.test.js": "dbb6f593f551838f",
         "test/unit/actions/stake/delegate.test/contract_targeted.test.js": "c94989555dc9675b",
@@ -25335,6 +25385,7 @@
         "test/unit/actions/token/airdrop.test/multi_leg_native_fee_tally.test.js": "9c95541b9ad230ad",
         "test/unit/actions/token/airdrop.test/multi_leg_xchain_fee_failed_leg.test.js": "d14673f26a6c6cb1",
         "test/unit/actions/token/airdrop.test/recipient_lists.test.js": "d4807309ef63e46d",
+        "test/unit/actions/token/airdrop.test/touched_key_cap.test.js": "34efa4fb10ec4b02",
         "test/unit/actions/token/airdrop.test/unparsable_amount_gate_off.test.js": "dc93ad5538dab979",
         "test/unit/actions/token/airdrop.test/validation_branches.test.js": "8022508cbe8ef5e8",
         "test/unit/actions/token/airdrop.test/zero_legs_gate.test.js": "7590fca287aba1d1",
@@ -25352,6 +25403,7 @@
         "test/unit/actions/token/batch.test/issuance_limits.test.js": "d73f1514348d69e0",
         "test/unit/actions/token/batch.test/limit_composition.test.js": "58140c764617368e",
         "test/unit/actions/token/batch.test/limit_precedence.test.js": "52c65c431929e0c6",
+        "test/unit/actions/token/batch.test/send_leg_tally.test.js": "cc83ec74b44c7f14",
         "test/unit/actions/token/batch.test/spam_collapse_creates.test.js": "9931e18386ea70e0",
         "test/unit/actions/token/batch.test/spam_collapse_execute.test.js": "bee640ffa66ca578",
         "test/unit/actions/token/batch.test/subaction_normalization.test.js": "b5503fa91f2c7c06",
@@ -25366,6 +25418,7 @@
         "test/unit/actions/token/dividend.test/fee_handling.test.js": "c2bcef01bd400303",
         "test/unit/actions/token/dividend.test/holder_lists.test.js": "4df0f225c7a91ad2",
         "test/unit/actions/token/dividend.test/rejected_holder_scan_gate.test.js": "4c4aed0496a905eb",
+        "test/unit/actions/token/dividend.test/touched_key_cap.test.js": "14b91bbc70c95e69",
         "test/unit/actions/token/issue.test.js": "347aa055e2f6d5f2",
         "test/unit/actions/token/issue.test/bridged_copy_detach.test.js": "03ce4f3a725593dd",
         "test/unit/actions/token/issue.test/edit_formats_and_lists.test.js": "c4b143a4fd63fe51",
@@ -25396,6 +25449,7 @@
         "test/unit/actions/token/sweep.test/all_flags.test.js": "c01993c1f2cce74e",
         "test/unit/actions/token/sweep.test/escrows.test.js": "d07aa94cb20f1e15",
         "test/unit/actions/token/sweep.test/ownerships.test.js": "02fe8001dd141484",
+        "test/unit/actions/token/sweep.test/touched_key_cap.test.js": "bf6daded008aeea3",
         "test/unit/actions/token/sweep.test/zero_amount_legs.test.js": "fb114901412b7f81",
         "test/unit/actions/token/sweep/sweep_callback_unified_fee.test.js": "9769262aca6e43a0",
         "test/unit/actions/token/sweep/sweep_ticker_memoization.test.js": "856558ff8c380713",
@@ -26123,6 +26177,7 @@
         "test/unit/protocol_changes/indexer_rows/slash_oracle_admission_tail_row.test.js": "e5aa4adb82774f47",
         "test/unit/protocol_changes/indexer_rows/stake_ownership_consistency_row.test.js": "71e5788a7d749817",
         "test/unit/protocol_changes/indexer_rows/stake_snapshot_decimal_strings_row.test.js": "f4277377aee6d353",
+        "test/unit/protocol_changes/indexer_rows/touched_key_cap_boundary_row.test.js": "aae4f56a456aa43d",
         "test/unit/protocol_changes/indexer_rows/transaction_payment_boundary_row.test.js": "a442fe0453b9d0b6",
         "test/unit/protocol_changes/indexer_rows/transaction_payment_gate_boot.test.js": "7673fec19c7f4994",
         "test/unit/protocol_changes/order_get_address_coin_row.test.js": "048c86dc7fb809f1",
@@ -26337,8 +26392,8 @@
       }
     },
     "test:regression:fast": {
-      "fileCount": 785,
-      "titleCount": 7859,
+      "fileCount": 790,
+      "titleCount": 7886,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -26442,6 +26497,7 @@
         "test/unit/actions/multipart_piece_sequences.test.js": "7ab11904a7bdf754",
         "test/unit/actions/quote_request_params.test.js": "57d04e89a493ffe1",
         "test/unit/actions/send/multi_leg_query_count.test.js": "1b10de65179c1364",
+        "test/unit/actions/send/touched_key_cap.test.js": "64b0771a1d216ea8",
         "test/unit/actions/stake/key_proof.test/develop_equivalence.test.js": "09cb96bf77a3abbd",
         "test/unit/actions/stake/key_proof.test/key_claims.test.js": "79869fa30976b1d7",
         "test/unit/actions/stake/slash.test/snapshot_height_bound.test.js": "f7cce2e79cb3cdca",
@@ -26469,6 +26525,7 @@
         "test/unit/actions/token/airdrop.test/multi_leg_native_fee_probe_legs.test.js": "778d2a6353ea2d16",
         "test/unit/actions/token/airdrop.test/multi_leg_native_fee_tally.test.js": "9c95541b9ad230ad",
         "test/unit/actions/token/airdrop.test/multi_leg_xchain_fee_failed_leg.test.js": "d14673f26a6c6cb1",
+        "test/unit/actions/token/airdrop.test/touched_key_cap.test.js": "34efa4fb10ec4b02",
         "test/unit/actions/token/airdrop.test/unparsable_amount_gate_off.test.js": "dc93ad5538dab979",
         "test/unit/actions/token/airdrop.test/zero_legs_gate.test.js": "7590fca287aba1d1",
         "test/unit/actions/token/amounts/amount_representability.test.js": "e72ebc3f18975a48",
@@ -26481,6 +26538,7 @@
         "test/unit/actions/token/distribution_conservation.test.js": "0148f36de0403362",
         "test/unit/actions/token/dividend.test/empty_allow_list_gate.test.js": "35ee0ac373dd31e3",
         "test/unit/actions/token/dividend.test/rejected_holder_scan_gate.test.js": "4c4aed0496a905eb",
+        "test/unit/actions/token/dividend.test/touched_key_cap.test.js": "14b91bbc70c95e69",
         "test/unit/actions/token/issue.test.js": "347aa055e2f6d5f2",
         "test/unit/actions/token/issue.test/bridged_copy_detach.test.js": "03ce4f3a725593dd",
         "test/unit/actions/token/issue.test/edit_formats_and_lists.test.js": "c4b143a4fd63fe51",
@@ -26504,6 +26562,7 @@
         "test/unit/actions/token/send.test/gated_totals_by_tick_id.test.js": "4ba6ced0271ef763",
         "test/unit/actions/token/send.test/sleeping_and_multi_send.test.js": "55813348732fc426",
         "test/unit/actions/token/send/send_gas_guard_fee.test.js": "556816bc2512244b",
+        "test/unit/actions/token/sweep.test/touched_key_cap.test.js": "bf6daded008aeea3",
         "test/unit/actions/token/token_supply_bound.test.js": "2588cba01d88cddf",
         "test/unit/actions/token/uncapped_max_supply.test.js": "40d8afc9cd271bab",
         "test/unit/actions/token/uncapped_max_supply.test/issue_registration.test.js": "1a46660bfb4a9e95",
@@ -26994,6 +27053,7 @@
         "test/unit/protocol_changes/indexer_rows/slash_oracle_admission_tail_row.test.js": "e5aa4adb82774f47",
         "test/unit/protocol_changes/indexer_rows/stake_ownership_consistency_row.test.js": "71e5788a7d749817",
         "test/unit/protocol_changes/indexer_rows/stake_snapshot_decimal_strings_row.test.js": "f4277377aee6d353",
+        "test/unit/protocol_changes/indexer_rows/touched_key_cap_boundary_row.test.js": "aae4f56a456aa43d",
         "test/unit/protocol_changes/indexer_rows/transaction_payment_boundary_row.test.js": "a442fe0453b9d0b6",
         "test/unit/protocol_changes/indexer_rows/transaction_payment_gate_boot.test.js": "7673fec19c7f4994",
         "test/unit/protocol_changes/order_get_address_coin_row.test.js": "048c86dc7fb809f1",
@@ -27128,8 +27188,8 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 1405,
-      "titleCount": 13835,
+      "fileCount": 1411,
+      "titleCount": 13866,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -27471,6 +27531,7 @@
         "test/unit/actions/quote_request_params.test.js": "57d04e89a493ffe1",
         "test/unit/actions/rollcall/rollcall_canonical_vectors.test.js": "8070a2ba28b917ea",
         "test/unit/actions/send/multi_leg_query_count.test.js": "1b10de65179c1364",
+        "test/unit/actions/send/touched_key_cap.test.js": "64b0771a1d216ea8",
         "test/unit/actions/stake/collect.test.js": "6ea9b4fd29f9e873",
         "test/unit/actions/stake/delegate.test.js": "dbb6f593f551838f",
         "test/unit/actions/stake/delegate.test/contract_targeted.test.js": "c94989555dc9675b",
@@ -27537,6 +27598,7 @@
         "test/unit/actions/token/airdrop.test/multi_leg_native_fee_tally.test.js": "9c95541b9ad230ad",
         "test/unit/actions/token/airdrop.test/multi_leg_xchain_fee_failed_leg.test.js": "d14673f26a6c6cb1",
         "test/unit/actions/token/airdrop.test/recipient_lists.test.js": "d4807309ef63e46d",
+        "test/unit/actions/token/airdrop.test/touched_key_cap.test.js": "34efa4fb10ec4b02",
         "test/unit/actions/token/airdrop.test/unparsable_amount_gate_off.test.js": "dc93ad5538dab979",
         "test/unit/actions/token/airdrop.test/validation_branches.test.js": "8022508cbe8ef5e8",
         "test/unit/actions/token/airdrop.test/zero_legs_gate.test.js": "7590fca287aba1d1",
@@ -27554,6 +27616,7 @@
         "test/unit/actions/token/batch.test/issuance_limits.test.js": "d73f1514348d69e0",
         "test/unit/actions/token/batch.test/limit_composition.test.js": "58140c764617368e",
         "test/unit/actions/token/batch.test/limit_precedence.test.js": "52c65c431929e0c6",
+        "test/unit/actions/token/batch.test/send_leg_tally.test.js": "cc83ec74b44c7f14",
         "test/unit/actions/token/batch.test/spam_collapse_creates.test.js": "9931e18386ea70e0",
         "test/unit/actions/token/batch.test/spam_collapse_execute.test.js": "bee640ffa66ca578",
         "test/unit/actions/token/batch.test/subaction_normalization.test.js": "b5503fa91f2c7c06",
@@ -27568,6 +27631,7 @@
         "test/unit/actions/token/dividend.test/fee_handling.test.js": "c2bcef01bd400303",
         "test/unit/actions/token/dividend.test/holder_lists.test.js": "4df0f225c7a91ad2",
         "test/unit/actions/token/dividend.test/rejected_holder_scan_gate.test.js": "4c4aed0496a905eb",
+        "test/unit/actions/token/dividend.test/touched_key_cap.test.js": "14b91bbc70c95e69",
         "test/unit/actions/token/issue.test.js": "347aa055e2f6d5f2",
         "test/unit/actions/token/issue.test/bridged_copy_detach.test.js": "03ce4f3a725593dd",
         "test/unit/actions/token/issue.test/edit_formats_and_lists.test.js": "c4b143a4fd63fe51",
@@ -27598,6 +27662,7 @@
         "test/unit/actions/token/sweep.test/all_flags.test.js": "c01993c1f2cce74e",
         "test/unit/actions/token/sweep.test/escrows.test.js": "d07aa94cb20f1e15",
         "test/unit/actions/token/sweep.test/ownerships.test.js": "02fe8001dd141484",
+        "test/unit/actions/token/sweep.test/touched_key_cap.test.js": "bf6daded008aeea3",
         "test/unit/actions/token/sweep.test/zero_amount_legs.test.js": "fb114901412b7f81",
         "test/unit/actions/token/sweep/sweep_callback_unified_fee.test.js": "9769262aca6e43a0",
         "test/unit/actions/token/sweep/sweep_ticker_memoization.test.js": "856558ff8c380713",
@@ -28325,6 +28390,7 @@
         "test/unit/protocol_changes/indexer_rows/slash_oracle_admission_tail_row.test.js": "e5aa4adb82774f47",
         "test/unit/protocol_changes/indexer_rows/stake_ownership_consistency_row.test.js": "71e5788a7d749817",
         "test/unit/protocol_changes/indexer_rows/stake_snapshot_decimal_strings_row.test.js": "f4277377aee6d353",
+        "test/unit/protocol_changes/indexer_rows/touched_key_cap_boundary_row.test.js": "aae4f56a456aa43d",
         "test/unit/protocol_changes/indexer_rows/transaction_payment_boundary_row.test.js": "a442fe0453b9d0b6",
         "test/unit/protocol_changes/indexer_rows/transaction_payment_gate_boot.test.js": "7673fec19c7f4994",
         "test/unit/protocol_changes/order_get_address_coin_row.test.js": "048c86dc7fb809f1",

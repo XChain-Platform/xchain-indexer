@@ -115,6 +115,9 @@ class Airdrop {
             origError: error, credits: [], debits: [],
             lookupBudget: capLegs ? { left: AIRDROP_MAX_LEGS } : null };
 
+        // Above the touched-key gate, judge and expand every leg first (airdrop/recipients.js)
+        airdrops = await this.capAirdropRecipients(airdrops, data, ctx);
+
         // Loop through airdrops and process each
         for(let idx in airdrops){
             // Parse in the airdrop information
@@ -153,12 +156,12 @@ class Airdrop {
         if(!error)
             data = this.util.setNumberFormats(data);
 
-        // TICK, FORMAT, general and LIST validations (airdrop/validate.js)
-        let leg = await this.validateAirdropLeg(airdrop, tokenInfo, data, error, ctx.lookupBudget);
+        // TICK, FORMAT, general and LIST validations (airdrop/validate.js), then who the LIST
+        // reaches (airdrop/recipients.js); above the touched-key gate both come from the pre-pass
+        let { leg, recipients } = await this.judgeAirdropLeg(idx, airdrop, tokenInfo, data, error, ctx);
         error = leg.error;
 
-        // Who the LIST reaches (airdrop/recipients.js), then the SOURCE checks (airdrop/validate.js)
-        let recipients = await this.expandAirdropRecipients(leg.type, leg.list, data, error);
+        // The SOURCE checks (airdrop/validate.js)
         error = await this.validateAirdropSource(airdrop, tokenInfo, ctx, error);
 
         // Update recipients list to only do airdrops to addresses which allow it

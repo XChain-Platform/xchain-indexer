@@ -39,6 +39,7 @@ const settlePart          = require('./settle.js');
 
 const { getLogger } = require('../../observability/index.js');
 const { logField } = require('../../util/log_field.js');
+const { overTouchedKeyCap } = require('../../consensus/gates/touched_key_cap.js');
 class Sweep {
 
     // Handle constructing a class instance
@@ -87,6 +88,10 @@ class Sweep {
 
         // Price the FEE, then validate and reserve its payment (sweep/fees.js)
         await this.priceSweepFee(data, state);
+
+        // More items than the touched-key cap refuse the whole SWEEP before its fee and guards
+        if(!error && overTouchedKeyCap(this.config, data['BLOCK_INDEX'], this.countSweepItems(data, state)))
+            error = 'invalid: SWEEP (too many legs)';
         error = await this.validateSweepFeePayment(data, state, error);
 
         // Controller guards on the swept balances, then ownerships (sweep/controller_guard.js)

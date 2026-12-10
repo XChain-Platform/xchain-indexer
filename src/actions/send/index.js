@@ -41,6 +41,7 @@ const validatePart        = require('./validate.js');
 const gatedHandoffPart    = require('./gated_handoff.js');
 const controllerGuardPart = require('./controller_guard.js');
 const settlePart          = require('./settle.js');
+const { overTouchedKeyCap } = require('../../consensus/gates/touched_key_cap.js');
 
 class Send {
 
@@ -66,6 +67,13 @@ class Send {
         // Read the wire into legs (send/legs.js)
         let sends;
         ({ error, sends } = this.readSendLegs(params, data, error));
+
+        // More wire legs than the touched-key cap refuse the whole action, recorded as one leg
+        // before any per-leg read
+        if(overTouchedKeyCap(this.config, data['BLOCK_INDEX'], sends.length)){
+            if(!error) error = 'invalid: SEND (too many legs)';
+            sends = sends.slice(0, 1);
+        }
 
         // Token info, preferences and gated packs, once per distinct key (send/prefetch.js)
         let ctx = await this.prefetchSendContext(sends, data);
