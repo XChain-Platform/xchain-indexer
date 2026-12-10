@@ -70,6 +70,10 @@ module.exports = {
         }
         if(await this.deferOnSyncBarriers(blockToParse, blockTime, blockTransactions, anchorHorizonBound))
             return deferred;
+        // Clear the passed barrier's status fields before block processing begins.
+        this.stallReason = null;
+        this.stallClearsAt = null;
+        this.barrierHold = null;
         return await this.processBlock({ blockToParse, blockTime, rawBlockTime, blockTransactions },
                                        lastIndexerBlock, lastDecoderBlock, debugTimer);
     },
@@ -139,6 +143,9 @@ module.exports = {
         // AUTO_INCREMENT) warns if it ever runs after this point, since an out-of-band
         // insert would bump MAX(id) and silently offset the dense counter.
         this.indexerDb.deterministicIndexingStarted = true;
+        // Clear at block open: only rollback refresh and src/rollback/stats_refresh.js
+        // set the flag, under the block lock; a stray set makes createAddress return null.
+        this.indexerDb.suppressIndexIdCreation = false;
         // Ledger upserts accumulate their net credits-minus-debits effect here for
         // balance maintenance. A new map prevents a committed or abandoned block's
         // deltas from leaking into the next transaction.
@@ -172,7 +179,8 @@ module.exports = {
         // epoch and is rejected inside the db layer before touching the driver.
         let txEpoch = this.indexerDb.currentTxEpoch();
 
-        // Process the block with a watchdog timeout to detect deadlocks or infinite loops
+        // Process the block with a no-progress watchdog to detect stuck database statements.
+        this.indexerDb._blockProgressAt = Date.now();
         let blockProcessing = this.indexerDb.runInTxEpoch(txEpoch, () => this.runBlockPasses(blk, stateCommitActive));
 
         // Watchdog-timeout safety. If the watchdog rejects below, we stop
@@ -183,7 +191,7 @@ module.exports = {
         // epoch fence, not this handler, is what prevents the zombie's writes from
         // landing; this only keeps the abandoned promise's rejection quiet.
         // The late-settlement line is logged only when the watchdog really gave up
-        // on the promise: a rejection that arrives inside the budget is a plain
+        // on the promise: a rejection that arrives before the watchdog is a plain
         // block failure and is reported by abandonBlock, not mislabeled here.
         let processingSettled = false;
         let watchdogFired     = false;
@@ -197,13 +205,28 @@ module.exports = {
 
         let blockTimeout = this.blockWatchdogTimeout(blockToParse);
         let ledger, actions, contracts;
+        let watchdogTimer;
+        const watchdog = new Promise((_, reject) => {
+            const checkProgress = () => {
+                let idleMs = Date.now() - this.indexerDb._blockProgressAt;
+                if(idleMs >= blockTimeout){
+                    reject(new Error('Watchdog timeout: block ' + blockToParse + ' exceeded ' + blockTimeout + 'ms'));
+                    return;
+                }
+                watchdogTimer = setTimeout(checkProgress, blockTimeout - idleMs);
+            };
+            watchdogTimer = setTimeout(checkProgress, blockTimeout);
+        });
         try {
-            [ledger, actions, contracts] = await this.util.withTimeout(blockProcessing, blockTimeout, 'block ' + blockToParse);
+            // Treat the configured timeout as a no-completed-statement window, not a total block budget.
+            [ledger, actions, contracts] = await Promise.race([blockProcessing, watchdog]);
         } catch(timeoutError){
             // The settle handler above runs first, so an unsettled promise here
             // means the watchdog fired rather than the pass itself rejecting.
             if(!processingSettled) watchdogFired = true;
             throw timeoutError;
+        } finally {
+            clearTimeout(watchdogTimer);
         }
         return [ledger, actions, contracts];
     },
@@ -244,7 +267,7 @@ module.exports = {
     },
 
     // The genesis block does far more than a normal block, so it gets its own
-    // watchdog. The budget follows the PATH it will take (see genesis.inject):
+    // watchdog. The no-progress window follows the PATH it will take (see genesis.inject):
     // importing the precomputed dump finishes in seconds, so it uses the tight
     // GENESIS_DUMP_TIMEOUT_MS; only the CSV re-derivation fallback (~1-2h) needs
     // the generous GENESIS_BLOCK_TIMEOUT_MS. This keeps a tight liveness signal on

@@ -258,6 +258,14 @@ jobs:
         with:
           node-version: "22.23.4"
 
+      - name: Install dependencies
+        working-directory: xchain-indexer
+        run: if [ -f package-lock.json ]; then npm ci; else npm install; fi
+
+      - name: Bin test suites
+        working-directory: xchain-indexer
+        run: npm run ci:bin
+
       - name: Coin-registry byte-identity vs canonical
         run: xchain-hub/bin/sync-coins.sh --check --only xchain-indexer
 
@@ -289,7 +297,7 @@ jobs:
           repository: XChain-Platform/xchain-sdk
           # Release/hotfix follow the sibling branch; master follows master.
           # Develop and ordinary PRs follow the exact sdk pin carrying the newest gate mirrors.
-          ref: ${{ (startsWith(github.head_ref, 'release/') || startsWith(github.head_ref, 'hotfix/')) && github.head_ref || ((github.ref == 'refs/heads/master' || github.base_ref == 'master') && 'master' || 'faefc13733ab6b439a859ab6f9d7c07b8e133c50') }}
+          ref: ${{ (startsWith(github.head_ref, 'release/') || startsWith(github.head_ref, 'hotfix/')) && github.head_ref || ((github.ref == 'refs/heads/master' || github.base_ref == 'master') && 'master' || 'a1a6bd2f195b7e64bf0806fd657d5cae3265aaed') }}
           path: xchain-sdk
 
       - name: Install xchain-sdk dependencies
@@ -301,16 +309,16 @@ jobs:
           XCHAIN_INDEXER_PATH: ${{ github.workspace }}/xchain-indexer
         run: node xchain-sdk/bin/check-preflight-drift.js
 
-  # Coverage ratchet: re-run the unit suite under c8 and fail if line or
-  # branch coverage drops below this repo's floor in bin/coverage-thresholds.json
-  # (mirrored into the `coverage:check` npm script). Catches silent coverage
-  # regression the pass/fail gate cannot see: a change that keeps every test green
-  # while deleting the only test that reached a file. These are RATCHET FLOORS
-  # (~1-1.5 points below measured), not tier targets; raise them as coverage climbs.
-  coverage:
+  # Coverage ratchet: four exact test-file shards upload raw V8 coverage.
+  # The merged report enforces bin/coverage-thresholds.json as ratchet floors.
+  coverage-shard:
     needs: ci
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
 
@@ -343,8 +351,68 @@ jobs:
       - name: Install dependencies
         run: if [ -f package-lock.json ]; then npm ci; else npm install; fi
 
-      - name: Coverage thresholds (c8 --check-coverage)
-        run: npm run coverage:check
+      - name: Collect raw coverage for shard ${{ matrix.shard }}/4
+        run: |
+          mapfile -t test_files < <(node bin/coverage-shard.js ${{ matrix.shard }} 4)
+          test "${#test_files[@]}" -gt 0
+          npx c8 --temp-directory coverage-raw --reporter=none \
+            mocha --no-config --no-package --timeout 30000 \
+            --require ./test/helpers/setup.js \
+            --exit "${test_files[@]}"
+
+      - name: Upload raw coverage for shard ${{ matrix.shard }}/4
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-raw-${{ matrix.shard }}
+          path: coverage-raw/
+          if-no-files-found: error
+          retention-days: 1
+
+  # Merge job carries the required "coverage" context; it runs even after a shard
+  # fails and then fails itself, so a skipped merge can never pass the check.
+  coverage:
+    needs: coverage-shard
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Require every coverage shard to succeed
+        env:
+          SHARDS: ${{ needs.coverage-shard.result }}
+        run: test "$SHARDS" = success || { echo "::error::coverage shards finished $SHARDS"; exit 1; }
+
+      - uses: actions/checkout@v4
+
+      - name: Check out declared sibling repositories
+        uses: XChain-Platform/.github/actions/checkout-siblings@master # one definition for every call site; see the action for why this tracks master
+        with:
+          ref: ${{ (startsWith(github.head_ref, 'release/') || startsWith(github.head_ref, 'hotfix/')) && github.head_ref || github.base_ref || '' }}
+
+      - name: Use Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.23.4"
+          cache: npm
+
+      - name: Stage the vendored xchain-vm from the checked-out sibling
+        run: npm run vendor:vm
+
+      - name: Install dependencies
+        run: if [ -f package-lock.json ]; then npm ci; else npm install; fi
+
+      - name: Download raw coverage shards
+        uses: actions/download-artifact@v4
+        with:
+          pattern: coverage-raw-*
+          path: coverage-raw
+          merge-multiple: true
+
+      - name: Merge coverage and enforce thresholds
+        run: >-
+          npx c8 report --temp-directory coverage-raw --all
+          --check-coverage --lines 93.7 --statements 93.7
+          --branches 86.3 --functions 90.2 --reporter=text-summary
+          --include 'src/**/*.js'
 
   # Migration immutability pin against the develop merge-base. The unit test
   # runs git-free and exempts an unpinned file that sorts after the newest pin,

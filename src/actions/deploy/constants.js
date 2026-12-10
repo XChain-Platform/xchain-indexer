@@ -34,4 +34,7 @@ const GAS_CEILING = 1000000;
 // query parameter, so its reader cannot drift from the writer.
 const PENDING_ASSEMBLY_STATUS = 'pending: CODE_HASH (awaiting chunks)';
 
-module.exports = { GAS_CEILING, PENDING_ASSEMBLY_STATUS };
+const DEPLOY_CHUNK_GROUP_HARDENING_GATE =
+    'deploy_chunk_group_activation.DEPLOY_CHUNK_GROUP_ACTIVATION';
+
+module.exports = { GAS_CEILING, PENDING_ASSEMBLY_STATUS, DEPLOY_CHUNK_GROUP_HARDENING_GATE };

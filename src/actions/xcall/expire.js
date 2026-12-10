@@ -26,6 +26,7 @@
 
 const { rethrowIfInfraFault } = require('../../consensus/fault_guard.js');
 const { getLogger } = require('../../observability/index.js');
+const { logField } = require('../../util/log_field.js');
 
 // XCALL v2: Expire (system-synthesized)
 async function parseExpire(params, data, error){
@@ -57,9 +58,9 @@ async function parseExpire(params, data, error){
 
     data['STATUS'] = 'valid';
 
-    getLogger().info("\t XCALL v2 : id=" + callId.substring(0,16) + '...' +
-                ' : deadline=' + request.deadline_block +
-                ' : block=' + data['BLOCK_INDEX']);
+    getLogger().info("\t XCALL v2 : id=" + logField(callId.substring(0,16)) + '...' +
+                ' : deadline=' + logField(request.deadline_block) +
+                ' : block=' + logField(data['BLOCK_INDEX']));
 
     // Flip request status to 'expired' BEFORE injecting (interlock order).
     await this.indexerDb.updateCrossChainCallRequestStatus(callId, 'expired', 'expired', '', data['BLOCK_INDEX']);

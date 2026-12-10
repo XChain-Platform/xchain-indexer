@@ -40,7 +40,8 @@ const path   = require('path');
 
 const refs = require('../sibling-reference-map.js');
 
-const PLATFORM_ROOT = path.resolve(__dirname, '..', '..', '..');
+const REPO_ROOT = path.resolve(__dirname, '..', '..');
+const PLATFORM_ROOT = path.dirname(REPO_ROOT);
 
 /** Every src/ path a fixture resolves to, sorted and de-duplicated. */
 function paths(text, opts) {
@@ -473,7 +474,8 @@ describe('bin/sibling-reference-map.js: the computed require', () => {
         assert.ok(named.length >= 15, `the digest names its shared gate carriers, saw ${named.length}`);
         const sites = refs.computedRequireSites(digestText, 'src');
         assert.strictEqual(sites.length, 1, 'one site loads every shared gate carrier');
-        assert.deepStrictEqual(sites[0].listCandidates.slice().sort(), named.map((mod) => `src/${mod}.js`).sort(),
+        const carriers = named.map((mod) => `src/consensus/gates/${mod.replace(/_activation$/, '_gate')}.js`);
+        assert.deepStrictEqual(sites[0].listCandidates.slice().sort(), carriers.sort(),
             'the candidate list is exactly the carriers the digest table names');
         const mixins = refs.computedRequireSites(fs.readFileSync(path.join(src, 'db', 'index.js'), 'utf8'), 'src/db');
         assert.strictEqual(mixins.length, 1, 'the db mixin loop is one site');
@@ -485,11 +487,13 @@ describe('bin/sibling-reference-map.js: the computed require', () => {
 describe('bin/sibling-reference-map.js: the idioms in the real tree', function () {
     this.timeout(30000);
 
-    it('sees the platform twin-copier script, which no CI job runs', function () {
-        const file = findTwinCopier();
-        // Absent means a checkout standing on its own, without the platform
-        // tooling beside it. Skipped and visible, never silently green.
-        if (!file) return this.skip();
+    const twinCopier = findTwinCopier();
+    const twinTitle = twinCopier
+        ? 'sees the platform twin-copier script, which no CI job runs'
+        : 'sees the platform twin-copier script [skipped: platform tooling is not present]';
+    const twinTest = twinCopier ? it : it.skip;
+    twinTest(twinTitle, function () {
+        const file = twinCopier;
         const text = fs.readFileSync(file, 'utf8');
         assert.strictEqual(refs.isShellFile(file, text), true);
         const found = refs.scanIndirectIdioms(text, { shell: true }).found;
@@ -506,17 +510,23 @@ describe('bin/sibling-reference-map.js: the idioms in the real tree', function (
             `the word form carries the file: ${found.length} indirect against ${literal} literal`);
     });
 
-    it('sees the sdk parity guard that reaches in through an env-var root', () => {
+    const sdkRoot = path.join(PLATFORM_ROOT, 'xchain-sdk');
+    const sdkTitle = fs.existsSync(sdkRoot)
+        ? 'sees the sdk parity guard that reaches in through an env-var root'
+        : 'sees the sdk parity guard [skipped: xchain-sdk sibling is not present]';
+    const sdkTest = fs.existsSync(sdkRoot) ? it : it.skip;
+    sdkTest(sdkTitle, () => {
         // Post-move spelling first, then the pre-move one. The SDK's layout pass
         // renamed addressRefFields.test.js to address_ref_fields.test.js, and this
-        // reads the guard as SOURCE TEXT, so a missing file is an ENOENT throw
-        // rather than a skip: a single spelling is red against the other side.
-        const file = [
-            path.join(PLATFORM_ROOT, 'xchain-sdk', 'test', 'unit', 'address_ref_fields.test.js'),
-            path.join(PLATFORM_ROOT, 'xchain-sdk', 'test', 'unit', 'addressRefFields.test.js'),
-        ].find(p => fs.existsSync(p));
-        assert.ok(file, 'the sdk parity guard resolves at neither spelling');
-        const found = refs.scanIndirectIdioms(fs.readFileSync(file, 'utf8'), { shell: false }).found;
+        // reads the guard as source text. A present sibling must carry one of the
+        // known spellings; only an absent sibling earns the named skip above.
+        const sdkGuard = [
+            path.join(sdkRoot, 'test', 'unit', 'utils', 'address_ref_fields.test.js'),
+            path.join(sdkRoot, 'test', 'unit', 'address_ref_fields.test.js'),
+            path.join(sdkRoot, 'test', 'unit', 'addressRefFields.test.js'),
+        ].find((file) => fs.existsSync(file));
+        assert.ok(sdkGuard, 'the sdk parity guard resolves at no known spelling');
+        const found = refs.scanIndirectIdioms(fs.readFileSync(sdkGuard, 'utf8'), { shell: false }).found;
         assert.strictEqual(found.length, 1, 'the guard pins exactly one indexer file');
         // Either spelling of the twin: the indexer's copy took its snake_case name
         // (src/consensus/address_ref_fields.js) while the sdk guard against an

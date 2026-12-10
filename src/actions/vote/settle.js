@@ -24,6 +24,7 @@
 'use strict';
 
 const { getLogger } = require('../../observability/index.js');
+const { logField } = require('../../util/log_field.js');
 
 // VOTE v0 phase - settlement: stamp the status, write the poll row when valid, lock the
 // creator's combined GAS hold and record the action mappings.
@@ -34,7 +35,7 @@ async function settleCreatePoll(data, error, deposit){
     let status = (error) ? error : 'valid';
     data['STATUS'] = status;
 
-    getLogger().info("\t VOTE create : " + data['TICK'] + ' : ' + data['STATUS']);
+    getLogger().info("\t VOTE create : " + logField(data['TICK']) + ' : ' + logField(data['STATUS']));
 
     // A valid create writes the live poll row. A refused create writes an inert one (status
     // only, no window, no escrow, no callback) so a reader of the poll id reports the
@@ -84,7 +85,7 @@ async function settleDeposit(poll, data, terminalStatus){
 
     let creator = await this.indexerDb.getAddressById(poll.deposit_address_id);
     if(this.util.isNull(creator)){
-        getLogger().warn('\t VOTE escrow : missing creator for poll ' + poll.action_index + ', escrow left held');
+        getLogger().warn('\t VOTE escrow : missing creator for poll ' + logField(poll.action_index) + ', escrow left held');
         return;
     }
 
@@ -112,8 +113,8 @@ async function settleDeposit(poll, data, terminalStatus){
     await this.indexerDb.updateTokens(tickers);
     await this.indexerDb.setPollDepositResolved(poll.action_index, refunded ? 'refunded' : 'forfeited');
 
-    getLogger().info("\t VOTE escrow : poll " + poll.action_index + ' released ' + held + ' ' + gas +
-                ' (deposit ' + deposit + (refunded ? ' refund' : ' forfeit') + ', gas_escrow ' + gasEscrow + ' refund)');
+    getLogger().info("\t VOTE escrow : poll " + logField(poll.action_index) + ' released ' + logField(held) + ' ' + logField(gas) +
+                ' (deposit ' + logField(deposit) + (refunded ? ' refund' : ' forfeit') + ', gas_escrow ' + logField(gasEscrow) + ' refund)');
 }
 
 module.exports = { settleCreatePoll, settleDeposit };

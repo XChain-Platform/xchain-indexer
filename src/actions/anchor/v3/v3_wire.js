@@ -55,7 +55,9 @@ function splitPublisherTail(params, cursor){
 }
 
 function archiveObject(fields){
-    return Object.fromEntries(ARCHIVE_FIELD_NAMES.map((name, index) => [name, fields[index]]));
+    const names = ARCHIVE_FIELD_NAMES.slice();
+    if(fields.length === 7) names.splice(5, 0, 'BODY_SHA256');
+    return Object.fromEntries(names.map((name, index) => [name, fields[index]]));
 }
 
 function splitV3Wire(params){
@@ -71,11 +73,12 @@ function splitV3Wire(params){
         return { error: 'invalid: ARCHIVE_COUNT' };
 
     const archiveCount = Number(archiveCountToken);
-    const archiveFields = archiveCount === 1 ? params.slice(cursor, cursor + 6) : null;
-    if(archiveCount === 1) cursor += 6;
+    const archiveWidth = /^[0-9a-f]{64}$/.test(String(params[cursor + 5] || '')) ? 7 : 6;
+    const archiveFields = archiveCount === 1 ? params.slice(cursor, cursor + archiveWidth) : null;
+    if(archiveCount === 1) cursor += archiveWidth;
 
     const tail = splitPublisherTail(params, cursor);
-    if(!tail || (archiveFields && archiveFields.length !== 6))
+    if(!tail || (archiveFields && archiveFields.length !== archiveWidth))
         return { error: 'invalid: ARCHIVE_COUNT' };
 
     if(archiveFields){

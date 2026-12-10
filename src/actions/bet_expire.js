@@ -1,4 +1,5 @@
 const { getLogger } = require('../observability/index.js');
+const { logField } = require('../util/log_field.js');
 /*********************************************************************
  *
  * Copyright © 2025–2026 Dankest, LLC
@@ -69,7 +70,7 @@ class Bet_Expire {
         data['STATUS'] = 'valid';
 
         // Print status message
-        getLogger().info("\t BET_EXPIRE : " + this.config['COIN'] + ':' + feedInfo['ACTION_INDEX'] + ' : ' + data['STATUS']);
+        getLogger().info("\t BET_EXPIRE : " + this.config['COIN'] + ':' + logField(feedInfo['ACTION_INDEX']) + ' : ' + logField(data['STATUS']));
 
         // Array of credits, debits, and escrows
         let credits = [],

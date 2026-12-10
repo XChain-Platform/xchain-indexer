@@ -313,7 +313,8 @@ class Anchor {
         let publisherSigs = tail.publisherSigs;
         error = tail.error;
 
-        if(!error) error = foldArchiveReason(this, archive, data);
+        if(!error) error = foldArchiveReason(this, archive, data,
+            archive ? sections[Number(archive.WRAPPER_SECTION_INDEX)] : data);
         error = await checkFoldSeqs(this, data, sections, archive, error);
         error = await archiveHead.checkFoldArchiveReissue(this, data, archive, error);
         for(let section of sections)

@@ -91,6 +91,7 @@ const { ARCHIVE_CHUNK_SET_SQL, ARCHIVE_CHUNK_SET_BY_AUTHOR_SQL,
 const { ARCHIVE_HEAD_VERSIONS, ARCHIVE_HEAD_VERSIONS_SQL } = require('../src/consensus/state_hash.js');
 const { foldArchiveHeadFloor } = require('../src/db/anchors/archive_head_pick.js');
 const { archiveCanonicalSuffix } = require('../src/actions/anchor/v3_canonical.js');
+const { bodyDigestActive } = require('../src/actions/anchor/archive/body_digest.js');
 const bridgePolicy = require('./recovery/bridge_policy.js');
 const listShareRecovery = require('./recovery/list_share.js');
 const checkpointPrice = require('./recovery/checkpoint_price.js');
@@ -375,9 +376,14 @@ class AnchorRecovery {
             setFor, wrapperBlock, v1.network);
         let wrapperCapability = wrapperSelection.capability;
         let wrapperSet = wrapperSelection.set;
-        let wrapperCanonical = foldWrapper ? this.foldWrapperCanonical(v1, foldWrapper) : this.wrapperCanonical(v1);
+        const canonical = digest => foldWrapper
+            ? this.foldWrapperCanonical(v1, foldWrapper, digest) : this.wrapperCanonical(v1, digest);
         let wrapperSigs = this.parseSigs(v1.validator_signatures);
-        if(!this.quorumVerified(wrapperCanonical, wrapperSigs, wrapperSet, swq.isStakeWeightedQuorumActive(wrapperBlock, v1.network)))
+        const weighted = swq.isStakeWeightedQuorumActive(wrapperBlock, v1.network);
+        const digestVerified = bodyDigestActive(v1.network, wrapperBlock) &&
+            this.quorumVerified(canonical(crypto.createHash('sha256').update(json, 'utf8').digest('hex')),
+                wrapperSigs, wrapperSet, weighted);
+        if(!digestVerified && !this.quorumVerified(canonical(), wrapperSigs, wrapperSet, weighted))
             throw new Error('wrapper signatures fail quorum against the archived ' + wrapperCapability + ' set');
 
         // 2. Every match's signatures vs the ARCHIVED cross_chain set.
@@ -1266,10 +1272,10 @@ class AnchorRecovery {
         return raw;
     }
 
-    wrapperCanonical(v1){
+    wrapperCanonical(v1, bodySha256){
         let raw = this.rawCheckpointCanonical(v1) +
                 archiveCanonicalSuffix({ MATCH_BATCH_SEQ: v1.match_batch_seq, MATCH_COUNT: v1.match_count,
-                                         BATCH_CRC32: v1.batch_crc32, TOTAL_CHUNKS: v1.total_chunks });
+                                         BATCH_CRC32: v1.batch_crc32, TOTAL_CHUNKS: v1.total_chunks, BODY_SHA256: bodySha256 });
         if(eq.isEquivHeaderActive(v1.snapshot_block, v1.network))
             return eq.buildEquivCanonical(eq.ENGINE_TAGS.CHECKPOINT,
                 v1.chain + '|' + v1.network + '|' + v1.block_index + '|' + v1.checkpoint_seq + '|' + v1.match_batch_seq, 0, raw);
@@ -1292,12 +1298,12 @@ class AnchorRecovery {
     // The wrapper section signs its own v0 canonical (roots always appended) extended by
     // the archive suffix, and its equivocation round id gains the batch seq. Byte-matches
     // Anchor.canonical for a section whose index is WRAPPER_SECTION_INDEX.
-    foldWrapperCanonical(head, w){
+    foldWrapperCanonical(head, w, bodySha256){
         let raw = this.rawCheckpointCanonical(w) + '|' +
                 [String(w.state_root || '').toLowerCase(), String(w.state_root_version),
                  String(w.block_merkle_root || '').toLowerCase(), String(w.block_merkle_version)].join('|') +
                 archiveCanonicalSuffix({ MATCH_BATCH_SEQ: head.match_batch_seq, MATCH_COUNT: head.match_count,
-                                         BATCH_CRC32: head.batch_crc32, TOTAL_CHUNKS: head.total_chunks });
+                                         BATCH_CRC32: head.batch_crc32, TOTAL_CHUNKS: head.total_chunks, BODY_SHA256: bodySha256 });
         if(eq.isEquivHeaderActive(w.snapshot_block, w.network))
             return eq.buildEquivCanonical(eq.ENGINE_TAGS.CHECKPOINT,
                 w.chain + '|' + w.network + '|' + w.block_index + '|' + w.checkpoint_seq + '|' + head.match_batch_seq, 0, raw);

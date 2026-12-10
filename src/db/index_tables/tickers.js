@@ -25,11 +25,35 @@
 // and every mixin read the same instance of each.
 const { CANONICAL_CARET_ID } = require('../shared.js');
 const gateRegistry = require('../../consensus/gate_registry');
+const { indexIdCreationSuppressed } = require('./resolve_only.js');
 
 const { getLogger } = require('../../observability/index.js');
 
 const TICK_NORMALIZE_KEY = 'tick_normalize_activation.TICK_NORMALIZE_ACTIVATION';
 const LEGACY_UNIQUE_TICK_PREFIX = 200;
+
+function missingSmtIds(cache, ids){
+    let groups = new Map();
+    for(const id of ids){
+        if(id == null || cache.has(id)) continue;
+        let key = String(id);
+        if(!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(id);
+    }
+    return groups;
+}
+
+function cacheSmtRows(cache, missing, rows, column){
+    for(const row of rows){
+        let name = row[column];
+        if(name == null || name === '') continue;
+        for(const id of missing.get(String(row.id)) || []) cache.set(id, name);
+    }
+}
+
+function cachedSmtNames(cache, ids){
+    return new Map(ids.filter((id) => cache.has(id)).map((id) => [id, cache.get(id)]));
+}
 
 function tickNormalizeActiveAt(db, blockIndex){
     let height = (blockIndex !== undefined && blockIndex !== null) ? blockIndex : db.blockIndex;
@@ -118,6 +142,32 @@ module.exports = {
         return name;
     },
 
+    // Bulk twin of the two point resolvers above. It reads all memo misses once per
+    // table, strictly, and caches only non-empty names. Missing rows remain absent
+    // from both the return maps and the memos so a later intern can still resolve.
+    async smtTouchNames(addressIds, tickIds){
+        if(!this._smtAddressNameCache) this._smtAddressNameCache = new Map();
+        if(!this._smtTickNameCache) this._smtTickNameCache = new Map();
+        let missingAddresses = missingSmtIds(this._smtAddressNameCache, addressIds);
+        let missingTicks = missingSmtIds(this._smtTickNameCache, tickIds);
+        if(missingAddresses.size > 0){
+            let ids = Array.from(missingAddresses.values(), (group) => group[0]);
+            let rows = await this.doQueryStrict('SELECT id, address FROM index_addresses WHERE id IN (' +
+                ids.map(() => '?').join(',') + ')', ids);
+            cacheSmtRows(this._smtAddressNameCache, missingAddresses, rows, 'address');
+        }
+        if(missingTicks.size > 0){
+            let ids = Array.from(missingTicks.values(), (group) => group[0]);
+            let rows = await this.doQueryStrict('SELECT id, tick FROM index_tickers WHERE id IN (' +
+                ids.map(() => '?').join(',') + ')', ids);
+            cacheSmtRows(this._smtTickNameCache, missingTicks, rows, 'tick');
+        }
+        return {
+            addresses: cachedSmtNames(this._smtAddressNameCache, addressIds),
+            ticks: cachedSmtNames(this._smtTickNameCache, tickIds)
+        };
+    },
+
     // Lookup a record in the `index_tickers` table and return record id
     async getTickerId(tick){
         let id  = null;
@@ -197,7 +247,8 @@ module.exports = {
             // would resurrect the deleted id and re-open the wire ^<id> fork. See
             // suppressIndexIdCreation (constructor) and rollback.js. Returns null; the
             // refresh callers treat a null tick_id as a no-op (getTokenInfo finds no row).
-            if(this.suppressIndexIdCreation)
+            // A handler's resolve-only read (resolve_only.js) lands here too, scoped to it.
+            if(indexIdCreationSuppressed(this))
                 return null;
             if(this.transactionConnection != null){
                 // Block-processing context: assign a deterministic dense id and stamp the
@@ -260,7 +311,7 @@ module.exports = {
         let results = await this.doQuery(lookup, [tick]);
         let id      = (results.length > 0) ? Number(results[0].id) : null;
         if(id === null){
-            if(this.suppressIndexIdCreation)
+            if(indexIdCreationSuppressed(this))
                 return null;
             if(this.transactionConnection != null){
                 let bi = (blockIndex !== undefined && blockIndex !== null) ? blockIndex : this.blockIndex;

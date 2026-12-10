@@ -40,7 +40,8 @@ const CONSENSUS = [
   'bin/lib/'
 ];
 const DEDICATED_GATES = new Set([
-  'bin/pins/at1-suite-titles.json'
+  'bin/pins/at1-suite-titles.json',
+  'bin/lib/sdk_preflight_ref.js'
 ]);
 // A changed file under test/ that no runner owns (a helper, a fixture) cannot
 // change consensus code, so it is graded through the tests that use it rather
@@ -56,6 +57,10 @@ const CI_HELPERS = new Set([
   'bin/ci_fast_select.js',
   'bin/vendor-vm.sh'
 ]);
+const SDK_PREFLIGHT_HELPERS = new Set([
+  'bin/lib/sdk_preflight_ref.js'
+]);
+const SDK_PREFLIGHT_TEST = 'bin/test/sdk_preflight_ref.test.js';
 const HUB_TWIN_HELPERS = new Set([
   'bin/check-hub-db-sync-explorer-twins.js',
   'bin/sync-hub-mirror-client.sh'
@@ -258,6 +263,9 @@ function selectFastTests(
   ) || supportWidens;
   for (const file of changed) {
     if (CI_HELPERS.has(file) && existing.has(CI_HELPER_TEST)) selected.add(CI_HELPER_TEST);
+    if (SDK_PREFLIGHT_HELPERS.has(file) && existing.has(SDK_PREFLIGHT_TEST)) {
+      selected.add(SDK_PREFLIGHT_TEST);
+    }
     if (HUB_TWIN_HELPERS.has(file) && existing.has(HUB_TWIN_TEST)) selected.add(HUB_TWIN_TEST);
     if (DONATION_PROJECTION_HELPERS.has(file) && existing.has(DONATION_PROJECTION_TEST)) {
       selected.add(DONATION_PROJECTION_TEST);

@@ -27,6 +27,7 @@
 
 const gateRegistry = require('../../consensus/gate_registry');
 const { getLogger } = require('../../observability/index.js');
+const { logField } = require('../../util/log_field.js');
 
 // Read on this chain's own block, not the match's BTC-anchored snapshot block: the bounds
 // govern what leaves this chain's escrow, not which bytes the validators signed.
@@ -67,8 +68,8 @@ function mismatchesOffer(data, m, coin, leg, offer){
     let offerOwnership = Number(offer['GIVE_OWNERSHIP'] || 0);
     if(matchTick === offerTick && leg.giveOwnership === offerOwnership)
         return false;
-    getLogger().warn("\t CROSS_SETTLE : match=" + String(m.match_id).substring(0,16) + '... : names ' + matchTick + ' (ownership ' + leg.giveOwnership + ') but offer ' +
-                coin + ':' + leg.localActionIndex + ' gives ' + offerTick + ' (ownership ' + offerOwnership + ') : recording no-op settlement');
+    getLogger().warn("\t CROSS_SETTLE : match=" + logField(String(m.match_id).substring(0,16)) + '... : names ' + logField(matchTick) + ' (ownership ' + logField(leg.giveOwnership) + ') but offer ' +
+                logField(coin) + ':' + logField(leg.localActionIndex) + ' gives ' + logField(offerTick) + ' (ownership ' + logField(offerOwnership) + ') : recording no-op settlement');
     return true;
 }
 
@@ -93,8 +94,8 @@ function clampSwapReleaseToEscrow(data, m, coin, leg, swapInfo){
         return giveAmount;
     let escrowed = swapInfo['GIVE_AMOUNT'];
     if(this.util.bclt(escrowed, giveAmount)){
-        getLogger().warn("\t CROSS_SETTLE : match=" + String(m.match_id).substring(0,16) + '... : release ' + giveAmount + ' exceeds escrow ' + escrowed +
-                    ' on swap ' + coin + ':' + leg.localActionIndex + ' : clamping release to escrow');
+        getLogger().warn("\t CROSS_SETTLE : match=" + logField(String(m.match_id).substring(0,16)) + '... : release ' + logField(giveAmount) + ' exceeds escrow ' + logField(escrowed) +
+                    ' on swap ' + logField(coin) + ':' + logField(leg.localActionIndex) + ' : clamping release to escrow');
         giveAmount = escrowed;
     }
     return giveAmount;

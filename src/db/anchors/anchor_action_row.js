@@ -67,8 +67,7 @@ const TEXT = 16777215;
 
 // The anchor_actions row for one ANCHOR section, every value coerced to its column.
 // section_index is the second half of the row key; args lists the bound values in the
-// column order the UPDATE SET and the INSERT in createAnchorAction both name, ending
-// with the status and the DOGE height the row was mined at.
+// column order the UPDATE SET and the INSERT in createAnchorAction both name.
 function anchorActionRow(data, status_id){
     let section_index = intOrNull(data['SECTION_INDEX'], U8);
     if(section_index === null) section_index = 0;
@@ -110,7 +109,8 @@ function anchorActionRow(data, status_id){
         publisher,
         publisherAttestations,
         status_id,
-        data['BLOCK_INDEX']
+        data['BLOCK_INDEX'],
+        strOrNull(data['BODY_SHA256'], 64)
     ];
     return { section_index, args };
 }

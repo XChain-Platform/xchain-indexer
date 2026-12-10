@@ -25,12 +25,14 @@
 // The per-block cross-chain settlement cap processCrossChainSettlements applies once its flag
 // day is on. Read at the top of the file from the leaf protocol constants module, which
 // requires nothing, so the pass resolves the same number without a require inside its body.
-const { CROSS_SETTLE_MAX_PER_BLOCK } = require('../protocol/constants.js');
+const { CROSS_SETTLE_MAX_PER_BLOCK,
+        ORDER_EXPIRY_MAX_PER_BLOCK } = require('../protocol/constants.js');
 
 // From this row a COINPAY obligation expires in the block whose time reaches its expiration,
 // the instant coinpay/index.js stops accepting a COINPAY for it. Read on the block's own index.
 const gateRegistry = require('../consensus/gate_registry');
 const SETTLEMENT_BOUNDS_KEY = 'settlement_bounds_activation.SETTLEMENT_BOUNDS_ACTIVATION';
+const ORDER_EXPIRY_CAP_KEY = 'order_expiry_cap_activation.ORDER_EXPIRY_CAP_ACTIVATION';
 
 // Installed onto Utility.prototype by ../utility.js, non-enumerable; each method runs with
 // `this` bound to the Utility instance, exactly as the class method it was.
@@ -85,7 +87,10 @@ module.exports = {
     // NOTE: We currently use block_time to expire items... not ideal as block times can be manipulated
     // Block time is part of the consensus rules, so it is deliberately left as is
     async processExpirations(actions, db, block_index, block_time){
-        let expired = await db.getExpiredItems(block_time);
+        // Cap the global prefix after activation; skipped open rows reappear next block.
+        let capped = gateRegistry.activeAt(ORDER_EXPIRY_CAP_KEY, this.config['NETWORK'], this.config['COIN'], Number(block_index), null);
+        let limit = capped ? ORDER_EXPIRY_MAX_PER_BLOCK : undefined;
+        let expired = await db.getExpiredItems(block_time, limit);
         for(let info of expired){
             // Define basic ACTION transaction data object
             let action = String(info.type + '_EXPIRE').toUpperCase();

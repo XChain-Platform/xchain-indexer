@@ -41,6 +41,7 @@
 const passRetirement = require('../../consensus/pass_retirement');
 
 const { getLogger } = require('../../observability/index.js');
+const { logField } = require('../../util/log_field.js');
 
 /**
  * Retire an unapplicable match once it has aged past the grace.
@@ -64,7 +65,7 @@ async function retireUnapplicableMatch(data, m, leg, reason){
     data['ACTION_INDEX'] = await this.indexerDb.createActionIndex({ ACTION: 'CROSS_SETTLE', BLOCK_INDEX: blockIndex }, true);
     data['STATUS'] = 'retired:' + reason;
 
-    getLogger().info("\t CROSS_SETTLE : match=" + String(m.match_id).substring(0,16) + '... : unapplicable (' + reason + ') past the grace : retiring : block=' + blockIndex);
+    getLogger().info("\t CROSS_SETTLE : match=" + logField(String(m.match_id).substring(0,16)) + '... : unapplicable (' + logField(reason) + ') past the grace : retiring : block=' + logField(blockIndex));
 
     await this.indexerDb.recordCrossChainSettlementRetirement(data['ACTION_INDEX'], m.match_id, leg.localActionIndex, blockIndex);
     return true;

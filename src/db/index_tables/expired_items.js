@@ -52,7 +52,7 @@ module.exports = {
     // (highest edit action_index), else the base row's expiration. That is the
     // same rule the old ascending "last non-null wins" JS loop implemented, and
     // the same overlay getOpenCrossChainOffers applies.
-    async getExpiredItems(block_time){
+    async getExpiredItems(block_time, limit){
         let expired = [];
         let types   = ['order','swap','dispenser'];
         let query   = '';
@@ -75,6 +75,11 @@ module.exports = {
         // instance derives identical AUTO_INCREMENT IDs for the same block.
         // (UNION result: order by the output column name, not a table alias.)
         query += ' ORDER BY action_index ASC';
+        let rowLimit = Number(limit);
+        if(Number.isSafeInteger(rowLimit) && rowLimit > 0){
+            query += ' LIMIT ?';
+            args.push(rowLimit);
+        }
         let results = await this.doQuery(query, args);
         for(let info of results){
             expired.push({

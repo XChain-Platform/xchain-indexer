@@ -1,4 +1,5 @@
 const { getLogger } = require('../../observability/index.js');
+const { logField } = require('../../util/log_field.js');
 /*********************************************************************
  *
  * Copyright © 2025–2026 Dankest, LLC
@@ -198,15 +199,15 @@ class Bet {
     logBetRow(data, format, feedInfo){
         // Print status message
         if(format==0)
-            getLogger().info("\t BET_FEED : " + this.config['COIN'] + ' : ' + data['LABEL'] + ' : ' + data['STATUS']);
+            getLogger().info("\t BET_FEED : " + this.config['COIN'] + ' : ' + logField(data['LABEL']) + ' : ' + logField(data['STATUS']));
         if(format==1)
-            getLogger().info("\t BET_FEED_CANCEL : " + this.config['COIN'] + ':' + data['FEED_ACTION_INDEX'] + ' : ' + data['STATUS']);
+            getLogger().info("\t BET_FEED_CANCEL : " + this.config['COIN'] + ':' + logField(data['FEED_ACTION_INDEX']) + ' : ' + logField(data['STATUS']));
         if(format==2)
-            getLogger().info("\t BET : " + this.util.logAmount(data['AMOUNT']) + ' ' + (feedInfo ? feedInfo['TICK'] : '?') + ' on ' + data['OUTCOME'] + ' @ ' + this.config['COIN'] + ':' + data['FEED_ACTION_INDEX'] + ' : ' + data['STATUS']);
+            getLogger().info("\t BET : " + this.util.logAmount(data['AMOUNT']) + ' ' + logField(feedInfo ? feedInfo['TICK'] : '?') + ' on ' + logField(data['OUTCOME']) + ' @ ' + this.config['COIN'] + ':' + logField(data['FEED_ACTION_INDEX']) + ' : ' + logField(data['STATUS']));
         if(format==3)
-            getLogger().info("\t BET_RESOLVE : " + this.config['COIN'] + ':' + data['FEED_ACTION_INDEX'] + ' -> ' + data['OUTCOME'] + ' : ' + data['STATUS']);
+            getLogger().info("\t BET_RESOLVE : " + this.config['COIN'] + ':' + logField(data['FEED_ACTION_INDEX']) + ' -> ' + logField(data['OUTCOME']) + ' : ' + logField(data['STATUS']));
         if(format==4)
-            getLogger().info("\t BET_EDIT : " + this.config['COIN'] + ':' + data['FEED_ACTION_INDEX'] + ' : ' + data['STATUS']);
+            getLogger().info("\t BET_EDIT : " + this.config['COIN'] + ':' + logField(data['FEED_ACTION_INDEX']) + ' : ' + logField(data['STATUS']));
     }
 
     async storeTypedBetRow(bet, format){

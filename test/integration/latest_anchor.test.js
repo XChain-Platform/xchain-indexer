@@ -96,7 +96,7 @@ async function statusId(status) {
 }
 
 async function insertCandidate({ actionIndex, dogeBlock, blockTime, hash, network = 'regtest',
-                                 version = 0, status = 'valid' }) {
+                                 version = 0, chain = 'BTC', status = 'valid' }) {
     const txIndex = actionIndex;
     const status_id = await statusId(status);
     await conn(async connection => {
@@ -113,8 +113,8 @@ async function insertCandidate({ actionIndex, dogeBlock, blockTime, hash, networ
             `INSERT INTO anchor_actions
                  (action_index, section_index, version, chain, network, block_index,
                   checkpoint_seq, status_id, block_index_doge)
-             VALUES (?, 0, ?, 'BTC', ?, 1, ?, ?, ?)`,
-            [actionIndex, version, network, actionIndex, status_id, dogeBlock]);
+             VALUES (?, 0, ?, ?, ?, 1, ?, ?, ?)`,
+            [actionIndex, version, chain, network, actionIndex, status_id, dogeBlock]);
         await connection.query(
             'INSERT INTO blocks (block_index, block_time) VALUES (?, ?)',
             [dogeBlock, blockTime]);
@@ -132,7 +132,7 @@ describe('getlatestanchor against MariaDB @tier3', function () {
     after(closeDatabase);
     beforeEach(reset);
 
-    it('returns the newest valid or unverified v0 section for the requested network', async function () {
+    it('returns the newest valid or unverified checkpoint section for the requested network', async function () {
         await insertCandidate({
             actionIndex: 1, dogeBlock: 100, blockTime: 1700000100,
             hash: '11'.repeat(32), status: 'valid'
@@ -153,16 +153,39 @@ describe('getlatestanchor against MariaDB @tier3', function () {
             actionIndex: 5, dogeBlock: 140, blockTime: 1700000140,
             hash: '55'.repeat(32), network: 'testnet'
         });
+        await insertCandidate({
+            actionIndex: 6, dogeBlock: 150, blockTime: 1700000150,
+            hash: '66'.repeat(32), version: 3
+        });
+        await insertCandidate({
+            actionIndex: 7, dogeBlock: 160, blockTime: 1700000160,
+            hash: '77'.repeat(32), version: 3, chain: null
+        });
 
         const rows = await latest('regtest');
         assert.strictEqual(rows.length, 1);
         assert.deepStrictEqual(buildLatestAnchorResponse('regtest', rows), {
             exists: true,
             network: 'regtest',
-            tx_hash: '22'.repeat(32),
-            block_index_doge: 110,
-            block_time: 1700000110,
-            status: 'unverified'
+            tx_hash: '66'.repeat(32),
+            block_index_doge: 150,
+            block_time: 1700000150,
+            status: 'valid'
+        });
+    });
+
+    it('returns a chain-bearing v3 section when no v0 section exists', async function () {
+        await insertCandidate({
+            actionIndex: 1, dogeBlock: 100, blockTime: 1700000100,
+            hash: '11'.repeat(32), version: 3
+        });
+        assert.deepStrictEqual(buildLatestAnchorResponse('regtest', await latest('regtest')), {
+            exists: true,
+            network: 'regtest',
+            tx_hash: '11'.repeat(32),
+            block_index_doge: 100,
+            block_time: 1700000100,
+            status: 'valid'
         });
     });
 
@@ -180,7 +203,7 @@ describe('getlatestanchor against MariaDB @tier3', function () {
         for (let i = 1; i <= 6; i++) {
             await insertCandidate({
                 actionIndex: i, dogeBlock: 100 + i * 10, blockTime: 1700000000 + i * 10,
-                hash: String(i).repeat(64)
+                hash: String(i).repeat(64), version: i > 3 ? 3 : 0
             });
         }
         const plan = await conn(connection =>

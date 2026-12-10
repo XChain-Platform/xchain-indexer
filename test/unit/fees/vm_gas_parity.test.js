@@ -25,6 +25,10 @@
 const assert = require('assert');
 const fs     = require('fs');
 const path   = require('path');
+const sinon  = require('sinon');
+const registry = require('../../../src/consensus/gate_registry');
+const { CODE, HASH, carrierChunk, buildHarness, assemblerData } =
+    require('../actions/contract/deploy_deferred.test/helpers/harness.js');
 
 process.env.INDEXER_COIN    = process.env.INDEXER_COIN    || 'BTC';
 process.env.INDEXER_NETWORK = process.env.INDEXER_NETWORK || 'regtest';
@@ -34,6 +38,47 @@ const Actions = require('../../../src/actions/index.js');
 
 const SRC = path.join(__dirname, '..', '..', '..', 'src');
 const EXECUTE_METER_ENV = 'XC_EXECUTE_NATIVE_METERED_GAS_REGTEST_ACTIVATION';
+const CHUNK_GATE = 'deploy_chunk_group_activation.DEPLOY_CHUNK_GROUP_ACTIVATION';
+
+async function assertChunkQuoteAcceptance(format){
+    const original = registry.activeAt.bind(registry);
+    const gate = sinon.stub(registry, 'activeAt');
+    try {
+        for(const active of [false, true]){
+            gate.callsFake((key, ...args) => key === CHUNK_GATE ? active : original(key, ...args));
+            for(const feeMode of ['native', 'xchain']){
+                const h = buildHarness({ chunkRows: [carrierChunk({ action_index: 10 })],
+                    balance: feeMode === 'native' ? '0' : '1000', ctorGas: 0 });
+                const ctx = makeCtx(h.indexer.util);
+                ctx.indexerDb.getDeployChunksForAssembly = h.db.getDeployChunksForAssembly;
+                const params = [format, HASH, '100000', 'x'];
+                const data = assemblerData({ FORMAT: Number(format) });
+                const quote = await ctx.staticProtocolFee('DEPLOY', params, 100, data.SOURCE, feeMode);
+                const expectedGas = 100000 + (active && feeMode === 'xchain' ? Buffer.byteLength(CODE) * 10 : 0);
+                assert.strictEqual(quote.gasCost, expectedGas);
+                if(feeMode === 'native'){
+                    h.indexer.util.detectFeePaymentMode = () => 'native';
+                    h.indexer.util.validateNativeCoinFee = async (tx, fees) => {
+                        assert.strictEqual(String(fees.AMOUNT), String(quote.xchainFee));
+                        return { valid: true, nativeCoinAmount: '0.001', nativeCoin: 'BTC', oracleRound: 7 };
+                    };
+                }
+                await h.handler.parse(params, data, null);
+                assert.strictEqual(data.STATUS, 'valid');
+                assert.strictEqual(h.db.createContractExecution.firstCall.args[0].GAS_USED, quote.gasCost);
+                const debits = h.ledgerWrites.flatMap(row => row.debits);
+                if(feeMode === 'native') assert.deepStrictEqual(debits, []);
+                else assert.strictEqual(String(debits[0][1]), String(quote.xchainFee));
+                if(active && feeMode === 'xchain'){
+                    assert.strictEqual(h.db.getDeployChunksForAssembly.firstCall.args[0], data.SOURCE);
+                    assert.strictEqual(h.db.getDeployChunksForAssembly.firstCall.args[1], HASH);
+                }
+            }
+        }
+    } finally {
+        gate.restore();
+    }
+}
 
 // Same schedule shape the feeQuote suite uses, so a value pinned in one reads in the other.
 const SCHEDULE = { VM_EXECUTE_BASE: 1000, VM_DEPLOY_BASE: 100000, VM_DEPLOY_PER_BYTE: 10 };
@@ -161,6 +206,8 @@ describe('static fee quote <-> handler acceptance fee parity @regression @tier1'
 
         for(const f of FIXTURES){
             it('quote == acceptance fee for ' + f.what, async function () {
+                if(f.action === 'DEPLOY' && ['2', '3'].includes(f.params[0]))
+                    return assertChunkQuoteAcceptance(f.params[0]);
                 let util  = makeUtil();
                 let ctx   = makeCtx(util);
                 const before = process.env[EXECUTE_METER_ENV];

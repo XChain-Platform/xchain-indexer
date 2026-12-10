@@ -29,6 +29,7 @@ const { createBaseData } = require('../../../fixtures/mocks');
 // by its key; the fixture's beforeEach holds it OFF and the cases below drive it.
 const { stubGate } = require('../../../helpers/gate_modules.js');
 const RESPONSE_MIRROR_KEY = 'attest_response_mirror_activation.ATTEST_RESPONSE_MIRROR_ACTIVATION';
+const CHAIN_RESPONSE_KEY = 'attest_chain_response_activation.ATTEST_CHAIN_RESPONSE_ACTIVATION';
 // Same module instance Attest holds a reference to (Node module cache); stubbing
 // `verify` here controls signature acceptance inside the handler.
 const ed25519 = require('../../../../src/consensus/ed25519.js');
@@ -194,6 +195,20 @@ describe('Attest (ATTEST) @regression @tier3', function () {
                     'and the oracle is never read for a conversion that cannot apply');
                 assert.strictEqual(String(indexer.indexerDb.createCredit.firstCall.args[2]), '6.00000000',
                     'the pool credit is the full escrow either way');
+            });
+
+            it('CHAIN era restores the broadcast-fee carve-out', async function () {
+                stubGate(sinon, RESPONSE_MIRROR_KEY, true);
+                stubGate(sinon, CHAIN_RESPONSE_KEY, true);
+                const data = createBaseData({
+                    ACTION: 'ATTEST', FORMAT: 7, BLOCK_INDEX: 100, ACTION_INDEX: 60,
+                    BLOCK_TIME: 1700000000,
+                });
+                await handler.settleRequestFee(feeRequestRow(), data, 'fulfilled');
+                assert.deepStrictEqual(rewardsByType('attest_bcast'),
+                    [{ pubkey: PUBKEY_A, amount: '2' }]);
+                assert.deepStrictEqual(rewardsByType('attest_fee'),
+                    [{ pubkey: PUBKEY_A, amount: '4' }]);
             });
         });
     });

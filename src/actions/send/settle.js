@@ -20,6 +20,7 @@
  ********************************************************************/
 
 const { getLogger } = require('../../observability/index.js');
+const { logField } = require('../../util/log_field.js');
 const { recordProbeLegVerdict } = require('./leg_verdicts.js');
 const ledgerPrecision = require('../../consensus/ledger_amount_precision_gate.js');
 
@@ -36,6 +37,11 @@ function tokenInfo(ctx, tick){
     if(ctx.ticks[tick]) return ctx.ticks[tick];
     if(ctx.gasInfo && String(ctx.gasInfo['TICK']) === String(tick)) return ctx.gasInfo;
     return null;
+}
+
+// A malformed destination kept on the batched path above the touched-key gate, recorded with no id
+function unregisteredDestination(ctx, row){
+    return Boolean(ctx.unregisteredDestinations && ctx.unregisteredDestinations.has(String(row['DESTINATION'])));
 }
 
 async function memoIds(handler, rows){
@@ -61,7 +67,10 @@ async function writeSendRows(handler, ctx){
     let existing = await db.doQuery('SELECT action_index FROM sends WHERE action_index=? LIMIT 1',
         [rows[0]['ACTION_INDEX']]);
     if(existing.length > 0){
-        for(const row of rows) await db.createSend(row);
+        for(const [ordinal, row] of rows.entries()){
+            if(unregisteredDestination(ctx, row)) await db.createUnregisteredSend(row, ordinal);
+            else await db.createSend(row);
+        }
         return;
     }
 
@@ -80,6 +89,8 @@ async function writeSendRows(handler, ctx){
     let values = rows.map((row, ordinal) => {
         let tickId = tickIds.get(String(row['TICK']));
         let addressId = ctx.addressIds.get(String(row['DESTINATION']));
+        if(addressId === undefined && unregisteredDestination(ctx, row))
+            addressId = null;
         return {
             tickId,
             addressId,
@@ -171,13 +182,19 @@ async function writeLedgerRows(handler, data, ctx){
         await db.doQuery('INSERT INTO debits (amount, action_index, address_id, tick_id) VALUES ' +
             marks(debits.length, 4), debits.flatMap((row) => [row.amount, data['ACTION_INDEX'], row.addressId, row.tickId]));
 
+    let ledger = credits.concat(debits);
     if(db._smtTouched){
-        for(const row of credits.concat(debits)){
-            let info = tokenInfo(ctx, row.tick);
-            db._smtTouched.add(String(row.address) + '\t' + String(info['TICK']));
+        let addressIds = unique(ledger.map((row) => row.addressId));
+        let tickIds = unique(ledger.map((row) => row.tickId));
+        let names = await db.smtTouchNames(addressIds, tickIds);
+        for(const row of ledger){
+            let canonAddr = names.addresses.get(row.addressId);
+            let canonTick = names.ticks.get(row.tickId);
+            if(canonAddr != null && canonAddr !== '' && canonTick != null && canonTick !== '')
+                db._smtTouched.add(canonAddr + '\t' + canonTick);
         }
     }
-    await refreshBalances(handler, credits.concat(debits));
+    await refreshBalances(handler, ledger);
     return true;
 }
 
@@ -222,7 +239,7 @@ module.exports = {
         // Read-only pre-flight only: keep this leg's own verdict (see recordProbeLegVerdict)
         recordProbeLegVerdict(data, send, status);
 
-        getLogger().info("\t SEND : " + send['TICK'] + ' : ' + this.util.logAmount(send['AMOUNT']) + ' : ' + send['DESTINATION'] + ' : '+ data['STATUS']);
+        getLogger().info("\t SEND : " + logField(send['TICK']) + ' : ' + this.util.logAmount(send['AMOUNT']) + ' : ' + logField(send['DESTINATION']) + ' : '+ logField(data['STATUS']));
 
         if(ctx.bulk)
             ctx.sendRows.push(Object.assign({}, send));

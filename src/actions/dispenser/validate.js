@@ -20,6 +20,7 @@
 
 'use strict';
 
+const marketExpiration = require('../../db/market_expiration');
 const gateRegistry = require('../../consensus/gate_registry');
 
 const REFILL_POLICY_KEY = 'dispenser_refill_policy_activation.DISPENSER_REFILL_POLICY_ACTIVATION';
@@ -121,6 +122,10 @@ module.exports = {
     // refill token-policy rule on its own row.
     async validateDispenserEditRules(ctx){
     let { data, error, format, dispenserInfo } = ctx;
+
+        if(!error && format==2 && marketExpiration.active(this.config, data) &&
+           await marketExpiration.isExpired(this.indexerDb, 'dispenser', data['DISPENSER_ACTION_INDEX'], data['BLOCK_TIME']))
+            error = 'invalid: DISPENSER_ACTION_INDEX (dispenser expired)';
 
         // An ownership dispenser never holds balance escrow, on edit as on create.
         // isOwnershipGive is format-0 only, so a format-2 edit of an ownership

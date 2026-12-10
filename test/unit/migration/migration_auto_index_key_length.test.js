@@ -110,7 +110,7 @@ const EXEMPT_KEYS  = new Set(EXEMPTIONS.map(exemptionKey));
  * The widest declaration wins when a column is indexed twice (a bare column beats a
  * prefixed one), so the check always measures the largest key the engine is asked for.
  */
-function declaredIndexColumns(){
+function declaredIndexColumns(rawDefinitions){
     const out = {};
     const add = (table, columnList) => {
         const t = String(table).toLowerCase();
@@ -126,18 +126,20 @@ function declaredIndexColumns(){
         }
     };
 
-    for(const file of fs.readdirSync(SQL_DIR).filter(f => f.endsWith('.sql'))){
-        const raw = fs.readFileSync(path.join(SQL_DIR, file), 'utf8');
+    const definitions = rawDefinitions || fs.readdirSync(SQL_DIR)
+        .filter(f => f.endsWith('.sql'))
+        .map(file => fs.readFileSync(path.join(SQL_DIR, file), 'utf8'));
+    for(const raw of definitions){
 
         for(const m of raw.matchAll(
-            /CREATE\s+(?:UNIQUE\s+)?INDEX\s+`?\w+`?\s+ON\s+`?(\w+)`?\s*\(([^)]*(?:\([^)]*\)[^)]*)*)\)/gi))
+            /CREATE\s+(?:UNIQUE\s+)?INDEX\s+`?\w+`?\s+ON\s+`?(\w+)`?\s*\(([^()]*(?:\([^)]*\)[^()]*)*)\)/gi))
             add(m[1], m[2]);
 
         const createTable = raw.match(/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?`?(\w+)`?/i);
         if(!createTable) continue;
-        for(const m of raw.matchAll(/^\s*(?:UNIQUE\s+)?KEY\s+`?\w+`?\s*\(([^)]*(?:\([^)]*\)[^)]*)*)\)/gim))
+        for(const m of raw.matchAll(/^\s*(?:UNIQUE\s+)?KEY\s+`?\w+`?\s*\(([^()]*(?:\([^)]*\)[^()]*)*)\)/gim))
             add(createTable[1], m[1]);
-        for(const m of raw.matchAll(/^\s*PRIMARY\s+KEY\s*\(([^)]*(?:\([^)]*\)[^)]*)*)\)/gim))
+        for(const m of raw.matchAll(/^\s*PRIMARY\s+KEY\s*\(([^()]*(?:\([^)]*\)[^()]*)*)\)/gim))
             add(createTable[1], m[1]);
     }
     return out;
@@ -244,6 +246,12 @@ describe('mode=auto migrations never widen an indexed column past the legacy key
         assert.strictEqual(widths.files.name, 250);
     });
 
+    it('control: the collectors preserve a standalone index prefix length', function () {
+        assert.ok(indexed.broadcasts, 'src/sql/broadcasts.sql declares no indexes');
+        assert.strictEqual(indexed.broadcasts.message, 191,
+            'broadcasts.message must be measured at its declared prefix, not as the whole column');
+    });
+
     it('control: a mode=auto widen of an indexed 250-char column is FLAGGED at 1000 bytes', function () {
         const hits = scan('2099-01-01-synthetic-control.sql', AUTO_HEADER + WIDEN_INDEXED);
         assert.deepStrictEqual(hits, [{
@@ -266,6 +274,19 @@ describe('mode=auto migrations never widen an indexed column past the legacy key
         const raw = AUTO_HEADER +
             'ALTER TABLE files\n  MODIFY name VARCHAR(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;\n';
         assert.deepStrictEqual(scan('2099-01-01-synthetic-narrow.sql', raw), []);
+    });
+
+    it('control: a 191-char prefix in a multi-column CREATE INDEX is retained', function () {
+        const syntheticIndexes = declaredIndexColumns([
+            'CREATE TABLE synthetic (name VARCHAR(250), other INTEGER);\n' +
+            'CREATE INDEX name_other ON synthetic (name(191), other);\n',
+        ]);
+        assert.deepStrictEqual(syntheticIndexes.synthetic, { name: 191, other: null });
+        const raw = AUTO_HEADER +
+            'ALTER TABLE synthetic\n  MODIFY name VARCHAR(250) CHARACTER SET utf8mb4 ' +
+            'COLLATE utf8mb4_general_ci;\n';
+        assert.deepStrictEqual(scanMigration(
+            '2099-01-01-synthetic-prefix.sql', raw, syntheticIndexes, {}), []);
     });
 
     it('control: a table-level CONVERT TO utf8mb4 is FLAGGED even though it names no column', function () {

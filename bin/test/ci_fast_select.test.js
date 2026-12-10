@@ -24,6 +24,15 @@ const {
   selectFastTests
 } = require('../ci_fast_select.js');
 
+const REPO_ROOT = path.resolve(__dirname, '..', '..');
+const SIBLINGS_ROOT = path.dirname(REPO_ROOT);
+const CI_SIBLINGS = [
+  'xchain-vm', 'xchain-decoder', 'xchain-sdk', 'xchain-hub',
+  'xchain-documentation', 'xchain-explorer'
+];
+const MISSING_CI_SIBLINGS = CI_SIBLINGS.filter((repo) =>
+  !fs.existsSync(path.join(SIBLINGS_ROOT, repo)));
+
 function git(args, options = {}) {
   try {
     return execFileSync('git', args, { encoding: 'utf8' }).trim();
@@ -118,6 +127,19 @@ describe('ci fast selector', function () {
         file: 'bin/test/ci_fast_select.test.js'
       }], file);
     }
+  });
+
+  it('maps the SDK pre-flight ref helper to its test without widening', function () {
+    const sdkTest = 'bin/test/sdk_preflight_ref.test.js';
+    const plan = selectFastTests(['bin/lib/sdk_preflight_ref.js'], {
+      ...dependencies,
+      listTests: () => [...dependencies.listTests(), sdkTest]
+    });
+    assert.strictEqual(plan.consensus, false);
+    assert.deepStrictEqual(plan.tests, [{
+      group: 'main',
+      file: sdkTest
+    }]);
   });
 
   it('maps hub mirror twin helpers to the landing-order test without widening', function () {
@@ -234,8 +256,9 @@ describe('ci fast selector', function () {
   it('keeps the full-tier integration command, fast-plan guard and reviewed SDK pin', function () {
     const script = fs.readFileSync('bin/ci-full.sh', 'utf8');
     const workflow = fs.readFileSync('.github/workflows/ci.yml', 'utf8');
+    const manifest = JSON.parse(fs.readFileSync('package.json', 'utf8'));
     const sdkRefs = Array.from(workflow.matchAll(/\|\| '([0-9a-f]{40})'\) \}\}/g), (match) => match[1]);
-    assert.deepStrictEqual(sdkRefs, ['faefc13733ab6b439a859ab6f9d7c07b8e133c50']);
+    assert.deepStrictEqual(sdkRefs, ['a1a6bd2f195b7e64bf0806fd657d5cae3265aaed']);
     assert(script.includes('ci_fast_select.js --plan'));
     assert(script.includes('CI_TIER'));
     assert(script.includes('run_tier "integration (test:integration:ci)"'));
@@ -249,12 +272,23 @@ describe('ci fast selector', function () {
     assert(script.includes('XCHAIN_DOCS_DIR="$docs_snapshot"'));
     assert(script.includes('sdk_preflight_drift_check'));
     assert(script.includes('sdk_ref="$(sed -nE'));
+    assert(script.includes('bin/lib/sdk_preflight_ref.js'));
     assert(script.includes('"$SELF/.github/workflows/ci.yml"'));
     assert(script.includes('expected one pinned xchain-sdk drift ref'));
     assert(script.includes('archive "$sdk_ref"'));
+    assert(manifest.scripts.ci.endsWith(' && npm run ci:bin'));
+    assert.strictEqual(manifest.scripts['ci:bin'],
+      "mocha --no-config --timeout 20000 --exit 'bin/test/**/*.test.js'");
+    assert(workflow.includes('- name: Bin test suites\n'));
+    assert(workflow.includes('run: npm run ci:bin'));
+    assert(script.includes('run_tier "bin test suites" npm run ci:bin'));
   });
 
-  it('runs source-only VM staging in Linux fast mode', function () {
+  const linuxFastTitle = MISSING_CI_SIBLINGS.length
+    ? `runs source-only VM staging in Linux fast mode [skipped: missing ${MISSING_CI_SIBLINGS.join(', ')}]`
+    : 'runs source-only VM staging in Linux fast mode';
+  const linuxFastTest = MISSING_CI_SIBLINGS.length ? it.skip : it;
+  linuxFastTest(linuxFastTitle, function () {
     const fakeBin = fs.mkdtempSync(path.join(os.tmpdir(), 'ci-fast-linux-'));
     try {
       writeScratchFile(fakeBin, 'uname', '#!/bin/sh\nprintf "Linux\\n"\n');

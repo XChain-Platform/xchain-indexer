@@ -15,7 +15,7 @@
  * XChain Platform Action - XEXEC : dispatch quorum
  *
  * The cross_chain signature check over a mirrored dispatch row, against the
- * capability snapshot pinned at its snapshot_block. Called with the XEXEC
+ * capability snapshot used to sign its snapshot_block. Called with the XEXEC
  * handler as `this` (see ../xexec.js), whose canonical() it verifies over.
  *
  ********************************************************************/
@@ -23,7 +23,20 @@
 'use strict';
 
 const swq     = require('../../consensus/stake_weighted_quorum.js');
+const srb     = require('../../consensus/snapshot_reorg_buffer.js');
+const gateRegistry = require('../../consensus/gate_registry.js');
 const { collectValidSigners, parseSignatureList } = require('../cross_settle/quorum.js');
+
+// Burial requires this dispatch gate and the helper's SNAPSHOT_BURIAL_ACTIVATION,
+// both evaluated at the BTC-anchored declared snapshot height.
+function dispatchSnapshotBlock(snapshotBlock, network, coin){
+    if(coin !== 'BTC' || !gateRegistry.activeAt(
+        'dispatch_quorum.DISPATCH_SNAPSHOT_BURIAL_ACTIVATION', network, coin, snapshotBlock, null))
+        return snapshotBlock;
+    // BTC derives local stake history. DOGE/LTC mirrors already contain the
+    // buried set under the declared label, so subtracting there buries twice.
+    return srb.buriedSnapshotBlock(snapshotBlock, network);
+}
 
 // Verify the cross_chain quorum over the dispatch canonical.
 // Stake-weighted (source-deduped 3·Σ>2·S) at/above STAKE_WEIGHTED_QUORUM
@@ -34,14 +47,15 @@ const { collectValidSigners, parseSignatureList } = require('../cross_settle/quo
 // or run the call), so this reads no state and writes none.
 async function verifyDispatchQuorum(c){
     let snapshotBlock = Number(c.snapshot_block);
+    let resolveBlock = dispatchSnapshotBlock(snapshotBlock, c.network, this.config['COIN']);
     let weighted = swq.isStakeWeightedQuorumActive(snapshotBlock, c.network);
     let validators = weighted
-        ? await this.indexerDb.getStakeWeightsByCapability('cross_chain', snapshotBlock)
-        : await this.indexerDb.getValidatorsByCapability('cross_chain', snapshotBlock);
+        ? await this.indexerDb.getStakeWeightsByCapability('cross_chain', resolveBlock)
+        : await this.indexerDb.getValidatorsByCapability('cross_chain', resolveBlock);
     let materializedN = (validators && validators.length) ? validators.length : 0;
     let N = weighted
         ? materializedN
-        : await this.indexerDb.getActiveCapabilityCount('cross_chain', snapshotBlock);
+        : await this.indexerDb.getActiveCapabilityCount('cross_chain', resolveBlock);
     if(materializedN === 0 || N === 0)
         return { synced: false, quorumMet: false, N: 0, validSigners: [], weighted };
 

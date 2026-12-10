@@ -123,6 +123,29 @@ function noteListShareFault(error, lastIndexerBlock){
     return true;
 }
 
+// Alarm on the second consecutive watchdog fault on one block; each retry costs a full window.
+// Restart the count on any other fault or block; retry behaviour and stallReason are unchanged.
+function noteRepeatedWatchdog(error, lastIndexerBlock){
+    const text = error && error.message ? error.message : '';
+    const m = /^Watchdog timeout: block (\S+) exceeded (\d+)ms/.exec(text);
+    if(!m){
+        this._watchdogRepeat = null;
+        return;
+    }
+    const prev = this._watchdogRepeat;
+    const count = prev && prev.block === m[1] && prev.cursor === lastIndexerBlock ? prev.count + 1 : 1;
+    this._watchdogRepeat = { block: m[1], cursor: lastIndexerBlock, count: count };
+    if(count < 2) return;
+    getLogger().error('BLOCK WATCHDOG REPEATED: block ' + m[1] + ' hit the no-progress watchdog ' + count +
+        ' times (' + m[2] + 'ms window each); the retry is not converging. Status reports a wedge ' +
+        'until the block commits.');
+    getLogger().info('[METRIC] ' + JSON.stringify({
+        metric: 'block_watchdog_repeat', component: 'indexer',
+        chain: this.config['COIN'], network: this.config['NETWORK'],
+        block: Number(m[1]), consecutive_faults: count, window_ms: Number(m[2]), ts: Date.now()
+    }));
+}
+
 module.exports = {
 
     // Name a specialized fault immediately and a repeated generic fault on its second hit.
@@ -131,8 +154,10 @@ module.exports = {
             || noteBridgeOrRollcallFault.call(this, error, lastIndexerBlock)
             || noteListShareFault.call(this, error, lastIndexerBlock)){
             this._lastParseException = null;
+            this._watchdogRepeat = null;
             return;
         }
+        noteRepeatedWatchdog.call(this, error, lastIndexerBlock);
         let errorText = error && error.message ? error.message : String(error);
         let signature = String(lastIndexerBlock) + '\n' + errorText;
         if(this._lastParseException === signature){

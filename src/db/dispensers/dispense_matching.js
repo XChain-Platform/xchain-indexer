@@ -21,6 +21,8 @@
  *
  ********************************************************************/
 
+const marketExpiration = require('../market_expiration');
+
 const gateRegistry = require('../../consensus/gate_registry');
 const dispenserSendCompare = require('./dispenser_send_amount_compare_gate');
 const { fitsUtf8mb3 } = require('../utf8mb3.js');
@@ -160,6 +162,10 @@ module.exports = {
         // blocks evaluate, so the legacy column is kept below the activation time.
         let latestStatusCorrelate = gateRegistry.activeAt('dispense_cancelling_match_activation.DISPENSE_CANCELLING_MATCH_ACTIVATION',
             this.config['NETWORK'], null, null, data['BLOCK_TIME']) ? 'd1.action_index' : 's1.action_index';
+        if(marketExpiration.active(this.config, data)){
+            where += ' AND ' + marketExpiration.effectiveExpirationSql('dispenser', 'd1') + ' >= ?';
+            args.push(data['BLOCK_TIME']);
+        }
         let query  = matchingDispensersSql(latestStatusCorrelate, where);
         let results = await this.doQuery(query, args);
         if(results.length > 0){

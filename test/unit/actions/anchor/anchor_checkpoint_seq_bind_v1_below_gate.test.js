@@ -10,9 +10,6 @@
 
 'use strict';
 
-process.env.INDEXER_COIN = 'BTC';
-process.env.INDEXER_NETWORK = 'mainnet';
-
 const assert = require('assert');
 const { createBaseData } = require('../../../fixtures/mocks');
 const { armAnchor, disarmAnchor, v1Params } = require('./anchor.test/helpers/anchor_fixtures.js');
@@ -22,6 +19,7 @@ const ANCHOR_ACTIVATION = protocolChanges.copy('anchor_activation.ANCHOR_ACTIVAT
 const BIND_GATE = 'anchor_checkpoint_seq_bind_activation.ANCHOR_CHECKPOINT_SEQ_BIND_ACTIVATION';
 
 describe('Anchor v1 checkpoint sequence binding below gate @regression @tier3', function () {
+    require('../../../helpers/indexer_env.js').useIndexerEnv('BTC', 'mainnet');
     for (const network of ['mainnet', 'testnet']) {
         it('keeps a mismatched checkpoint sequence valid on ' + network, async function () {
             const armed = armAnchor();

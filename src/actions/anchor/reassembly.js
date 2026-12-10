@@ -21,6 +21,7 @@
  ********************************************************************/
 
 const gateRegistry = require('../../consensus/gate_registry');
+const { bodyDigestMatches } = require('./archive/body_digest.js');
 const aaq  = require('./anchor_action_query.js');
 const { archiveOrphanGeometryActive: orphanGeometryActive } =
     require('./anchor_action_query/archive_query.js');
@@ -75,14 +76,15 @@ async function reassembleAtHead(handler, data, error, format){
             let b64 = String(data['ARCHIVE_B64'] || '');
             for(let c of ordered) b64 += c.archive_b64;
             let crc = handler.archiveCrc(b64);
-            if(crc === null || crc !== String(data['BATCH_CRC32'])){
+            const digestMismatch = !bodyDigestMatches(b64, data['BODY_SHA256']);
+            if(crc === null || crc !== String(data['BATCH_CRC32']) || digestMismatch){
                 let sectionScoped = archiveFailureIsSectionScoped(
                     handler, format, data['BLOCK_INDEX'], handler.config['COIN']);
                 await reportArchiveFailure(handler, {
-                    logLine: "\t ANCHOR v" + format + " : batch " + data['MATCH_BATCH_SEQ'] + ' head-side reassembly CRC mismatch, flagging invalid_archive',
+                    logLine: "\t ANCHOR v" + format + " : batch " + data['MATCH_BATCH_SEQ'] + ' head-side reassembly ' + (digestMismatch ? 'BODY_SHA256' : 'CRC') + ' mismatch, flagging invalid_archive',
                     event: {
                         chain:           data['CHAIN'],
-                        reason:          'invalid_archive: head-side reassembly CRC mismatch',
+                        reason:          'invalid_archive: head-side reassembly ' + (digestMismatch ? 'BODY_SHA256' : 'CRC') + ' mismatch',
                         network:         data['NETWORK'],
                         version:         format,
                         match_batch_seq: data['MATCH_BATCH_SEQ'],
@@ -145,14 +147,15 @@ async function reassembleAtChunk(handler, data, parent, scope, error){
             let b64 = String(parent.archive_b64 || '');
             for(let c of ordered) b64 += c.archive_b64;
             let crc = handler.archiveCrc(b64);
-            if(crc === null || crc !== String(parent.batch_crc32)){
+            const digestMismatch = !bodyDigestMatches(b64, parent.body_sha256);
+            if(crc === null || crc !== String(parent.batch_crc32) || digestMismatch){
                 let sectionScoped = archiveFailureIsSectionScoped(
                     handler, parent.version, parent.block_index_doge, 'DOGE');
                 await reportArchiveFailure(handler, {
-                    logLine: "\t ANCHOR v2 : batch " + data['MATCH_BATCH_SEQ'] + ' reassembly CRC mismatch, flagging invalid_archive',
+                    logLine: "\t ANCHOR v2 : batch " + data['MATCH_BATCH_SEQ'] + ' reassembly ' + (digestMismatch ? 'BODY_SHA256' : 'CRC') + ' mismatch, flagging invalid_archive',
                     event: {
                         chain:           parent.chain,
-                        reason:          'invalid_archive: reassembly CRC mismatch',
+                        reason:          'invalid_archive: reassembly ' + (digestMismatch ? 'BODY_SHA256' : 'CRC') + ' mismatch',
                         network:         handler.config['NETWORK'],
                         version:         2,
                         match_batch_seq: data['MATCH_BATCH_SEQ'],

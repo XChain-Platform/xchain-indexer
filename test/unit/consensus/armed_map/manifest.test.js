@@ -129,8 +129,8 @@ describe('armed_map/manifest: completeness guard', function () {
                 'mainnet_launch_activation', 'prelaunch_seed_sources']);
         const unexported = [...keys].filter((k) => !k.startsWith('protocol_changes.') && !k.startsWith('xchain-vm.') && !exported.has(k));
         const replaced = [...keys].filter((k) => stems.includes(k.slice(0, k.lastIndexOf('.'))));
-        assert.strictEqual(replaced.length, stems.length + 2,
-            'the predicate rows plus the price-landing and AIRDROP leg-cap constants are registry-only');
+        assert.strictEqual(replaced.length, stems.length + 3,
+            'the predicate rows plus the price-landing, AIRDROP leg-cap and touched-key cap constants are registry-only');
         assert.deepStrictEqual(unexported, replaced, 'rows no shim exports, beyond the W4-replaced set: ' +
             unexported.filter((k) => !replaced.includes(k)).join(', '));
     });
@@ -144,7 +144,7 @@ describe('armed_map/manifest: the row list', function () {
         const keys = manifest.ENTRIES.map((e) => e[0]);
         assert.deepStrictEqual(keys.slice(0, registryKeys.length), registryKeys);
         assert.deepStrictEqual(keys.slice(registryKeys.length), manifest.VM_EXPORT_NAMES.concat(manifest.VM_ACCESSORS_EXPORT_NAMES).map((n) => 'xchain-vm.' + n));
-        assert.strictEqual(manifest.VM_EXPORT_NAMES.length, 27);
+        assert.strictEqual(manifest.VM_EXPORT_NAMES.length, 28);
         assert.deepStrictEqual(manifest.VM_ACCESSORS_EXPORT_NAMES, ['ACCESSOR_OWN_KEY_ACTIVATION']);
     });
 
@@ -196,6 +196,24 @@ describe('armed_map/manifest: collectRows', function () {
         // always conflicted on this line.
         assert.strictEqual(res.rows.length,
             ProtocolChanges.rows().length + manifest.VM_EXPORT_NAMES.length + manifest.VM_ACCESSORS_EXPORT_NAMES.length);
+    });
+
+    it('fingerprints the BTC dispatch burial height row', function () {
+        const key = 'dispatch_quorum.DISPATCH_SNAPSHOT_BURIAL_ACTIVATION';
+        const rows = manifest.ENTRIES.filter(([k]) => !k.startsWith('xchain-vm.'))
+            .map(([k, resolve]) => [k, resolve()]);
+        const row = new Map(rows).get(key);
+        assert.deepStrictEqual(row, { mainnet: 981500, 'BTC:mainnet': 981500, 'LTC:mainnet': 3235500,
+            'DOGE:mainnet': 6512500, 'BTC:testnet': 166300, 'LTC:testnet': 5162100,
+            'DOGE:testnet': 68166900, testnet: ProtocolChanges.UNARMED, regtest: 0 });
+        assert.strictEqual(ProtocolChanges.registry.unitOf(key), 'height');
+        const { fingerprint } = require('../../../../src/consensus/armed_map/canonical.js');
+        const original = fingerprint(rows);
+        const armed = fingerprint(rows.map(([k, value]) =>
+            [k, k === key ? { ...value, 'BTC:testnet': 150 } : value]));
+        assert.match(original.rows[key], /^[0-9a-f]{64}$/);
+        assert.notStrictEqual(armed.rows[key], original.rows[key]);
+        assert.notStrictEqual(armed.hex, original.hex);
     });
 
     it('carries the relay-response deadline time gate', function () {
@@ -482,6 +500,7 @@ describe('armed_map/manifest: collectRows', function () {
             getPollResultsForVM: async () => ({}),
             getContractStakeRowCountForVM: async () => 0,
             getContractStakeDataForVM: async () => ({}),
+            getTransactionPaymentsForVM: async () => [],
             createSavepoint: async (name) => name,
             releaseSavepoint: async () => {},
         };

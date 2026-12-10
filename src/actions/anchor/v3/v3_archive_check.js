@@ -16,6 +16,7 @@
 
 const gateRegistry = require('../../../consensus/gate_registry');
 const validate = require('../validate.js');
+const { bodyDigestGateReason, bodyDigestMatches } = require('../archive/body_digest.js');
 
 const ZERO_HASH = '0'.repeat(64);
 
@@ -34,15 +35,19 @@ function archiveShapeReason(handler, archive){
     return validate.validateHeadShape(handler.config, head, null);
 }
 
-function foldArchiveReason(handler, archive, data){
+function foldArchiveReason(handler, archive, data, wrapper = data){
     if(archive === null) return null;
 
     const shapeReason = archiveShapeReason(handler, archive);
-    if(shapeReason || Number(archive.TOTAL_CHUNKS) !== 1) return shapeReason;
+    if(shapeReason) return shapeReason;
+    const gateReason = bodyDigestGateReason(archive, handler.config.NETWORK, wrapper.SNAPSHOT_BLOCK);
+    if(gateReason || Number(archive.TOTAL_CHUNKS) !== 1) return gateReason;
 
     const crc = handler.archiveCrc(archive.ARCHIVE_B64);
     if(crc === null) return 'invalid: ARCHIVE_B64 (not gzip)';
     if(crc !== archive.BATCH_CRC32) return 'invalid: BATCH_CRC32 (archive mismatch)';
+    if(!bodyDigestMatches(archive.ARCHIVE_B64, archive.BODY_SHA256))
+        return 'invalid: BODY_SHA256 (archive mismatch)';
 
     const countCheckActive = gateRegistry.activeAt(
         'archive_match_count_activation.ARCHIVE_MATCH_COUNT_ACTIVATION',

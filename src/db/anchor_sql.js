@@ -318,7 +318,8 @@ const ANCHOR_BY_TXID_AFTER_SQL =
      ORDER BY a.action_index ASC, a.section_index ASC
      LIMIT ${ANCHOR_ROW_LIMIT + 1}`;
 
-// Read the newest usable v0 bundle section for one checkpoint network. Expected
+// Read the newest usable checkpoint section for one network, including v0 bundle
+// sections and chain-bearing v3 fold sections. Exclude chain-less fold archive rows.
 // MariaDB plan: scan `a` backward on idx_anchor_block_doge until LIMIT 1, then
 // resolve `s`, `ac`, `t` and `it` by unique keys and `b` by its block_index index.
 // Force `s` onto PRIMARY (a join buffer on its status range breaks a's index order into a filesort).
@@ -330,7 +331,8 @@ const LATEST_ANCHOR_SQL =
      JOIN transactions t       ON t.tx_index      = ac.tx_index
      JOIN index_transactions it ON it.id           = t.tx_hash_id
      JOIN blocks b             ON b.block_index    = a.block_index_doge
-     WHERE a.version = 0 AND a.network = ? AND s.status IN ('valid', 'unverified')
+     WHERE a.version ${CHECKPOINT_SECTION_VERSIONS_SQL} AND a.chain IS NOT NULL
+       AND a.network = ? AND s.status IN ('valid', 'unverified')
      ORDER BY a.block_index_doge DESC, a.action_index DESC, a.section_index DESC
      LIMIT 1`;
 

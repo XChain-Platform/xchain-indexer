@@ -84,9 +84,10 @@ class DeployChunk {
      *          position, so no later slice can change what a complete group assembles to.
      */
     async assembleCode(source, declaredHash, beforeActionIndex){
-        let code       = '';
-        let error      = null;
-        let incomplete = false;
+        let code              = '';
+        let error             = null;
+        let incomplete        = false;
+        let consumptionMarker = null;
         declaredHash   = String(declaredHash);
         if(!/^[0-9a-f]{64}$/.test(declaredHash)){
             error = 'invalid: CODE_HASH (format)';
@@ -104,6 +105,7 @@ class DeployChunk {
                 if(parts[ci] === undefined){
                     parts[ci] = String(row.code_part);
                     if(total === null) total = Number(row.total_chunks);
+                    if(ci === 0) consumptionMarker = Number(row.action_index);
                 }
             }
             if(total === null){
@@ -139,7 +141,8 @@ class DeployChunk {
                 }
             }
         }
-        return { code, error, incomplete };
+        return { code, error, incomplete,
+            consumptionMarker: error ? null : consumptionMarker };
     }
 
     // Stores one chunk slice (DEPLOY v4). DEPLOY.parse() has already

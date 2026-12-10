@@ -38,8 +38,11 @@
  * a boundary: BELOW THE GATE, THE NEW CODE MUST COMMIT EXACTLY WHAT THE OLD CODE
  * COMMITTED. So this tool builds the comparison the boundary would have given:
  *
- *   side OLD  - the code as it stood at `2588135^`, the last commit before any of
- *               this work existed, extracted from git and run unmodified.
+ *   side OLD  - the code as it stood on the parent of the commit that first wrote
+ *               BATCH_ISSUANCE_LIMITS into src/protocol_changes.js, the last commit
+ *               before any of this work existed, extracted from git and run
+ *               unmodified. The ref is derived from history at run time, so a
+ *               rewritten SHA cannot strand the default.
  *   side OFF  - the code at HEAD, with BATCH_ISSUANCE_LIMITS pinned to the UNARMED
  *               sentinel on every network, i.e. a block below the flag instant.
  *   side ON   - the code at HEAD with the flag as regtest actually ships it
@@ -104,10 +107,10 @@
  *
  *   N1. GATE STATE IS PROVEN, NOT ASSUMED. Each side reports the activation times
  *       its OWN ProtocolChanges instance registered. OLD must not know the flag at
- *       all (undefined - proof we really ran pre-flag code); OFF must read the
- *       sentinel; ON must read 0.
- *   N2. THE HARNESS DETECTS DIVERGENCE. Side ON is compared against OLD with the
- *       same comparator. It MUST differ, and it must differ in the tables the
+ *       all (undefined - proof we really ran pre-flag code), or on a near ref must
+ *       register it at ON's regtest instant; OFF must read the sentinel; ON must read 0.
+ *   N2. THE HARNESS DETECTS DIVERGENCE. Side ON (OFF on a near ref) is compared
+ *       against OLD with the same comparator. It MUST differ, and it must differ in the tables the
  *       change is supposed to move. A run where ON matches OLD means the corpus
  *       stopped reaching the gated code and the OLD-vs-OFF pass is vacuous, so
  *       that is reported as a FAILURE of this tool, not a pass.
@@ -115,10 +118,12 @@
  *       is `invalid: ISSUE (limit)`, two dispensers both fill off one payment) are
  *       asserted individually, so "identical" cannot be satisfied by two sides
  *       that both did nothing.
- *   N4. HARNESS PARITY. The launcher/db-connection/equivalence files are byte-
- *       compared between the two trees. If the harness itself moved between the
- *       old ref and HEAD, the diff would confound harness with product and the
- *       tool refuses to run.
+ *   N4. HARNESS PARITY. The launcher/db-connection/equivalence/seeder files are
+ *       overlaid from the working tree onto the old tree, so both sides run one
+ *       harness, and every relative require they make must resolve in the old
+ *       tree before any database work starts. The runtime dependencies in package.json are compared instead,
+ *       since the old tree borrows HEAD's node_modules; if they moved, the diff
+ *       would confound dependencies with product and the tool refuses to run.
  *
  * ------------------------------------------------------------------------------
  * WHAT IT DOES NOT COVER - read this before quoting a green run.
@@ -159,13 +164,32 @@
  * The summary at the end of every run restates this, so a green run cannot be
  * quoted as covering more than it does.
  *
+ * ------------------------------------------------------------------------------
+ * NEAR-REF MODE
+ *
+ * An --old-ref that already registers BATCH_ISSUANCE_LIMITS (a commit just before
+ * a change under review, rather than one before the gate existed) runs gated code
+ * genesis-active on regtest, so OLD behaves like ON and differs from OFF by
+ * design. The tool reads OLD's own gate report and switches pairing: OLD must
+ * equal ON in the hash chain, every table and the batch verdict list, and OFF
+ * becomes the control that must differ. The OLD witnesses that assert pre-gate
+ * behaviour are printed as SKIP with the reason. This proves the range under test
+ * commits what OLD committed with the gate ON, not below-the-flag equivalence.
+ * The chosen mode is printed on one `# mode:` line; --mode forces either one.
+ *
  * READ-ONLY WITH RESPECT TO THE REPOSITORY. The old tree is materialized with
  * `git archive` (no worktree metadata, no index, no ref writes) into a temp dir.
  * The tool writes only to its own throwaway databases.
  *
  * USAGE
  *   node bin/verify-batch-limits-replay-equivalence.js
- *   node bin/verify-batch-limits-replay-equivalence.js --old-ref 2588135^ --keep
+ *   node bin/verify-batch-limits-replay-equivalence.js --old-ref <commit> --keep
+ *   node bin/verify-batch-limits-replay-equivalence.js --old-ref <commit> --mode near-ref
+ *
+ * --mode is auto (the default), pre-gate or near-ref; auto follows OLD's gate report.
+ *
+ * Without --old-ref the old side is derived from history, which needs a clone
+ * that is not shallow past the flag's introduction.
  *
  * Needs a MariaDB the test user may CREATE schemas on:
  *   TEST_DB_HOST TEST_DB_PORT TEST_DB_USER TEST_DB_PASS (fall back to .env
@@ -182,7 +206,7 @@ const path  = require('path');
 const fs    = require('fs');
 const os    = require('os');
 const crypto = require('crypto');
-const { execSync, spawnSync } = require('child_process');
+const { execSync, execFileSync, spawnSync } = require('child_process');
 
 const REPO       = path.resolve(__dirname, '..');
 const GATE       = 'BATCH_ISSUANCE_LIMITS';
@@ -192,22 +216,10 @@ const SIDE_MARK  = '###A7-SIDE###'; // child -> parent report line
 // ---------------------------------------------------------------------------
 // CHILD MODE: index the shared decoder corpus with ONE side's code.
 // ---------------------------------------------------------------------------
-/* Declared BEFORE main() runs, not beside check() further down.
- *
- * main() is invoked synchronously below, and its prefix through the harness-parity
- * loop is synchronous too, so a `let` sited next to check() was still in its temporal
- * dead zone when the first FAILING check ran. The failure path therefore died with a
- * ReferenceError instead of printing its verdict and exiting 1. Passing checks never
- * touch the counter, which is exactly why this survived every green run: the only code
- * path that could reveal it was the one that had never been taken.
- */
-let failures = 0;
 
-if (process.argv.includes('--side')) {
-    runSide().catch(e => { console.error('SIDE ERROR: ' + (e && e.stack || e)); process.exit(1); });
-} else {
-    main().catch(e => { console.error('ERR ' + (e && e.stack || e)); process.exit(1); });
-}
+// Count failed checks; the entry dispatch sits at the end of the file so every
+// module-level binding is initialised before main() reaches its first check.
+let failures = 0;
 
 async function runSide() {
     const root = process.env.A7_SIDE_ROOT;      // repo root this side runs from
@@ -263,16 +275,23 @@ function check(ok, label, detail) {
     if (!ok) failures++;
     return ok;
 }
+// Print a check this mode does not grade, with the reason, so a pass never hides it.
+let skips = 0;
+function skip(label, why) {
+    console.log('  SKIP  ' + label + '\n          ' + why);
+    skips++;
+}
 function info(msg) { console.log('  ....  ' + msg); }
 function section(title) { console.log('\n== ' + title + ' ' + '='.repeat(Math.max(0, 68 - title.length))); }
 
-function parseArgs() {
-    const a = process.argv.slice(2), o = { oldRef: '2588135^', keep: false };
+function parseArgs(a = process.argv.slice(2)) {
+    const o = { oldRef: null, keep: false, mode: 'auto' };
     for (let i = 0; i < a.length; i++) {
         switch (a[i]) {
             case '--old-ref': o.oldRef = a[++i]; break;
             case '--keep':    o.keep = true; break;
             case '--workdir': o.workdir = a[++i]; break;
+            case '--mode':    o.mode = a[++i]; break;
             case '--help': case '-h':
                 console.log(fs.readFileSync(__filename, 'utf8').split('*/')[0]);
                 process.exit(0);
@@ -280,7 +299,73 @@ function parseArgs() {
             default: console.error('unknown arg: ' + a[i]); process.exit(64);
         }
     }
+    if (!MODES.includes(o.mode)) { console.error('unknown --mode: ' + o.mode + ' (' + MODES.join(', ') + ')'); process.exit(64); }
     return o;
+}
+
+// --- modes ------------------------------------------------------------------
+
+// A pre-gate OLD must equal OFF. A near ref already runs the gated code, so
+// OLD must equal ON and OFF becomes the control (see NEAR-REF MODE above).
+const MODES = ['auto', 'pre-gate', 'near-ref'];
+
+// Pick the mode from the gate report the OLD side's own ProtocolChanges gave,
+// unless one is forced.
+function chooseMode(oldGate, forced = 'auto') {
+    if (!MODES.includes(forced)) throw new Error('unknown mode: ' + forced);
+    if (forced !== 'auto') return forced;
+    return oldGate && oldGate.registered ? 'near-ref' : 'pre-gate';
+}
+
+// Name the side OLD must equal, the side that must differ from OLD, and the
+// labels each mode prints. The pre-gate labels are the ones this tool always printed.
+function selectPairing(mode) {
+    if (mode === 'near-ref') return {
+        mode, baseline: 'ON', control: 'OFF',
+        sideLabels: { OFF: 'HEAD, flag UNARMED (control)', ON: 'HEAD, flag genesis-active' },
+        summary: 'near-ref (OLD already registers ' + GATE + '): OLD is paired with ON, OFF is the control',
+        a7Title: 'A7: OLD vs HEAD-with-the-flag-genesis-active',
+        controlTitle: 'N2 negative control: the SAME comparator against the flag UNARMED',
+        controlName: 'the flag UNARMED',
+        controlMoves: 'unarming the gate moves committed state (so a pass above is not vacuous)',
+    };
+    return {
+        mode: 'pre-gate', baseline: 'OFF', control: 'ON',
+        sideLabels: { OFF: 'HEAD, flag UNARMED', ON: 'HEAD, flag genesis-active (control)' },
+        summary: 'pre-gate (OLD predates ' + GATE + '): OLD is paired with OFF, ON is the control',
+        a7Title: 'A7: OLD vs HEAD-with-the-flag-unarmed',
+        controlTitle: 'N2 negative control: the SAME comparator against the flag ON',
+        controlName: 'the flag ON',
+        controlMoves: 'flipping the gate ON moves committed state (so a pass above is not vacuous)',
+    };
+}
+
+// Return the N1 checks for `mode`. A near ref must register the gate at the
+// regtest instant ON does, or OLD-equals-ON is not the comparison being made.
+function gateStateChecks(reports, mode) {
+    const { OLD, OFF, ON } = reports;
+    const oldCheck = mode === 'near-ref'
+        ? { ok: OLD.gate.registered === true && OLD.gate.regtest_time === ON.gate.regtest_time,
+            label: 'OLD already registers ' + GATE + ' at the regtest instant ON does (near-ref)',
+            detail: 'OLD=' + JSON.stringify(OLD.gate) + ' ON=' + JSON.stringify(ON.gate) }
+        : { ok: OLD.gate.registered === false, label: 'OLD does not know ' + GATE + ' at all',
+            detail: OLD.gate.registered ? 'the old ref already registers the flag; --old-ref is wrong' : '' };
+    return [
+        oldCheck,
+        { ok: OFF.gate.registered === true && OFF.gate.regtest_time === UNARMED && OFF.gate.mainnet_time === UNARMED,
+          label: 'OFF registers ' + GATE + ' at the UNARMED sentinel on every network', detail: JSON.stringify(OFF.gate) },
+        { ok: ON.gate.registered === true && ON.gate.regtest_time === 0,
+          label: 'ON registers ' + GATE + ' genesis-active on regtest (as shipped)', detail: JSON.stringify(ON.gate) },
+        { ok: OLD.blocks === OFF.blocks && OFF.blocks === ON.blocks,
+          label: 'all three sides processed the same block count',
+          detail: 'OLD=' + OLD.blocks + ' OFF=' + OFF.blocks + ' ON=' + ON.blocks },
+    ];
+}
+
+// Split the OLD witness checks into those graded in `mode` and those skipped.
+function partitionWitnessChecks(mode, checks) {
+    if (mode !== 'near-ref') return { live: checks, skipped: [] };
+    return { live: checks.filter(c => !c.preGateOnly), skipped: checks.filter(c => c.preGateOnly) };
 }
 
 // --- corpus -----------------------------------------------------------------
@@ -571,8 +656,8 @@ async function seedPrices(db) {
 
 // Materialize `ref` into a directory with `git archive`: a pure read of the object
 // store, so nothing about the shared index, the worktree list or any ref changes.
-// node_modules is symlinked from the live repo (the ref's own package.json is
-// unchanged across the range this tool compares, verified by the caller).
+// node_modules is symlinked from the live repo (the ref's runtime dependencies
+// must match HEAD's, verified by harnessParity).
 function materializeOldTree(ref, dir) {
     if (fs.existsSync(dir)) fs.rmSync(dir, { recursive: true, force: true });
     fs.mkdirSync(dir, { recursive: true });
@@ -583,6 +668,90 @@ function materializeOldTree(ref, dir) {
 
 function sha256File(p) {
     return crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
+}
+
+// Run one read-only git command in `cwd` and return its stdout.
+function runGit(args, cwd) {
+    return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+}
+
+// Name the parent of the oldest commit that wrote GATE into protocol_changes.js.
+// Returns null when history cannot answer, such as a shallow clone.
+function deriveOldRef(repo, git = runGit) {
+    let intro;
+    try {
+        const out = git(['log', '--reverse', '--format=%H', '-S', GATE, '--', 'src/protocol_changes.js'], repo);
+        intro = out.split('\n').map(s => s.trim()).filter(Boolean)[0];
+    } catch (e) { return null; }
+    if (!intro) return null;
+    try { return git(['rev-parse', '--verify', '--quiet', intro + '^'], repo).trim() || null; }
+    catch (e) { return null; }
+}
+
+// List the test scaffolding copied from the working tree onto the old tree.
+const HARNESS_OVERLAY = [
+    'test/integration/setup/indexer-launcher.js',
+    'test/integration/setup/db-connection.js',
+    'test/integration/setup/equivalence.js',
+    'test/integration/setup/decoder-seeder.js',
+];
+
+// Read package.json's runtime dependencies from `root`, or null when it is absent.
+function runtimeDependencies(root) {
+    const p = path.join(root, 'package.json');
+    if (!fs.existsSync(p)) return null;
+    return JSON.parse(fs.readFileSync(p, 'utf8')).dependencies || {};
+}
+
+// List the dependency names whose declared version differs between two maps.
+function movedDependencies(a, b) {
+    const names = Array.from(new Set(Object.keys(a).concat(Object.keys(b)))).sort();
+    return names.filter(n => a[n] !== b[n]).map(n => n + ' ' + (b[n] || 'absent') + ' -> ' + (a[n] || 'absent'));
+}
+
+// List the relative requires of the overlaid harness that do not resolve in `oldRoot`.
+function unresolvedHarnessRequires(oldRoot) {
+    const missing = [];
+    for (const rel of HARNESS_OVERLAY) {
+        const file = path.join(oldRoot, rel);
+        if (!fs.existsSync(file)) continue;
+        for (const m of fs.readFileSync(file, 'utf8').matchAll(/require\(\s*['"](\.{1,2}\/[^'"]+)['"]\s*\)/g)) {
+            try { require.resolve(path.resolve(path.dirname(file), m[1])); }
+            catch (e) { missing.push(rel + ' -> ' + m[1]); }
+        }
+    }
+    return missing;
+}
+
+// Overlay the harness onto `oldRoot` and compare runtime dependencies.
+// Returns one { ok, label, detail } per check; an identical file overlays as a no-op.
+function harnessParity(repo, oldRoot) {
+    const results = [];
+    for (const rel of HARNESS_OVERLAY) {
+        const a = path.join(repo, rel), b = path.join(oldRoot, rel);
+        if (!fs.existsSync(a)) {
+            results.push({ ok: false, label: 'harness file present to overlay: ' + rel, detail: 'missing from the working tree' });
+            continue;
+        }
+        fs.mkdirSync(path.dirname(b), { recursive: true });
+        fs.copyFileSync(a, b);
+        const same = sha256File(a) === sha256File(b);
+        results.push({ ok: same, label: 'harness overlaid onto the old tree: ' + rel,
+            detail: same ? '' : 'copy did not take; the two sides would run different harnesses' });
+    }
+    const unresolved = unresolvedHarnessRequires(oldRoot);
+    results.push({ ok: unresolved.length === 0, label: 'overlaid harness resolves its relative requires in the old tree',
+        detail: unresolved.length ? 'the old src lacks modules the harness loads: ' + unresolved.join(', ') : '' });
+    const head = runtimeDependencies(repo), old = runtimeDependencies(oldRoot);
+    if (!head || !old) {
+        results.push({ ok: false, label: 'package.json present in both trees',
+            detail: 'missing from the ' + (head ? 'old tree' : 'working tree') });
+        return results;
+    }
+    const moved = movedDependencies(head, old);
+    results.push({ ok: moved.length === 0, label: 'runtime dependencies identical in both trees: package.json',
+        detail: moved.length ? 'the old src would run on node_modules it was never installed against: ' + moved.join(', ') : '' });
+    return results;
 }
 
 // --- db ---------------------------------------------------------------------
@@ -706,6 +875,44 @@ async function oracleDispensersAtBlock(q, blockIndex) {
                             oracle: r.oracle === null ? null : String(r.oracle) }));
 }
 
+// Return the N3 checks on the OLD side's witnesses, in run order. preGateOnly
+// marks a check that asserts pre-gate behaviour, which a near ref cannot show.
+function oldWitnessChecks(w) {
+    const v = w.batchVerdicts, pair = w.dispensesAt(A3), over = w.dispensesAt(A5), one = w.oracleOneFee;
+    const c = (preGateOnly, ok, label, detail) => ({ preGateOnly, ok, label, detail });
+    return [
+        c(true, v[0] === 'invalid: ISSUE (limit)',
+            'shape 1 (parent + 50 children): OLD rejects the whole batch on the per-action limit', 'got ' + JSON.stringify(v[0])),
+        c(true, v[1] === 'valid', 'shape 2 (251 commands): OLD has no cap and runs the batch', 'got ' + JSON.stringify(v[1])),
+        c(false, v[2] === 'valid', 'shape 3 (250 commands): OLD runs it', 'got ' + JSON.stringify(v[2])),
+        c(false, v[3] === 'invalid: ISSUE (limit)',
+            'shape 4 (two undotted ISSUEs): rejected on OLD too (pre-existing rule)', 'got ' + JSON.stringify(v[3])),
+        c(true, w.caretDot.length > 0 && !w.caretDot.some(s => s.includes('caret dot')),
+            'shape 5 (caret-dot ISSUE): OLD does NOT know the caret-dot rejection', 'got ' + JSON.stringify(w.caretDot)),
+        c(true, w.internedOrphan === true, 'shape 6 (parentless dotted ISSUE): OLD interned the tick for free',
+            'index_tickers has NOPARENT.7 = ' + w.internedOrphan),
+        c(true, v[4] === 'valid', 'shape 7 (gasless single-ISSUE batch): OLD has no aggregate pre-check', 'got ' + JSON.stringify(v[4])),
+        c(true, pair.length === 2 && pair.every(d => d.give === '10'),
+            'shape 8 (two dispensers, one payment): OLD fills BOTH off the same 1 BETA', JSON.stringify(pair)),
+        c(true, over.length === 1 && over[0].get === '5',
+            'shape 9 (overpaid dispenser): OLD records the WHOLE payment as get_amount', JSON.stringify(over)),
+        c(true, w.ordersOneFee.length === 3 && w.ordersOneFee.every(o => o.status === 'valid'),
+            'shape 10 (one ORDER\'s native fee, three ORDERs): OLD validates ALL THREE off one output', JSON.stringify(w.ordersOneFee)),
+        c(true, w.ordersOneFee.every(o => o.mode === 1),
+            'shape 10 really ran on the NATIVE fee lane (payment_mode 1), not the XCHAIN fallback',
+            JSON.stringify(w.ordersOneFee.map(o => o.mode))),
+        c(false, w.ordersThreeFee.length === 3 && w.ordersThreeFee.every(o => o.status === 'valid'),
+            'shape 11 (three ORDERs\' worth): all three valid on OLD (the not-everything-rejects control)', JSON.stringify(w.ordersThreeFee)),
+        c(true, one.length === 3 && one[0].status === 'valid' && one[1].status === 'valid',
+            'shape 12 (one oracle fee, two opens on that oracle): OLD validates BOTH off one output', JSON.stringify(one)),
+        c(false, one.length === 3 && one[2].oracle === ORACLE_B &&
+                 one[2].status === 'invalid: ORACLE_ADDRESS (missing oracle fee output)',
+            'shape 12: the UNPAID oracle\'s open is rejected for a missing output, on OLD too', JSON.stringify(one[2])),
+        c(false, w.oracleTwoFee.length === 2 && w.oracleTwoFee.every(d => d.status === 'valid'),
+            'shape 13 (two opens\' worth): both valid on OLD (the not-everything-rejects control)', JSON.stringify(w.oracleTwoFee)),
+    ];
+}
+
 async function countRows(q, table) {
     const rows = await q('SELECT COUNT(*) AS n FROM `' + table + '`');
     return Number(rows[0].n);
@@ -718,6 +925,12 @@ async function main() {
     const p    = dbParams();
     const NS   = process.env.TEST_DB_NS || 'xchain_test_a7';
     const DB   = { dec: NS + '_dec', OLD: NS + '_old', OFF: NS + '_off', ON: NS + '_on' };
+    if (!opts.oldRef) opts.oldRef = deriveOldRef(REPO);
+    if (!opts.oldRef) {
+        console.error('cannot derive the old ref: no commit in reach introduces ' + GATE +
+            ' to src/protocol_changes.js (shallow clone?); pass --old-ref');
+        process.exit(2);
+    }
 
     console.log('# A7 below-the-flag replay equivalence for ' + GATE);
     console.log('# old ref: ' + opts.oldRef + '   HEAD: ' + execSync('git rev-parse --short HEAD', { cwd: REPO }).toString().trim());
@@ -747,38 +960,11 @@ async function main() {
     // replaying old product code through a harness that mis-modelled execution count
     // would have measured the harness, not the code.
     //
-    // Only pure test scaffolding is overlaid. package.json stays a comparison,
-    // because overlaying it would hand the old tree a dependency set its src was
-    // never installed against, and a mismatch there is a real reason to stop.
-    const HARNESS_OVERLAY = [
-        'test/integration/setup/indexer-launcher.js',
-        'test/integration/setup/db-connection.js',
-        'test/integration/setup/equivalence.js',
-        'test/integration/setup/decoder-seeder.js',
-    ];
-    const HARNESS_ASSERT = ['package.json'];
+    // Only pure test scaffolding is overlaid. The runtime dependencies stay a
+    // comparison, because the old tree borrows HEAD's node_modules and a mismatch
+    // there would hand its src a dependency set it was never installed against.
     let harnessOk = true;
-    for (const rel of HARNESS_OVERLAY) {
-        const a = path.join(REPO, rel), b = path.join(oldRoot, rel);
-        if (!fs.existsSync(a)) {
-            harnessOk = false;
-            check(false, 'harness file present to overlay: ' + rel, 'missing from the working tree');
-            continue;
-        }
-        fs.mkdirSync(path.dirname(b), { recursive: true });
-        fs.copyFileSync(a, b);
-        const same = sha256File(a) === sha256File(b);
-        if (!same) harnessOk = false;
-        check(same, 'harness overlaid onto the old tree: ' + rel,
-            same ? '' : 'copy did not take; the two sides would run different harnesses');
-    }
-    for (const rel of HARNESS_ASSERT) {
-        const a = path.join(REPO, rel), b = path.join(oldRoot, rel);
-        const same = fs.existsSync(b) && sha256File(a) === sha256File(b);
-        if (!same) harnessOk = false;
-        check(same, 'harness file identical in both trees: ' + rel,
-            same ? '' : 'this file MOVED between ' + opts.oldRef + ' and HEAD; the comparison would confound harness with product');
-    }
+    for (const r of harnessParity(REPO, oldRoot)) harnessOk = check(r.ok, r.label, r.detail) && harnessOk;
     if (!harnessOk) { console.log('\nFAILED: harness parity'); process.exit(1); }
 
     // The src files that DID move: report them, so the reader knows what surface
@@ -823,11 +1009,12 @@ async function main() {
     // ---- run the three sides ---------------------------------------------
     section('sides');
     const sides = [
-        { key: 'OLD', root: oldRoot, gate: 'natural', db: DB.OLD, label: 'OLD (' + opts.oldRef + ')' },
-        { key: 'OFF', root: REPO,    gate: 'off',     db: DB.OFF, label: 'HEAD, flag UNARMED' },
-        { key: 'ON',  root: REPO,    gate: 'natural', db: DB.ON,  label: 'HEAD, flag genesis-active (control)' },
+        { key: 'OLD', root: oldRoot, gate: 'natural', db: DB.OLD },
+        { key: 'OFF', root: REPO,    gate: 'off',     db: DB.OFF },
+        { key: 'ON',  root: REPO,    gate: 'natural', db: DB.ON },
     ];
     const reports = {};
+    let pairing = null;
     for (const s of sides) {
         const env = Object.assign({}, process.env, {
             A7_SIDE_ROOT: s.root, A7_SIDE_GATE: s.gate,
@@ -843,25 +1030,20 @@ async function main() {
             process.exit(1);
         }
         reports[s.key] = JSON.parse(line.slice(SIDE_MARK.length));
-        info(s.key.padEnd(3) + ' ' + s.label.padEnd(42) + reports[s.key].blocks + ' blocks in ' +
+        // The mode is chosen from OLD's own runtime gate report, so it follows the
+        // code that actually ran; OLD runs first, so OFF and ON are labelled by it.
+        if (!pairing) pairing = selectPairing(chooseMode(reports.OLD.gate, opts.mode));
+        const label = s.key === 'OLD' ? 'OLD (' + opts.oldRef + ')' : pairing.sideLabels[s.key];
+        info(s.key.padEnd(3) + ' ' + label.padEnd(42) + reports[s.key].blocks + ' blocks in ' +
              (reports[s.key].ms / 1000).toFixed(1) + 's');
     }
 
+    // ---- mode: which side OLD must equal ----------------------------------
+    console.log('\n# mode: ' + pairing.summary + (opts.mode === 'auto' ? '' : ' (forced by --mode)'));
+
     // ---- N1: the gate really was where we said it was ---------------------
     section('N1 gate state proven per side');
-    check(reports.OLD.gate.registered === false,
-        'OLD does not know ' + GATE + ' at all',
-        reports.OLD.gate.registered ? 'the old ref already registers the flag; --old-ref is wrong' : '');
-    check(reports.OFF.gate.registered === true && reports.OFF.gate.regtest_time === UNARMED &&
-          reports.OFF.gate.mainnet_time === UNARMED,
-        'OFF registers ' + GATE + ' at the UNARMED sentinel on every network',
-        JSON.stringify(reports.OFF.gate));
-    check(reports.ON.gate.registered === true && reports.ON.gate.regtest_time === 0,
-        'ON registers ' + GATE + ' genesis-active on regtest (as shipped)',
-        JSON.stringify(reports.ON.gate));
-    check(reports.OLD.blocks === reports.OFF.blocks && reports.OFF.blocks === reports.ON.blocks,
-        'all three sides processed the same block count',
-        'OLD=' + reports.OLD.blocks + ' OFF=' + reports.OFF.blocks + ' ON=' + reports.ON.blocks);
+    for (const r of gateStateChecks(reports, pairing.mode)) check(r.ok, r.label, r.detail);
 
     // ---- witnesses on the OLD side ---------------------------------------
     section('N3 witnesses: what the OLD code actually did with the corpus');
@@ -869,108 +1051,108 @@ async function main() {
     for (const k of ['OLD', 'OFF', 'ON']) conns[k] = await connect(p, DB[k]);
     const q = { OLD: queryFnFor(conns.OLD), OFF: queryFnFor(conns.OFF), ON: queryFnFor(conns.ON) };
 
-    const wOld = await witnesses(q.OLD);
-    const wOn  = await witnesses(q.ON);
+    const w = { OLD: await witnesses(q.OLD), ON: await witnesses(q.ON) };
+    if (pairing.control === 'OFF') w.OFF = await witnesses(q.OFF);
+    const wOld = w.OLD;
     printWitnesses('OLD', wOld);
-    printWitnesses('ON ', wOn);
+    printWitnesses('ON ', w.ON);
+    if (w.OFF) printWitnesses('OFF', w.OFF);
 
-    check(wOld.batchVerdicts[0] === 'invalid: ISSUE (limit)',
-        'shape 1 (parent + 50 children): OLD rejects the whole batch on the per-action limit',
-        'got ' + JSON.stringify(wOld.batchVerdicts[0]));
-    check(wOld.batchVerdicts[1] === 'valid',
-        'shape 2 (251 commands): OLD has no cap and runs the batch',
-        'got ' + JSON.stringify(wOld.batchVerdicts[1]));
-    check(wOld.batchVerdicts[2] === 'valid',
-        'shape 3 (250 commands): OLD runs it',
-        'got ' + JSON.stringify(wOld.batchVerdicts[2]));
-    check(wOld.batchVerdicts[3] === 'invalid: ISSUE (limit)',
-        'shape 4 (two undotted ISSUEs): rejected on OLD too (pre-existing rule)',
-        'got ' + JSON.stringify(wOld.batchVerdicts[3]));
-    check(wOld.caretDot.length > 0 && !wOld.caretDot.some(s => s.includes('caret dot')),
-        'shape 5 (caret-dot ISSUE): OLD does NOT know the caret-dot rejection',
-        'got ' + JSON.stringify(wOld.caretDot));
-    check(wOld.internedOrphan === true,
-        'shape 6 (parentless dotted ISSUE): OLD interned the tick for free',
-        'index_tickers has NOPARENT.7 = ' + wOld.internedOrphan);
-    check(wOld.batchVerdicts[4] === 'valid',
-        'shape 7 (gasless single-ISSUE batch): OLD has no aggregate pre-check',
-        'got ' + JSON.stringify(wOld.batchVerdicts[4]));
-    check(wOld.dispensesAt(A3).length === 2 && wOld.dispensesAt(A3).every(d => d.give === '10'),
-        'shape 8 (two dispensers, one payment): OLD fills BOTH off the same 1 BETA',
-        JSON.stringify(wOld.dispensesAt(A3)));
-    check(wOld.dispensesAt(A5).length === 1 && wOld.dispensesAt(A5)[0].get === '5',
-        'shape 9 (overpaid dispenser): OLD records the WHOLE payment as get_amount',
-        JSON.stringify(wOld.dispensesAt(A5)));
-    check(wOld.ordersOneFee.length === 3 && wOld.ordersOneFee.every(o => o.status === 'valid'),
-        'shape 10 (one ORDER\'s native fee, three ORDERs): OLD validates ALL THREE off one output',
-        JSON.stringify(wOld.ordersOneFee));
-    check(wOld.ordersOneFee.every(o => o.mode === 1),
-        'shape 10 really ran on the NATIVE fee lane (payment_mode 1), not the XCHAIN fallback',
-        JSON.stringify(wOld.ordersOneFee.map(o => o.mode)));
-    check(wOld.ordersThreeFee.length === 3 && wOld.ordersThreeFee.every(o => o.status === 'valid'),
-        'shape 11 (three ORDERs\' worth): all three valid on OLD (the not-everything-rejects control)',
-        JSON.stringify(wOld.ordersThreeFee));
-    check(wOld.oracleOneFee.length === 3 &&
-          wOld.oracleOneFee[0].status === 'valid' && wOld.oracleOneFee[1].status === 'valid',
-        'shape 12 (one oracle fee, two opens on that oracle): OLD validates BOTH off one output',
-        JSON.stringify(wOld.oracleOneFee));
-    check(wOld.oracleOneFee.length === 3 && wOld.oracleOneFee[2].oracle === ORACLE_B &&
-          wOld.oracleOneFee[2].status === 'invalid: ORACLE_ADDRESS (missing oracle fee output)',
-        'shape 12: the UNPAID oracle\'s open is rejected for a missing output, on OLD too',
-        JSON.stringify(wOld.oracleOneFee[2]));
-    check(wOld.oracleTwoFee.length === 2 && wOld.oracleTwoFee.every(d => d.status === 'valid'),
-        'shape 13 (two opens\' worth): both valid on OLD (the not-everything-rejects control)',
-        JSON.stringify(wOld.oracleTwoFee));
+    // The checks a near ref skips are printed in their place, so the skip is visible.
+    const why = 'skipped: asserts pre-gate behaviour, and OLD already carries ' + GATE + ' (near-ref)';
+    const oldChecks = oldWitnessChecks(wOld), { skipped } = partitionWitnessChecks(pairing.mode, oldChecks);
+    for (const c of oldChecks) {
+        if (skipped.includes(c)) skip(c.label, why);
+        else check(c.ok, c.label, c.detail);
+    }
 
     // ---- THE A7 ASSERTION -------------------------------------------------
-    section('A7: OLD vs HEAD-with-the-flag-unarmed');
+    section(pairing.a7Title);
     const eq = require(path.join(REPO, 'test/integration/setup/equivalence.js'));
-    const stateOLD = await eq.captureDbState(q.OLD, { mode: 'strict' });
-    const stateOFF = await eq.captureDbState(q.OFF, { mode: 'strict' });
-    const stateON  = await eq.captureDbState(q.ON,  { mode: 'strict' });
+    const states = {}, chains = {};
+    for (const k of ['OLD', 'OFF', 'ON']) states[k] = await eq.captureDbState(q[k], { mode: 'strict' });
+    for (const k of ['OLD', 'OFF', 'ON']) chains[k] = await eq.readHashChain(q[k]);
+    assertEquivalence(eq, pairing, states, chains, w);
 
-    const chainOLD = await eq.readHashChain(q.OLD);
-    const chainOFF = await eq.readHashChain(q.OFF);
-    const chainON  = await eq.readHashChain(q.ON);
+    // ---- N2: the harness detects a divergence -----------------------------
+    section(pairing.controlTitle);
+    assertControlDiverges(eq, pairing, states, chains);
+    assertTallyReach(pairing, w);
+    printCoverage(pairing);
 
+    for (const k of ['OLD', 'OFF', 'ON']) { try { await conns[k].end(); } catch (e) {} }
+    try { await dbc.closeAll(); } catch (e) {}
+
+    if (!opts.keep) {
+        const a2 = await connect(p, undefined);
+        for (const name of Object.values(DB)) await a2.query('DROP DATABASE IF EXISTS `' + name + '`');
+        await a2.end();
+        fs.rmSync(workdir, { recursive: true, force: true });
+    } else {
+        info('kept: schemas ' + Object.values(DB).join(', ') + ' and old tree ' + workdir);
+    }
+
+    const held = pairing.mode === 'near-ref'
+        ? 'ALL ASSERTIONS HOLD (near-ref: OLD equals ON for the surfaces listed above; ' + skips + ' pre-gate check(s) skipped)'
+        : 'ALL ASSERTIONS HOLD (A7 evidence for the surfaces listed above)';
+    console.log(failures ? '\nFAILED: ' + failures + ' assertion(s)' : '\n' + held);
+    process.exit(failures ? 1 : 0);
+}
+
+// Assert OLD committed exactly what the paired side did: the consensus hash
+// chain and every table, plus the batch verdict list on a near ref.
+function assertEquivalence(eq, pairing, states, chains, w) {
+    const base = pairing.baseline, chainOLD = chains.OLD, near = pairing.mode === 'near-ref';
     let hashOk = true, hashErr = '';
-    try { eq.assertHashChainsEqual(chainOLD, chainOFF, 'OLD', 'OFF'); }
+    try { eq.assertHashChainsEqual(chainOLD, chains[base], 'OLD', base); }
     catch (e) { hashOk = false; hashErr = e.message; }
-    check(hashOk, 'consensus hash chain identical at all ' + chainOLD.length + ' blocks (ledger/actions/contracts + state)',
+    check(hashOk, 'consensus hash chain identical at all ' + chainOLD.length + ' blocks' + (near ? ' OLD vs ' + base : '') +
+                  ' (ledger/actions/contracts + state)',
         hashOk ? 'first block ' + chainOLD[0].block_index + ' ledger=' + String(chainOLD[0].ledger).slice(0, 16) + '...  ' +
                  'last block ' + chainOLD[chainOLD.length - 1].block_index + ' ledger=' +
                  String(chainOLD[chainOLD.length - 1].ledger).slice(0, 16) + '...'
                : hashErr);
 
-    const dOffOld = diffStates(stateOLD, stateOFF);
-    check(dOffOld.length === 0, 'every table byte-identical OLD vs OFF (' + Object.keys(stateOLD).length + ' tables compared, strict mode)',
-        dOffOld.length === 0
-            ? 'row totals: ' + Object.values(stateOLD).reduce((n, r) => n + r.length, 0)
-            : JSON.stringify(dOffOld, null, 2));
+    const d = diffStates(states.OLD, states[base]);
+    check(d.length === 0, 'every table byte-identical OLD vs ' + base + ' (' + Object.keys(states.OLD).length + ' tables compared, strict mode)',
+        d.length === 0
+            ? 'row totals: ' + Object.values(states.OLD).reduce((n, r) => n + r.length, 0)
+            : JSON.stringify(d, null, 2));
+    if (!near) return;
 
-    // ---- N2: the harness detects a divergence -----------------------------
-    section('N2 negative control: the SAME comparator against the flag ON');
-    const dOnOld = diffStates(stateOLD, stateON);
-    check(dOnOld.length > 0,
-        'flipping the gate ON moves committed state (so a pass above is not vacuous)',
-        dOnOld.length > 0
-            ? dOnOld.length + ' tables differ: ' + dOnOld.map(d => d.table + '(' + d.aRows + '->' + d.bRows + ')').join(', ')
-            : 'ON matched OLD: the corpus no longer reaches the gated code and the A7 pass above proves NOTHING');
+    const a = JSON.stringify(w.OLD.batchVerdicts), b = JSON.stringify(w[base].batchVerdicts);
+    check(a === b, 'batch verdict lists identical OLD vs ' + base + ' (' + w.OLD.batchVerdicts.length + ' batches)',
+        a === b ? a : 'OLD=' + a + ' ' + base + '=' + b);
+}
 
-    let onHashDiverges = false;
-    try { eq.assertHashChainsEqual(chainOLD, chainON, 'OLD', 'ON'); }
-    catch (e) { onHashDiverges = true; }
-    check(onHashDiverges, 'and it moves the CONSENSUS HASH CHAIN, not just local rows',
-        onHashDiverges ? 'first divergent block reported by the same assertHashChainsEqual the pass above used'
-                       : 'the gate moved rows but not the hash chain, which would mean the comparison above is weaker than it looks');
+// Assert the control side differs from OLD in committed state, in the hash
+// chain, and in the tables the gate is supposed to move.
+function assertControlDiverges(eq, pairing, states, chains) {
+    const ctl = pairing.control;
+    const d = diffStates(states.OLD, states[ctl]);
+    check(d.length > 0, pairing.controlMoves,
+        d.length > 0
+            ? d.length + ' tables differ: ' + d.map(x => x.table + '(' + x.aRows + '->' + x.bRows + ')').join(', ')
+            : ctl + ' matched OLD: the corpus no longer reaches the gated code and the A7 pass above proves NOTHING');
+
+    let hashDiverges = false;
+    try { eq.assertHashChainsEqual(chains.OLD, chains[ctl], 'OLD', ctl); }
+    catch (e) { hashDiverges = true; }
+    check(hashDiverges, 'and it moves the CONSENSUS HASH CHAIN, not just local rows',
+        hashDiverges ? 'first divergent block reported by the same assertHashChainsEqual the pass above used'
+                     : 'the gate moved rows but not the hash chain, which would mean the comparison above is weaker than it looks');
 
     // Targeted: the tables the change is SUPPOSED to move must be among them.
-    const movedTables = new Set(dOnOld.map(d => d.table));
+    const movedTables = new Set(d.map(x => x.table));
     for (const t of ['batches', 'issues', 'index_tickers', 'dispenses', 'dispensers'])
         check(movedTables.has(t), 'control moves `' + t + '` (the surface this spec changes)',
             movedTables.has(t) ? '' : 'the corpus does not reach the gated code that writes ' + t);
+}
 
-    // And the shapes that must NOT move: shape 3 and shape 4 verdicts.
+// Assert the flag-ON side reaches both fee tallies, and that the shapes the gate
+// must not move reach the same verdict on the control side as on OLD.
+function assertTallyReach(pairing, w) {
+    const wOld = w.OLD, wOn = w.ON, wCtl = w[pairing.control], ctl = pairing.control;
     // The native-fee tally specifically: with the flag ON, one command's worth must
     // fund exactly one command, and three commands' worth must still fund three.
     const onValidOne   = wOn.ordersOneFee.filter(o => o.status === 'valid').length;
@@ -995,22 +1177,30 @@ async function main() {
     check(onOracleSecond.includes('insufficient oracle fee'),
         'and it fails with the TALLY\'s error string, not the missing-output one (attributable to oracleFeeConsumed)',
         'second open on the paid oracle: ' + JSON.stringify(onOracleSecond));
-    check(wOn.oracleOneFee.length === 3 &&
-          wOn.oracleOneFee[2].status === wOld.oracleOneFee[2].status,
+    check(wCtl.oracleOneFee.length === 3 &&
+          wCtl.oracleOneFee[2].status === wOld.oracleOneFee[2].status,
         'and the UNPAID oracle\'s open still reports the MISSING-output verdict, unchanged by the gate',
         'OLD=' + JSON.stringify(wOld.oracleOneFee[2] && wOld.oracleOneFee[2].status) +
-        ' ON=' + JSON.stringify(wOn.oracleOneFee[2] && wOn.oracleOneFee[2].status));
+        ' ' + ctl + '=' + JSON.stringify(wCtl.oracleOneFee[2] && wCtl.oracleOneFee[2].status));
     check(wOn.oracleTwoFee.length === 2 && wOn.oracleTwoFee.every(d => d.status === 'valid'),
         'and two opens\' worth still funds two (the oracle tally drains, it does not just reject Mode B)',
         JSON.stringify(wOn.oracleTwoFee));
 
-    check(wOn.batchVerdicts[2] === wOld.batchVerdicts[2] && wOn.batchVerdicts[3] === wOld.batchVerdicts[3],
-        'control is TARGETED: the exactly-250 batch and the two-undotted batch reach the same verdict with the flag ON',
+    // And the shapes that must NOT move: shape 3 and shape 4 verdicts.
+    check(wCtl.batchVerdicts[2] === wOld.batchVerdicts[2] && wCtl.batchVerdicts[3] === wOld.batchVerdicts[3],
+        'control is TARGETED: the exactly-250 batch and the two-undotted batch reach the same verdict with ' + pairing.controlName,
         'OLD=' + JSON.stringify([wOld.batchVerdicts[2], wOld.batchVerdicts[3]]) +
-        ' ON=' + JSON.stringify([wOn.batchVerdicts[2], wOn.batchVerdicts[3]]));
+        ' ' + ctl + '=' + JSON.stringify([wCtl.batchVerdicts[2], wCtl.batchVerdicts[3]]));
+}
 
-    // ---- coverage statement ----------------------------------------------
+// Print what this run does and does not cover, so a green run is not quoted for more.
+function printCoverage(pairing) {
     section('coverage of this run');
+    if (pairing.mode === 'near-ref') {
+        info('NEAR-REF MODE: OLD already carries ' + GATE + ', so this run proves the range under');
+        info('  test commits exactly what OLD committed with the gate ON. It does NOT prove');
+        info('  below-the-flag equivalence; that needs an OLD ref cut before the gate existed.');
+    }
     info('COVERED, driven on both sides: the batch limit scan (250-command cap, dotted-TICK');
     info('  exemption, error precedence), the caret-dot TICK rejection, the ticker-intern');
     info('  gating, the aggregate gas pre-check, R5\'s native-coin fee ledger on the NATIVE');
@@ -1030,21 +1220,6 @@ async function main() {
     info('  What IS pinned: an unpaid oracle\'s sub-command reports the MISSING-output verdict');
     info('  identically on every side, so the paid oracle\'s exhausted pool is not leaking into');
     info('  it as a blanket rejection.');
-
-    for (const k of ['OLD', 'OFF', 'ON']) { try { await conns[k].end(); } catch (e) {} }
-    try { await dbc.closeAll(); } catch (e) {}
-
-    if (!opts.keep) {
-        const a2 = await connect(p, undefined);
-        for (const name of Object.values(DB)) await a2.query('DROP DATABASE IF EXISTS `' + name + '`');
-        await a2.end();
-        fs.rmSync(workdir, { recursive: true, force: true });
-    } else {
-        info('kept: schemas ' + Object.values(DB).join(', ') + ' and old tree ' + workdir);
-    }
-
-    console.log(failures ? '\nFAILED: ' + failures + ' assertion(s)' : '\nALL ASSERTIONS HOLD (A7 evidence for the surfaces listed above)');
-    process.exit(failures ? 1 : 0);
 }
 
 async function witnesses(qf) {
@@ -1082,3 +1257,17 @@ function printWitnesses(label, w) {
     info(label + ' Mode B DISPENSERs  2x oracle fee: ' + JSON.stringify(w.oracleTwoFee));
     info(label + ' row counts: ' + JSON.stringify(w.counts));
 }
+
+if (require.main === module) {
+    if (process.argv.includes('--side')) {
+        runSide().catch(e => { console.error('SIDE ERROR: ' + (e && e.stack || e)); process.exit(1); });
+    } else {
+        main().catch(e => { console.error('ERR ' + (e && e.stack || e)); process.exit(1); });
+    }
+}
+
+module.exports = {
+    deriveOldRef, harnessParity, movedDependencies, HARNESS_OVERLAY, GATE,
+    parseArgs, chooseMode, selectPairing, gateStateChecks, oldWitnessChecks, partitionWitnessChecks,
+    CORPUS_ADDRESSES: { A3, A5, ORACLE_B },
+};

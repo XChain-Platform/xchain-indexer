@@ -20,6 +20,8 @@
  *
  ********************************************************************/
 
+const marketExpiration = require('../market_expiration');
+
 const { exactU64 } = require('../database/exact_u64.js');
 
 // findOrderMatches' candidate query: every open order from another address that takes the
@@ -219,6 +221,12 @@ module.exports = {
         // Lookup any matching orders from different addresses (not SOURCE)
         let query = ORDER_MATCH_CANDIDATES_SQL;
         let args = [action_index, source_id];
+        if(marketExpiration.active(this.config, data)){
+            query = query.replace("s2.status='open'", "s2.status='open' AND " +
+                marketExpiration.effectiveExpirationSql('order', 'o2') + ' >= ? AND ' +
+                marketExpiration.effectiveExpirationSql('order', 'o1') + ' >= ?');
+            args.push(data['BLOCK_TIME'], data['BLOCK_TIME']);
+        }
         let results = await this.doQuery(query, args);
         if(results.length > 0){
             matches = await this.getOrderInfoBatch(results);

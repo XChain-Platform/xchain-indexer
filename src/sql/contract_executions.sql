@@ -25,7 +25,7 @@ CREATE TABLE contract_executions (
     error_message       TEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci,
     emitted_count       INT UNSIGNED NOT NULL DEFAULT 0,
     block_index         BIGINT UNSIGNED NOT NULL,
-    assembler_action_index BIGINT UNSIGNED,             -- deferred chunked DEPLOY: the pending assembler this constructor row consumed; NULL for inline and self-completed deploys
+    assembler_action_index BIGINT UNSIGNED,             -- Record the pending assembler or winning carrier; leave NULL when no chunk group was consumed
     fee_payment_mode    TINYINT UNSIGNED                 -- DEPLOY constructors and EXECUTEs: 1 native, 2 XCHAIN
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_general_ci;
 
@@ -34,3 +34,5 @@ CREATE        INDEX contract_index         ON contract_executions (contract_inde
 CREATE        INDEX caller_id              ON contract_executions (caller_id);
 CREATE        INDEX block_index            ON contract_executions (block_index);
 CREATE        INDEX assembler_action_index ON contract_executions (assembler_action_index);
+CREATE        INDEX gas_used               ON contract_executions (gas_used, action_index);
+CREATE        INDEX method_name ON contract_executions (method_name(191), action_index);

@@ -8,12 +8,9 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 //
-// getstakeweightsbycapability and the rules-aware attestation set. The RPC serves the committed
-// weight read as it is, with its truncation flag, and applies the rules filter to no capability.
-// The attestation parity case with the chain responsible set is written and skipped: serving
-// the filtered set changes what the hub mirrors for the off-BTC verifier, so it waits for an
-// activation decision. The filter is armed with a busted require cache, the way
-// rollcall_gates_filter.test.js arms it, and every module that holds a binding to it is reloaded.
+// The default weight read remains raw. Opt-in attestation reads use the same
+// rolled-gates filter as the chain responsible set and preserve truncation.
+// Reload every module holding a filter binding when arming the test network.
 
 'use strict';
 
@@ -108,23 +105,24 @@ describe('getstakeweightsbycapability serves the committed weight read @regressi
         assert.deepStrictEqual(res.validators.map(v => v.pubkey), [PK_A, PK_B, PK_C]);
     });
 
-    it('applies the rules filter to no capability today, so no rolled gates are read', async function () {
+    it('leaves every default capability read raw without a rules echo or gate query', async function () {
         sinon.stub(observability.getLogger(), 'info');
-        for(const capability of ['price', 'cross_chain', 'oracle_publish']){
+        for(const capability of ['attestation', 'price', 'cross_chain', 'oracle_publish']){
             const view = makeView(rows, needed, false);
             const res = await rpcFor(view).getstakeweightsbycapability({ capability, block_index: BLOCK });
-            assert.strictEqual(res.count, 3, capability);
+            assert.strictEqual(JSON.stringify(res), JSON.stringify({
+                capability, block_index: BLOCK, count: 3, source_count: 3,
+                truncated: false, validators: rows,
+            }), capability);
+            assert.strictEqual(Object.hasOwn(res, 'rules_filtered'), false);
             assert.strictEqual(view.gateReads, 0, capability);
         }
     });
 
-    // Owed: enable once the weighted RPC serves the rules-aware attestation set. It drives the
-    // real armed filter and the real resolveResponsibleSet, and fails while the RPC still
-    // returns the validator the chain drops.
-    it.skip('answers the same attestation keys the chain ranks for one request, dropping a validator whose gates are not a superset', async function () {
+    it('answers the same attestation keys the chain ranks for one request, dropping a validator whose gates are not a superset', async function () {
         sinon.stub(observability.getLogger(), 'info');
         const view = makeView(rows, needed, false);
-        const res = await rpcFor(view).getstakeweightsbycapability({ capability: 'attestation', block_index: BLOCK });
+        const res = await rpcFor(view).getstakeweightsbycapability({ capability: 'attestation', block_index: BLOCK, rules_filtered: true });
         const chain = Object.assign({}, mods.responsible, {
             config: { NETWORK: 'regtest' },
             indexerDb: view,
@@ -134,4 +132,74 @@ describe('getstakeweightsbycapability serves the committed weight read @regressi
         assert.ok(!resolved.includes(PK_A), 'the chain drops the validator the gates refuse');
         assert.deepStrictEqual(res.validators.map(v => v.pubkey).sort(), resolved.slice().sort());
     });
+
+    it('filters only opted-in attestation weights, echoes true and preserves truncation', async function () {
+        sinon.stub(observability.getLogger(), 'info');
+        const view = makeView(rows, needed, true);
+        const read = sinon.spy(view, 'getStakeWeightsByCapability');
+        const gatesRead = sinon.spy(view, 'getRollcallGatesForFilter');
+        const res = await rpcFor(view).getstakeweightsbycapability({
+            capability: 'attestation', block_index: BLOCK, min_stake: '5', rules_filtered: true,
+        });
+        assert.deepStrictEqual(res.validators, rows.slice(1));
+        assert.strictEqual(res.rules_filtered, true);
+        assert.strictEqual(res.truncated, true);
+        assert.strictEqual(res.count, 2);
+        assert.strictEqual(res.source_count, 2);
+        assert.deepStrictEqual(read.firstCall.args, ['attestation', BLOCK, '5']);
+        assert.strictEqual(gatesRead.firstCall.args[0], BLOCK);
+        assert.deepStrictEqual(await view.getStakeWeightsByCapability(), Object.assign(rows.slice(), { truncated: true }));
+    });
+
+    it('does not filter or echo for other capabilities even when opted in', async function () {
+        sinon.stub(observability.getLogger(), 'info');
+        for(const capability of ['price', 'cross_chain', 'oracle_publish']){
+            const view = makeView(rows, needed, false);
+            const res = await rpcFor(view).getstakeweightsbycapability({
+                capability, block_index: BLOCK, rules_filtered: true,
+            });
+            assert.deepStrictEqual(res.validators, rows);
+            assert.strictEqual(Object.hasOwn(res, 'rules_filtered'), false);
+            assert.strictEqual(view.gateReads, 0);
+        }
+    });
+
+    it('requires literal true to opt in', async function () {
+        sinon.stub(observability.getLogger(), 'info');
+        for(const rules_filtered of [false, null, 'true', 1]){
+            const view = makeView(rows, needed, false);
+            const res = await rpcFor(view).getstakeweightsbycapability({
+                capability: 'attestation', block_index: BLOCK, rules_filtered,
+            });
+            assert.deepStrictEqual(res.validators, rows);
+            assert.strictEqual(Object.hasOwn(res, 'rules_filtered'), false);
+            assert.strictEqual(view.gateReads, 0);
+        }
+    });
+
+    it('echoes an opted-in read on an unarmed network without reading gates', async function () {
+        sinon.stub(observability.getLogger(), 'info');
+        const inertMods = reload('off');
+        try {
+            const view = makeView(rows, needed, false);
+            const res = await rpcOver(inertMods, view).getstakeweightsbycapability({
+                capability: 'attestation', block_index: BLOCK, rules_filtered: true,
+            });
+            assert.strictEqual(res.rules_filtered, true);
+            assert.deepStrictEqual(res.validators, rows);
+            assert.strictEqual(view.gateReads, 0);
+        } finally { mods = reload('armed'); }
+    });
+
+    it('returns an error without an echo when the rolled-gates read fails', async function () {
+        sinon.stub(observability.getLogger(), 'info');
+        sinon.stub(observability.getLogger(), 'error');
+        const view = makeView(rows, needed, false);
+        view.getRollcallGatesForFilter = async () => { throw new Error('read failed'); };
+        const res = await rpcFor(view).getstakeweightsbycapability({
+            capability: 'attestation', block_index: BLOCK, rules_filtered: true,
+        });
+        assert.deepStrictEqual(res, { error: 'failed to look up stake weights' });
+    });
+
 });

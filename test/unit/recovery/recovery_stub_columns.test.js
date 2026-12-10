@@ -10,14 +10,12 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
-process.env.INDEXER_COIN = 'DOGE';
-process.env.INDEXER_NETWORK = 'regtest';
-
 const assert = require('assert');
 
 const { memDb } = require('../../helpers/recovery_stubs.js');
 
 describe('recovery stub checkpoint columns @regression @tier1', function(){
+    require('../../helpers/indexer_env.js').useIndexerEnv('DOGE', 'regtest');
     it('maps state_checkpoints INSERT values by their named columns', async function(){
         let columns = [
             'validator_signatures', 'rules_digest', 'supersedes_from', 'snapshot_block',

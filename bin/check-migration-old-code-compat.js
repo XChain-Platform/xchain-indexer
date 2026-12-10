@@ -84,6 +84,51 @@ const Utility  = require(path.join(REPO, 'src/utility.js'));
 // Statements copied verbatim from the OLD tree. Extend this when a migration
 // touches a table that is not listed; an unlisted affected table fails the run.
 const OLD_STATEMENTS = {
+    // Copied verbatim from `git show a58d3004b6da26b4fb4f1fcef5d01afc40744a1f:src/db/blocks/index.js`.
+    blocks: {
+        insert: 'INSERT INTO blocks (block_time, ledger_hash_id, actions_hash_id, contract_hash_id, state_hash_id, block_index) values (?, ?, ?, ?, ?, ?)',
+        update: `UPDATE
+                        blocks
+                    SET
+                        block_time=?,
+                        ledger_hash_id=?,
+                        actions_hash_id=?,
+                        contract_hash_id=?,
+                        state_hash_id=?
+                    WHERE
+                        block_index=?`,
+        exists: 'SELECT id FROM blocks WHERE block_index=? LIMIT 1',
+    },
+    // Copied verbatim from `git show a58d3004b6da26b4fb4f1fcef5d01afc40744a1f:src/db/contracts/index.js`.
+    contracts: {
+        exists: 'SELECT action_index FROM contracts WHERE action_index=? LIMIT 1',
+        update: `UPDATE contracts SET
+                        source_id=?, code=?, code_hash=?, api_version=?, status_id=?, block_index=?,
+                        cooldown_blocks=?, slash_destination_id=?,
+                        meta_name=?, meta_description=?, meta_version=?, meta_json=?
+                    WHERE action_index=?`,
+        insert: `INSERT INTO contracts
+                        (source_id, code, code_hash, api_version, status_id, block_index,
+                         cooldown_blocks, slash_destination_id,
+                         meta_name, meta_description, meta_version, meta_json, action_index)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    },
+    // Copied verbatim from `git show a58d3004b6da26b4fb4f1fcef5d01afc40744a1f:src/db/contracts/index.js`.
+    contract_executions: {
+        exists: 'SELECT action_index FROM contract_executions WHERE action_index=? LIMIT 1',
+        update: `UPDATE contract_executions SET
+                        contract_index=?, caller_id=?, method_name=?, input_params=?,
+                        gas_used=?, gas_limit=?, status_id=?, error_message=?,
+                        emitted_count=?, block_index=?,
+                        assembler_action_index=?, fee_payment_mode=?
+                    WHERE action_index=?`,
+        insert: `INSERT INTO contract_executions
+                        (contract_index, caller_id, method_name, input_params,
+                         gas_used, gas_limit, status_id, error_message,
+                         emitted_count, block_index,
+                         assembler_action_index, fee_payment_mode, action_index)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    },
     gated_files: {
         insert: 'INSERT INTO gated_files (action_index, gate_ticker, encryption_method, key_hash, status_id, raw_data) values (?, ?, ?, ?, ?, ?)',
         update: 'UPDATE gated_files SET gate_ticker=?, encryption_method=?, key_hash=?, status_id=?, raw_data=? WHERE action_index=?',
@@ -722,7 +767,10 @@ async function main(){
             const sect = await raw('SELECT DISTINCT section_index AS s FROM anchor_actions');
             if(sect.length !== 1 || Number(sect[0].s) !== 0)
                 throw new Error('an old writer\'s rows must all land at section 0, saw ' + JSON.stringify(sect));
-            notes.push('anchor_actions: old insert/update/exists/max-seq all OK, every old row at section 0');
+            const digests = await raw('SELECT body_sha256 FROM anchor_actions');
+            if(digests.some(row => row.body_sha256 !== null))
+                throw new Error('old archive writers must leave body_sha256 NULL');
+            notes.push('anchor_actions: old insert/update/exists/max-seq all OK, every old row at section 0 with NULL body_sha256');
         }
         if(affected.includes('state_tree_roots')){
             const S = OLD_STATEMENTS.state_tree_roots;

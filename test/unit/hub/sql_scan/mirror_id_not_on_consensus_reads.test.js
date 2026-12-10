@@ -42,6 +42,8 @@ const INDIRECT_SITES = [
     'database/migration_tables.js',
     'database/startup_assertions.js',
     'lists/rematch.js',
+    // Table names come from the literal type order, swap or dispenser at every call site.
+    'market_expiration.js',
     'misc/index.js',
 ];
 

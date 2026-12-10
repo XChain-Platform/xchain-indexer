@@ -17,10 +17,10 @@
 const { canonicalBatchCrc } = require('../v3_canonical.js');
 
 const ARCHIVE_FIELDS = [
-    'MATCH_BATCH_SEQ', 'MATCH_COUNT', 'BATCH_CRC32', 'TOTAL_CHUNKS', 'ARCHIVE_B64'
+    'MATCH_BATCH_SEQ', 'MATCH_COUNT', 'BATCH_CRC32', 'TOTAL_CHUNKS', 'BODY_SHA256', 'ARCHIVE_B64'
 ];
 
-const WRAPPER_FIELDS = ['MATCH_COUNT', 'BATCH_CRC32', 'TOTAL_CHUNKS'];
+const WRAPPER_FIELDS = ['MATCH_COUNT', 'BATCH_CRC32', 'TOTAL_CHUNKS', 'BODY_SHA256'];
 
 const CHAIN_FIELDS = [
     'CHAIN', 'BLOCK_INDEX_CHECKPOINTED', 'BLOCK_HASH', 'LEDGER_HASH',
@@ -38,6 +38,7 @@ function chainRow(data, section, sectionIndex, archive){
         MATCH_BATCH_SEQ: null,
         MATCH_COUNT: null,
         BATCH_CRC32: null,
+        BODY_SHA256: null,
         TOTAL_CHUNKS: null,
         CHUNK_INDEX: null,
         ARCHIVE_B64: null

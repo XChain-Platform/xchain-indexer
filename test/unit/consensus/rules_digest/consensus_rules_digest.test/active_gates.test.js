@@ -24,9 +24,9 @@ const { assert, crd, stubRegistryRow } = require('./helpers/consensus_rules_dige
 // the indexer's own instance of the same guard, so a one-sided edit here cannot pass by
 // running only on the other repo.
 describe('consensus_rules_digest: knownGateKeys() and activeGatesAt() (D88)', function () {
-    it('is sorted, has 49 entries, and contains the gates the last trains append', function () {
+    it('is sorted, has 51 entries, and contains the gates the last trains append', function () {
         const keys = crd.knownGateKeys();
-        assert.strictEqual(keys.length, 50, 'SHARED_GATES total entry count moved; re-derive this floor before changing it');
+        assert.strictEqual(keys.length, 51, 'SHARED_GATES total entry count moved; re-derive this floor before changing it');
         assert.deepStrictEqual(keys, [...keys].sort());
         for (const k of [
             'attest_zero_conf_activation.ATTEST_ZERO_CONF_ACTIVATION',
@@ -67,7 +67,8 @@ describe('consensus_rules_digest: knownGateKeys() and activeGatesAt() (D88)', fu
             'remote_token_admission_activation.REMOTE_TOKEN_ADMISSION_ACTIVATION',
             'archive_rollcall_presence_activation.ARCHIVE_ROLLCALL_PRESENCE_ACTIVATION',
             'checkpoint_supersede_activation.CHECKPOINT_SUPERSEDE_ACTIVATION',
-            'revive_discriminator_activation.REVIVE_DISCRIMINATOR_ACTIVATION'
+            'revive_discriminator_activation.REVIVE_DISCRIMINATOR_ACTIVATION',
+            'attest_chain_response_activation.ATTEST_CHAIN_RESPONSE_ACTIVATION'
         ]) assert.ok(keys.includes(k), 'missing ' + k);
     });
 });
@@ -88,7 +89,8 @@ describe('consensus_rules_digest: knownGateKeys() and activeGatesAt() (D88)', fu
     it('digests to the pinned value, which moved when the v0.19.0 cut armed the bridge on testnet (and again at the 16:33Z ladder re-cut, and again when LTC:testnet mirror admission shipped null under dq4 (a))', function () {
         // Moved again when the v0.23.0 cut armed its testnet flag days, and again when the
         // v0.24.0 cut armed its testnet heights and instant, and again when the v0.27.0 cut
-        // armed its eight testnet gates; re-derived with the
+        // armed its eight testnet gates, and again when the ATTEST chain response moved to
+        // BTC testnet 166300; re-derived with the
         // command above, equal to the hub suite's value.
         // Every gate module still on disk, not just the admission one: the family's arming
         // lever is shared, so the anchor-attest gate resolves from the same variable and a
@@ -108,7 +110,7 @@ describe('consensus_rules_digest: knownGateKeys() and activeGatesAt() (D88)', fu
             for (const [p] of saved) delete require.cache[p];
             const fresh = require('../../../../../src/consensus_rules_digest.js');
             assert.strictEqual(fresh.computeConsensusRulesDigest().digest,
-                '25282a23d7db93f7bbadd54f1c28bde17a116bfa5b9995290e5610ef556846e3',
+                '9d45709397654e3854a8c391bb5c3fb6e4c8b57e7f1e3adc7f2e759a5cd71c82',
                 'the consensus rules digest moved; a gate was added, removed, reordered or re-armed');
         } finally {
             for (const [p, mod] of saved) { if (mod === undefined) delete require.cache[p]; else require.cache[p] = mod; }
@@ -147,7 +149,7 @@ describe('consensus_rules_digest: knownGateKeys() and activeGatesAt() (D88)', fu
                 'list_share_producer_activation', 'list_meta_activation', 'mirror_admission_margin_activation',
                 'order_match_price_cross_activation', 'remote_token_admission_activation',
                 'archive_rollcall_presence_activation', 'checkpoint_supersede_activation',
-                'revive_discriminator_activation'],
+                'revive_discriminator_activation', 'attest_chain_response_activation'],
             'the family must follow the bridge gate, then the later shared gates must remain appended');
     });
 

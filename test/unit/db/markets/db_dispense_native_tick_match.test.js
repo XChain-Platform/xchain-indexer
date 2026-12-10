@@ -42,6 +42,8 @@ const Database          = require('../../../../src/db');
 const gateRegistry      = require('../../../../src/consensus/gate_registry');
 
 const FLAG_DAY = gateRegistry.get('dispense_cancelling_match_activation.DISPENSE_CANCELLING_MATCH_ACTIVATION').mainnet; // 1786060800
+// Triggers sit at the mainnet expiry-cap height so the expiry time stays a bound argument.
+const EXPIRY_HEIGHT = gateRegistry.get('order_expiry_cap_activation.ORDER_EXPIRY_CAP_ACTIVATION').mainnet;
 
 // Build a Database with an injected config + a captured doQuery.
 function dbFor(network) {
@@ -74,7 +76,7 @@ function matchCall(db) {
 function nativeData(blockTime) {
     return {
         COIN: 'BTC', COIN_TICK: null, COIN_DESTINATION: 'addr1',
-        COIN_AMOUNT: '1', BLOCK_TIME: blockTime, BLOCK_INDEX: 100, ACTION_INDEX: 1
+        COIN_AMOUNT: '1', BLOCK_TIME: blockTime, BLOCK_INDEX: EXPIRY_HEIGHT, ACTION_INDEX: 1
     };
 }
 
@@ -82,7 +84,7 @@ function nativeData(blockTime) {
 function tokenData(blockTime) {
     return {
         COIN: 'BTC', COIN_TICK: 'PEPECASH', COIN_DESTINATION: 'addr1',
-        COIN_AMOUNT: '10000000', BLOCK_TIME: blockTime, BLOCK_INDEX: 100, ACTION_INDEX: 1
+        COIN_AMOUNT: '10000000', BLOCK_TIME: blockTime, BLOCK_INDEX: EXPIRY_HEIGHT, ACTION_INDEX: 1
     };
 }
 
@@ -98,8 +100,8 @@ describe('DISPENSE native-tick match gate (findMatchingDispensers wrong-asset se
             const { query, args } = matchCall(db);
             assert.doesNotMatch(query, /d1\.get_tick_id IS NULL/, 'IS NULL predicate must NOT leak below activation');
             assert.doesNotMatch(query, /d1\.get_tick_id=\?/, 'no equality ticker bound on the native path');
-            // Legacy arg shape: only [coin_id, destination_id], no ticker arg appended.
-            assert.strictEqual(args.length, 2, 'native branch below flag-day binds only coin_id + destination_id');
+            // Expiry filtering is height-gated independently of the native tick predicate.
+            assert.deepStrictEqual(args, [1, 7, FLAG_DAY - 1]);
         });
 
         it('mainnet at/after the flag-day constrains the native branch to get_tick_id IS NULL', async function () {
@@ -108,7 +110,7 @@ describe('DISPENSE native-tick match gate (findMatchingDispensers wrong-asset se
             const { query, args } = matchCall(db);
             assert.match(query, /d1\.get_tick_id IS NULL/, 'native branch must exclude token-priced dispensers at/after activation');
             assert.doesNotMatch(query, /d1\.get_tick_id=\?/, 'IS NULL predicate takes no bound argument');
-            assert.strictEqual(args.length, 2, 'IS NULL predicate adds no argument');
+            assert.deepStrictEqual(args, [1, 7, FLAG_DAY]);
         });
 
         it('testnet is active from genesis (2.0.0 cohort): native branch constrained even at time 0', async function () {
@@ -134,7 +136,7 @@ describe('DISPENSE native-tick match gate (findMatchingDispensers wrong-asset se
             const { query, args } = matchCall(db);
             assert.match(query, /d1\.get_tick_id=\?/, 'token path keeps the equality ticker predicate');
             assert.doesNotMatch(query, /d1\.get_tick_id IS NULL/, 'token path never uses the IS NULL branch');
-            assert.strictEqual(args.length, 3, 'token path appends the ticker id argument');
+            assert.deepStrictEqual(args, [1, 7, 42, FLAG_DAY - 1]);
         });
 
         it('mainnet at/after the flag-day still binds the ticker equality predicate', async function () {
@@ -143,7 +145,7 @@ describe('DISPENSE native-tick match gate (findMatchingDispensers wrong-asset se
             const { query, args } = matchCall(db);
             assert.match(query, /d1\.get_tick_id=\?/, 'token path unchanged at/after activation');
             assert.doesNotMatch(query, /d1\.get_tick_id IS NULL/, 'token path never uses the IS NULL branch');
-            assert.strictEqual(args.length, 3, 'token path appends the ticker id argument');
+            assert.deepStrictEqual(args, [1, 7, 42, FLAG_DAY]);
         });
     });
 });

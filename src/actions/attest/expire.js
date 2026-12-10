@@ -32,6 +32,7 @@
 
 const { rethrowIfInfraFault } = require('../../consensus/fault_guard.js');
 const { getLogger } = require('../../observability/index.js');
+const { logField } = require('../../util/log_field.js');
 
 module.exports = {
     // ATTEST v2: Expire (system-synthesized)
@@ -66,9 +67,9 @@ module.exports = {
 
         data['STATUS'] = 'valid';
 
-        getLogger().info("\t ATTEST v2 : id=" + requestId.substring(0,16) + '...' +
-                    ' : deadline=' + request.deadline_block +
-                    ' : block=' + data['BLOCK_INDEX']);
+        getLogger().info("\t ATTEST v2 : id=" + logField(requestId.substring(0,16)) + '...' +
+                    ' : deadline=' + logField(request.deadline_block) +
+                    ' : block=' + logField(data['BLOCK_INDEX']));
 
         // Flip request status to 'expired' (resolved_block anchors the flip for the
         // reorg-rollback reset; without it a reorged expiry stayed terminal and

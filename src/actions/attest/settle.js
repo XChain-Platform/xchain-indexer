@@ -28,6 +28,9 @@ const wid     = require('../../consensus/gates/attest_responsible_widening_gate.
 // rather than the widened set above it.
 const gateRegistry = require('../../consensus/gate_registry');
 const ZERO_CONF_KEY = 'attest_zero_conf_activation.ATTEST_ZERO_CONF_ACTIVATION';
+// Returns the split to the recomputed responsible set, keyed on the request's own block,
+// because the stored signer list is whichever subset the delivering hub received first.
+const RESPONSIBLE_PAY_KEY = 'attest_responsible_pay_activation.ATTEST_RESPONSIBLE_PAY_ACTIVATION';
 const { rethrowIfInfraFault } = require('../../consensus/fault_guard.js');
 const { getLogger } = require('../../observability/index.js');
 const { maxPriceAgeSecondsAt } = require('../../utility/price_age/oracle_price_age.js');
@@ -138,17 +141,15 @@ module.exports = {
                            request.deadline_block, this.config['NETWORK'])
         );
         // WHO IS PAID. Below the zero-conf height the split is the recomputed
-        // responsible set, unchanged. At and above it the escrow is split among the
-        // validators whose signatures the accepted response actually carries
+        // responsible set, unchanged. From it up to the responsible-pay height the escrow is
+        // split among the validators whose signatures the accepted response actually carries
         // by design, because the slot-widening ladder seats a headroom member on EVERY
         // request, and a member that need never sign would otherwise take a share
         // off each validator that did. `responsible` is still the set the broadcast-fee
         // carve-out is measured against and is still the ASSIGNED set the expiry
         // charge faults, so neither the assignment plane nor missed_count
         // moves with this.
-        let paid = responsible;
-        if(gateRegistry.activeAt(ZERO_CONF_KEY, this.config['NETWORK'], null, Number(request.block_index), null))
-            paid = this.signerPaySet(request, data, responsible);
+        let paid = this.feePaySet(request, data, responsible);
 
         let broadcastFee = '0';
         if(responsible.length > 0)
@@ -157,6 +158,19 @@ module.exports = {
                     paid.length + ' way(s)' +
                     (this.util.bcgt(broadcastFee, '0') ? ', broadcast reimbursement ' + broadcastFee : '') +
                     ' [request ' + String(request.request_id).substring(0,16) + '...]');
+    },
+
+    // The pubkeys a fulfilled split pays. Below the zero-conf height, and again at and above
+    // the responsible-pay height, that is the recomputed responsible set: two valid rows for
+    // one request can carry different signer subsets, and only the set is the same on every node.
+    feePaySet(request, data, responsible){
+        let network = this.config['NETWORK'];
+        let requestBlock = Number(request.block_index);
+        if(!gateRegistry.activeAt(ZERO_CONF_KEY, network, null, requestBlock, null))
+            return responsible;
+        if(gateRegistry.activeAt(RESPONSIBLE_PAY_KEY, network, this.config['COIN'], requestBlock, null))
+            return responsible;
+        return this.signerPaySet(request, data, responsible);
     },
 
     // The reward rows a fulfilled settle writes: the leader's broadcast-fee carve-out
@@ -215,8 +229,8 @@ module.exports = {
         return broadcastFee;
     },
 
-    // The pubkeys the fulfilled split pays at and above the zero-conf height: the
-    // verified signers inlined on the settling response row, deduped, lower-cased and
+    // The pubkeys the fulfilled split pays from the zero-conf height up to the responsible-pay
+    // height: the verified signers inlined on the settling response row, deduped, lower-cased and
     // sorted ascending. The order is the WRITE order of the validator_rewards
     // rows, so it is sorted rather than left in the hub-authored order the row carries:
     // two nodes replaying the same row must emit the same rows in the same sequence.
@@ -290,9 +304,11 @@ module.exports = {
     async broadcastFeeReimbursement(request, data, responsible, feeAmount, feeCap){
         if(!responsible || responsible.length === 0) return '0';
 
-        // RETIRED at and above the response-mirror flag day. Nobody broadcasts a
-        // mirror-era response, so there is no miner fee to reimburse and the carve-out
-        // would pay back a cost no validator ever paid. Returning '0' retires all three
+        // RETIRED only in the response-mirror era. Nobody broadcasts a mirror-era
+        // response, so there is no miner fee to reimburse and the carve-out would pay
+        // back a cost no validator ever paid. A chain-era v7 is broadcast on BTC, so it
+        // restores the reimbursement even though its request is above the earlier mirror
+        // flag day. Returning '0' retires all three
         // halves of the carve-out in one place: the caller writes no `attest_bcast` row,
         // leaves `splitPool` as the untouched escrow, and the WHOLE escrow splits among
         // the signers, so per-signer amounts RISE by exactly the retired carve-out for a
@@ -303,7 +319,7 @@ module.exports = {
         // however late its response lands, which is the same plane the gate on the chain
         // handler and the mirror applier use. The mirror applier settles through this same
         // routine, so its fee split is retired here too rather than in a second place.
-        if(this.isMirrorEraRequest(request)) return '0';
+        if(!this.chainEra(request) && this.isMirrorEraRequest(request)) return '0';
 
         let providerId  = String(request.provider_id || '');
         let capNative   = attestBcastFee.broadcastFeeCapNative(

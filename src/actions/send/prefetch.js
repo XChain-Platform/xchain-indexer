@@ -21,6 +21,8 @@
  ********************************************************************/
 
 const gateRegistry = require('../../consensus/gate_registry');
+const { indexIdCreationSuppressed } = require('../../db/index_tables/resolve_only.js');
+const { touchedKeyCapActive } = require('../../consensus/gates/touched_key_cap.js');
 
 const TICK_CACHE_GATE = 'tick_cache_null_prototype_activation.TICK_CACHE_NULL_PROTOTYPE_ACTIVATION';
 
@@ -59,7 +61,7 @@ async function loadAddressIds(handler, addresses){
     }
 
     let missingInputs = addresses.filter((address) => !ids.has(address));
-    if(missingInputs.length === 0 || db.suppressIndexIdCreation) return ids;
+    if(missingInputs.length === 0 || indexIdCreationSuppressed(db)) return ids;
     let missingGroups = new Map();
     for(const address of missingInputs){
         let key = String(address).toLowerCase();
@@ -137,6 +139,33 @@ async function loadPreferences(handler, addresses, data){
         }
     }
     return preferences;
+}
+
+// Address ids and preferences in two bulk reads when every destination is well formed, and
+// above the touched-key gate when the rest are present but malformed: those legs fail their
+// format check and are written with no address id. Otherwise one read per destination.
+async function loadDestinationContext(handler, destinations, data){
+    let wellFormed = bulkSendDb(handler)
+        ? destinations.filter((address) => handler.util.isCryptoAddress(address))
+        : null;
+    let bulk = wellFormed !== null && (wellFormed.length === destinations.length ||
+        (destinations.every((address) => !handler.util.isNull(address)) &&
+            touchedKeyCapActive(handler.config, data['BLOCK_INDEX'])));
+    if(bulk){
+        let accepted = new Set(wellFormed);
+        let unregistered = wellFormed.length === destinations.length ? null
+            : new Set(destinations.filter((address) => !accepted.has(address)).map(String));
+        return {
+            addressIds: await loadAddressIds(handler, [data['SOURCE'], ...wellFormed]),
+            preferences: await loadPreferences(handler, wellFormed, data),
+            unregistered
+        };
+    }
+    let preferences = {};
+    for(const destination of destinations)
+        preferences[destination] = await handler.indexerDb.getAddressPreferences(
+            destination, data['BLOCK_INDEX'], data['ACTION_INDEX']);
+    return { addressIds: null, preferences, unregistered: null };
 }
 
 function effectiveControllers(rows, subjectIds, atBlock){
@@ -233,16 +262,7 @@ module.exports = {
 
         // Get address preferences for all destination addresses (used in MEMO requirement check)
         let destinations = [...new Set(sends.map((send) => send[2]))];
-        let preferences = {};
-        let addressIds = null;
-        if(bulkSendDb(this) && destinations.every((address) => this.util.isCryptoAddress(address))){
-            addressIds = await loadAddressIds(this, [data['SOURCE'], ...destinations]);
-            preferences = await loadPreferences(this, destinations, data);
-        } else {
-            for(const destination of destinations)
-                preferences[destination] = await this.indexerDb.getAddressPreferences(
-                    destination, data['BLOCK_INDEX'], data['ACTION_INDEX']);
-        }
+        let { addressIds, preferences, unregistered } = await loadDestinationContext(this, destinations, data);
 
         // Get active gated key hashes for every TICK (reduces duplicated sql queries).
         // The gate is a property of the TICK, not of the leg, so an N-recipient SEND
@@ -271,7 +291,7 @@ module.exports = {
         let policies = bulk
             ? await loadControllerPolicies(this, addressIds, ticks, data)
             : { tickIds: null, tokenControllers: null, addressControllers: null, noControllers: false };
-        return { ticks, preferences, gatedPacks, addressIds, bulk, ...policies };
+        return { ticks, preferences, gatedPacks, addressIds, unregisteredDestinations: unregistered, bulk, ...policies };
     },
 
     // The guard runner still executes once per valid leg because its VM verdict may depend on the

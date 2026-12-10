@@ -21,12 +21,14 @@
 
 const diag       = require('../diagnostic_events.js');
 const validate   = require('../validate.js');
+const { bodyDigestGateReason, bodyDigestMatches } = require('./body_digest.js');
 const quorum     = require('../quorum.js');
 const reassembly = require('../reassembly.js');
 const gateRegistry = require('../../../consensus/gate_registry');
 const { archiveReissueRefusal } = require('./archive_reissue_guard.js');
 
 const { getLogger } = require('../../../observability/index.js');
+const { logField } = require('../../../util/log_field.js');
 
 const CHECKPOINT_SEQ_BIND_GATE =
     'anchor_checkpoint_seq_bind_activation.ANCHOR_CHECKPOINT_SEQ_BIND_ACTIVATION';
@@ -133,10 +135,10 @@ async function recordHead(handler, data, sigs, publisherSigs, error, format){
     data['PUBLISHER_ATTESTATIONS'] = (publisherSigs.length > 0) ? JSON.stringify(publisherSigs) : null;
     if(!data['STATUS']) data['STATUS'] = (error) ? error : 'valid';
 
-    getLogger().info("\t ANCHOR v" + format + " : " + data['CHAIN'] + '/' + data['NETWORK'] +
-                ' @ ' + data['BLOCK_INDEX_CHECKPOINTED'] + ' seq ' + data['CHECKPOINT_SEQ'] +
-                ' batch ' + data['MATCH_BATCH_SEQ'] + ' (' + data['MATCH_COUNT'] + ' matches, ' + data['TOTAL_CHUNKS'] + ' chunk(s))' +
-                ' : ' + data['STATUS']);
+    getLogger().info("\t ANCHOR v" + logField(format) + " : " + logField(data['CHAIN']) + '/' + logField(data['NETWORK']) +
+                ' @ ' + logField(data['BLOCK_INDEX_CHECKPOINTED']) + ' seq ' + logField(data['CHECKPOINT_SEQ']) +
+                ' batch ' + logField(data['MATCH_BATCH_SEQ']) + ' (' + logField(data['MATCH_COUNT']) + ' matches, ' + logField(data['TOTAL_CHUNKS']) + ' chunk(s))' +
+                ' : ' + logField(data['STATUS']));
 
     // A refused archive head prints through the same console.log as an
     // accepted one, at the same level, one word apart. The event separates
@@ -161,6 +163,7 @@ async function parseArchiveHead(handler, params, data, error, format){
 
     // Structural validation
     error = validate.validateHeadShape(handler.config, data, error);
+    if(!error) error = bodyDigestGateReason(data, data.NETWORK, data.SNAPSHOT_BLOCK);
     let checkpointSeqBind = gateRegistry.activeAt(CHECKPOINT_SEQ_BIND_GATE,
         handler.config['NETWORK'], handler.config['COIN'], Number(data['BLOCK_INDEX']), null);
     if(checkpointSeqBind){
@@ -183,6 +186,8 @@ async function parseArchiveHead(handler, params, data, error, format){
         let crc = handler.archiveCrc(data['ARCHIVE_B64']);
         if(crc === null)                          error = 'invalid: ARCHIVE_B64 (not gzip)';
         else if(crc !== data['BATCH_CRC32'])      error = 'invalid: BATCH_CRC32 (archive mismatch)';
+        else if(!bodyDigestMatches(data.ARCHIVE_B64, data.BODY_SHA256))
+            error = 'invalid: BODY_SHA256 (archive mismatch)';
         else if(gateRegistry.activeAt('archive_match_count_activation.ARCHIVE_MATCH_COUNT_ACTIVATION',
                 handler.config['NETWORK'], handler.config['COIN'],
                 Number(data['BLOCK_INDEX']), null) &&

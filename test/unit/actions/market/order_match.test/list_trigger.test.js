@@ -78,7 +78,9 @@ describe('Order_Match LIST trigger @regression @tier2', function () {
         sinon.assert.neverCalledWith(
             indexer.indexerDb.getOrderInfo, 'BTC', LIST_EDIT_ACTION_INDEX
         );
-        sinon.assert.calledOnceWithExactly(indexer.indexerDb.findOrderMatches, restingOrder);
+        sinon.assert.calledOnceWithExactly(indexer.indexerDb.findOrderMatches, {
+            ...restingOrder, BLOCK_INDEX: trigger.BLOCK_INDEX, BLOCK_TIME: trigger.BLOCK_TIME,
+        });
         assertListBlockContext();
         sinon.assert.calledOnce(indexer.indexerDb.createOrderMatch);
         assert.strictEqual(indexer.indexerDb.createOrderMatch.firstCall.args[2], counterparty);

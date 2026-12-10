@@ -74,6 +74,7 @@ CREATE TABLE anchor_actions (
     status_id            BIGINT UNSIGNED,                 -- FK to index_statuses
     pre_archive_status_id BIGINT UNSIGNED DEFAULT NULL,   -- status before a gated invalid_archive stamp; cleared by rollback
     block_index_doge     BIGINT UNSIGNED NOT NULL,        -- DOGE block the ANCHOR action landed in (rollback anchor)
+    body_sha256          VARCHAR(64) DEFAULT NULL,         -- SHA-256 of decompressed archive JSON
     PRIMARY KEY (action_index, section_index)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_general_ci;
 

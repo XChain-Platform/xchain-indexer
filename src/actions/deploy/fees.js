@@ -17,8 +17,8 @@
  * Prices the deployment, validates how it is paid (native coin output or
  * the configured GAS token balance), and debits it in memory, including the
  * deferred deployment's constructor reserve. A part of actions/deploy/index.js,
- * run by runDeployment after the VM gates. The ledger debit itself is written
- * by settle.js, from the final fee.
+ * run by runDeployment before the VM gates after chunk-group activation.
+ * The ledger debit itself is written by settle.js, from the final fee.
  *
  ********************************************************************/
 
@@ -39,12 +39,19 @@ async function priceDeployment(deploy, run){
 
     let schedule = deploy.config['GAS_SCHEDULE'];
     let codeBytes = Buffer.byteLength(run.code, 'utf8');
-    // Chunked (v2/v3) deploys charge base + constructor only: each v4 carrier already
-    // paid the per-byte component for the bytes it put on-chain, so the assembly does
-    // not re-charge per byte (net ≈ a single-shot inline deploy of the same source).
-    // Priced through util.vmGasCost, the one arithmetic the static quote also uses, so
-    // the quoted native output cannot drift from this acceptance number.
     run.gasCost = deploy.util.vmGasCost(schedule, run.isChunked ? 'DEPLOY_CHUNKED' : 'DEPLOY_INLINE', codeBytes);
+    // Only GAS payers owe decoded bytes. Native groups keep the same base fee
+    // whether the final carrier confirms before or after the assembler.
+    let nativePayer = Number(run.paidFeePaymentMode) === 1;
+    if(run.hardenChunkGroup && run.isChunked && !run.error && !run.skipBaseFee){
+        run.detectedFeePaymentMode = deploy.util.detectFeePaymentMode(data, deploy.decoderDb, data['TX_OUTPUTS']);
+        nativePayer = run.detectedFeePaymentMode === 'native';
+    }
+    run.chunkByteGas = run.hardenChunkGroup && run.isChunked && !run.error &&
+        !nativePayer
+        ? deploy.util.vmGasCost(schedule, 'DEPLOY_CARRIER', codeBytes) : 0;
+    run.chunkByteFee = deploy.util.bcmul(run.chunkByteGas, deploy.config['GAS_PRICE'], 8);
+    run.gasCost += run.chunkByteGas;
     run.fee = deploy.util.bcmul(run.gasCost, deploy.config['GAS_PRICE'], 8);
 
     // Get source address balances
@@ -83,7 +90,7 @@ async function validateFeePayment(deploy, run){
     run.feePaymentMode = run.paidFeePaymentMode === null ? 2 : Number(run.paidFeePaymentMode); // default: xchain balance
     // Verify the deployer can pay the gas fee, either in native coin or the configured GAS token
     if(!run.error && !run.skipBaseFee && tokenInfo && deploy.util.bcgt(fee, 0)){
-        let pmMode = deploy.util.detectFeePaymentMode(data, deploy.decoderDb, data['TX_OUTPUTS']);
+        let pmMode = run.detectedFeePaymentMode || deploy.util.detectFeePaymentMode(data, deploy.decoderDb, data['TX_OUTPUTS']);
         if(pmMode === 'native'){
             let tempFees = { AMOUNT: fee };
             let validation = await deploy.util.validateNativeCoinFee(data, tempFees, deploy.indexerDb, data['TX_OUTPUTS']);
@@ -111,21 +118,28 @@ async function validateFeePayment(deploy, run){
  * @param {object} run     the deployment's run state (mutated: balances, error)
  */
 function debitBaseFee(deploy, run){
-    // Adjust balances to reduce by gas fee (only for XCHAIN deduction mode). Skipped for a
-    // deferred deployment: the base fee was charged at the assembler, so charging it again
-    // here (in memory or on the ledger) would bill the deployer twice for one deploy.
+    // Immediate XCHAIN deployments debit their full fee here. A deferred deployment's
+    // base was already paid at its assembler; only its byte supplement remains below.
     if(!run.error && !run.skipBaseFee && run.tokenInfo && run.feePaymentMode === 2)
         run.balances = deploy.util.debitBalances(run.balances, run.tokenInfo['TICK_ID'], run.fee);
 
     // This is the one divergence from an inline deploy, and it exists only because A and C are
     // different actions: the source can be drained between them. Before the constructor runs
-    // at C it must still hold the worst-case constructor spend, on top of whatever this same
-    // action already owes. Only in XCHAIN mode - a deployment whose base fee was paid by a
-    // native output is charged nothing further here, exactly as an inline native deploy is.
+    // at C, XCHAIN mode must hold its worst-case spend plus any decoded-byte supplement.
     if(!run.error && run.skipBaseFee && run.tokenInfo && run.feePaymentMode === 2){
         let gasReserve = deploy.util.bcmul(Math.min(Number(run.gasLimit), GAS_CEILING), deploy.config['GAS_PRICE'], 8);
+        if(run.chunkByteGas > 0)
+            gasReserve = deploy.util.bcadd(gasReserve, run.chunkByteFee, 8);
         if(deploy.util.bcgt(gasReserve, 0) && !deploy.util.hasBalance(run.balances, run.tokenInfo['TICK_ID'], gasReserve))
             run.error = 'invalid: insufficient funds (GAS)';
+    }
+
+    // Only deferred XCHAIN deployments owe a separate decoded-byte debit.
+    if(!run.error && run.tokenInfo && run.chunkByteGas > 0 && run.skipBaseFee && run.feePaymentMode === 2){
+        if(!deploy.util.hasBalance(run.balances, run.tokenInfo['TICK_ID'], run.chunkByteFee))
+            run.error = 'invalid: insufficient funds (GAS)';
+        else
+            run.balances = deploy.util.debitBalances(run.balances, run.tokenInfo['TICK_ID'], run.chunkByteFee);
     }
 }
 

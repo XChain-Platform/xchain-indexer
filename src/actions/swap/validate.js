@@ -20,6 +20,7 @@
  *
  ********************************************************************/
 
+const marketExpiration = require('../../db/market_expiration');
 const gateRegistry = require('../../consensus/gate_registry');
 const { remoteTokenAcceptError } = require('../cross_chain_remote_token');
 
@@ -218,6 +219,10 @@ async function validateGeneral(handler, st){
     // Validate SWAP_ACTION_INDEX is valid SWAP with a status of open
     if(!error && (format==1 || format==2) && swapInfo['SWAP_STATUS']!='open')
         error = 'invalid: SWAP_ACTION_INDEX (swap not open)';
+
+    if(!error && format==2 && marketExpiration.active(handler.config, data) &&
+       await marketExpiration.isExpired(handler.indexerDb, 'swap', data['SWAP_ACTION_INDEX'], data['BLOCK_TIME']))
+        error = 'invalid: SWAP_ACTION_INDEX (swap expired)';
 
     // A cross-chain GET token needs a pinned remote token row once the gate is active
     if(!error)

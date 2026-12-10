@@ -24,6 +24,7 @@
 'use strict';
 
 const { getLogger } = require('../../observability/index.js');
+const { logField } = require('../../util/log_field.js');
 const controllerBinding = require('./controller_binding.js');
 
 // The final STATUS, the issues row and the address bookkeeping every ISSUE gets, valid
@@ -36,7 +37,7 @@ async function recordIssue(ctx){
     data['STATUS'] = issue['STATUS'] = status;
 
     // Print status message
-    getLogger().info("\t ISSUE : " + data['TICK'] + ' : ' + data['STATUS']);
+    getLogger().info("\t ISSUE : " + logField(data['TICK']) + ' : ' + logField(data['STATUS']));
 
     // Create record in issues table
     await this.indexerDb.createIssue(issue);

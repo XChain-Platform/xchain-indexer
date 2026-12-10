@@ -32,6 +32,7 @@ const { createMockIndexer, createBaseData } = require('../../../fixtures/mocks')
 const { GATE, LOW_BLOCK } = require('./helpers/emission_budget_fixtures.js');
 
 const Issue = require('../../../../src/actions/issue/index.js');
+const { indexIdCreationSuppressed } = require('../../../../src/db/index_tables/resolve_only.js');
 
 let indexer, actionsCtx, handler, gateOn;
 
@@ -132,7 +133,7 @@ describe('EMISSION_ISSUANCE_LIMITS budget in issue.js @regression @tier1', funct
         // this assertion goes red, which is the point of asserting it.
         let suppressedAtRead = null;
         indexer.indexerDb.getTokenInfo.callsFake(async () => {
-            suppressedAtRead = indexer.indexerDb.suppressIndexIdCreation === true;
+            suppressedAtRead = indexIdCreationSuppressed(indexer.indexerDb);
             return null;
         });
 

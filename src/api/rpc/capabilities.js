@@ -192,9 +192,12 @@ function fullNodeVerifiersRpc({ indexer }){
 // (staking address) + the source's aggregate `weight`. The hub mirrors these into
 // capability_snapshots so every validator dedupes voting weight by source; one
 // stake counts once no matter how many keys it has delegated (DELEGATE.md).
+// Attestation callers may request rules_filtered: true for responsible-set
+// ranking. Only that opt-in read echoes rules_filtered: true; default reads
+// retain the raw weights used for stake tallies and snapshot mirroring.
 function stakeWeightsByCapabilityRpc({ indexer }){
     return {
-        async getstakeweightsbycapability({capability, block_index, min_stake}){
+        async getstakeweightsbycapability({capability, block_index, min_stake, rules_filtered}){
             // Require a bounded capability name before querying the configured registry.
             if(!capability || typeof capability !== 'string' || capability.length > 64)
                 return { error: 'capability is required' };
@@ -217,6 +220,16 @@ function stakeWeightsByCapabilityRpc({ indexer }){
                 if(blk > latestBlock)
                     return { error: 'block_index ' + blk + ' not yet indexed (latest: ' + latestBlock + ')' };
                 let validators = await db.getStakeWeightsByCapability(capability, blk, threshold.value);
+                let truncated = validators.truncated === true;
+                let rulesFiltered = capability === 'attestation' && rules_filtered === true;
+                if(rulesFiltered){
+                    let gatesStats = {};
+                    validators = await gatesFilter.filterByRolledGates({
+                        db, validators, requestBlock: blk + srb.CANONICAL_REORG_BUFFER,
+                        network: indexer.config['NETWORK'], stats: gatesStats
+                    });
+                    capabilityValidators.logGatesFilterStats(gatesStats, 'getstakeweightsbycapability');
+                }
                 let sources = new Set(validators.map(v => v.source));
                 let thresholdSource = (threshold.value !== undefined && threshold.value !== null)
                     ? String(threshold.value) + ' (caller-supplied)'
@@ -231,8 +244,9 @@ function stakeWeightsByCapabilityRpc({ indexer }){
                     source_count: sources.size,
                     // Additive: true when the result hit VALIDATOR_QUERY_LIMIT, so a
                     // hub can alarm rather than silently consume a truncated set.
-                    truncated:   validators.truncated === true,
-                    validators:  validators
+                    truncated:   truncated,
+                    validators:  validators,
+                    ...(rulesFiltered ? { rules_filtered: true } : {})
                 };
             } catch (err) {
                 getLogger().error('getstakeweightsbycapability error:', err);

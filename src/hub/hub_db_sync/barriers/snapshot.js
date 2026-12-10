@@ -141,6 +141,34 @@ module.exports = {
         return 'admit_block_' + (chain === null ? 'btc' : chain.toLowerCase());
     },
 
+    // Read the highest BTC block whose attestation and price snapshots the hub has completed
+    // (heights.capability_snapshots.BTC), or null when unpublished; null is never read as zero.
+    capabilityCoverageHeight() {
+        return this.publishedHeight('capability_snapshots', 'BTC');
+    },
+
+    // Report whether the hub's latest ready frame or heartbeat carried capability_coverage: 1,
+    // the only case where a missing coverage entry means "not covered yet" rather than "older hub".
+    capabilityCoverageAdvertised() {
+        return this._hubCapabilityCoverage === true;
+    },
+
+    // The hub's BTC tip from its latest frame that carried one, or null; a coverage hold never
+    // reaches above it, so an anchor past the tip takes the verdict path as before.
+    hubBtcTip() {
+        return Number.isSafeInteger(this._hubBtcTip) ? this._hubBtcTip : null;
+    },
+
+    // Take the advertisement and tip off a ready frame or heartbeat. Every frame replaces the
+    // flag, so one without it withdraws the advertisement on a live connection and ends the
+    // hold clock; a frame without a usable tip keeps the last one.
+    noteCapabilityCoverage(event) {
+        const e = event || {};
+        this._hubCapabilityCoverage = e.capability_coverage === 1;
+        if (!this._hubCapabilityCoverage) this._coverageHold = null;
+        if (Number.isSafeInteger(e.btc_tip) && e.btc_tip >= 0) this._hubBtcTip = e.btc_tip;
+    },
+
     async releaseSnapshotWaiters() {
         if (this._snapshotWaiters.length === 0) return;
         let stillWaiting = [];

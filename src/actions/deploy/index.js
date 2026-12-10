@@ -64,7 +64,8 @@ const MAX_DEPLOY_CHUNKS = PROTO.MAX_DEPLOY_CHUNKS;
 
 // The deployment's parts, in the order parse() and runDeployment() call them. Each
 // takes this handler explicitly and runs only while no earlier verdict was reached.
-const { PENDING_ASSEMBLY_STATUS } = require('./constants.js');
+const gateRegistry = require('../../consensus/gate_registry');
+const { PENDING_ASSEMBLY_STATUS, DEPLOY_CHUNK_GROUP_HARDENING_GATE } = require('./constants.js');
 const { readWireParams } = require('./wire_params.js');
 const { resolveSlashDestination, validateStakingConfig, validateSlashDestinationAddress,
         checkCodeAndGasLimit, checkSourceAwake, landHeldVerdict } = require('./validate.js');
@@ -85,7 +86,7 @@ const { settleGas, writeExecutionRecord, writeLedger } = require('./settle.js');
 function startRun(data, wire, error, options){
     let { code, isChunked, gasLimit, constructorParams, cooldownBlocks, slashDestination } = wire;
     let { skipBaseFee = false, skipSleeping = false, assemblerActionIndex = null, feePaymentMode: paidFeePaymentMode = null,
-          pendingDebits = [], pendingCodeHash = null, deferredError = null } = options;
+          pendingDebits = [], pendingCodeHash = null, deferredError = null, chunkGroupMarker = null } = options;
 
     // The held chunk verdict (deferred assembly). While one is held no deployment happens - no VM work, no
     // derived address, no constructor - but the fee and sleeping checks below still run,
@@ -98,7 +99,7 @@ function startRun(data, wire, error, options){
     return {
         data, code, isChunked, gasLimit, constructorParams, cooldownBlocks, slashDestination,
         skipBaseFee, skipSleeping, assemblerActionIndex, paidFeePaymentMode, pendingDebits,
-        pendingCodeHash, deferredError, error, heldVerdict, landedPending
+        pendingCodeHash, deferredError, chunkGroupMarker, error, heldVerdict, landedPending
     };
 }
 
@@ -200,7 +201,8 @@ class Deploy {
             slashDestination:  data['SLASH_DESTINATION']
         }, source.error, {
             pendingCodeHash: source.pendingCodeHash,
-            deferredError:   source.deferredError
+            deferredError:   source.deferredError,
+            chunkGroupMarker: source.chunkGroupMarker
         });
     }
 
@@ -229,8 +231,7 @@ class Deploy {
      *                       `slashDestination` must already be resolved to an address
      *                       (carets and the BURN sentinel resolve per block, at the action
      *                       that parsed them). `isChunked` selects the gas schedule row:
-     *                       a chunked deploy is not charged per byte again, its carriers
-     *                       already paid that.
+     *                       after chunk-group activation GAS payers also owe decoded bytes.
      * @param {?string} error  A verdict already reached by the caller, or null. Non-null
      *                       short-circuits every check below exactly as an inline reject does.
      * @param {object} [options]  Deferred-assembly seams, all defaulting to the inline
@@ -262,18 +263,28 @@ class Deploy {
     async runDeployment(data, wire, error = null, options = {}){
         let run = startRun(data, wire, error, options);
 
-        // Size and GAS_LIMIT, then the VM gates: the executor is present, the syntax/lint
-        // rules pass, and the permissions manifest and contract meta conform (validate.js,
-        // lint.js, manifest.js). Each check runs only while no verdict has been reached.
+        run.hardenChunkGroup = gateRegistry.activeAt(DEPLOY_CHUNK_GROUP_HARDENING_GATE,
+            this.config['NETWORK'], this.config['COIN'], Number(data['BLOCK_INDEX']), null);
         checkCodeAndGasLimit(this, run);
+
+        // After activation, require payment before any VM admission work.
+        if(run.hardenChunkGroup){
+            await priceDeployment(this, run);
+            await validateFeePayment(this, run);
+            debitBaseFee(this, run);
+            if(!run.error && run.assemblerActionIndex === null && run.chunkGroupMarker !== null)
+                run.assemblerActionIndex = run.chunkGroupMarker;
+        }
         assertExecutorAvailable(this, run);
         await lintContractCode(this, run);
         await readContractManifest(this, run);
 
-        // The gas fee: priced, its payment validated, then debited in memory (fees.js)
-        await priceDeployment(this, run);
-        await validateFeePayment(this, run);
-        debitBaseFee(this, run);
+        // Preserve historical verdict order and balance projection below activation.
+        if(!run.hardenChunkGroup){
+            await priceDeployment(this, run);
+            await validateFeePayment(this, run);
+            debitBaseFee(this, run);
+        }
 
         // The sleeping check, then the held chunk verdict it must not pre-empt (validate.js)
         await checkSourceAwake(this, run);

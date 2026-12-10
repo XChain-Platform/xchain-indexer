@@ -10,9 +10,6 @@
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
 
-process.env.INDEXER_COIN = 'BTC';
-process.env.INDEXER_NETWORK = 'mainnet';
-
 const assert = require('assert');
 const sinon = require('sinon');
 const { PUBKEY, makeData, makeUnstakeContext } = require('./helpers/unstake_context.js');
@@ -45,6 +42,7 @@ function freshUnstake() {
 }
 
 describe('Unstake handler @regression @tier2', function () {
+    require('../../../../helpers/indexer_env.js').useIndexerEnv('BTC', 'mainnet');
     beforeEach(freshUnstake);
     afterEach(() => sinon.restore());
 

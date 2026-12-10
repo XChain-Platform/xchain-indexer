@@ -244,6 +244,7 @@ run_tier "perf: load regimes (test:perf:regimes)" \
 # Run FROM the parent so sync-coins.sh sees the canonical + vendored pair the
 # way the workflow lays them out (hub checkout beside this repo's checkout).
 sync_coins_check() { (cd "$SIB" && "xchain-hub/bin/sync-coins.sh" --check --only "$(basename "$SELF")"); }
+run_tier "bin test suites" npm run ci:bin
 run_tier "drift: coin-registry byte-identity" sync_coins_check
 run_tier "drift: chain-registry donation projection" node bin/check-chain-registry-donations.js
 run_tier "drift: changed hub_db_sync explorer twins" node bin/check-hub-db-sync-explorer-twins.js
@@ -262,11 +263,15 @@ sdk_preflight_drift_check() {
     echo "ci:full: expected one pinned xchain-sdk drift ref in .github/workflows/ci.yml" >&2
     return 1
   fi
+  if ! sdk_ref="$(node "$SELF/bin/lib/sdk_preflight_ref.js" "$sdk_ref")"; then
+    echo "ci:full: could not select the xchain-sdk drift ref" >&2
+    return 1
+  fi
 
   mkdir -p "$SELF/tmp" || return 1
   sdk_snapshot="$(mktemp -d "$SELF/tmp/sdk-drift.XXXXXX")" || return 1
   if git -C "$XCHAIN_SDK_PATH" archive "$sdk_ref" | tar -x -C "$sdk_snapshot"; then
-    echo "ci:full: drift gate uses workflow-pinned xchain-sdk $sdk_ref"
+    echo "ci:full: drift gate uses xchain-sdk $sdk_ref"
     NODE_PATH="$XCHAIN_SDK_PATH/node_modules" XCHAIN_INDEXER_PATH="$SELF" \
       node "$sdk_snapshot/bin/check-preflight-drift.js"
     status=$?

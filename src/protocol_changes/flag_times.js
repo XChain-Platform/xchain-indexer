@@ -208,8 +208,7 @@ const BROADCAST_FEE_LENGTH_MAINNET_TIME = 0;
 // BROADCAST_FEE_LENGTH testnet: ARMED by the v0.21.3 cut at 1791061097 = 2026-10-03T20:58:17Z.
 const BROADCAST_FEE_LENGTH_TESTNET_TIME = 1791061097;
 
-// D1: mainnet ships inert under the write hold and joins the genesis-arm set
-// only when that hold lifts after a fresh history count.
+// Mainnet: ARMED AT GENESIS (0).
 const CONTROLLER_CUSTODY_GUARD_MAINNET_TIME = 0;
 // D2: testnet ARMED by the v0.21.3 cut at 1791061097 = 2026-10-03T20:58:17Z, the
 // fleet-wide instant that cut pinned.
@@ -222,7 +221,7 @@ const CONTROLLER_CUSTODY_GUARD_TESTNET_TIME = 1791061097;
 // it lets the deployer take other people's tokens and leaves the contract's own
 // accounting (an AMM's state reserves) above what it really holds.
 //
-// Mainnet ships inert, as CONTROLLER_CUSTODY_GUARD does under the mainnet write hold.
+// Mainnet: ARMED AT GENESIS (0), matching CONTROLLER_CUSTODY_GUARD.
 const OWNER_WITHDRAW_OPT_IN_MAINNET_TIME = 0;
 
 // Testnet: ARMED 2026-09-27 at 1790492400 = 2026-09-27T07:00:00Z, the tip at the cut
@@ -256,6 +255,10 @@ const ITER_SET_METER_TESTNET_TIME = 1791804379;
 // testnet arms at 2026-11-17T00:00:00Z, and the row sets regtest from genesis.
 const LINT_REGEX_GROUP_DEPTH_MAINNET_TIME = 0;
 const LINT_REGEX_GROUP_DEPTH_TESTNET_TIME = 1794873600;
+// Mirrors xchain-vm LINT_TOKENIZER_COMPLETE_ACTIVATION. Mainnet is armed from
+// genesis, testnet arms at its own instant, and the row sets regtest from genesis.
+const LINT_TOKENIZER_COMPLETE_MAINNET_TIME = 0;
+const LINT_TOKENIZER_COMPLETE_TESTNET_TIME = 1796961600;
 // DISPENSER_REFILL: a refill that adds escrow to a dispenser consults the token's trade
 // controller (actions/dispenser/controller_guard.js). Mainnet stays UNARMED until the
 // operator arms it; testnet is armed at the instant below.
@@ -346,6 +349,8 @@ module.exports = {
     ITER_SET_METER_TESTNET_TIME,
     LINT_REGEX_GROUP_DEPTH_MAINNET_TIME,
     LINT_REGEX_GROUP_DEPTH_TESTNET_TIME,
+    LINT_TOKENIZER_COMPLETE_MAINNET_TIME,
+    LINT_TOKENIZER_COMPLETE_TESTNET_TIME,
     DISPENSER_REFILL_MAINNET_TIME,
     DISPENSER_REFILL_TESTNET_TIME,
     STAKE_DELEGATED_SIGNING_KEY_MAINNET_TIME,

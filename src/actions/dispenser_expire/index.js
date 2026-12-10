@@ -1,4 +1,5 @@
 const { getLogger } = require('../../observability/index.js');
+const { logField } = require('../../util/log_field.js');
 /*********************************************************************
  *
  * Copyright © 2025–2026 Dankest, LLC
@@ -65,7 +66,7 @@ class Dispenser_Expire {
             data['STATUS'] = 'valid';
 
             // Print status message
-            getLogger().info("\t DISPENSER_EXPIRE : " + this.config['COIN'] + ':' + dispenser['ACTION_INDEX'] + ' : ' + data['STATUS']);
+            getLogger().info("\t DISPENSER_EXPIRE : " + this.config['COIN'] + ':' + logField(dispenser['ACTION_INDEX']) + ' : ' + logField(data['STATUS']));
 
             // Release or refund the escrow, record the expiry and post the ledger changes
             // (dispenser_expire/settle.js)

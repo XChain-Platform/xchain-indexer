@@ -26,3 +26,9 @@
 'use strict';
 
 process.env.XCHAIN_LOG_PATCH = '0';
+process.env.INDEXER_COIN = process.env.INDEXER_COIN || 'BTC';
+process.env.INDEXER_NETWORK = process.env.INDEXER_NETWORK || 'regtest';
+
+const { mochaHooks } = require('./line_guard.js');
+
+module.exports = { mochaHooks };

@@ -69,6 +69,7 @@ describe('canonical quorum signature shape guard @regression @tier1', function (
 
         it('dispatch quorum reads the column ' + text + ' as no signers without throwing', async function () {
             let q = await verifyDispatchQuorum.call({
+                config: { COIN: 'BTC' },
                 indexerDb: snapshotDb(),
                 canonical: () => 'canonical'
             }, {
@@ -108,7 +109,7 @@ describe('canonical quorum signature shape guard @regression @tier1', function (
         const canonicalResult = await verifyCanonicalQuorum(db, canonical, validatorSignatures, 1, 'regtest');
         assert.strictEqual(canonicalResult.met, true);
         assert.strictEqual(await verifyMatchQuorum.call({ indexerDb: db, canonical: () => canonical }, row, {}), true);
-        const dispatch = await verifyDispatchQuorum.call({ indexerDb: db, canonical: () => canonical }, row);
+        const dispatch = await verifyDispatchQuorum.call({ config: { COIN: 'BTC' }, indexerDb: db, canonical: () => canonical }, row);
         assert.strictEqual(dispatch.quorumMet, true);
         assert.deepStrictEqual(dispatch.validSigners, [pubkey]);
         const result = await Xcall.prototype.verifyResultQuorum.call({

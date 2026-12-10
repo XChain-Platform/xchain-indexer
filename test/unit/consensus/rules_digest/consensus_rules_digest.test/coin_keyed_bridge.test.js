@@ -146,7 +146,8 @@ describe('consensus_rules_digest: the coin-keyed bridge gate', function () {
     const COIN_DIVERGENT = [KEY, 'mirror_admission_activation.MIRROR_ADMISSION_ACTIVATION',
         'mirror_admission_activation.MIRROR_ADMISSION_CONSUMER_ACTIVATION',
         'mirror_admission_margin_activation.ADMIT_CHAIN_MARGIN_ACTIVATION',
-        'token_bridge_activation.TOKEN_BRIDGE_ACTIVATION'];
+        'token_bridge_activation.TOKEN_BRIDGE_ACTIVATION',
+        'attest_chain_response_activation.ATTEST_CHAIN_RESPONSE_ACTIVATION'];
     it('leaves every network-keyed gate answering the same with a coin named as without', function () {
         for (const net of ['mainnet', 'testnet', 'regtest']) {
             for (const h of [0, 150780, 999999999]) {

@@ -236,8 +236,8 @@ describe('bin/suite_title_map/split_map.js: reading the record off disk', () => 
         }
     });
 
-    it('keeps the declared example a legal split', () => {
+    it('keeps the checked-in split record legal', () => {
         const record = JSON.parse(fs.readFileSync(path.join(pins, 'suite-title-splits.json'), 'utf8'));
-        assert.deepStrictEqual(splitMap.validateSplits(record.example), []);
+        assert.deepStrictEqual(splitMap.validateSplits(record.splits || record), []);
     });
 });

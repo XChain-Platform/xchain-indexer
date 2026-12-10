@@ -17,6 +17,7 @@
 const diag = require('../diagnostic_events.js');
 const { foldActionRows } = require('./v3_rows.js');
 const { getLogger } = require('../../../observability/index.js');
+const { logField } = require('../../../util/log_field.js');
 
 function failureEvent(data, sections){
     return {
@@ -41,9 +42,9 @@ async function recordFoldAction(handler, data, sections, archive, publisherSigs,
 
     let chains = sections.map(section => section.CHAIN).join(',');
     let archiveCount = archive === null ? 0 : 1;
-    getLogger().info('ANCHOR v3 : ' + data.NETWORK + ' @ snapshot ' + data.SNAPSHOT_BLOCK +
-        ' (' + sections.length + ' section(s): ' + chains + ') : ARCHIVE_COUNT ' +
-        archiveCount + ' : ' + data.STATUS);
+    getLogger().info('ANCHOR v3 : ' + logField(data.NETWORK) + ' @ snapshot ' + logField(data.SNAPSHOT_BLOCK) +
+        ' (' + logField(sections.length) + ' section(s): ' + logField(chains) + ') : ARCHIVE_COUNT ' +
+        logField(archiveCount) + ' : ' + logField(data.STATUS));
 
     if(diag.isAnchorFailureStatus(data.STATUS))
         diag.noteAnchorFailed(failureEvent(data, sections));

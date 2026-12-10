@@ -21,6 +21,9 @@
  ********************************************************************/
 
 const deploy = require('../deploy/index.js');
+const DeployChunk = require('../deploy/deploy_chunk.js');
+const gateRegistry = require('../../consensus/gate_registry');
+const { DEPLOY_CHUNK_GROUP_HARDENING_GATE } = require('../deploy/constants.js');
 const { maxPriceAgeSecondsAt } = require('../../utility/price_age/oracle_price_age.js');
 const { usableFeeDestination } = require('../../config/fee_destination.js');
 const { executeNativeMeteredGasActive } = require('../execute/native_metered_gas.js');
@@ -233,7 +236,7 @@ module.exports = {
     // validateNativeCoinFee checks the native output against. Selects the handler's own
     // gas-cost family per DEPLOY format version, then prices it through util.vmGasCost:
     //   v0/v1 inline   - DEPLOY_INLINE  over decoded code bytes (deploy.js)
-    //   v2/v3 chunked  - DEPLOY_CHUNKED, base only; the v4 carriers already paid per-byte (deploy.js)
+    //   v2/v3 chunked  - DEPLOY_CHUNKED; GAS payers add decoded bytes after activation
     //   v4 carrier     - DEPLOY_CARRIER over the carried CODE_PART slice (deploy_chunk.js)
     //   EXECUTE        - EXECUTE base before its native-metered height gate. From the gate
     //                    the fee depends on gas used, so this returns null (no static price)
@@ -242,7 +245,7 @@ module.exports = {
     // those handlers calls, so a term added to one is added to this quote too.
     // Returns { gasCost, xchainFee }, { error } for an input the handler would reject outright,
     // or null when the action has no statically knowable fee.
-    async staticProtocolFee(action, params, blockIndex){
+    async staticProtocolFee(action, params, blockIndex, source, feeMode = 'xchain'){
         let schedule = this.config['GAS_SCHEDULE'] || {};
         let gasCost  = null;
 
@@ -258,6 +261,19 @@ module.exports = {
                 gasCost = this.util.vmGasCost(schedule, 'DEPLOY_INLINE', decoded.bytes);
             } else if(format === 2 || format === 3){
                 gasCost = this.util.vmGasCost(schedule, 'DEPLOY_CHUNKED', 0);
+                if(feeMode !== 'native' && gateRegistry.activeAt(DEPLOY_CHUNK_GROUP_HARDENING_GATE,
+                    this.config['NETWORK'], this.config['COIN'], Number(blockIndex), null)){
+                    if(this.util.isNull(source)) return null;
+                    const chunkStore = new DeployChunk({ indexerDb: this.indexerDb.apiView() });
+                    const assembly = await chunkStore.assembleCode(source, params[1], Number.MAX_SAFE_INTEGER);
+                    if(assembly.error && !assembly.incomplete) return { error: assembly.error };
+                    if(!assembly.incomplete){
+                        const bytes = Buffer.byteLength(assembly.code, 'utf8');
+                        if(bytes > deploy.MAX_CODE_SIZE)
+                            return { error: 'invalid: CODE_ENCODING (exceeds max size)' };
+                        gasCost += this.util.vmGasCost(schedule, 'DEPLOY_CARRIER', bytes);
+                    }
+                }
             } else if(format === 4){
                 // The carrier is billed on the base64 slice as carried, not on decoded bytes.
                 gasCost = this.util.vmGasCost(schedule, 'DEPLOY_CARRIER',

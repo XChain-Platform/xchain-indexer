@@ -31,6 +31,8 @@ const cursorGuards = require('./reorg_cursor_guards.js');
 // The rate-limited warn getReorgHealthStats logs when a REORG-marker read fails.
 const reorgHealthWarn = require('./reorg_health_warn.js');
 
+const malformedReorgAudit = require('./malformed_reorg_audit.js');
+
 const { getLogger } = require('../../observability/index.js');
 
 // Reason reported for a clear row that lifts nothing (same text as the decoder's reader).
@@ -149,6 +151,7 @@ module.exports = {
             // signal. Log LOUD (the decoder REORG contract is [{block_index, block_hash}]) so a
             // payload-shape drift pages the operator instead of rotting.
             if(!Number.isFinite(block_index)){
+                malformedReorgAudit.recordMalformedReorgDrop(row.id);
                 getLogger().error('getReorgsSince: DROPPING malformed REORG event id=' + row.id +
                     ' (afterId=' + afterId + '): payload yields no finite block_index, so it has no ' +
                     'rollback target and the cursor may later pass this id and miss the rollback. ' +

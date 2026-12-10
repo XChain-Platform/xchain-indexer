@@ -110,7 +110,12 @@ const REPLACED_STEMS = Object.freeze([
 // callers read the row through activeAt() by its literal key from the start.
 // Kept apart from REPLACED_STEMS so that list stays the W4 and W5 census.
 const REGISTRY_ONLY_STEMS = Object.freeze([
+    'attest_chain_response_activation',
+    'archive_body_digest_activation',
+    'deploy_chunk_group_activation',
+    'dispatch_quorum',
     'stake_key_proof_activation',
+    'order_expiry_cap_activation',
     'execute_native_metered_gas_activation',
     'capability_snapshot_proof_activation',
     'anchor_checkpoint_seq_bind_activation',
@@ -227,6 +232,11 @@ const REGISTRY_ONLY_STEMS = Object.freeze([
     'vm_token_info_legacy_window',
     'vm_balance_snapshot_fixed_notation',
     'stake_snapshot_meter_activation',
+    'bridge_revive_admission',
+    'transaction_payment_activation',
+    'attest_responsible_pay_activation',
+    'anchor_replay_status_node_class_activation',
+    'touched_key_cap_activation',
 ]);
 
 const REPLACED = new Set(REPLACED_STEMS.concat(REGISTRY_ONLY_STEMS));

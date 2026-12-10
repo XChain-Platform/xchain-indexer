@@ -42,12 +42,26 @@ const { maxPriceAgeSecondsAt } = require('../../utility/price_age/oracle_price_a
 
 const VM_BALANCE_SNAPSHOT_FIXED_NOTATION =
     'vm_balance_snapshot_fixed_notation.VM_BALANCE_SNAPSHOT_FIXED_NOTATION';
+const TRANSACTION_PAYMENT_ACTIVATION =
+    'transaction_payment_activation.TRANSACTION_PAYMENT_ACTIVATION';
 
 function renderVmBalances(util, balances){
     for(let address of Object.keys(balances)){
         for(let tick of Object.keys(balances[address]))
             balances[address][tick] = util.bcstr(balances[address][tick]);
     }
+}
+
+function sumTransactionPayments(util, rows){
+    let payments = {};
+    for(let row of rows){
+        let prior = Object.hasOwn(payments, row.tick) ? payments[row.tick] : '0';
+        let amount = util.bcstr(util.bcadd(prior, row.amount, 18));
+        Object.defineProperty(payments, row.tick, {
+            value: amount, enumerable: true, writable: true, configurable: true,
+        });
+    }
+    return payments;
 }
 
 async function loadContractStakeSnapshot(ctx, snapshot){
@@ -89,6 +103,16 @@ async function loadVmSnapshot(ctx){
     // Load read-only data for gateway (price data lives in local hub DB when configured)
     snapshot.oracleData = await ((this.actions && this.actions.hubDb) || this.indexerDb).getOracleDataForVM(data['BLOCK_INDEX'], data['BLOCK_TIME'], maxPriceAgeSeconds);
     snapshot.crossChainData = await this.indexerDb.getCrossChainDataForVM(data['BLOCK_INDEX']);
+
+    // This field changes the contract-visible gateway surface, so it is omitted
+    // entirely before activation. At and after the gate it contains only valid
+    // deposits made by this execution's true source, earlier in the same tx.
+    if(gateRegistry.activeAt(TRANSACTION_PAYMENT_ACTIVATION,
+        this.config['NETWORK'], this.config['COIN'], Number(data['BLOCK_INDEX']), null)){
+        let rows = await this.indexerDb.getTransactionPaymentsForVM(
+            data['CONTRACT_ACTION_INDEX'], data['ACTION_INDEX']);
+        snapshot.transactionPayment = sumTransactionPayments(this.util, rows);
+    }
     // Expose each poll's electorate TICK in the VM snapshot at/after the flag-day.
     let pollTickVisible = await this.actions.protocolChanges.isEnabled('VOTE_POLL_TICK_VISIBLE', data['BLOCK_INDEX']);
     snapshot.pollData    = await this.indexerDb.getPollResultsForVM(data['BLOCK_INDEX'], pollTickVisible);
@@ -177,6 +201,8 @@ function buildVmOptions(ctx, snapshot, blockHash, rootDiscrim){
         crossHops:         Number(data['CROSS_HOPS']) || 0,
         isCrossCall:       Boolean(data['IS_CROSS_CALL']),
         network:           this.config['NETWORK'],
+        ...(Object.hasOwn(snapshot, 'transactionPayment')
+            ? { transactionPayment: snapshot.transactionPayment } : {}),
         balances:          snapshot.vmLedger.balances,
         tokenInfo:         snapshot.vmLedger.tokenInfo,
         oracleData:        snapshot.oracleData,

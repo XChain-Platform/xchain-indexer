@@ -23,15 +23,15 @@ const crypto = require('crypto');
 
 const Utility  = require('../../../../../src/utility.js');
 const Database = require('../../../../../src/db');
-const gateRegistry = require('../../../../../src/consensus/gate_registry');
+const { stubActiveAt } = require('../../../../helpers/gate_modules.js');
 
 // These cases pin the prefix pass, which regtest replaces with the lap scan from genesis,
 // so each one reports the lap-scan gate inactive and leaves every other gate as registered.
 const LAP_SCAN_KEY = 'attest_mirror_lap_scan_activation.ATTEST_MIRROR_LAP_SCAN_ACTIVATION';
+const CHAIN_RESPONSE_KEY = 'attest_chain_response_activation.ATTEST_CHAIN_RESPONSE_ACTIVATION';
 function pinPrefixPass() {
-    const real = gateRegistry.activeAt;
-    sinon.stub(gateRegistry, 'activeAt').callsFake((key, ...rest) =>
-        key === LAP_SCAN_KEY ? false : real.call(gateRegistry, key, ...rest));
+    stubActiveAt(sinon, LAP_SCAN_KEY, false);
+    stubActiveAt(sinon, CHAIN_RESPONSE_KEY, false);
 }
 
 const { REQ_BLOCK, BLOCK_TIME, mirrorRow, requestRow } = require('./helpers/rows.js');

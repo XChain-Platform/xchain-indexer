@@ -109,4 +109,23 @@ describe('anchor fold row predicates', function(){
             db.close();
         }
     });
+    it('excludes body_sha256 from every state-hash section', async function(){
+        const captured = [], db = makeAnchorDb(captured);
+        try {
+            db.anchor({ action_index: 1, version: 1, match_batch_seq: 1,
+                status_id: db.status('invalid_archive'), block_index_doge: 6 });
+            db.anchor({ action_index: 2, version: 2, match_batch_seq: 1,
+                status_id: db.status('valid'), block_index_doge: 7 });
+            for(const network of ['mainnet', 'testnet', 'regtest']){
+                const options = { activationDelay: null, gasTick: null, network, coin: 'DOGE' };
+                const before = await stateHash.buildStateHashData(db, 7, options);
+                db.db.prepare('UPDATE anchor_actions SET body_sha256 = ?').run('a'.repeat(64));
+                const after = await stateHash.buildStateHashData(db, 7, options);
+                assert.deepStrictEqual(after, before);
+                db.db.exec('UPDATE anchor_actions SET body_sha256 = NULL');
+            }
+            assert.ok(captured.every(sql => !/body_sha256|SELECT\s+\*/i.test(sql)));
+        } finally { db.close(); }
+    });
+
 });

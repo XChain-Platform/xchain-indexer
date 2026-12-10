@@ -67,10 +67,11 @@ describe('checkpoint_supersede_activation registry row @regression @tier1', func
         assert.strictEqual(gateRegistry.activeAt(KEY, 'testnet', 'DOGE', 158557, null), false);
     });
 
-    it('is the last SHARED_GATES entry, so every earlier digest preimage row holds', function () {
-        assert.deepStrictEqual(SHARED_GATES.slice(-2), [
+    it('keeps its position in the appended SHARED_GATES tail', function () {
+        assert.deepStrictEqual(SHARED_GATES.slice(-3), [
             ['checkpoint_supersede_activation', ['CHECKPOINT_SUPERSEDE_ACTIVATION']],
             ['revive_discriminator_activation', ['REVIVE_DISCRIMINATOR_ACTIVATION']],
+            ['attest_chain_response_activation', ['ATTEST_CHAIN_RESPONSE_ACTIVATION']],
         ]);
         assert.strictEqual(SHARED_GATES.filter(([stem]) => stem === 'checkpoint_supersede_activation').length, 1);
     });

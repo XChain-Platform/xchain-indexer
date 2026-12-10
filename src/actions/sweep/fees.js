@@ -18,12 +18,12 @@
  *
  ********************************************************************/
 
-// At/after UNIFIED_FEES_SWEEP_CALLBACK: SWEEP_BASE plus SWEEP_PER_ITEM per settled item
-function priceUnifiedSweepFee(data, state){
-    let { fees, balances, ownerships, orderEscrows, swapEscrows, dispenserEscrows } = state;
+// The items a SWEEP settles, priced per item by the unified schedule and counted against the
+// touched-key cap.
+function sweepItems(data, state){
+    let { balances, ownerships, orderEscrows, swapEscrows, dispenserEscrows } = state;
 
-    // Unified gas schedule: a flat base plus one per-item charge, at DIVIDEND/AIRDROP
-    // per-recipient parity. An ITEM is one unit of settlement work this SWEEP commits:
+    // An ITEM is one unit of settlement work this SWEEP commits:
     // one swept balance, one closed order/swap/dispenser escrow, or one transferred
     // ownership. It counts exactly what the settlement block below writes, and reads
     // the same `balances` / `ownerships` / escrow views the legacy db_hits count read,
@@ -40,7 +40,14 @@ function priceUnifiedSweepFee(data, state){
     items += (data['BALANCES']==1)   ? Number(Object.keys(balances).length)   : 0;
     items += Number(orderEscrows.length + swapEscrows.length + dispenserEscrows.length);
     items += (data['OWNERSHIPS']==1) ? Number(Object.keys(ownerships).length) : 0;
-    let result = this.util.getUnifiedBaseItemFee(items, 'SWEEP_BASE', 'SWEEP_PER_ITEM');
+    return items;
+}
+
+// At/after UNIFIED_FEES_SWEEP_CALLBACK: a flat SWEEP_BASE plus one SWEEP_PER_ITEM charge per
+// settled item, at DIVIDEND/AIRDROP per-recipient parity
+function priceUnifiedSweepFee(data, state){
+    let fees = state.fees;
+    let result = this.util.getUnifiedBaseItemFee(sweepItems(data, state), 'SWEEP_BASE', 'SWEEP_PER_ITEM');
     fees['GAS_COST']    = result.gasCost;
     fees['AMOUNT']      = result.fee;
     fees['FEE_VERSION'] = 2;
@@ -51,6 +58,11 @@ function priceUnifiedSweepFee(data, state){
 // loadSweepState() built: the fee writes land in state.fees, and a fee reserved out
 // of the swept balances replaces state.balances.
 module.exports = {
+
+    // The items the SWEEP settles, read once priceSweepFee has split the escrows
+    countSweepItems(data, state){
+        return sweepItems(data, state);
+    },
 
     // Split the escrows by the enabled close flags, then price the SWEEP into state.fees
     async priceSweepFee(data, state){

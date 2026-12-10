@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-10
+
+### Fixed
+
+- Latest-anchor reads include v3 folded checkpoint sections and exclude rows without a chain.
+- Applied bridge-policy lookups return no snapshot before querying when origin or tick text cannot fit utf8mb3.
+- Public exact EXECUTE and mandatory-native BATCH quotes hold the transaction mutex for at most 2500 ms, and internal waiters outrank queued public quotes.
+
 ## [1.0.1] - 2026-12-06
 
 ### Fixed
