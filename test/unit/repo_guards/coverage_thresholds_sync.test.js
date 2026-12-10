@@ -35,7 +35,7 @@ describe('coverage ratchet floors', () => {
   );
   const mochaConfig = fs.readFileSync(path.join(repoRoot, '.mocharc.yml'), 'utf8');
   const mergeJob = workflow.slice(
-    workflow.indexOf('\n  coverage-check:'),
+    workflow.indexOf('\n  coverage:\n'),
     workflow.indexOf('\n  migration-pin:'),
   );
 
@@ -50,7 +50,7 @@ describe('coverage ratchet floors', () => {
   it('enforces every declared floor, at the declared value', () => {
     const commands = {
       'coverage:check': pkg.scripts['coverage:check'],
-      'coverage-check job': mergeJob,
+      'coverage job': mergeJob,
     };
     for (const metric of ['lines', 'statements', 'branches', 'functions']) {
       for (const [name, command] of Object.entries(commands)) {
