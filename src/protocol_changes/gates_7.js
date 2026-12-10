@@ -158,3 +158,18 @@ addGate('attest_responsible_pay_activation.ATTEST_RESPONSIBLE_PAY_ACTIVATION', '
     testnet: UNARMED,
     regtest: 0,
 });
+
+// Read the stale-replay anchor statuses as node-class verdicts, not evidence, when the
+// anchor reward proof binds a DOGE anchor row. Read at the BTC block that derives the reward;
+// the LTC and DOGE keys set only the recorded boundary, at the 1.0.2 testnet heights.
+addGate('anchor_replay_status_node_class_activation.ANCHOR_REPLAY_STATUS_NODE_CLASS_ACTIVATION', 'height', {
+    mainnet: 981500,
+    'BTC:mainnet': 981500,
+    'LTC:mainnet': 3235500,
+    'DOGE:mainnet': 6512500,
+    'BTC:testnet': 166300,
+    'LTC:testnet': 5162100,
+    'DOGE:testnet': 68166900,
+    testnet: UNARMED,
+    regtest: 0,
+});
