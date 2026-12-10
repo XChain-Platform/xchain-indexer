@@ -337,7 +337,7 @@ module.exports = {
         while(capabilityReadHeld(this.hubDbSync, read.capability, read.snapshotBlock)){
             if(Date.now() >= deadline){
                 getLogger().warn('Deferring block ' + blockToParse + ' (capability proof): ' + read.capability +
-                    ' at snapshot_block ' + read.snapshotBlock + ' is still held for its proof');
+                    ' at snapshot_block ' + read.snapshotBlock + ' is still held (checkpoint proof or hub coverage)');
                 this.stallReason = CAPABILITY_PROOF_REASON;
                 this.stallClearsAt = null;
                 this.capabilityProofBarrierSkipped = false;
