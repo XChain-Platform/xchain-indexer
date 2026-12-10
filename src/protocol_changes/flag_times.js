@@ -258,7 +258,7 @@ const LINT_REGEX_GROUP_DEPTH_TESTNET_TIME = 1794873600;
 // Mirrors xchain-vm LINT_TOKENIZER_COMPLETE_ACTIVATION. Mainnet is armed from
 // genesis, testnet arms at its own instant, and the row sets regtest from genesis.
 const LINT_TOKENIZER_COMPLETE_MAINNET_TIME = 0;
-const LINT_TOKENIZER_COMPLETE_TESTNET_TIME = 1796947200;
+const LINT_TOKENIZER_COMPLETE_TESTNET_TIME = 1796961600;
 // DISPENSER_REFILL: a refill that adds escrow to a dispenser consults the token's trade
 // controller (actions/dispenser/controller_guard.js). Mainnet stays UNARMED until the
 // operator arms it; testnet is armed at the instant below.

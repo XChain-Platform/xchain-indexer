@@ -10,7 +10,7 @@ const ProtocolChanges = require('../../../../src/protocol_changes.js');
 const table = require('../../../../src/protocol_changes/changes_5.js');
 
 const KEY = 'protocol_changes.changes.LINT_TOKENIZER_COMPLETE';
-const TESTNET_TIME = 1796947200;
+const TESTNET_TIME = 1796961600;
 
 function enabledAt(name, network, time) {
     const pc = new ProtocolChanges({
