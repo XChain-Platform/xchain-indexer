@@ -11,7 +11,7 @@ const { lintContractCode } = require('../../../../src/actions/deploy/lint.js');
 const ProtocolChanges = require('../../../../src/protocol_changes.js');
 const { getTestConfig } = require('../../../fixtures/config.js');
 
-const TESTNET_TIME = 1796947200;
+const TESTNET_TIME = 1796961600;
 const UNFINISHED = 'var a, b, x;\nx = a ? {} : {} / 2;\nif(a){}else if(a){}';
 const FINISHING = 'var x = (1 + 2);';
 const REFUSAL = 'invalid: CODE_ENCODING (unsupported syntax (ES2020 maximum): ' +
