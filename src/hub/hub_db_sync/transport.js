@@ -216,6 +216,7 @@ const transportMethods = {
         // which is what keeps a reconnect from waiting a whole heartbeat interval
         // for its first heights map.
         this._readyHeights = sanitizeHeights(event.heights);
+        this.noteCapabilityCoverage(event);
     },
 
     // All other frames (watermark heartbeats and row events) are

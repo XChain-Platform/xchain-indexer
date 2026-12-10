@@ -138,6 +138,14 @@ function initHeightWatermarkState(sync) {
     // predicate itself because the hub publishes no admission tip of its own on any
     // carrier; cleared per entry the moment the published height reaches the target.
     sync._heightShortfalls      = {};
+    // The capability coverage advertisement and the hub's BTC tip, read off the ready frame
+    // and every heartbeat. Neither clears on disconnect: the next frame replaces them, and a
+    // tip is existence evidence, not delivery. The hold clock and the lapse latch bound a
+    // coverage hold (consensus/capability_snapshot_proof/held_read.js).
+    sync._hubCapabilityCoverage = false;
+    sync._hubBtcTip             = null;
+    sync._coverageHold          = null;
+    sync._coverageHoldLapsed    = null;
     // Set when a live row event is rejected for a schema_version mismatch. While
     // true the watermark heartbeat must NOT advance, or the price-sync barrier
     // would open and settle a block against mirror data we refused to apply.

@@ -26,7 +26,58 @@
 // held: every read counts as held until the overflow re-page clears it, which is what the
 // whole-set barrier did before.
 
+const { canonicalBlockHeight } = require('../../hub/hub_db_sync/apply/canonical_height.js');
+const { getLogger } = require('../../observability/index.js');
+
 const CAPABILITY_PROOF_DEFERRED = 'CAPABILITY_PROOF_DEFERRED';
+
+// Stake-checked capabilities the hub's coverage watermark covers: an unmirrored row reads as
+// stake 0 and the ATTEST or PRICE verdict is terminal, so an uncovered read waits instead.
+const COVERAGE_CAPABILITIES = new Set(['attestation', 'price']);
+
+// The longest one coverage stall may hold reads before they take the verdict path with an
+// alarm, so a misbehaving hub can never stall this node for good. Node-local, and under the
+// default proof-wait grace (twice the 900 s barrier hold ceiling), so the hold lapses before
+// the stall wedges, since the restart a wedge earns would reset this in-memory clock.
+const COVERAGE_HOLD_MAX_MS = 15 * 60 * 1000;
+
+// Hold while an advertising hub has not covered the anchor (above its entry, or no entry).
+// Node-local and bounded by the BTC tip the hub sends, so a junk anchor never holds; at or
+// below coverage the verdict stays a pure function of chain data and the anchor.
+function capabilityCoverageShort(sync, capability, snapshotBlock){
+    if(!sync || !sync.enabled || typeof sync.capabilityCoverageAdvertised !== 'function') return false;
+    if(!COVERAGE_CAPABILITIES.has(String(capability)) || !sync.capabilityCoverageAdvertised()) return false;
+    let anchor = canonicalBlockHeight(snapshotBlock);
+    let tip = sync.hubBtcTip();
+    if(anchor === null || tip === null || anchor > tip) return false;
+    let covered = sync.capabilityCoverageHeight();
+    return covered === null || anchor > covered;
+}
+
+// Bound one coverage stall. Its clock starts at the first short read and runs across every
+// anchor held until coverage reaches the highest of them, so a block reading two anchors
+// pays it once. At the bound the hold lapses with one alarm, and nothing holds again until
+// coverage reaches the lapsed anchor, so a hub that never advances costs one bound in all.
+function coverageHoldWithinBound(sync, anchor, now){
+    let covered = sync.capabilityCoverageHeight();
+    let reached = h => covered !== null && covered >= h;
+    if(Number.isSafeInteger(sync._coverageHoldLapsed)){
+        if(!reached(sync._coverageHoldLapsed)) return false;
+        sync._coverageHoldLapsed = null;
+    }
+    let hold = sync._coverageHold;
+    if(!hold || reached(hold.anchor)) hold = { since: now, anchor: anchor };
+    hold.anchor = Math.max(hold.anchor, anchor);
+    sync._coverageHold = hold;
+    if(now - hold.since < COVERAGE_HOLD_MAX_MS) return true;
+    sync._coverageHold = null;
+    sync._coverageHoldLapsed = hold.anchor;
+    getLogger().error('HubDbSync: capability coverage hold lapsed after ' + Math.round((now - hold.since) / 1000) +
+        's, with the hub coverage at ' + (covered === null ? 'none' : covered) + ' below anchor ' + hold.anchor +
+        '. Stake reads now take the ordinary verdict path, which can judge a set that has not mirrored in, ' +
+        'until the hub coverage reaches that anchor. Check the hub capability coverage mark.');
+    return false;
+}
 
 /**
  * @param {object|null} sync the HubDbSync client, or null when this node mirrors nothing
@@ -36,6 +87,8 @@ const CAPABILITY_PROOF_DEFERRED = 'CAPABILITY_PROOF_DEFERRED';
  */
 function capabilityReadHeld(sync, capability, snapshotBlock){
     if(!sync || !sync.enabled) return false;
+    if(capabilityCoverageShort(sync, capability, snapshotBlock)
+       && coverageHoldWithinBound(sync, canonicalBlockHeight(snapshotBlock), Date.now())) return true;
     if(sync._capabilityProofOverflow) return true;
     let holds = sync._capabilityProofHolds;
     if(!(holds instanceof Map) || holds.size === 0) return false;
@@ -50,4 +103,4 @@ function capabilityReadHeld(sync, capability, snapshotBlock){
     return false;
 }
 
-module.exports = { CAPABILITY_PROOF_DEFERRED, capabilityReadHeld };
+module.exports = { CAPABILITY_PROOF_DEFERRED, COVERAGE_HOLD_MAX_MS, capabilityReadHeld, capabilityCoverageShort };

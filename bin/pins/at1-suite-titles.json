@@ -14851,6 +14851,23 @@
       "the dry-run wedge: quote a tick, reject it, broadcast another @regression the broadcast block records the REAL tick, not the quoted one",
       "the dry-run wedge: quote a tick, reject it, broadcast another @regression the freed ADDRESS id behaves the same way (the shape both LTC wedges took)"
     ],
+    "9e40496b8e65c383": [
+      "capability coverage hold bound @regression @tier1 ends the clock and the lapse once coverage reaches the anchor",
+      "capability coverage hold bound @regression @tier1 holds nothing more until coverage reaches the lapsed anchor",
+      "capability coverage hold bound @regression @tier1 lapses a hold at the bound with one loud alarm and runs the read",
+      "capability coverage hold bound @regression @tier1 restarts the clock after a withdrawal, never per read in one stall",
+      "capability coverage watermark @regression @tier1 fails the read closed above coverage, waits, then judges once coverage arrives",
+      "capability coverage watermark @regression @tier1 holds an anchor at the hub BTC tip, above every table height",
+      "capability coverage watermark @regression @tier1 holds an attestation or price read above the published coverage only",
+      "capability coverage watermark @regression @tier1 holds on an absent coverage entry from an advertising hub",
+      "capability coverage watermark @regression @tier1 never holds against a hub that does not advertise coverage",
+      "capability coverage watermark @regression @tier1 never holds an anchor above the hub BTC tip",
+      "capability coverage watermark @regression @tier1 never holds on a disabled mirror or an unparsed anchor",
+      "capability coverage watermark @regression @tier1 releases a waiting retry when a heartbeat withdraws the flag",
+      "capability coverage watermark @regression @tier1 releases a waiting retry when coverage advances",
+      "capability coverage watermark @regression @tier1 releases the hold on a heartbeat without the flag, behind any heights latch",
+      "capability coverage watermark @regression @tier1 runs a junk-anchor read on the verdict path"
+    ],
     "9e539754d3054c30": [
       "runControllerGuard: call-depth gate edge @regression @tier1 denies one level past the max call depth before any savepoint or VM run",
       "runControllerGuard: call-depth gate edge @regression @tier1 runs the guard at exactly the max call depth and hands the VM that depth"
@@ -22652,8 +22669,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1833,
-      "titleCount": 17496,
+      "fileCount": 1834,
+      "titleCount": 17511,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -23936,6 +23953,7 @@
         "test/unit/hub/hub_db_sync/bridge_revive_admission.test.js": "79a47575b73bf906",
         "test/unit/hub/hub_db_sync/capability_proof/bootstrap_batch.test.js": "6a0eea9298dc58c8",
         "test/unit/hub/hub_db_sync/capability_proof/canonical_height.test.js": "4fd540ec5889ab0a",
+        "test/unit/hub/hub_db_sync/capability_proof/coverage_watermark.test.js": "9e40496b8e65c383",
         "test/unit/hub/hub_db_sync/capability_proof/held_read.test.js": "352024da6f65f91c",
         "test/unit/hub/hub_db_sync/capability_proof/hold.test.js": "81ae464ff15a776d",
         "test/unit/hub/hub_db_sync/capability_proof/judge_failure_hold.test.js": "9066cb88d17359f3",
@@ -24888,8 +24906,8 @@
       }
     },
     "test:regression": {
-      "fileCount": 1402,
-      "titleCount": 13806,
+      "fileCount": 1403,
+      "titleCount": 13821,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -25878,6 +25896,7 @@
         "test/unit/hub/hub_db_sync/bridge_revive_admission.test.js": "79a47575b73bf906",
         "test/unit/hub/hub_db_sync/capability_proof/bootstrap_batch.test.js": "6a0eea9298dc58c8",
         "test/unit/hub/hub_db_sync/capability_proof/canonical_height.test.js": "4fd540ec5889ab0a",
+        "test/unit/hub/hub_db_sync/capability_proof/coverage_watermark.test.js": "9e40496b8e65c383",
         "test/unit/hub/hub_db_sync/capability_proof/held_read.test.js": "352024da6f65f91c",
         "test/unit/hub/hub_db_sync/capability_proof/hold.test.js": "81ae464ff15a776d",
         "test/unit/hub/hub_db_sync/capability_proof/judge_failure_hold.test.js": "9066cb88d17359f3",
@@ -26296,8 +26315,8 @@
       }
     },
     "test:regression:fast": {
-      "fileCount": 784,
-      "titleCount": 7842,
+      "fileCount": 785,
+      "titleCount": 7857,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -26810,6 +26829,7 @@
         "test/unit/hub/hub_db_sync/bridge_revive_admission.test.js": "79a47575b73bf906",
         "test/unit/hub/hub_db_sync/capability_proof/bootstrap_batch.test.js": "6a0eea9298dc58c8",
         "test/unit/hub/hub_db_sync/capability_proof/canonical_height.test.js": "4fd540ec5889ab0a",
+        "test/unit/hub/hub_db_sync/capability_proof/coverage_watermark.test.js": "9e40496b8e65c383",
         "test/unit/hub/hub_db_sync/capability_proof/held_read.test.js": "352024da6f65f91c",
         "test/unit/hub/hub_db_sync/capability_proof/hold.test.js": "81ae464ff15a776d",
         "test/unit/hub/hub_db_sync/capability_proof/judge_failure_hold.test.js": "9066cb88d17359f3",
@@ -27086,8 +27106,8 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 1402,
-      "titleCount": 13806,
+      "fileCount": 1403,
+      "titleCount": 13821,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -28076,6 +28096,7 @@
         "test/unit/hub/hub_db_sync/bridge_revive_admission.test.js": "79a47575b73bf906",
         "test/unit/hub/hub_db_sync/capability_proof/bootstrap_batch.test.js": "6a0eea9298dc58c8",
         "test/unit/hub/hub_db_sync/capability_proof/canonical_height.test.js": "4fd540ec5889ab0a",
+        "test/unit/hub/hub_db_sync/capability_proof/coverage_watermark.test.js": "9e40496b8e65c383",
         "test/unit/hub/hub_db_sync/capability_proof/held_read.test.js": "352024da6f65f91c",
         "test/unit/hub/hub_db_sync/capability_proof/hold.test.js": "81ae464ff15a776d",
         "test/unit/hub/hub_db_sync/capability_proof/judge_failure_hold.test.js": "9066cb88d17359f3",
