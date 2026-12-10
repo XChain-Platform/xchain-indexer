@@ -258,7 +258,7 @@ describe('ci fast selector', function () {
     const workflow = fs.readFileSync('.github/workflows/ci.yml', 'utf8');
     const manifest = JSON.parse(fs.readFileSync('package.json', 'utf8'));
     const sdkRefs = Array.from(workflow.matchAll(/\|\| '([0-9a-f]{40})'\) \}\}/g), (match) => match[1]);
-    assert.deepStrictEqual(sdkRefs, ['51b7174a7e19a0e234839b72002f340d94ae3cb6']);
+    assert.deepStrictEqual(sdkRefs, ['a1a6bd2f195b7e64bf0806fd657d5cae3265aaed']);
     assert(script.includes('ci_fast_select.js --plan'));
     assert(script.includes('CI_TIER'));
     assert(script.includes('run_tier "integration (test:integration:ci)"'));

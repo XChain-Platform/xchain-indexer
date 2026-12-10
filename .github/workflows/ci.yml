@@ -297,7 +297,7 @@ jobs:
           repository: XChain-Platform/xchain-sdk
           # Release/hotfix follow the sibling branch; master follows master.
           # Develop and ordinary PRs follow the exact sdk pin carrying the newest gate mirrors.
-          ref: ${{ (startsWith(github.head_ref, 'release/') || startsWith(github.head_ref, 'hotfix/')) && github.head_ref || ((github.ref == 'refs/heads/master' || github.base_ref == 'master') && 'master' || '51b7174a7e19a0e234839b72002f340d94ae3cb6') }}
+          ref: ${{ (startsWith(github.head_ref, 'release/') || startsWith(github.head_ref, 'hotfix/')) && github.head_ref || ((github.ref == 'refs/heads/master' || github.base_ref == 'master') && 'master' || 'a1a6bd2f195b7e64bf0806fd657d5cae3265aaed') }}
           path: xchain-sdk
 
       - name: Install xchain-sdk dependencies
