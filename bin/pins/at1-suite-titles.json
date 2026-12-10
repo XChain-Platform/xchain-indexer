@@ -16823,6 +16823,14 @@
       "JSON-RPC stake family @regression @tier1 getownstake validates the key, refuses without a database and reports a throw",
       "JSON-RPC stake family @regression @tier1 getstakesourcebypubkey delegates to stake_source.js against the same indexer"
     ],
+    "b7440b40ca90d1bf": [
+      "repeated block watchdog fault alarm @regression @tier1 counts every further repeat on the same block",
+      "repeated block watchdog fault alarm @regression @tier1 does not count watchdog faults on different blocks together",
+      "repeated block watchdog fault alarm @regression @tier1 does not raise the watchdog alarm for an ordinary repeated fault",
+      "repeated block watchdog fault alarm @regression @tier1 stays quiet on the first watchdog fault and alarms on the second",
+      "watchdog fault count restart @regression @tier1 restarts the count after a different fault intervenes",
+      "watchdog fault count restart @regression @tier1 restarts the count after a specialized fault intervenes"
+    ],
     "b75a3cc2916688fa": [
       "getcapabilitystakeproof @regression @tier1 answers the BTC-only, parameter, and missing-tree errors",
       "getcapabilitystakeproof @regression @tier1 proves membership, absence, committed preimages, totals, and state-root assembly",
@@ -22730,8 +22738,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1842,
-      "titleCount": 17556,
+      "fileCount": 1843,
+      "titleCount": 17562,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -24548,6 +24556,7 @@
         "test/unit/xchain_indexer/block_abandoned_promise_log.test.js": "f776c4ebdf58bd9f",
         "test/unit/xchain_indexer/block_loop_db_outage.test.js": "672fb570f601c9ad",
         "test/unit/xchain_indexer/block_parse.test/block_time_sentinel_guard.test.js": "365999ba7f66f31d",
+        "test/unit/xchain_indexer/block_parse.test/watchdog_repeat_alarm.test.js": "b7440b40ca90d1bf",
         "test/unit/xchain_indexer/block_watchdog.test.js": "b4a4935409ce224c",
         "test/unit/xchain_indexer/bridge_proof_fault_note.test.js": "9f0a9ff75d332065",
         "test/unit/xchain_indexer/db_watchdog_fence.test.js": "9b17c5feeb828337",
@@ -24975,8 +24984,8 @@
       }
     },
     "test:regression": {
-      "fileCount": 1411,
-      "titleCount": 13866,
+      "fileCount": 1412,
+      "titleCount": 13872,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -26374,6 +26383,7 @@
         "test/unit/xchain_indexer/block_abandoned_promise_log.test.js": "f776c4ebdf58bd9f",
         "test/unit/xchain_indexer/block_loop_db_outage.test.js": "46a0fd81a76c7ce4",
         "test/unit/xchain_indexer/block_parse.test/block_time_sentinel_guard.test.js": "365999ba7f66f31d",
+        "test/unit/xchain_indexer/block_parse.test/watchdog_repeat_alarm.test.js": "b7440b40ca90d1bf",
         "test/unit/xchain_indexer/block_watchdog.test.js": "b4a4935409ce224c",
         "test/unit/xchain_indexer/bridge_proof_fault_note.test.js": "9f0a9ff75d332065",
         "test/unit/xchain_indexer/db_watchdog_fence.test.js": "9b17c5feeb828337",
@@ -26392,8 +26402,8 @@
       }
     },
     "test:regression:fast": {
-      "fileCount": 790,
-      "titleCount": 7886,
+      "fileCount": 791,
+      "titleCount": 7892,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -27174,6 +27184,7 @@
         "test/unit/xchain_indexer/block_abandoned_promise_log.test.js": "f776c4ebdf58bd9f",
         "test/unit/xchain_indexer/block_loop_db_outage.test.js": "46a0fd81a76c7ce4",
         "test/unit/xchain_indexer/block_parse.test/block_time_sentinel_guard.test.js": "365999ba7f66f31d",
+        "test/unit/xchain_indexer/block_parse.test/watchdog_repeat_alarm.test.js": "b7440b40ca90d1bf",
         "test/unit/xchain_indexer/block_watchdog.test.js": "b4a4935409ce224c",
         "test/unit/xchain_indexer/bridge_proof_fault_note.test.js": "9f0a9ff75d332065",
         "test/unit/xchain_indexer/db_watchdog_fence.test.js": "9b17c5feeb828337",
@@ -27188,8 +27199,8 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 1411,
-      "titleCount": 13866,
+      "fileCount": 1412,
+      "titleCount": 13872,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -28587,6 +28598,7 @@
         "test/unit/xchain_indexer/block_abandoned_promise_log.test.js": "f776c4ebdf58bd9f",
         "test/unit/xchain_indexer/block_loop_db_outage.test.js": "46a0fd81a76c7ce4",
         "test/unit/xchain_indexer/block_parse.test/block_time_sentinel_guard.test.js": "365999ba7f66f31d",
+        "test/unit/xchain_indexer/block_parse.test/watchdog_repeat_alarm.test.js": "b7440b40ca90d1bf",
         "test/unit/xchain_indexer/block_watchdog.test.js": "b4a4935409ce224c",
         "test/unit/xchain_indexer/bridge_proof_fault_note.test.js": "9f0a9ff75d332065",
         "test/unit/xchain_indexer/db_watchdog_fence.test.js": "9b17c5feeb828337",
