@@ -26,6 +26,9 @@ const { createMockIndexer, createBaseData } = require('../../fixtures/mocks');
 const Attest = require('../../../src/actions/attest/index.js');
 const swq    = require('../../../src/consensus/stake_weighted_quorum.js');
 const gateRegistry = require('../../../src/consensus/gate_registry');
+const { stubActiveAt } = require('../../helpers/gate_modules.js');
+// These cases pin the signer split, so the responsible-pay gate stays below its height.
+const RESPONSIBLE_PAY_KEY = 'attest_responsible_pay_activation.ATTEST_RESPONSIBLE_PAY_ACTIVATION';
 const ZERO_CONF_KEY = 'attest_zero_conf_activation.ATTEST_ZERO_CONF_ACTIVATION';
 
 // 64-hex pubkeys, deliberately ordered so ascending sort (A < B < C < D) differs
@@ -113,6 +116,7 @@ describe('ATTEST fee settle: pay the verified signers above the zero-conf height
         // Legacy count-based responsible set: the weighted path needs a stake snapshot
         // and a provider floor, neither of which this row touches.
         sinon.stub(swq, 'isStakeWeightedQuorumActive').returns(false);
+        stubActiveAt(sinon, RESPONSIBLE_PAY_KEY, false);
         buildHandler();
     });
 
@@ -172,6 +176,7 @@ describe('ATTEST fee settle: pay the verified signers above the zero-conf height
         // Legacy count-based responsible set: the weighted path needs a stake snapshot
         // and a provider floor, neither of which this row touches.
         sinon.stub(swq, 'isStakeWeightedQuorumActive').returns(false);
+        stubActiveAt(sinon, RESPONSIBLE_PAY_KEY, false);
         buildHandler();
     });
 
@@ -219,6 +224,7 @@ describe('ATTEST fee settle: pay the verified signers above the zero-conf height
         // Legacy count-based responsible set: the weighted path needs a stake snapshot
         // and a provider floor, neither of which this row touches.
         sinon.stub(swq, 'isStakeWeightedQuorumActive').returns(false);
+        stubActiveAt(sinon, RESPONSIBLE_PAY_KEY, false);
         buildHandler();
     });
 
@@ -270,6 +276,7 @@ describe('ATTEST fee settle: pay the verified signers above the zero-conf height
         // Legacy count-based responsible set: the weighted path needs a stake snapshot
         // and a provider floor, neither of which this row touches.
         sinon.stub(swq, 'isStakeWeightedQuorumActive').returns(false);
+        stubActiveAt(sinon, RESPONSIBLE_PAY_KEY, false);
         buildHandler();
     });
 
