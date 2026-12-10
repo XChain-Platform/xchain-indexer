@@ -271,6 +271,18 @@ describe('HubDbSync price bootstrap throughput and progress @regression @tier2',
     });
 });
 
+// Spy on the installed interval pair and keep only the drain's heartbeats (a leaked
+// retry loop from another file can re-arm on a fake clock, so a global count misjudges).
+function spyDrainHeartbeats() {
+    const sb = sinon.createSandbox();
+    const armed = sb.spy(global, 'setInterval');
+    const cleared = sb.spy(global, 'clearInterval');
+    const heartbeats = () => armed.getCalls().filter(c => /bootstrap[\\/]drain\.js/.test(c.stack));
+    const allCleared = () => heartbeats().every(c =>
+        cleared.getCalls().some(x => x.args[0] === c.returnValue));
+    return { heartbeats, allCleared, restore() { sb.restore(); } };
+}
+
 describe('HubDbSync drain progress while a page is in flight @regression @tier2', function () {
     let clock;
     afterEach(function () { if (clock) clock.restore(); clock = null; sinon.restore(); });
@@ -304,22 +316,27 @@ describe('HubDbSync drain progress while a page is in flight @regression @tier2'
 
     it('clears the timer when the drain ends or fails and logs nothing afterwards', async function () {
         clock = sinon.useFakeTimers({ now: 1750000000000 });
-        const logged = [];
-        sinon.stub(console, 'log').callsFake((...a) => logged.push(a.join(' ')));
-        const { sync } = makeSync({ bootstrapProgressMs: 15000 });
-        slowHub(sync, 20000);
-        const drain = sync.bootstrapTable('price_snapshots');
-        await clock.tickAsync(20000);
-        await drain;
-        assert.strictEqual(clock.countTimers(), 0, 'no timer may outlive a finished drain');
-        const n = logged.length;
-        await clock.tickAsync(120000);
-        assert.strictEqual(logged.length, n, 'no line after completion');
+        const { heartbeats, allCleared, restore } = spyDrainHeartbeats();
+        try {
+            const logged = [];
+            sinon.stub(console, 'log').callsFake((...a) => logged.push(a.join(' ')));
+            const { sync } = makeSync({ bootstrapProgressMs: 15000 });
+            slowHub(sync, 20000);
+            const drain = sync.bootstrapTable('price_snapshots');
+            await clock.tickAsync(20000);
+            await drain;
+            assert.strictEqual(heartbeats().length, 1, 'the drain arms one heartbeat');
+            assert.ok(allCleared(), 'no timer may outlive a finished drain');
+            const n = logged.length;
+            await clock.tickAsync(120000);
+            assert.strictEqual(logged.length, n, 'no line after completion');
 
-        const bad = makeSync({ bootstrapProgressMs: 15000 });
-        sinon.stub(bad.sync, 'httpGet').rejects(new Error('boom'));
-        await bad.sync.bootstrapTable('price_snapshots').catch(() => null);
-        assert.strictEqual(clock.countTimers(), 0, 'no timer may outlive a failed drain');
+            const bad = makeSync({ bootstrapProgressMs: 15000 });
+            sinon.stub(bad.sync, 'httpGet').rejects(new Error('boom'));
+            await bad.sync.bootstrapTable('price_snapshots').catch(() => null);
+            assert.strictEqual(heartbeats().length, 2, 'the failed drain arms its own heartbeat');
+            assert.ok(allCleared(), 'no timer may outlive a failed drain');
+        } finally { restore(); }
     });
 
 });
