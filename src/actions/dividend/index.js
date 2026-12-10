@@ -37,6 +37,7 @@ const feesPart            = require('./fees.js');
 const controllerGuardPart = require('./controller_guard.js');
 const settlePart          = require('./settle.js');
 const gateRegistry        = require('../../consensus/gate_registry');
+const { overTouchedKeyCap } = require('../../consensus/gates/touched_key_cap.js');
 
 const DIVIDEND_EMPTY_ALLOW_LIST_DENIES_KEY = 'dividend_empty_allow_list_denies_activation.DIVIDEND_EMPTY_ALLOW_LIST_DENIES_ACTIVATION';
 const REJECTED_HOLDER_SCAN_KEY = 'rejected_holder_scan_activation.REJECTED_HOLDER_SCAN_ACTIVATION';
@@ -89,6 +90,13 @@ class Dividend {
         let prepared = await this.prepareDividendRecipients(data, dividend, ctx, error, rejectBeforeHolders);
         let recipients = prepared.recipients;
         error = prepared.error;
+
+        // More recipients than the touched-key cap refuse the whole action with no debit
+        if(!error && overTouchedKeyCap(this.config, data['BLOCK_INDEX'], Object.keys(recipients).length)){
+            error = 'invalid: DIVIDEND (too many recipients)';
+            dividend['DEBIT'] = 0;
+            recipients = {};
+        }
 
         // Price the per-tx FEE (priceDividend), then take the DEBIT out of balances (stageDividendDebit)
         await this.priceDividend(recipients, fees, data);
