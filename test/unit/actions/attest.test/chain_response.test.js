@@ -23,13 +23,13 @@ const ed25519 = require('../../../../src/consensus/ed25519.js');
 const {
     PUBKEY_A, SIG_A, REQ_ID, b64, makeRequestRow, setUpAttestHandler
 } = require('../../../helpers/attest_fixture.js');
+const { createAttestMockHub } = require('../../../helpers/attest_mock_hub.js');
 
 const CHAIN_RESPONSE_KEY = 'attest_chain_response_activation.ATTEST_CHAIN_RESPONSE_ACTIVATION';
 const HUB_ROOT = path.resolve(__dirname, '../../../../../xchain-hub');
 const AttestationConsensus = require(path.join(HUB_ROOT, 'src/attestation/consensus.js'));
 const AttestationPublisher = require(path.join(HUB_ROOT, 'src/attestation/publisher.js'));
 const ValidatorIdentity = require(path.join(HUB_ROOT, 'src/validators/identity.js'));
-const { createMockHub } = require(path.join(HUB_ROOT, 'test/helpers/mockHub.js'));
 
 function v7Data(overrides = {}){
     return createBaseData({ ACTION: 'ATTEST', FORMAT: 7, BLOCK_INDEX: 100,
@@ -77,7 +77,7 @@ describe('Attest (ATTEST) v7 chain response @regression @tier3', function(){
         const verify = sinon.spy(ed25519, 'verify');
         const identity = new ValidatorIdentity(ValidatorIdentity.generate().privkeyHex);
         const pubkey = identity.getPubkeyHex().toLowerCase();
-        const hub = createMockHub({ identity, network: 'regtest' });
+        const hub = createAttestMockHub({ identity, network: 'regtest' });
         hub.resolveAdmitBlocks = async () => ({ BTC: 101 });
         const providers = {
             getDef: () => ({ max_response_bytes: 65536, consensus_strategy: 'byte_equality' }),
