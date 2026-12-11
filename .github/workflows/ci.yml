@@ -311,7 +311,7 @@ jobs:
 
   # Coverage ratchet: four exact test-file shards upload raw V8 coverage.
   # The merged report enforces bin/coverage-thresholds.json as ratchet floors.
-  coverage:
+  coverage-shard:
     needs: ci
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -368,11 +368,19 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  coverage-check:
-    needs: coverage
+  # Merge job carries the required "coverage" context; it runs even after a shard
+  # fails and then fails itself, so a skipped merge can never pass the check.
+  coverage:
+    needs: coverage-shard
+    if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      - name: Require every coverage shard to succeed
+        env:
+          SHARDS: ${{ needs.coverage-shard.result }}
+        run: test "$SHARDS" = success || { echo "::error::coverage shards finished $SHARDS"; exit 1; }
+
       - uses: actions/checkout@v4
 
       - name: Check out declared sibling repositories
