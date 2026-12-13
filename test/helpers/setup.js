@@ -29,6 +29,13 @@ process.env.XCHAIN_LOG_PATCH = '0';
 process.env.INDEXER_COIN = process.env.INDEXER_COIN || 'BTC';
 process.env.INDEXER_NETWORK = process.env.INDEXER_NETWORK || 'regtest';
 
-const { mochaHooks } = require('./line_guard.js');
+const lineGuard = require('./line_guard.js');
+const databasePools = require('./database_pools.js');
+
+// Mocha runs each array in order; both helpers keep per-test state of their own.
+const mochaHooks = {};
+for(const name of ['beforeEach', 'afterEach', 'afterAll']){
+    mochaHooks[name] = [lineGuard.mochaHooks[name], databasePools.mochaHooks[name]];
+}
 
 module.exports = { mochaHooks };
