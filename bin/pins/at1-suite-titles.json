@@ -1108,17 +1108,6 @@
       "E2E: Order Lifecycle @regression @tier2 order creation and matching matched orders transfer balances and appear in API",
       "E2E: Order Lifecycle @regression @tier2 order expiration expired order appears in order_expires endpoint"
     ],
-    "0dfb24ebd7634c7e": [
-      "getlatestblock price_landing_clear @regression @tier1 caps one scan and reports only the proven clear-through height",
-      "getlatestblock price_landing_clear @regression @tier1 is null and logged when the scan fails, leaving the rest of the answer intact",
-      "getlatestblock price_landing_clear @regression @tier1 is null when the clear block has no protocol time",
-      "getlatestblock price_landing_clear @regression @tier1 is null when the delivered frontier is unknown",
-      "getlatestblock price_landing_clear @regression @tier1 is null while the decoder tip is unknown",
-      "getlatestblock price_landing_clear @regression @tier1 reports the decoder tip when no PRICE block lies above the frontier",
-      "getlatestblock price_landing_clear @regression @tier1 shares concurrent scans for the same frontier and bound",
-      "getlatestblock price_landing_clear @regression @tier1 starts a new scan when the decoder bound changes",
-      "getlatestblock price_landing_clear @regression @tier1 stops short of the first PRICE block above the delivered frontier"
-    ],
     "0e0d357ec003b150": [
       "Execute (EXECUTE) @regression @tier2 VM failure paths normalises a revert to a stable status token (not raw error string)",
       "Execute (EXECUTE) @regression @tier2 VM failure paths normalises out_of_gas to out_of_resource",
@@ -1906,6 +1895,9 @@
       "market list SOURCE activation @regression @tier2 SWAP matches a blocked SOURCE with a clean GET_ADDRESS before activation",
       "market list SOURCE activation @regression @tier2 SWAP refuses a blocked SOURCE with a clean GET_ADDRESS at activation",
       "market list SOURCE activation @regression @tier2 is armed from genesis on mainnet and regtest, unarmed on the bare testnet entry, and armed on each testnet chain at its height"
+    ],
+    "17441cb7b8c84ca9": [
+      "price landing defer log @regression @tier1 logs one INFO line per future-stamped block and keeps the WARN on every other defer"
     ],
     "17916a2d65fdf000": [
       "migrate CLI --file targeting @regression --file scopes the run to the named migration (passes opts.only)",
@@ -3495,6 +3487,19 @@
       "barrier stallClearsAt grace-field mapping @regression every re-keyed barrier reports NO clear instant above the admission activation",
       "barrier stallClearsAt grace-field mapping @regression the direct call barrier resolves its grace from the frozen call constant"
     ],
+    "269fb915e425a909": [
+      "getlatestblock price_landing_clear @regression @tier1 caps one scan and reports only the proven clear-through height",
+      "getlatestblock price_landing_clear @regression @tier1 caps the published time at the median of the block and the ten below it",
+      "getlatestblock price_landing_clear @regression @tier1 is null and logged when the scan fails, leaving the rest of the answer intact",
+      "getlatestblock price_landing_clear @regression @tier1 is null when the clear block has no protocol time",
+      "getlatestblock price_landing_clear @regression @tier1 is null when the delivered frontier is unknown",
+      "getlatestblock price_landing_clear @regression @tier1 is null when the stamp window below the clear block is empty",
+      "getlatestblock price_landing_clear @regression @tier1 is null while the decoder tip is unknown",
+      "getlatestblock price_landing_clear @regression @tier1 reports the decoder tip when no PRICE block lies above the frontier",
+      "getlatestblock price_landing_clear @regression @tier1 shares concurrent scans for the same frontier and bound",
+      "getlatestblock price_landing_clear @regression @tier1 starts a new scan when the decoder bound changes",
+      "getlatestblock price_landing_clear @regression @tier1 stops short of the first PRICE block above the delivered frontier"
+    ],
     "26a0bb123f714a44": [
       "policy apply: attach half of bridged list convergence a null allow list creates the list and points the copy at it, nothing for block",
       "policy apply: edit half of bridged list convergence an existing allow list moves to new membership with no ISSUE 5",
@@ -3676,6 +3681,11 @@
       "VOTE v3 TICK existence activation @regression @tier1 stays unarmed on testnet below its v0.24.0 height even when the regtest variable is armed",
       "VOTE v3 TICK existence activation @regression @tier1 switches verdicts exactly at the configured height boundary"
     ],
+    "290c3b7311d40983": [
+      "price batch admission: read per coin at its block index @regression @tier1 as committed, mainnet and testnet push from every coin and regtest only from DOGE",
+      "price batch admission: read per coin at its block index @regression @tier1 asks the row with the pushing coin and its block index",
+      "price batch admission: read per coin at its block index @regression @tier1 pushes from every coin below its height and only from DOGE at it"
+    ],
     "291186855c8e229f": [
       "closed replay status after restart @regression @tier1 ignores a final witness that does not identify the closed marker",
       "closed replay status after restart @regression @tier1 keeps an open marker on the active phased path",
@@ -3738,6 +3748,15 @@
       "HubDbSync btc_chain_id chain fence @regression @tier2 refuses a live row the hub does not vouch for, and re-probes only once per id",
       "HubDbSync btc_chain_id chain fence @regression @tier2 refuses a row carrying another chain id, and applies NULL and matching rows",
       "HubDbSync btc_chain_id chain fence @regression @tier2 refuses relics through the drain, counts them in one line and still completes the page"
+    ],
+    "29943456399abf7a": [
+      "Rollback retracted PRICE batch landing clock @regression does not read the decoder, whose rows at the rolled-back heights already belong to the replacement chain",
+      "Rollback retracted PRICE batch landing clock @regression omits every clock when the read fails or nothing names a landing block",
+      "Rollback retracted PRICE batch landing clock @regression omits the clock when any row of the median window is missing",
+      "Rollback retracted PRICE batch landing clock @regression rebuilds the exact clock the forward pass sent, which is not the raw stamp on a median-time network",
+      "Rollback retracted PRICE batch landing clock @regression retracts only the windows this chain pushed",
+      "Rollback retracted PRICE batch landing clock @regression sends the raw stamp on a raw-time network, reading only the landing rows",
+      "Rollback retracted PRICE batch landing clock @regression stages the rebuilt clock on the durable price retraction and the live delivery"
     ],
     "299c4ed3013e8a10": [
       "snapshot checkpoint canonical forms the snapshot round id",
@@ -6438,6 +6457,11 @@
       "Controller custody guard end-to-end reorg replay covers DENY, ALLOW, gas refusal, and unbound custody routing",
       "Controller custody guard end-to-end reorg replay rolls back and reprocesses every post-activation custody row exactly"
     ],
+    "43489d97b1be15a2": [
+      "price landing: a released strict-rule block over generated chains @regression @tier1 generates chains whose stamps are not in height order",
+      "price landing: a released strict-rule block over generated chains @regression @tier1 selects no batch from the block or a later one on the mainnet clock",
+      "price landing: a released strict-rule block over generated chains @regression @tier1 selects no batch from the block or a later one on the testnet clock"
+    ],
     "435e05d4e59b2c04": [
       "ANCHOR archive_publish quorum routing @regression @tier1 counts the absent member in v1 N and S below the gate",
       "ANCHOR archive_publish quorum routing @regression @tier1 excludes an absent member from v1 N and S above the gate",
@@ -6760,6 +6784,35 @@
       "list share target returns null current when the mirrored list read is not an array",
       "list share target returns the owner without a list read when there is no mirror"
     ],
+    "46fcb34bf4ffab3d": [
+      "SEND legs emitted by a contract with an empty DESTINATION @regression @tier1 keeps the legacy verdict for an emitted leg below the gate on BTC mainnet",
+      "SEND legs emitted by a contract with an empty DESTINATION @regression @tier1 keeps the legacy verdict for an emitted leg below the gate on BTC testnet",
+      "SEND legs emitted by a contract with an empty DESTINATION @regression @tier1 refuses a wire leg of the same shape below the gate",
+      "SEND legs emitted by a contract with an empty DESTINATION @regression @tier1 refuses an emitted leg from the gate and settles its other legs",
+      "SEND legs with a missing DESTINATION @regression @tier1 arms the required-fields gate at genesis on regtest and leaves mainnet and testnet unarmed",
+      "SEND legs with a missing DESTINATION @regression @tier1 refuses a leg with an empty TICK or AMOUNT by name",
+      "SEND legs with a missing DESTINATION @regression @tier1 refuses the FORMAT 0, absent leg and settles the rest, writing nothing for it",
+      "SEND legs with a missing DESTINATION @regression @tier1 refuses the FORMAT 0, empty leg and settles the rest, writing nothing for it",
+      "SEND legs with a missing DESTINATION @regression @tier1 refuses the FORMAT 1, empty leg and settles the rest, writing nothing for it",
+      "SEND legs with a missing DESTINATION @regression @tier1 refuses the FORMAT 2, absent leg and settles the rest, writing nothing for it",
+      "SEND legs with a missing DESTINATION @regression @tier1 refuses the FORMAT 2, empty leg and settles the rest, writing nothing for it",
+      "SEND legs with a missing DESTINATION @regression @tier1 refuses the FORMAT 3, absent leg and settles the rest, writing nothing for it",
+      "SEND legs with a missing DESTINATION @regression @tier1 refuses the FORMAT 3, empty leg and settles the rest, writing nothing for it",
+      "SEND legs with a missing DESTINATION @regression @tier1 refuses the legacy, absent leg and settles the rest, writing nothing for it",
+      "SEND legs with a missing DESTINATION @regression @tier1 refuses the legacy, empty leg and settles the rest, writing nothing for it",
+      "SEND legs with a missing DESTINATION below the required-fields gate @regression @tier1 keeps the legacy verdict for a zero amount to an empty DESTINATION",
+      "SEND legs with a missing DESTINATION below the required-fields gate @regression @tier1 keeps the legacy verdict for the FORMAT 0, absent leg",
+      "SEND legs with a missing DESTINATION below the required-fields gate @regression @tier1 keeps the legacy verdict for the FORMAT 2, absent leg",
+      "SEND legs with a missing DESTINATION below the required-fields gate @regression @tier1 keeps the legacy verdict for the FORMAT 3, absent leg",
+      "SEND legs with a missing DESTINATION below the required-fields gate @regression @tier1 keeps the legacy verdict for the legacy, absent leg",
+      "SEND legs with a missing DESTINATION below the required-fields gate @regression @tier1 keeps the verdict of an empty-DESTINATION leg already refused for another reason",
+      "SEND legs with a missing DESTINATION below the required-fields gate @regression @tier1 refuses the empty shape on BTC mainnet, where the gate is unarmed",
+      "SEND legs with a missing DESTINATION below the required-fields gate @regression @tier1 still refuses the FORMAT 0, empty wire leg",
+      "SEND legs with a missing DESTINATION below the required-fields gate @regression @tier1 still refuses the FORMAT 1, empty wire leg",
+      "SEND legs with a missing DESTINATION below the required-fields gate @regression @tier1 still refuses the FORMAT 2, empty wire leg",
+      "SEND legs with a missing DESTINATION below the required-fields gate @regression @tier1 still refuses the FORMAT 3, empty wire leg",
+      "SEND legs with a missing DESTINATION below the required-fields gate @regression @tier1 still refuses the legacy, empty wire leg"
+    ],
     "470963c99e4be416": [
       "XCALL undeliverable result retirement @regression delivery is unaffected a quorate result for a pending request still completes and records its status",
       "XCALL undeliverable result retirement @regression delivery is unaffected the already-terminal interlock still records skipped:<status>, not a retirement",
@@ -6872,18 +6925,6 @@
     ],
     "47b5ee89067e58ec": [
       "committed automatic migration key-dependent writes @regression @tier1 matches the reviewed file-to-table map"
-    ],
-    "47b8e37ef42628d0": [
-      "price landing barrier @regression @tier1 a frame with no landed map clears it and never regresses an entry",
-      "price landing barrier @regression @tier1 defers while landed.DOGE is behind T(B), and names the chain and shortfall",
-      "price landing barrier @regression @tier1 does not release through priceSyncHeight or the stream watermark",
-      "price landing barrier @regression @tier1 end to end: the live read equals the replay read (round 5447)",
-      "price landing barrier @regression @tier1 is a no-op below the gate",
-      "price landing barrier @regression @tier1 is a no-op for a landing chain itself and when sync is disabled",
-      "price landing barrier @regression @tier1 matches landedSelection across every network, coin and gate boundary",
-      "price landing barrier @regression @tier1 releases once landed.DOGE passes T(B), including a waiter already parked",
-      "price landing barrier @regression @tier1 requires a strictly greater landed time",
-      "price landing barrier @regression @tier1 the member defers a price-reading block, passes a non-reading one, and sets the stall reason"
     ],
     "47d45f1d606adbef": [
       "controller completeness custody routing DEPOSIT accepts armed SOURCE and custody debits when the tick was guarded",
@@ -9448,6 +9489,13 @@
       "Deposit (DEPOSIT) @regression @tier2 valid deposit mapper.createMappings called after parse",
       "Deposit (DEPOSIT) @regression @tier2 valid deposit updateBalances and updateTokens called after parse"
     ],
+    "612f2784909dee90": [
+      "price landing barrier without the hub mirror @regression @tier1 a mainnet BTC node configured to read the hub database without the mirror does not boot",
+      "price landing barrier without the hub mirror @regression @tier1 a node without the mirror has no landed map to hold a price-reading block on",
+      "price landing barrier without the hub mirror @regression @tier1 a testnet BTC node configured to read the hub database without the mirror does not boot",
+      "price landing barrier without the hub mirror @regression @tier1 boots with the mirror, and for a replay against a frozen hub database copy when that is stated",
+      "price landing barrier without the hub mirror @regression @tier1 control: an LTC mainnet node in that mode is already refused, and regtest boots"
+    ],
     "6144f47215c84157": [
       "resolve-only reads never write the shared flag @regression @tier1 BATCH probeTickerId: a read in flight does not suppress the block loop",
       "resolve-only reads never write the shared flag @regression @tier1 BATCH probeTickerId: overlapping reads settled out of order leave the shared flag false",
@@ -10933,6 +10981,21 @@
       "ANCHOR v3 wire splitter splits the frozen archive-bearing vector field by field",
       "ANCHOR v3 wire splitter splits the frozen archive-free vector without consuming its publisher tail"
     ],
+    "714a3f806aa936b1": [
+      "ledger writer: legs merged by resolved address id credits the legs that resolve to one address id as one row of their total",
+      "ledger writer: legs merged by resolved address id keeps the legacy row handling for those legs below the activation",
+      "ledger writer: legs merged by resolved tick id debits a gas tick principal and the gas fee as one merged debit",
+      "ledger writer: legs merged by resolved tick id keeps the legacy fee row handling below the activation",
+      "ledger writer: legs merged by resolved tick id keeps the legacy row handling for FOO and ^7 below the activation",
+      "ledger writer: legs merged by resolved tick id keeps the legacy row handling for FOO and foo below the activation",
+      "ledger writer: legs merged by resolved tick id merges a FOO leg and a ^7 leg that resolve to one tick into one debit of 11",
+      "ledger writer: legs merged by resolved tick id merges a FOO leg and a foo leg that resolve to one tick into one debit of 11",
+      "ledger writer: legs merged by resolved tick id merges two legs of one spelling into one debit of their total",
+      "ledger writer: merge order and resolution interns tick and address spellings in the legacy staging order",
+      "ledger writer: merge order and resolution leaves a spelling that resolves to no tick unmerged, as the legacy writer did",
+      "ledger writer: merge order and resolution resolves each staged spelling once however many legs carry it",
+      "ledger writer: merge order and resolution writes each merged leg under its first spellings, in first-seen order"
+    ],
     "7176d07530da2fe0": [
       "markets: a token against the native coin @regression @tier1 collects ONE pair from two opposite-orientation orders on a token/native market",
       "markets: a token against the native coin @regression @tier1 createMarket writes the sentinel and the coin ids, never a NULL side",
@@ -11145,6 +11208,21 @@
       "Hash coverage guard @regression state_commitment class declarations are pinned to the SMT inputs and stores",
       "Hash coverage guard @regression state_hash class declarations exactly match the stateHash.js mutation-class tables (both directions)",
       "Hash coverage guard @regression token_supply class: gated selection exists, keyed by ledger-touched ticks, armed per chain (F-1 closure)"
+    ],
+    "745cef5be4b53659": [
+      "ledger writer: ORDER, SWAP, AIRDROP and DIVIDEND legs merged by resolved ids AIRDROP debits both legs from the source",
+      "ledger writer: ORDER, SWAP, AIRDROP and DIVIDEND legs merged by resolved ids AIRDROP keeps the legacy row handling below the activation",
+      "ledger writer: ORDER, SWAP, AIRDROP and DIVIDEND legs merged by resolved ids DIVIDEND debits the payout and the gas fee as one row",
+      "ledger writer: ORDER, SWAP, AIRDROP and DIVIDEND legs merged by resolved ids DIVIDEND keeps the legacy fee row handling below the activation",
+      "ledger writer: ORDER, SWAP, AIRDROP and DIVIDEND legs merged by resolved ids ORDER debits the principal and the gas fee as one row and escrows the principal",
+      "ledger writer: ORDER, SWAP, AIRDROP and DIVIDEND legs merged by resolved ids ORDER keeps the legacy fee row handling below the activation",
+      "ledger writer: ORDER, SWAP, AIRDROP and DIVIDEND legs merged by resolved ids SWAP debits the principal and the gas fee as one row and escrows the principal",
+      "ledger writer: ORDER, SWAP, AIRDROP and DIVIDEND legs merged by resolved ids SWAP keeps the legacy fee row handling below the activation",
+      "ledger writer: SEND legs merged by resolved ids bulk SEND credits legs for one resolved recipient as one row, as the legacy writer does",
+      "ledger writer: SEND legs merged by resolved ids bulk SEND keeps one row per staged spelling below the activation",
+      "ledger writer: SEND legs merged by resolved ids bulk SEND writes the same single debit row as the legacy SEND writer",
+      "ledger writer: SEND legs merged by resolved ids legacy SEND debits both legs from the source",
+      "ledger writer: SEND legs merged by resolved ids legacy SEND keeps the legacy row handling below the activation"
     ],
     "747d4bd8a7b5b6ec": [
       "HubPushQueue _attempt() DOES retire a best-effort forward push at the attempt cap (unchanged)",
@@ -12828,6 +12906,11 @@
       "anchor reward gates treat an UNPINNED threshold as inert @regression @tier2 isArchiveRewardActive is off for an unparseable height",
       "anchor reward gates treat an UNPINNED threshold as inert @regression @tier2 isArchiveRewardActive still arms at and above a finite threshold"
     ],
+    "86eab8b70d4e0aa0": [
+      "repeated sanity mismatch alarm @regression @tier1 alarms again for a sanity mismatch on a later block",
+      "repeated sanity mismatch alarm @regression @tier1 alarms once on the repeat, and keeps the recorded reason and the retry",
+      "repeated sanity mismatch alarm @regression @tier1 stays quiet for a repeated fault that is not a sanity mismatch"
+    ],
     "870c5e025315eaa5": [
       "protocol_changes/assembler: GAS_CEILING_SUCCESS row @regression @tier1 is present in the class table and registry in the same shape",
       "protocol_changes/assembler: GAS_CEILING_SUCCESS row @regression @tier1 is unarmed on mainnet, armed on testnet at its instant and active from regtest genesis",
@@ -13032,14 +13115,6 @@
     "8a8d0afa6dccfafa": [
       "state_hash class 6 projection for archive MATCH_COUNT carries the flagged head only on the armed side"
     ],
-    "8aa0f943b97471d9": [
-      "Rollback retracted PRICE batch landing clock @regression does not read the decoder, whose rows at the rolled-back heights already belong to the replacement chain",
-      "Rollback retracted PRICE batch landing clock @regression omits every clock when the read fails or nothing names a landing block",
-      "Rollback retracted PRICE batch landing clock @regression omits the clock when any row of the median window is missing",
-      "Rollback retracted PRICE batch landing clock @regression rebuilds the exact clock the forward pass sent, which is not the raw stamp on a median-time network",
-      "Rollback retracted PRICE batch landing clock @regression sends the raw stamp on a raw-time network, reading only the landing rows",
-      "Rollback retracted PRICE batch landing clock @regression stages the rebuilt clock on the durable price retraction and the live delivery"
-    ],
     "8ab62ec19ab03a3c": [
       "protocol_changes/EXACT_INTEGER_WIRE_FIELDS regtest switch @regression @tier1 arms from genesis on a value of 0 instead of treating it as unarmed",
       "protocol_changes/EXACT_INTEGER_WIRE_FIELDS regtest switch @regression @tier1 arms regtest from the variable and leaves the other networks alone",
@@ -13089,6 +13164,11 @@
       "retroactive replay witness next phase @regression @tier1 does not carry a prior change result when it is omitted",
       "retroactive replay witness next phase @regression @tier1 rejects invalid transitions and change results",
       "retroactive replay witness next phase @regression @tier1 retains explicit boolean change results after witnessing"
+    ],
+    "8b2f2fb06a1c5c9d": [
+      "BATCH SEND sub-commands with a missing DESTINATION @regression @tier1 keeps the legacy verdict for an absent destination below the required-fields gate",
+      "BATCH SEND sub-commands with a missing DESTINATION @regression @tier1 refuses absent and empty destinations in every SEND format and settles the rest",
+      "BATCH SEND sub-commands with a missing DESTINATION @regression @tier1 still refuses the empty destination below the required-fields gate"
     ],
     "8b75f227e59e7d85": [
       "malformed decoder REORG audit counts a dropped id once across repeated reads and publishes metric and health fields",
@@ -14192,6 +14272,21 @@
       "stake_weighted_quorum (indexer) meetsStakeThreshold is case-insensitive on signer pubkeys",
       "stake_weighted_quorum (indexer) meetsStakeThreshold returns false for an empty signer set",
       "stake_weighted_quorum (indexer) meetsStakeThreshold strictly more than 2/3 finalizes"
+    ],
+    "972a45db07da74ca": [
+      "price landing barrier @regression @tier1 a block with a future landing clear time an ordinary block stamped at wall clock reads the same round live and on replay",
+      "price landing barrier @regression @tier1 a block with a future landing clear time holds the price read until the landing clock passes",
+      "price landing barrier @regression @tier1 a block with a future landing clear time holds until landed.DOGE passes its stamp, and reports that stamp as a future clear time",
+      "price landing barrier @regression @tier1 a frame with no landed map clears it and never regresses an entry",
+      "price landing barrier @regression @tier1 defers while landed.DOGE is behind T(B), and names the chain and shortfall",
+      "price landing barrier @regression @tier1 does not release through priceSyncHeight or the stream watermark",
+      "price landing barrier @regression @tier1 end to end: the live read equals the replay read (round 5447)",
+      "price landing barrier @regression @tier1 is a no-op below the gate",
+      "price landing barrier @regression @tier1 is a no-op for a landing chain itself and when sync is disabled",
+      "price landing barrier @regression @tier1 matches landedSelection across every network, coin and gate boundary",
+      "price landing barrier @regression @tier1 releases once landed.DOGE passes T(B), including a waiter already parked",
+      "price landing barrier @regression @tier1 requires a strictly greater landed time",
+      "price landing barrier @regression @tier1 the member defers a price-reading block, passes a non-reading one, and sets the stall reason"
     ],
     "974180f223935800": [
       "ATTEST batch signature work bound @regression @tier1 applies the bound on the continuation that completes a batch",
@@ -15906,6 +16001,18 @@
       "XBRIDGE action handler @regression @tier3 v3 lock (a native token on its origin chain) refuses an amount past the token own DECIMALS",
       "XBRIDGE action handler @regression @tier3 v3 lock (a native token on its origin chain) refuses the GAS tick in any case: XCHAIN keeps v0",
       "XBRIDGE action handler @regression @tier3 v3 lock (a native token on its origin chain) stamps MIN_DEPTH 0 when the issuer set none"
+    ],
+    "ab54a82473665dab": [
+      "median bound: armed reads @regression @tier1 binds every branch on the capped clock with the row armed on mainnet",
+      "median bound: armed reads @regression @tier1 reads the stamp window once per block however many reads the block makes",
+      "median bound: armed reads @regression @tier1 refuses the read when a stamp in the window is missing",
+      "median bound: reads below the row and on a median-time network @regression @tier1 leaves every statement and argument unchanged on mainnet below the row",
+      "median bound: reads below the row and on a median-time network @regression @tier1 leaves every testnet statement and argument byte-identical with the row armed",
+      "median bound: refusals and the window memo @regression @tier1 does not keep a window read that a block-time clear overtook",
+      "median bound: refusals and the window memo @regression @tier1 raises the refusal as an infra fault, so a catch that records a verdict rethrows it",
+      "median bound: the strict bound argument @regression @tier1 answers null for a short or unreadable window",
+      "median bound: the strict bound argument @regression @tier1 binds under the median of the block and the ten below it, and under the block itself",
+      "median bound: the strict bound argument @regression @tier1 never binds under a median-time clock, for any stamps and any window length"
     ],
     "abad5f269592bb83": [
       "NodeProof (NODEPROOF) @regression @tier3 a TRUNCATED capability read re-probes per pubkey rather than shrinking the divisor",
@@ -18503,6 +18610,10 @@
       "wire text before validation: VOTE v0 create refused before its DEPOSIT check @regression @tier1 a text DEPOSIT \"abc\" on a refused create settles inert",
       "wire text before validation: util.bcparses @regression @tier1 answers exactly whether the raw helpers throw"
     ],
+    "cdc7556115f6be2e": [
+      "Price v2 (PRICE batch) @regression @tier3 hub push admission (step 6) as committed on regtest, enqueues the batch from DOGE only",
+      "Price v2 (PRICE batch) @regression @tier3 hub push admission (step 6) enqueues from every coin below the row height and only from DOGE at it"
+    ],
     "ce5272c68d71c930": [
       "HubPushQueue _attempt() calls retractBridgeRange for bridge_retraction rows with the ceiling + generation fence and marks delivered"
     ],
@@ -19994,6 +20105,11 @@
       "weightless stake-weight rows fail closed @regression @tier1 getStakeWeightsByCapability throws below the source cap when a row weight is undefined",
       "weightless stake-weight rows fail closed @regression @tier1 the cap constants the gate reads are still the ones this test assumes source cap and per-source key cap are defined"
     ],
+    "dfa865ae93b115ce": [
+      "ledger key merge row holds every mainnet and testnet key unarmed until the release sets its heights",
+      "ledger key merge row is a height row active on regtest from genesis",
+      "ledger key merge row moves no gate on a mainnet or testnet indexer that upgrades onto it"
+    ],
     "dfaa4a5cbcc3dacb": [
       "bin/ci_shard: the GitHub test gate in ci.yml deals the venue gate shard count as an exact partition, four shards at a time",
       "bin/ci_shard: the GitHub test gate in ci.yml reports the required check name under the job id the coverage jobs need",
@@ -20708,6 +20824,12 @@
       "Price v2 (PRICE batch) @regression @tier3 storage (step 5) stores round_number = FIRST_ROUND and the batch window columns",
       "Price v2 (PRICE batch) @regression @tier3 storage (step 5) stores rounds_json in the snake-cased per-round shape sql/prices.sql documents",
       "Price v2 (PRICE batch) @regression @tier3 storage (step 5) stores the batch signature set in sigs_json, lowercased"
+    ],
+    "e7f8dbabee86aa74": [
+      "ledger writers: the key merge row at its activation height the bulk SEND writer keeps one row per spelling one block below the height",
+      "ledger writers: the key merge row at its activation height the bulk SEND writer merges at the height",
+      "ledger writers: the key merge row at its activation height the shared writer keeps the legacy row handling one block below the height",
+      "ledger writers: the key merge row at its activation height the shared writer merges at the height"
     ],
     "e8284ed183c7e87a": [
       "checkpoint_supersede_activation registry row @regression @tier1 follows the registry on mainnet at every snapshot block",
@@ -22421,6 +22543,14 @@
       "unparsable legacy amount guards @regression @tier1 SWAP refuses GIVE_AMOUNT before reserving escrow",
       "unparsable legacy amount guards @regression @tier1 premise: legacy validation accepts the text but raw ledger arithmetic throws"
     ],
+    "fc2e3967aee19a2c": [
+      "price landing published clock bounds every later landing block @regression @tier1 a block the barrier releases reads the same round live and on replay",
+      "price landing published clock bounds every later landing block @regression @tier1 holds over generated chains that obey the median rule on the mainnet clock",
+      "price landing published clock bounds every later landing block @regression @tier1 holds over generated chains that obey the median rule on the testnet clock",
+      "price landing published clock bounds every later landing block @regression @tier1 the clear reading stays at or below the clock of every later landing block",
+      "price landing published clock bounds every later landing block @regression @tier1 the delivered reading stays at or below the clock of every later landing block",
+      "price landing published clock controls @regression @tier1 the median clock and an equal stamp already hold"
+    ],
     "fc2fa5a97f93cf1b": [
       "Controller Phase C: MINT / STAKE / SOURCE-outbound (real DB + real VM) @phaseE a SENDER's own transfer address-controller ALLOW commits its OUTBOUND send (sanity passes)",
       "Controller Phase C: MINT / STAKE / SOURCE-outbound (real DB + real VM) @phaseE a SENDER's own transfer address-controller DENY reverts its OUTBOUND send",
@@ -22754,8 +22884,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1846,
-      "titleCount": 17572,
+      "fileCount": 1860,
+      "titleCount": 17674,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -22783,6 +22913,7 @@
         "test/unit/XChainIndexer/mainnet_launch_pinned_source.test.js": "b3796de173d81487",
         "test/unit/XChainIndexer/mainnet_launch_skip.test.js": "03bd4db7b3716430",
         "test/unit/XChainIndexer/opening_passes.test.js": "0b0450682f6877d6",
+        "test/unit/XChainIndexer/price_landing_defer_log.test.js": "17441cb7b8c84ca9",
         "test/unit/action_dispatch/action_formats.test.js": "66540a53e698b285",
         "test/unit/action_dispatch/action_index_names_manifest.test.js": "da3771c61bf790fc",
         "test/unit/action_dispatch/action_manifest_conformance.test.js": "0d6a5c7e0ca3a674",
@@ -23091,8 +23222,10 @@
         "test/unit/actions/nodeproof.test/quorum.test.js": "7f51ca4cdbef0ce2",
         "test/unit/actions/notnull_row_keys.test.js": "3a50d5fe38b8c325",
         "test/unit/actions/price.test.js": "6acda494457fba34",
+        "test/unit/actions/price/batch_admission.test.js": "290c3b7311d40983",
         "test/unit/actions/price/price_batch.test.js": "f788420989313a03",
         "test/unit/actions/price/price_batch.test/batch_anchor_rule.test.js": "825c41e82648dc5f",
+        "test/unit/actions/price/price_batch.test/hub_push_admission.test.js": "cdc7556115f6be2e",
         "test/unit/actions/price/price_batch.test/signature_verification.test.js": "fb111c59881ae13e",
         "test/unit/actions/price/price_batch.test/storage_and_hub_push.test.js": "e7ea626fa8e3ec4b",
         "test/unit/actions/price/price_batch.test/straddle_rule.test.js": "fef4c3341aec5110",
@@ -23112,6 +23245,7 @@
         "test/unit/actions/rollcall/rollcall_canonical_vectors.test.js": "8070a2ba28b917ea",
         "test/unit/actions/rollcall/signatures.test.js": "8c9c2189fe754abc",
         "test/unit/actions/send/multi_leg_query_count.test.js": "1b10de65179c1364",
+        "test/unit/actions/send/required_fields.test.js": "46fcb34bf4ffab3d",
         "test/unit/actions/send/touched_key_cap.test.js": "64b0771a1d216ea8",
         "test/unit/actions/slash/content_parsers.test.js": "6672c77f4b647ec8",
         "test/unit/actions/slash/revive_discriminator.test.js": "5f496cfc1da49c9e",
@@ -23202,6 +23336,7 @@
         "test/unit/actions/token/batch.test/limit_composition.test.js": "58140c764617368e",
         "test/unit/actions/token/batch.test/limit_precedence.test.js": "52c65c431929e0c6",
         "test/unit/actions/token/batch.test/send_leg_tally.test.js": "cc83ec74b44c7f14",
+        "test/unit/actions/token/batch.test/send_missing_destination.test.js": "8b2f2fb06a1c5c9d",
         "test/unit/actions/token/batch.test/spam_collapse_creates.test.js": "9931e18386ea70e0",
         "test/unit/actions/token/batch.test/spam_collapse_execute.test.js": "bee640ffa66ca578",
         "test/unit/actions/token/batch.test/subaction_normalization.test.js": "b5503fa91f2c7c06",
@@ -23407,7 +23542,7 @@
         "test/unit/api/rpc/params.test.js": "a6ea5381cd6e8bb6",
         "test/unit/api/rpc/price_anchor_rollcall_reorg.test.js": "0ab4f97b24ec6efe",
         "test/unit/api/rpc/price_batches_reads.test.js": "e2eacc95f5647bbf",
-        "test/unit/api/rpc/price_landing_clear_rpc.test.js": "0dfb24ebd7634c7e",
+        "test/unit/api/rpc/price_landing_clear_rpc.test.js": "269fb915e425a909",
         "test/unit/api/rpc/prototype_method_dispatch.test.js": "ee581ba43130a351",
         "test/unit/api/rpc/shared_list_params.test.js": "2add00a3c2a3b74f",
         "test/unit/api/rpc/stakes_capabilities_attestation.test.js": "b73e8bc66c71714c",
@@ -23904,6 +24039,7 @@
         "test/unit/db/orders/order_u64_exact_read.test.js": "a0d748730ca77c3b",
         "test/unit/db/p9_address_registry_boundary.test.js": "9eaded38beda525f",
         "test/unit/db/prices/landed_bound_clause.test.js": "d5f3085637164b79",
+        "test/unit/db/prices/landed_median_bound.test.js": "ab54a82473665dab",
         "test/unit/db/prices/landed_strict_same_chain.test.js": "6b78a0251336786e",
         "test/unit/db/remote_token_snapshots.test.js": "7d2fbf0d10540698",
         "test/unit/db/rollback/in_place_flips_contract_stakes_reset.test.js": "c1dd57bac53e1487",
@@ -24042,7 +24178,10 @@
         "test/unit/hub/hub_db_sync/barriers/mirror_dispute_barrier.test.js": "0723d9f6d06d7f50",
         "test/unit/hub/hub_db_sync/barriers/policy_margin_barrier.test.js": "09433e19985136e3",
         "test/unit/hub/hub_db_sync/barriers/price_barrier_every_block.test.js": "c42a4364058c3b39",
-        "test/unit/hub/hub_db_sync/barriers/price_landing.test.js": "47b8e37ef42628d0",
+        "test/unit/hub/hub_db_sync/barriers/price_landing.test.js": "972a45db07da74ca",
+        "test/unit/hub/hub_db_sync/barriers/price_landing_clock_floor.test.js": "fc2e3967aee19a2c",
+        "test/unit/hub/hub_db_sync/barriers/price_landing_direct_hub_db.test.js": "612f2784909dee90",
+        "test/unit/hub/hub_db_sync/barriers/price_landing_median_bound_property.test.js": "43489d97b1be15a2",
         "test/unit/hub/hub_db_sync/barriers/price_landing_tbtc_376.test.js": "aea66800a93e3976",
         "test/unit/hub/hub_db_sync/barriers/relay_margin_hub_parity.test.js": "4b6a44f185cc3ea1",
         "test/unit/hub/hub_db_sync/bridge_revive_admission.test.js": "79a47575b73bf906",
@@ -24319,6 +24458,7 @@
         "test/unit/protocol_changes/indexer_rows/bridge_policy_detach_row.test.js": "ba06f8c6cd5c48d2",
         "test/unit/protocol_changes/indexer_rows/consensus_bound_indexer_rows.test.js": "6d4320fffe6e67ab",
         "test/unit/protocol_changes/indexer_rows/dispenser_canonical_wire_row.test.js": "992c0b00c4e8caca",
+        "test/unit/protocol_changes/indexer_rows/ledger_key_merge_row.test.js": "dfa865ae93b115ce",
         "test/unit/protocol_changes/indexer_rows/mainnet_102_boundary_rows.test.js": "01aa9750d24058d0",
         "test/unit/protocol_changes/indexer_rows/mainnet_102_chunk_group_reader_boundary.test.js": "0b287352abc2c765",
         "test/unit/protocol_changes/indexer_rows/mainnet_102_dispatch_reader_boundary.test.js": "b294ec33d0b8c931",
@@ -24436,7 +24576,7 @@
         "test/unit/rollback/rollback.test/maturity_escrow_release_reversal.test.js": "249cca376281ebf0",
         "test/unit/rollback/rollback.test/maturity_reversal.test.js": "84b586d3bd6d3e90",
         "test/unit/rollback/rollback.test/reorg_stall_marker.test.js": "d1232d45ec5c9984",
-        "test/unit/rollback/rollback.test/retracted_price_landing_clock.test.js": "8aa0f943b97471d9",
+        "test/unit/rollback/rollback.test/retracted_price_landing_clock.test.js": "29943456399abf7a",
         "test/unit/rollback/rollback.test/transaction_and_rearm.test.js": "d7221b552cd11441",
         "test/unit/rollback/rollback_archive_author_scope.test.js": "e9e0aa249fa308f0",
         "test/unit/rollback/rollback_attest_batch_head_reset.test.js": "2a0df26fd3c8d653",
@@ -24555,6 +24695,9 @@
         "test/unit/utility/controller_guard_inert_naming.test.js": "1bdf11fda7eec5f4",
         "test/unit/utility/exact_integer_wire_fields.test.js": "33094bdaf665e54c",
         "test/unit/utility/fee_output.test.js": "b5fb412331972a99",
+        "test/unit/utility/ledger_tick_spelling/boundary.test.js": "e7f8dbabee86aa74",
+        "test/unit/utility/ledger_tick_spelling/handlers.test.js": "745cef5be4b53659",
+        "test/unit/utility/ledger_tick_spelling/writer.test.js": "714a3f806aa936b1",
         "test/unit/utility/list_tick_airdrop_holders.test.js": "2987ec28ce152583",
         "test/unit/utility/price_age_at.test.js": "b2994765c7a249bc",
         "test/unit/utility/price_age_pick.test.js": "74c09b94fc5293c9",
@@ -24575,6 +24718,7 @@
         "test/unit/xchain_indexer/block_abandoned_promise_log.test.js": "f776c4ebdf58bd9f",
         "test/unit/xchain_indexer/block_loop_db_outage.test.js": "672fb570f601c9ad",
         "test/unit/xchain_indexer/block_parse.test/block_time_sentinel_guard.test.js": "365999ba7f66f31d",
+        "test/unit/xchain_indexer/block_parse.test/sanity_halt_alarm.test.js": "86eab8b70d4e0aa0",
         "test/unit/xchain_indexer/block_parse.test/watchdog_repeat_alarm.test.js": "b7440b40ca90d1bf",
         "test/unit/xchain_indexer/block_watchdog.test.js": "b4a4935409ce224c",
         "test/unit/xchain_indexer/bridge_proof_fault_note.test.js": "9f0a9ff75d332065",
@@ -25003,8 +25147,8 @@
       }
     },
     "test:regression": {
-      "fileCount": 1412,
-      "titleCount": 13872,
+      "fileCount": 1422,
+      "titleCount": 13941,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -25071,6 +25215,7 @@
         "test/regression/vote_ballot_column_verdicts.test.js": "aaed2124c8f1290a",
         "test/smoke/connected/db_connectivity.test.js": "89418977b7589e82",
         "test/smoke/connected/lifecycle.test.js": "7c6d8b564e036d3e",
+        "test/unit/XChainIndexer/price_landing_defer_log.test.js": "17441cb7b8c84ca9",
         "test/unit/action_dispatch/action_index_names_manifest.test.js": "da3771c61bf790fc",
         "test/unit/action_dispatch/action_manifest_conformance.test.js": "0d6a5c7e0ca3a674",
         "test/unit/action_dispatch/actions.test.js": "c527ede4c08c1c9d",
@@ -25331,8 +25476,10 @@
         "test/unit/actions/nodeproof.test/quorum.test.js": "7f51ca4cdbef0ce2",
         "test/unit/actions/notnull_row_keys.test.js": "3a50d5fe38b8c325",
         "test/unit/actions/price.test.js": "6acda494457fba34",
+        "test/unit/actions/price/batch_admission.test.js": "290c3b7311d40983",
         "test/unit/actions/price/price_batch.test.js": "f788420989313a03",
         "test/unit/actions/price/price_batch.test/batch_anchor_rule.test.js": "825c41e82648dc5f",
+        "test/unit/actions/price/price_batch.test/hub_push_admission.test.js": "cdc7556115f6be2e",
         "test/unit/actions/price/price_batch.test/signature_verification.test.js": "fb111c59881ae13e",
         "test/unit/actions/price/price_batch.test/storage_and_hub_push.test.js": "e7ea626fa8e3ec4b",
         "test/unit/actions/price/price_batch.test/straddle_rule.test.js": "fef4c3341aec5110",
@@ -25346,6 +25493,7 @@
         "test/unit/actions/quote_request_params.test.js": "57d04e89a493ffe1",
         "test/unit/actions/rollcall/rollcall_canonical_vectors.test.js": "8070a2ba28b917ea",
         "test/unit/actions/send/multi_leg_query_count.test.js": "1b10de65179c1364",
+        "test/unit/actions/send/required_fields.test.js": "46fcb34bf4ffab3d",
         "test/unit/actions/send/touched_key_cap.test.js": "64b0771a1d216ea8",
         "test/unit/actions/stake/collect.test.js": "6ea9b4fd29f9e873",
         "test/unit/actions/stake/delegate.test.js": "dbb6f593f551838f",
@@ -25432,6 +25580,7 @@
         "test/unit/actions/token/batch.test/limit_composition.test.js": "58140c764617368e",
         "test/unit/actions/token/batch.test/limit_precedence.test.js": "52c65c431929e0c6",
         "test/unit/actions/token/batch.test/send_leg_tally.test.js": "cc83ec74b44c7f14",
+        "test/unit/actions/token/batch.test/send_missing_destination.test.js": "8b2f2fb06a1c5c9d",
         "test/unit/actions/token/batch.test/spam_collapse_creates.test.js": "9931e18386ea70e0",
         "test/unit/actions/token/batch.test/spam_collapse_execute.test.js": "bee640ffa66ca578",
         "test/unit/actions/token/batch.test/subaction_normalization.test.js": "b5503fa91f2c7c06",
@@ -25574,7 +25723,7 @@
         "test/unit/api/rpc/params.test.js": "a6ea5381cd6e8bb6",
         "test/unit/api/rpc/price_anchor_rollcall_reorg.test.js": "0ab4f97b24ec6efe",
         "test/unit/api/rpc/price_batches_reads.test.js": "b81ad434e3fdfc3a",
-        "test/unit/api/rpc/price_landing_clear_rpc.test.js": "0dfb24ebd7634c7e",
+        "test/unit/api/rpc/price_landing_clear_rpc.test.js": "269fb915e425a909",
         "test/unit/api/rpc/stakes_capabilities_attestation.test.js": "b73e8bc66c71714c",
         "test/unit/api/rpc/system_and_fees.test.js": "b97d2027d5c02535",
         "test/unit/api/rpc/system_and_fees.test/oracle_fee_quote_escrow.test.js": "bc1e1bfdd87ac1be",
@@ -25895,6 +26044,7 @@
         "test/unit/db/misc/address_credit_debit_fold_baseline.test.js": "58c95497712f6e76",
         "test/unit/db/misc/address_credit_debit_sql_sum.test.js": "e9ee1883647156f8",
         "test/unit/db/orders/order_u64_exact_read.test.js": "a0d748730ca77c3b",
+        "test/unit/db/prices/landed_median_bound.test.js": "ab54a82473665dab",
         "test/unit/db/prices/landed_strict_same_chain.test.js": "6b78a0251336786e",
         "test/unit/db/rollback/price_snapshots_purge_chunked.test.js": "6afc76b1b2470aaa",
         "test/unit/db/sql_datetime_anchor_reward.test.js": "82feb1c0ac0026e0",
@@ -25994,7 +26144,10 @@
         "test/unit/hub/hub_db_sync/barriers/mirror_dispute_barrier.test.js": "0723d9f6d06d7f50",
         "test/unit/hub/hub_db_sync/barriers/policy_margin_barrier.test.js": "09433e19985136e3",
         "test/unit/hub/hub_db_sync/barriers/price_barrier_every_block.test.js": "c42a4364058c3b39",
-        "test/unit/hub/hub_db_sync/barriers/price_landing.test.js": "47b8e37ef42628d0",
+        "test/unit/hub/hub_db_sync/barriers/price_landing.test.js": "972a45db07da74ca",
+        "test/unit/hub/hub_db_sync/barriers/price_landing_clock_floor.test.js": "fc2e3967aee19a2c",
+        "test/unit/hub/hub_db_sync/barriers/price_landing_direct_hub_db.test.js": "612f2784909dee90",
+        "test/unit/hub/hub_db_sync/barriers/price_landing_median_bound_property.test.js": "43489d97b1be15a2",
         "test/unit/hub/hub_db_sync/barriers/price_landing_tbtc_376.test.js": "aea66800a93e3976",
         "test/unit/hub/hub_db_sync/barriers/relay_margin_hub_parity.test.js": "4b6a44f185cc3ea1",
         "test/unit/hub/hub_db_sync/bridge_revive_admission.test.js": "79a47575b73bf906",
@@ -26288,7 +26441,7 @@
         "test/unit/rollback/rollback.test/hub_retractions.test.js": "d31d4945ce62dc79",
         "test/unit/rollback/rollback.test/maturity_escrow_release_reversal.test.js": "249cca376281ebf0",
         "test/unit/rollback/rollback.test/maturity_reversal.test.js": "84b586d3bd6d3e90",
-        "test/unit/rollback/rollback.test/retracted_price_landing_clock.test.js": "8aa0f943b97471d9",
+        "test/unit/rollback/rollback.test/retracted_price_landing_clock.test.js": "29943456399abf7a",
         "test/unit/rollback/rollback.test/transaction_and_rearm.test.js": "d7221b552cd11441",
         "test/unit/rollback/rollback_archive_author_scope.test.js": "e9e0aa249fa308f0",
         "test/unit/rollback/rollback_attest_batch_head_reset.test.js": "2a0df26fd3c8d653",
@@ -26402,6 +26555,7 @@
         "test/unit/xchain_indexer/block_abandoned_promise_log.test.js": "f776c4ebdf58bd9f",
         "test/unit/xchain_indexer/block_loop_db_outage.test.js": "46a0fd81a76c7ce4",
         "test/unit/xchain_indexer/block_parse.test/block_time_sentinel_guard.test.js": "365999ba7f66f31d",
+        "test/unit/xchain_indexer/block_parse.test/sanity_halt_alarm.test.js": "86eab8b70d4e0aa0",
         "test/unit/xchain_indexer/block_parse.test/watchdog_repeat_alarm.test.js": "b7440b40ca90d1bf",
         "test/unit/xchain_indexer/block_watchdog.test.js": "b4a4935409ce224c",
         "test/unit/xchain_indexer/bridge_proof_fault_note.test.js": "9f0a9ff75d332065",
@@ -26421,8 +26575,8 @@
       }
     },
     "test:regression:fast": {
-      "fileCount": 791,
-      "titleCount": 7892,
+      "fileCount": 800,
+      "titleCount": 7958,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -26436,6 +26590,7 @@
         "test/regression/prefixed_mint_window_verdicts.test.js": "c32a92d20a4e3bd7",
         "test/regression/utxo_tracker.test.js": "5c9d499784cf2193",
         "test/regression/vote_ballot_column_verdicts.test.js": "aaed2124c8f1290a",
+        "test/unit/XChainIndexer/price_landing_defer_log.test.js": "17441cb7b8c84ca9",
         "test/unit/action_dispatch/airdrop_destroy_multileg_preflight.test.js": "b1f68eec644f5216",
         "test/unit/action_dispatch/batch_guard_inert_sub_command.test.js": "e6ecddd2370fac2d",
         "test/unit/action_dispatch/batch_probe_match_snapshot.test.js": "564a0d3a2cd9b0be",
@@ -26524,8 +26679,10 @@
         "test/unit/actions/market/same_token_offer_refusal.test/creation.test.js": "533747181d593e25",
         "test/unit/actions/market/same_token_offer_refusal.test/match.test.js": "6ec77729632635c6",
         "test/unit/actions/multipart_piece_sequences.test.js": "7ab11904a7bdf754",
+        "test/unit/actions/price/batch_admission.test.js": "290c3b7311d40983",
         "test/unit/actions/quote_request_params.test.js": "57d04e89a493ffe1",
         "test/unit/actions/send/multi_leg_query_count.test.js": "1b10de65179c1364",
+        "test/unit/actions/send/required_fields.test.js": "46fcb34bf4ffab3d",
         "test/unit/actions/send/touched_key_cap.test.js": "64b0771a1d216ea8",
         "test/unit/actions/stake/key_proof.test/develop_equivalence.test.js": "09cb96bf77a3abbd",
         "test/unit/actions/stake/key_proof.test/key_claims.test.js": "79869fa30976b1d7",
@@ -26561,6 +26718,7 @@
         "test/unit/actions/token/amounts/amount_representability.test/representability_rules.test.js": "1b85257b08351d95",
         "test/unit/actions/token/amounts/consolidation_leg_amount.test.js": "2f45ed223b43de9e",
         "test/unit/actions/token/amounts/consolidation_leg_amount.test/leg_validation.test.js": "ac0c64e25ececd16",
+        "test/unit/actions/token/batch.test/send_missing_destination.test.js": "8b2f2fb06a1c5c9d",
         "test/unit/actions/token/broadcast.test/fee_length_gate.test.js": "51b3468275b1d232",
         "test/unit/actions/token/destroy.test.js": "85f55ffbe5c712da",
         "test/unit/actions/token/destroy.test/destroy_behaviors.test.js": "93d204b9c442eeda",
@@ -26640,7 +26798,7 @@
         "test/unit/api/rpc/params.test.js": "a6ea5381cd6e8bb6",
         "test/unit/api/rpc/price_anchor_rollcall_reorg.test.js": "0ab4f97b24ec6efe",
         "test/unit/api/rpc/price_batches_reads.test.js": "b81ad434e3fdfc3a",
-        "test/unit/api/rpc/price_landing_clear_rpc.test.js": "0dfb24ebd7634c7e",
+        "test/unit/api/rpc/price_landing_clear_rpc.test.js": "269fb915e425a909",
         "test/unit/api/rpc/stakes_capabilities_attestation.test.js": "b73e8bc66c71714c",
         "test/unit/api/rpc/system_and_fees.test.js": "b97d2027d5c02535",
         "test/unit/api/rpc/system_and_fees.test/oracle_fee_quote_escrow.test.js": "bc1e1bfdd87ac1be",
@@ -26856,6 +27014,7 @@
         "test/unit/db/misc/address_credit_debit_fold_baseline.test.js": "58c95497712f6e76",
         "test/unit/db/misc/address_credit_debit_sql_sum.test.js": "e9ee1883647156f8",
         "test/unit/db/orders/order_u64_exact_read.test.js": "a0d748730ca77c3b",
+        "test/unit/db/prices/landed_median_bound.test.js": "ab54a82473665dab",
         "test/unit/db/prices/landed_strict_same_chain.test.js": "6b78a0251336786e",
         "test/unit/db/sql_datetime_bridge_policy.test.js": "36a9ac63e8e4ebc7",
         "test/unit/db/sql_quote_backslash_escapes.test.js": "c8655466e49bee5a",
@@ -26933,7 +27092,10 @@
         "test/unit/hub/hub_db_sync/barriers/mirror_dispute_barrier.test.js": "0723d9f6d06d7f50",
         "test/unit/hub/hub_db_sync/barriers/policy_margin_barrier.test.js": "09433e19985136e3",
         "test/unit/hub/hub_db_sync/barriers/price_barrier_every_block.test.js": "c42a4364058c3b39",
-        "test/unit/hub/hub_db_sync/barriers/price_landing.test.js": "47b8e37ef42628d0",
+        "test/unit/hub/hub_db_sync/barriers/price_landing.test.js": "972a45db07da74ca",
+        "test/unit/hub/hub_db_sync/barriers/price_landing_clock_floor.test.js": "fc2e3967aee19a2c",
+        "test/unit/hub/hub_db_sync/barriers/price_landing_direct_hub_db.test.js": "612f2784909dee90",
+        "test/unit/hub/hub_db_sync/barriers/price_landing_median_bound_property.test.js": "43489d97b1be15a2",
         "test/unit/hub/hub_db_sync/barriers/price_landing_tbtc_376.test.js": "aea66800a93e3976",
         "test/unit/hub/hub_db_sync/barriers/relay_margin_hub_parity.test.js": "4b6a44f185cc3ea1",
         "test/unit/hub/hub_db_sync/bridge_revive_admission.test.js": "79a47575b73bf906",
@@ -27203,6 +27365,7 @@
         "test/unit/xchain_indexer/block_abandoned_promise_log.test.js": "f776c4ebdf58bd9f",
         "test/unit/xchain_indexer/block_loop_db_outage.test.js": "46a0fd81a76c7ce4",
         "test/unit/xchain_indexer/block_parse.test/block_time_sentinel_guard.test.js": "365999ba7f66f31d",
+        "test/unit/xchain_indexer/block_parse.test/sanity_halt_alarm.test.js": "86eab8b70d4e0aa0",
         "test/unit/xchain_indexer/block_parse.test/watchdog_repeat_alarm.test.js": "b7440b40ca90d1bf",
         "test/unit/xchain_indexer/block_watchdog.test.js": "b4a4935409ce224c",
         "test/unit/xchain_indexer/bridge_proof_fault_note.test.js": "9f0a9ff75d332065",
@@ -27218,8 +27381,8 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 1412,
-      "titleCount": 13872,
+      "fileCount": 1422,
+      "titleCount": 13941,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -27286,6 +27449,7 @@
         "test/regression/vote_ballot_column_verdicts.test.js": "aaed2124c8f1290a",
         "test/smoke/connected/db_connectivity.test.js": "89418977b7589e82",
         "test/smoke/connected/lifecycle.test.js": "7c6d8b564e036d3e",
+        "test/unit/XChainIndexer/price_landing_defer_log.test.js": "17441cb7b8c84ca9",
         "test/unit/action_dispatch/action_index_names_manifest.test.js": "da3771c61bf790fc",
         "test/unit/action_dispatch/action_manifest_conformance.test.js": "0d6a5c7e0ca3a674",
         "test/unit/action_dispatch/actions.test.js": "c527ede4c08c1c9d",
@@ -27546,8 +27710,10 @@
         "test/unit/actions/nodeproof.test/quorum.test.js": "7f51ca4cdbef0ce2",
         "test/unit/actions/notnull_row_keys.test.js": "3a50d5fe38b8c325",
         "test/unit/actions/price.test.js": "6acda494457fba34",
+        "test/unit/actions/price/batch_admission.test.js": "290c3b7311d40983",
         "test/unit/actions/price/price_batch.test.js": "f788420989313a03",
         "test/unit/actions/price/price_batch.test/batch_anchor_rule.test.js": "825c41e82648dc5f",
+        "test/unit/actions/price/price_batch.test/hub_push_admission.test.js": "cdc7556115f6be2e",
         "test/unit/actions/price/price_batch.test/signature_verification.test.js": "fb111c59881ae13e",
         "test/unit/actions/price/price_batch.test/storage_and_hub_push.test.js": "e7ea626fa8e3ec4b",
         "test/unit/actions/price/price_batch.test/straddle_rule.test.js": "fef4c3341aec5110",
@@ -27561,6 +27727,7 @@
         "test/unit/actions/quote_request_params.test.js": "57d04e89a493ffe1",
         "test/unit/actions/rollcall/rollcall_canonical_vectors.test.js": "8070a2ba28b917ea",
         "test/unit/actions/send/multi_leg_query_count.test.js": "1b10de65179c1364",
+        "test/unit/actions/send/required_fields.test.js": "46fcb34bf4ffab3d",
         "test/unit/actions/send/touched_key_cap.test.js": "64b0771a1d216ea8",
         "test/unit/actions/stake/collect.test.js": "6ea9b4fd29f9e873",
         "test/unit/actions/stake/delegate.test.js": "dbb6f593f551838f",
@@ -27647,6 +27814,7 @@
         "test/unit/actions/token/batch.test/limit_composition.test.js": "58140c764617368e",
         "test/unit/actions/token/batch.test/limit_precedence.test.js": "52c65c431929e0c6",
         "test/unit/actions/token/batch.test/send_leg_tally.test.js": "cc83ec74b44c7f14",
+        "test/unit/actions/token/batch.test/send_missing_destination.test.js": "8b2f2fb06a1c5c9d",
         "test/unit/actions/token/batch.test/spam_collapse_creates.test.js": "9931e18386ea70e0",
         "test/unit/actions/token/batch.test/spam_collapse_execute.test.js": "bee640ffa66ca578",
         "test/unit/actions/token/batch.test/subaction_normalization.test.js": "b5503fa91f2c7c06",
@@ -27789,7 +27957,7 @@
         "test/unit/api/rpc/params.test.js": "a6ea5381cd6e8bb6",
         "test/unit/api/rpc/price_anchor_rollcall_reorg.test.js": "0ab4f97b24ec6efe",
         "test/unit/api/rpc/price_batches_reads.test.js": "b81ad434e3fdfc3a",
-        "test/unit/api/rpc/price_landing_clear_rpc.test.js": "0dfb24ebd7634c7e",
+        "test/unit/api/rpc/price_landing_clear_rpc.test.js": "269fb915e425a909",
         "test/unit/api/rpc/stakes_capabilities_attestation.test.js": "b73e8bc66c71714c",
         "test/unit/api/rpc/system_and_fees.test.js": "b97d2027d5c02535",
         "test/unit/api/rpc/system_and_fees.test/oracle_fee_quote_escrow.test.js": "bc1e1bfdd87ac1be",
@@ -28110,6 +28278,7 @@
         "test/unit/db/misc/address_credit_debit_fold_baseline.test.js": "58c95497712f6e76",
         "test/unit/db/misc/address_credit_debit_sql_sum.test.js": "e9ee1883647156f8",
         "test/unit/db/orders/order_u64_exact_read.test.js": "a0d748730ca77c3b",
+        "test/unit/db/prices/landed_median_bound.test.js": "ab54a82473665dab",
         "test/unit/db/prices/landed_strict_same_chain.test.js": "6b78a0251336786e",
         "test/unit/db/rollback/price_snapshots_purge_chunked.test.js": "6afc76b1b2470aaa",
         "test/unit/db/sql_datetime_anchor_reward.test.js": "82feb1c0ac0026e0",
@@ -28209,7 +28378,10 @@
         "test/unit/hub/hub_db_sync/barriers/mirror_dispute_barrier.test.js": "0723d9f6d06d7f50",
         "test/unit/hub/hub_db_sync/barriers/policy_margin_barrier.test.js": "09433e19985136e3",
         "test/unit/hub/hub_db_sync/barriers/price_barrier_every_block.test.js": "c42a4364058c3b39",
-        "test/unit/hub/hub_db_sync/barriers/price_landing.test.js": "47b8e37ef42628d0",
+        "test/unit/hub/hub_db_sync/barriers/price_landing.test.js": "972a45db07da74ca",
+        "test/unit/hub/hub_db_sync/barriers/price_landing_clock_floor.test.js": "fc2e3967aee19a2c",
+        "test/unit/hub/hub_db_sync/barriers/price_landing_direct_hub_db.test.js": "612f2784909dee90",
+        "test/unit/hub/hub_db_sync/barriers/price_landing_median_bound_property.test.js": "43489d97b1be15a2",
         "test/unit/hub/hub_db_sync/barriers/price_landing_tbtc_376.test.js": "aea66800a93e3976",
         "test/unit/hub/hub_db_sync/barriers/relay_margin_hub_parity.test.js": "4b6a44f185cc3ea1",
         "test/unit/hub/hub_db_sync/bridge_revive_admission.test.js": "79a47575b73bf906",
@@ -28503,7 +28675,7 @@
         "test/unit/rollback/rollback.test/hub_retractions.test.js": "d31d4945ce62dc79",
         "test/unit/rollback/rollback.test/maturity_escrow_release_reversal.test.js": "249cca376281ebf0",
         "test/unit/rollback/rollback.test/maturity_reversal.test.js": "84b586d3bd6d3e90",
-        "test/unit/rollback/rollback.test/retracted_price_landing_clock.test.js": "8aa0f943b97471d9",
+        "test/unit/rollback/rollback.test/retracted_price_landing_clock.test.js": "29943456399abf7a",
         "test/unit/rollback/rollback.test/transaction_and_rearm.test.js": "d7221b552cd11441",
         "test/unit/rollback/rollback_archive_author_scope.test.js": "e9e0aa249fa308f0",
         "test/unit/rollback/rollback_attest_batch_head_reset.test.js": "2a0df26fd3c8d653",
@@ -28617,6 +28789,7 @@
         "test/unit/xchain_indexer/block_abandoned_promise_log.test.js": "f776c4ebdf58bd9f",
         "test/unit/xchain_indexer/block_loop_db_outage.test.js": "46a0fd81a76c7ce4",
         "test/unit/xchain_indexer/block_parse.test/block_time_sentinel_guard.test.js": "365999ba7f66f31d",
+        "test/unit/xchain_indexer/block_parse.test/sanity_halt_alarm.test.js": "86eab8b70d4e0aa0",
         "test/unit/xchain_indexer/block_parse.test/watchdog_repeat_alarm.test.js": "b7440b40ca90d1bf",
         "test/unit/xchain_indexer/block_watchdog.test.js": "b4a4935409ce224c",
         "test/unit/xchain_indexer/bridge_proof_fault_note.test.js": "9f0a9ff75d332065",
