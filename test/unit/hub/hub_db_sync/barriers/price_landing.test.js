@@ -26,6 +26,7 @@ const ProtocolChanges  = require('../../../../../src/protocol_changes.js');
 const Utility          = require('../../../../../src/utility');
 const { getTestConfig } = require('../../../../fixtures/config');
 const { stubActiveAt } = require('../../../../helpers/gate_modules.js');
+const { stallClassOf, stallWedged } = require('../../../../../src/XChainIndexer/stall_health.js');
 
 const LANDED_ROW = 'price_fee_batch_landed_activation.PRICE_FEE_BATCH_LANDED_ACTIVATION';
 const STRICT_ROW = 'price_landed_strict_activation.PRICE_LANDED_STRICT_ACTIVATION';
@@ -74,6 +75,23 @@ function makeDb(rows) {
                    .sort((a, b) => b.round_number - a.round_number).slice(0, 1);
     });
     return db;
+}
+
+// Wall clock while the block stamped T is processed.
+const NOW = T - 7200;
+
+// One round a minute, each batch landing 300 s after its round finalizes. The live
+// mirror holds the stamps that landed by `clock`; a replay holds them all.
+function landedRounds(clock) {
+    const out = [];
+    for (let n = 0; n < 150; n++) {
+        const finalized = NOW - 600 + n * 60;
+        const landed = finalized + 300;
+        out.push({ coin_pair: 'LTC/USD', price: String(1000 + n), round_number: 9000 + n,
+                   block_timestamp: finalized, reference_block: 4906000 + n,
+                   batch_block_time: landed <= clock ? landed : 0, status: 'finalized' });
+    }
+    return out;
 }
 
 describe('price landing barrier @regression @tier1', function () {
@@ -171,6 +189,52 @@ describe('price landing barrier @regression @tier1', function () {
         // Without the barrier the unstamped live read answers differently (no round), the split it closes.
         const early = await makeDb(rounds(false)).getLatestPrice('LTC/USD', BLOCK_HEIGHT, opts);
         assert.strictEqual(early, null);
+    });
+
+    describe('a block with a future landing clear time', function () {
+        beforeEach(function () {
+            sinon.stub(Date, 'now').returns(NOW * 1000);
+        });
+
+        it('holds until landed.DOGE passes its stamp, and reports that stamp as a future clear time', async function () {
+            const sync = makeSync('LTC');
+            const ix = indexerFor(sync);
+            sync.noteLanded(frame(NOW - 60).landed);
+            assert.strictEqual(await ix.deferOnPriceLandingSync(BLOCK_HEIGHT, T, true), true);
+            assert.strictEqual(ix.stallReason, 'price_landing_barrier');
+            assert.strictEqual(ix.stallClearsAt, (T + 1) * 1000);
+            assert.strictEqual(stallClassOf(ix.stallReason, NOW * 1000 - 600000, 300000, NOW * 1000, ix.stallClearsAt, 600000),
+                'future_block_wait');
+            assert.strictEqual(stallWedged(ix.stallReason, NOW * 1000 - 600000, 300000, NOW * 1000, ix.stallClearsAt, 600000),
+                false);
+            await assert.rejects(sync.waitForPriceLandingSync(BLOCK_HEIGHT, T, 20), /short by 7261s/);
+            sync.noteLanded(frame(T).landed);
+            await assert.rejects(sync.waitForPriceLandingSync(BLOCK_HEIGHT, T, 20), /short by 1s/);
+            sync.noteLanded(frame(T + 1).landed);
+            assert.strictEqual(await ix.deferOnPriceLandingSync(BLOCK_HEIGHT, T, true), false);
+        });
+
+        it('holds the price read until the landing clock passes', async function () {
+            const opts = { blockTime: T, maxAgeSeconds: 0, selectByTime: true };
+            const early = await makeDb(landedRounds(NOW)).getLatestPrice('LTC/USD', BLOCK_HEIGHT, opts);
+            const held = await makeDb(landedRounds(T + 1)).getLatestPrice('LTC/USD', BLOCK_HEIGHT, opts);
+            const replay = await makeDb(landedRounds(Number.MAX_SAFE_INTEGER)).getLatestPrice('LTC/USD', BLOCK_HEIGHT, opts);
+            assert.strictEqual(early.roundNumber, 9005);
+            assert.strictEqual(held.roundNumber, 9125);
+            assert.deepStrictEqual(held, replay);
+            assert.notDeepStrictEqual(early, replay);
+        });
+
+        it('an ordinary block stamped at wall clock reads the same round live and on replay', async function () {
+            const sync = makeSync('LTC');
+            sync.noteLanded(frame(NOW + 1).landed);
+            await sync.waitForPriceLandingSync(BLOCK_HEIGHT, NOW, 20);
+            const opts = { blockTime: NOW, maxAgeSeconds: 0, selectByTime: true };
+            const live = await makeDb(landedRounds(NOW)).getLatestPrice('LTC/USD', BLOCK_HEIGHT, opts);
+            const replay = await makeDb(landedRounds(Number.MAX_SAFE_INTEGER)).getLatestPrice('LTC/USD', BLOCK_HEIGHT, opts);
+            assert.strictEqual(live.roundNumber, 9005);
+            assert.deepStrictEqual(live, replay);
+        });
     });
 
     it('matches landedSelection across every network, coin and gate boundary', function () {
