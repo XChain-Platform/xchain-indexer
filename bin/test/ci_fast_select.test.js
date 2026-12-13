@@ -18,6 +18,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { execFileSync, spawnSync } = require('node:child_process');
 const {
+  GROUPS,
   findTrackedRequirers,
   findTrackedSupportUsers,
   resolveBase,
@@ -110,6 +111,15 @@ describe('ci fast selector', function () {
   it('selects a changed runner-owned test exactly', function () {
     const file = 'test/unit/api/cors_origin.test.js';
     assert.deepStrictEqual(select([file]).tests, [{ group: 'main', file }]);
+  });
+
+  it('runs the main group with the bootstrap the unit tier loads', function () {
+    const pkg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8'));
+    const bootstrap = pkg.scripts.test.match(/--require (\S+)/)[1];
+    const main = GROUPS.find((group) => group.group === 'main');
+    const at = main.args.indexOf('--require');
+    assert.notStrictEqual(at, -1);
+    assert.strictEqual(main.args[at + 1], bootstrap);
   });
 
   it('maps documentation changes only to the always list', function () {
