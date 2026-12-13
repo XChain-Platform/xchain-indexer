@@ -67,8 +67,8 @@ describe('PRICE compressed-wire trailing fields @regression @tier3', function ()
         assert.strictEqual(below['STATUS'], 'valid');
         const at = await parsed(params, { BLOCK_INDEX: 500 });
         assert.strictEqual(at['STATUS'], 'invalid: trailing data after compressed batch payload');
-        assert.ok(gate.calledWith(PRICE_WIRE_TRAILING_KEY, 'regtest', 'BTC', 499, null));
-        assert.ok(gate.calledWith(PRICE_WIRE_TRAILING_KEY, 'regtest', 'BTC', 500, null));
+        assert.ok(gate.calledWith(PRICE_WIRE_TRAILING_KEY, 'regtest', 'DOGE', 499, null));
+        assert.ok(gate.calledWith(PRICE_WIRE_TRAILING_KEY, 'regtest', 'DOGE', 500, null));
     });
 
     it('leaves canonical compressed and all uncompressed framing to their existing rules', async function () {

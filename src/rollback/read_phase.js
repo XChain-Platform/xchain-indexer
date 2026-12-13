@@ -29,6 +29,7 @@
 const Database  = require('../db');
 const readSql   = require('../db/rollback/read_phase.js');
 const { retractedLandingClocks } = require('./landing_clock.js');
+const { handsBatchToHub } = require('../actions/price/batch_admission.js');
 
 module.exports = {
 
@@ -191,7 +192,9 @@ module.exports = {
     // retraction carries it to the hub, with the landing clock its push sent when that
     // clock can be rebuilt exactly (see landing_clock.js).
     async collectRetractedPriceBatches(firstActionIndex){
-        let rows = (await readSql.readRetractedPriceBatchRows(this.indexerView, firstActionIndex)) || [];
+        // A window this chain never pushed is not retracted (batch_admission.js).
+        let rows = ((await readSql.readRetractedPriceBatchRows(this.indexerView, firstActionIndex)) || [])
+            .filter(r => r.block_index === null || r.block_index === undefined || handsBatchToHub(this.config['NETWORK'], this.config['COIN'], Number(r.block_index)));
         let clocks = await retractedLandingClocks(this.indexerView, rows.map(r => r.block_index));
         return rows.map(r => {
             let window = { first_round: Number(r.batch_first_round), last_round: Number(r.batch_last_round) };

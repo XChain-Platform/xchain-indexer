@@ -219,3 +219,18 @@ addGate('send_required_fields_activation.SEND_REQUIRED_FIELDS_ACTIVATION', 'heig
     testnet: UNARMED,
     regtest: 0,
 });
+
+// PRICE batch admission tightening: from this height a coin pushes a PRICE batch to the hub only
+// if it is in the network's price_fee_batch_landed_activation set. Read per coin at its block
+// index; mainnet and testnet stay UNARMED until the release names their heights.
+addGate('price_batch_admission_activation.PRICE_BATCH_ADMISSION_ACTIVATION', 'height', {
+    mainnet: UNARMED,
+    'BTC:mainnet': UNARMED,
+    'LTC:mainnet': UNARMED,
+    'DOGE:mainnet': UNARMED,
+    'BTC:testnet': UNARMED,
+    'LTC:testnet': UNARMED,
+    'DOGE:testnet': UNARMED,
+    testnet: UNARMED,
+    regtest: 0,
+});

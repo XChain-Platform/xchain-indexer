@@ -45,6 +45,7 @@ const v1         = require('./v1.js');
 const priceV2    = require('./price_batch_compression.js');
 const gateRegistry = require('../../consensus/gate_registry');
 const PRICE_WIRE_TRAILING_KEY = 'price_wire_trailing_activation.PRICE_WIRE_TRAILING_ACTIVATION';
+const { handsBatchToHub } = require('./batch_admission.js');
 // The inflated-body trailing-data refusal is a new validity rule, so it arms on a flag day
 // rather than re-judging history: the mirror admission era, read on the batch's own anchor.
 const { isAdmissionEra } = require('../../consensus/gates/mirror_admission_gate.js');
@@ -207,7 +208,8 @@ class Price {
     // window for a chain-only node, so retiring one after the attempt cap would destroy
     // an hour of price history rather than a single re-derivable round.
     async pushBatch(data, batch, roundsWire, error){
-        if(!error && this.hubClient && this.hubClient.enabled){
+        const toHub = handsBatchToHub(this.config['NETWORK'], this.config['COIN'], data['BLOCK_INDEX']);
+        if(!error && this.hubClient && this.hubClient.enabled && toHub){
             // Source-chain reorg fence: see parseV0.
             let pushGeneration = await this.indexerDb.getPushGeneration(data['COIN']);
             // KEY NAMES ARE CONSENSUS-ADJACENT AND UNVALIDATED BY THE TRANSPORT. The hub's
