@@ -5098,6 +5098,10 @@
       "contract_state_root: key derivation @regression is domain-separated from the balance and escrow key domains",
       "contract_state_root: key derivation @regression separates chain, network, contract and key (no field can be smeared into another)"
     ],
+    "34ad22878ccc0a0e": [
+      "unit-run database pools end with the test that built them builds a Database, keeps its real pool, and swaps db.pool for a stub",
+      "unit-run database pools end with the test that built them finds that real pool ended once the test that built it was over"
+    ],
     "34e686ca7e5f7bd5": [
       "list share metadata gate readers exports the registry key without exporting the activation value",
       "list share metadata gate readers follows mainnet and applies on every testnet chain armed by v0.21.3",
@@ -18218,6 +18222,13 @@
       "File action handler @regression @tier3 COMPRESSION field (Part B) parses the declared codec into COMPRESSION",
       "File action handler @regression @tier3 COMPRESSION field (Part B) the verdict is IDENTICAL with and without the field, valid or invalid"
     ],
+    "caeaf165b856a4e4": [
+      "Indexer boot: INDEXER_DECODER_SCHEMA_VERIFY_ONLY fails fast naming the database, with no CREATE, when the option is on and the schema is missing",
+      "Indexer boot: INDEXER_DECODER_SCHEMA_VERIFY_ONLY issues CREATE DATABASE IF NOT EXISTS when the option is off, as before",
+      "Indexer boot: INDEXER_DECODER_SCHEMA_VERIFY_ONLY keeps the create-if-missing path for any other value",
+      "Indexer boot: INDEXER_DECODER_SCHEMA_VERIFY_ONLY verifies with a read and issues no CREATE when the option is 1 and the schema exists",
+      "Indexer boot: INDEXER_DECODER_SCHEMA_VERIFY_ONLY verifies with a read and issues no CREATE when the option is true and the schema exists"
+    ],
     "cb180dbb6c2ac42d": [
       "SEND destination policy by stored address identity @regression @tier1 keeps the exact-string verdict for the same SEND while unarmed",
       "SEND destination policy by stored address identity @regression @tier1 refuses an upper-case spelling of a block-listed address when armed",
@@ -19982,6 +19993,11 @@
       "weightless stake-weight rows fail closed @regression @tier1 getStakeWeightsByCapability throws below the source cap when a row weight is the literal null",
       "weightless stake-weight rows fail closed @regression @tier1 getStakeWeightsByCapability throws below the source cap when a row weight is undefined",
       "weightless stake-weight rows fail closed @regression @tier1 the cap constants the gate reads are still the ones this test assumes source cap and per-source key cap are defined"
+    ],
+    "dfaa4a5cbcc3dacb": [
+      "bin/ci_shard: the GitHub test gate in ci.yml deals the venue gate shard count as an exact partition, four shards at a time",
+      "bin/ci_shard: the GitHub test gate in ci.yml reports the required check name under the job id the coverage jobs need",
+      "bin/ci_shard: the GitHub test gate in ci.yml runs the ci chain through the shard script with siblings checked out and strict"
     ],
     "dfd1f50036040ca0": [
       "SWEEP/CALLBACK unified-fee flag day @regression @tier1 registration is a time-keyed 0.2.0 change, genesis-active on regtest",
@@ -22738,8 +22754,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1843,
-      "titleCount": 17562,
+      "fileCount": 1846,
+      "titleCount": 17572,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -23434,6 +23450,7 @@
         "test/unit/bin/archive_heads_by_author.test.js": "03a05246418ce8ac",
         "test/unit/bin/backfill_price_v1_mappings.test.js": "277896f6701a1593",
         "test/unit/bin/bench_net_balance.test.js": "5067c65bdfb4419a",
+        "test/unit/bin/ci_gate_workflow.test.js": "dfaa4a5cbcc3dacb",
         "test/unit/bin/ci_shard.test.js": "da9ae3202f81f5e7",
         "test/unit/bin/compare_credit_debit_sum.test.js": "1ef5df479a5d3d5d",
         "test/unit/bin/count_u64_above_2p53.test.js": "954c7a168f6a266b",
@@ -23542,6 +23559,7 @@
         "test/unit/config/config.test/hub_overlay_poll_cursor.test.js": "d39c385e1a629663",
         "test/unit/config/config_read_env_now.test.js": "37606b0d7aec00fe",
         "test/unit/config/currencies.test.js": "f04d7472fea5effd",
+        "test/unit/config/decoder_schema_verify_only.test.js": "caeaf165b856a4e4",
         "test/unit/config/engines_node_ceiling.test.js": "67835353c924205c",
         "test/unit/config/fee_destination.test.js": "d3a897007df1f562",
         "test/unit/config/genesis_airdrop_config_pinning.test.js": "6e9aa937f4be8f15",
@@ -23748,6 +23766,7 @@
         "test/unit/db/coinpays/coinpay_bet_u64_exact_read.test.js": "15664d8749435175",
         "test/unit/db/connection_unavailable.test/producer_path.test.js": "69cf4bd688ec1717",
         "test/unit/db/database/exact_u64.test.js": "c171a686246e7883",
+        "test/unit/db/database/pool_teardown.test.js": "34ad22878ccc0a0e",
         "test/unit/db/database/u64_pool_typecast.test.js": "467278efba55c298",
         "test/unit/db/db.test.js": "89abb8c8ab0b6fc6",
         "test/unit/db/db.test/capability_prototype_names.test.js": "5e89e3b8e33ba178",
