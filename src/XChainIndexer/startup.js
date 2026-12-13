@@ -118,6 +118,22 @@ function assertCapabilitySnapshotPin(syncEnabled = hubDbSyncEnabled()){
     if(refusal) this.util.throwError(refusal);
 }
 
+// A hub database read without the WebSocket mirror has no landed map for the price
+// landing barrier to hold a block on. The landed bound is armed on mainnet and testnet, so a
+// live node there must run the mirror. INDEXER_ALLOW_DIRECT_HUB_DB is for a replay against a
+// frozen hub database copy.
+function assertHubDbMirror(syncEnabled = hubDbSyncEnabled(),
+                           allowDirect = CONFIG_ENV.INDEXER_ALLOW_DIRECT_HUB_DB === 'true'){
+    if(!this.hubDbHost || !this.hubDbName || syncEnabled || allowDirect) return;
+    const network = this.config['NETWORK'];
+    if(network !== 'mainnet' && network !== 'testnet') return;
+    this.util.throwError('Startup refused: HUB_DB_HOST / HUB_DB_NAME are set on a ' + network +
+        ' node without the hub mirror. Direct hub database reads do not pass through the price landing barrier. ' +
+        'Set ' +
+        'HUB_DB_SYNC_ENABLED=true and use a local mirror database, or set ' +
+        'INDEXER_ALLOW_DIRECT_HUB_DB=true only for a replay against a frozen hub database copy.');
+}
+
 module.exports = {
 
     // Boot replay holds. None clears on a clock: the replay hold lifts when the replay
@@ -244,6 +260,7 @@ module.exports = {
     // optional mirror) or, when none is configured, the local-price-source check.
     connectDatabases(){
         assertCapabilitySnapshotPin.call(this);
+        assertHubDbMirror.call(this);
 
         // Establish database connections
         this.decoderDb = new database(this.decoderDbHost, this.decoderDbPort, this.decoderDbName, this.decoderDbUser, this.decoderDbPass, this);
@@ -261,6 +278,9 @@ module.exports = {
 
     // An armed proof gate on a live mirror-backed chain requires a checkpoint validator pin.
     assertCapabilitySnapshotPin,
+
+    // A live mainnet or testnet node with a hub database must read it through the mirror.
+    assertHubDbMirror,
 
     // The hub database connection, plus the WebSocket mirror when HUB_DB_SYNC_ENABLED.
     connectHubDatabase(){
