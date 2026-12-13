@@ -17,6 +17,8 @@
 const DB_CONNECTION_UNAVAILABLE = 'DB_CONNECTION_UNAVAILABLE';
 // createLedgerChangeRecord refused a row whose address resolved to no id.
 const LEDGER_ADDRESS_UNRESOLVED = 'LEDGER_ADDRESS_UNRESOLVED';
+// A price read's stamp window is missing from this node's stored blocks.
+const PRICE_CLOCK_WINDOW_UNAVAILABLE = 'PRICE_CLOCK_WINDOW_UNAVAILABLE';
 
 /**
  * Re-throw errors that are infrastructure faults, never contract outcomes.
@@ -91,7 +93,10 @@ function rethrowIfInfraFault(e){
     // Connection acquisition failed locally, so no deterministic contract verdict exists.
     if(e && e.code === DB_CONNECTION_UNAVAILABLE) throw e;
     if(e && e.code === LEDGER_ADDRESS_UNRESOLVED) throw e;
+    // Peers holding the window price the read, so a verdict without it would be node-local.
+    if(e && e.code === PRICE_CLOCK_WINDOW_UNAVAILABLE) throw e;
     if(e && typeof e.errno === 'number') throw e;
 }
 
-module.exports = { DB_CONNECTION_UNAVAILABLE, LEDGER_ADDRESS_UNRESOLVED, rethrowIfInfraFault };
+module.exports = { DB_CONNECTION_UNAVAILABLE, LEDGER_ADDRESS_UNRESOLVED, PRICE_CLOCK_WINDOW_UNAVAILABLE,
+                   rethrowIfInfraFault };

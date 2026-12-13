@@ -163,6 +163,9 @@ module.exports = {
         // below it, so a reorg invalidates it for the same reason and then some: the
         // replayed height can shift the median even when its own stamp is unchanged.
         this._protocolTimeCache = { block_index: null, block_time: null };
+        // The median bound's stamp window (db/prices/landed_median_bound.js) is keyed by
+        // height alone too; a fresh object also keeps a read in flight from refilling it.
+        this._stampWindowCache = { block_index: null, window: null };
     },
 
     // Invalidate the light-client touched-key resolver memos (_smtTickNameCache /
