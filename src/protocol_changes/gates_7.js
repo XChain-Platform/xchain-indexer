@@ -234,3 +234,12 @@ addGate('price_batch_admission_activation.PRICE_BATCH_ADMISSION_ACTIVATION', 'he
     testnet: UNARMED,
     regtest: 0,
 });
+
+// Bind the strict landed read of a block on the median of that block's stamp and the ten
+// below it, kept under the block's clock (db/prices/landed_median_bound.js). Read at the
+// block's own index; a median-time network's clock already meets it.
+addGate('price_landed_median_bound_activation.PRICE_LANDED_MEDIAN_BOUND_ACTIVATION', 'height', {
+    mainnet: UNARMED,
+    testnet: UNARMED,
+    regtest: 0,
+});

@@ -15,6 +15,7 @@
 'use strict';
 
 const gateRegistry = require('../../consensus/gate_registry.js');
+const { medianBoundActive } = require('./landed_median_bound.js');
 
 function landedSelection(config, blockHeight) {
     const landedActive = gateRegistry.activeAt(
@@ -27,7 +28,8 @@ function landedSelection(config, blockHeight) {
     const landedStrict = landedActive && landingSet.includes(ownCoin) &&
         gateRegistry.activeAt('price_landed_strict_activation.PRICE_LANDED_STRICT_ACTIVATION',
             config['NETWORK'], config['COIN'], blockHeight, null);
-    return { landedActive, landedStrict };
+    const landedMedianBound = medianBoundActive(config, blockHeight, landedStrict);
+    return { landedActive, landedStrict, landedMedianBound };
 }
 
 module.exports = { landedSelection };
