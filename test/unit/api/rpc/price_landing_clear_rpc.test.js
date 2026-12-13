@@ -23,15 +23,17 @@ const observability = require('../../../../src/observability/index.js');
 const { buildSystemRpc } = require('../../../../src/api/rpc/system.js');
 const { recordingView, fakeIndexer } = require('./helpers/fake_indexer.js');
 
-function rpcFor({ delivered, firstPrice, decoderTip, getBlockTime, scanFn }) {
+function rpcFor({ delivered, firstPrice, decoderTip, getBlockTime, getPreviousBlockTimes, scanFn }) {
     const view = recordingView({
         getLatestBlockIndex: 105,
         getHubPushDeliveryFrontier: { undelivered: 1, min_block: delivered + 1, unresolved: 0 },
         getBlockTime: (b) => 1000 + b,
+        getPreviousBlockTimes: (b) => Array(11).fill(1000 + b),
     });
     const decoderView = recordingView({
         getFirstPriceBlockAfter: scanFn || (() => firstPrice),
         getBlockTime: getBlockTime || ((b) => 2000 + b),
+        getPreviousBlockTimes: getPreviousBlockTimes || ((b) => Array(11).fill(2000 + b)),
     });
     const indexer = fakeIndexer({ view, decoderView, lastDecoderBlock: decoderTip });
     return { rpc: buildSystemRpc({ indexer, liveness: {} }), decoderView, indexer };
@@ -105,6 +107,19 @@ describe('getlatestblock price_landing_clear @regression @tier1', function () {
 
     it('is null when the clear block has no protocol time', async function () {
         const { rpc } = rpcFor({ delivered: 100, firstPrice: null, decoderTip: 110, getBlockTime: () => false });
+        assert.strictEqual((await rpc.getlatestblock()).price_landing_clear, null);
+    });
+
+    it('caps the published time at the median of the block and the ten below it', async function () {
+        const window = [9000, 2110, 2109, 2108, 2107, 2106, 2105, 2104, 2103, 2102, 2101];
+        const { rpc, decoderView } = rpcFor({ delivered: 100, firstPrice: null, decoderTip: 110,
+            getBlockTime: () => 9000, getPreviousBlockTimes: () => window });
+        assert.deepStrictEqual((await rpc.getlatestblock()).price_landing_clear, { block: 110, protocol_time: 2106 });
+        assert.ok(decoderView.calls.some(c => c[0] === 'getPreviousBlockTimes' && c[1] === 111 && c[2] === 11));
+    });
+
+    it('is null when the stamp window below the clear block is empty', async function () {
+        const { rpc } = rpcFor({ delivered: 100, firstPrice: null, decoderTip: 110, getPreviousBlockTimes: () => [] });
         assert.strictEqual((await rpc.getlatestblock()).price_landing_clear, null);
     });
 });

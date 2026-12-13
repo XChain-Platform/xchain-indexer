@@ -23,6 +23,7 @@
 const { buildHealthResponse, committedView, inFlightBlockIndex, rulesStatus } = require('../health');
 const { chainBlockHash } = require('../chain_block_hash');           // decoder-side hash for the block-hash triple
 const { clearBlock } = require('../../chain/price_landing_clear');
+const protocolTime  = require('../../consensus/protocol_time');
 const merkle        = require('../../consensus/merkle');
 const stateSubtree  = require('../../consensus/gates/state_subtree_gate');
 const { heightIsFinal } = require('../../consensus/retroactive/replay_status');
@@ -147,8 +148,25 @@ function latestBlockRpc({ indexer }){
     };
 }
 
+// The landed time a reading publishes for `block`: its protocol time, capped at the median
+// of its own stamp and the ten stamps below it. A later block has a stamp above the
+// median of its eleven predecessors, and that median never falls as the chain grows, so every
+// later block's protocol time is at or above this cap on every network. A PRICE batch landing
+// above `block` is stamped with its own block's protocol time, which is at or above the
+// published value. On a median-time network the cap never binds; on a raw-stamp network it
+// applies when the stamp is above that median. Null when either read fails.
+async function landedClock(db, block){
+    let time = await db.getBlockTime(block);
+    if(time === false || time == null) return null;
+    let window = await db.getPreviousBlockTimes(block + 1, protocolTime.MEDIAN_TIME_SPAN);
+    let floor = protocolTime.medianTimePast(window);
+    if(floor === null) return null;
+    let landed = Math.min(Number(time), Number(floor));
+    return Number.isSafeInteger(landed) && landed > 0 ? landed : null;
+}
+
 // The highest committed block B such that every hub push enqueued at or below B has been
-// acknowledged, with B's protocol time. An empty outbox is delivered through the committed
+// acknowledged, with B's landed time (landedClock). An empty outbox is delivered through the committed
 // tip. Any failed read, or an undelivered push whose block cannot be resolved, answers null
 // rather than a guess, so a consumer never treats unknown as delivered.
 async function hubPushDelivered(indexer, tip){
@@ -161,9 +179,9 @@ async function hubPushDelivered(indexer, tip){
         else if(frontier.min_block == null)  return null;
         else                                 block = Math.min(frontier.min_block - 1, tip);
         if(!Number.isFinite(block) || block < 0) return null;
-        let time = await db.getBlockTime(block);
-        if(time === false || time == null) return null;
-        return { block, protocol_time: Number(time) };
+        let time = await landedClock(db, block);
+        if(time === null) return null;
+        return { block, protocol_time: time };
     } catch (err) {
         getLogger().error('hub_push_delivered read failed:', err);
         return null;
@@ -171,7 +189,7 @@ async function hubPushDelivered(indexer, tip){
 }
 
 // The highest decoder block past the delivered frontier with no PRICE action between, capped at
-// PRICE_LANDING_SCAN_MAX_BLOCKS per scan, with its protocol time. Null when the delivered
+// PRICE_LANDING_SCAN_MAX_BLOCKS per scan, with its landed time (landedClock). Null when the delivered
 // frontier or decoder tip is unknown, or any read fails, so unknown is never published as clear.
 async function priceLandingClear(indexer, delivered, scanTo){
     try {
@@ -183,9 +201,9 @@ async function priceLandingClear(indexer, delivered, scanTo){
         let first     = await decoderDb.getFirstPriceBlockAfter(delivered.block, tip);
         let block     = clearBlock({ delivered: delivered.block, decoderTip: tip, firstPriceBlock: first });
         if(block == null) return null;
-        let time = await decoderDb.getBlockTime(block);
-        if(time === false || time == null) return null;
-        return { block, protocol_time: Number(time) };
+        let time = await landedClock(decoderDb, block);
+        if(time === null) return null;
+        return { block, protocol_time: time };
     } catch (err) {
         getLogger().error('price_landing_clear read failed:', err);
         return null;
