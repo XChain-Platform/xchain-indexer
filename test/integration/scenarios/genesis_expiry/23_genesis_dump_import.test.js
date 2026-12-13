@@ -33,8 +33,10 @@ const GenesisDump = require('../../../../src/chain/genesis_dump');
 const GENESIS_BLOCK = 100;
 const BASE_TIME     = 1700000000;
 const LEDGER_PATH   = path.join(__dirname, '../../../../data/genesis/ledger-test.csv');
-const NO_DUMP       = path.join(os.tmpdir(), 'xchain-genesis-absent-' + GENESIS_BLOCK + '.gz'); // never created
-const DUMP_FILE     = path.join(os.tmpdir(), 'xchain-genesis-dump-test-' + GENESIS_BLOCK + '.ndjson.gz');
+// Unique per process so two runs on one host never share or delete each other's dump.
+const RUN_ID        = process.pid + '-' + Date.now().toString(36);
+const NO_DUMP       = path.join(os.tmpdir(), 'xchain-genesis-absent-' + GENESIS_BLOCK + '-' + RUN_ID + '.gz'); // never created
+const DUMP_FILE     = path.join(os.tmpdir(), 'xchain-genesis-dump-test-' + GENESIS_BLOCK + '-' + RUN_ID + '.ndjson.gz');
 
 async function ownerMap() {
     const rows = await indexerQuery(

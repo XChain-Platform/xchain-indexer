@@ -25,13 +25,14 @@ const { decoderQuery, indexerQuery, createDatabases, createDecoderSchema,
 const DecoderSeeder = require('../../integration/setup/decoder-seeder');
 const { initIndexer, processBlocks, destroyIndexer, destroyFileIndexers } = require('../../integration/setup/indexer-launcher');
 const { getLastActionIndexByType } = require('../../integration/setup/assertion-helpers');
+const { seedGas } = require('../../integration/setup/gas-seeder');
 const { startExplorer, stopExplorer, resetExplorerPools } = require('../setup/explorer-launcher');
 const { createClient } = require('../setup/api-client');
 const { assertApiOk, assertListResponse, assertDataContains,
         assertBalanceEntry } = require('../setup/api-assertions');
 
-const ADDR1 = 'mAddr1XXXXXXXXXXXXXXXXXXXXXXX1';
-const ADDR2 = 'mAddr2XXXXXXXXXXXXXXXXXXXXXXX2';
+const ADDR1 = 'msK1rsgNVFPM4cR3X5rngczTKa6EtT4WKD';
+const ADDR2 = 'mwGujTXFXMLN2YXqo4mQK4DcKy31DUcwoi';
 
 const BASE_TIME = 1700000000;
 const FAR_FUTURE = BASE_TIME + 90 * 86400 + 1; // 90 days ahead (within 182-day free window)
@@ -208,6 +209,9 @@ describe('E2E: Order Lifecycle @regression @tier2', function () {
         await resetIndexerDb();
         await resetExplorerPools(explorer);
         seeder = new DecoderSeeder(decoderQuery);
+        // ISSUE is fee-bearing from block 0 on regtest, so every issuer needs gas first. The system seed
+        // credits gas without any MINT rows, so the per-address mint counts below stay exact.
+        await seedGas(seeder, { addresses: [ADDR1, ADDR2], system: true });
         indexer = await initIndexer();
     });
 

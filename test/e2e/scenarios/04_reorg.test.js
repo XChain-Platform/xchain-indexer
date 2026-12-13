@@ -24,13 +24,14 @@ const { decoderQuery, indexerQuery, createDatabases, createDecoderSchema,
         resetDecoderDb, resetIndexerDb, closeAll } = require('../../integration/setup/db-connection');
 const DecoderSeeder = require('../../integration/setup/decoder-seeder');
 const { initIndexer, processBlocks, destroyIndexer, destroyFileIndexers } = require('../../integration/setup/indexer-launcher');
+const { seedGas } = require('../../integration/setup/gas-seeder');
 const { startExplorer, stopExplorer, resetExplorerPools } = require('../setup/explorer-launcher');
 const { createClient } = require('../setup/api-client');
 const { assertApiOk, assertTokenFields, assertBalanceEntry,
         assertListResponse } = require('../setup/api-assertions');
 
-const ADDR1 = 'mAddr1XXXXXXXXXXXXXXXXXXXXXXX1';
-const ADDR2 = 'mAddr2XXXXXXXXXXXXXXXXXXXXXXX2';
+const ADDR1 = 'msK1rsgNVFPM4cR3X5rngczTKa6EtT4WKD';
+const ADDR2 = 'mwGujTXFXMLN2YXqo4mQK4DcKy31DUcwoi';
 
 const BASE_TIME = 1700000000;
 const COIN = 'RBTC';
@@ -45,6 +46,9 @@ async function indexOriginalChain(explorer) {
     await resetExplorerPools(explorer);
 
     const seeder = new DecoderSeeder(decoderQuery);
+    // ISSUE is fee-bearing from block 0 on regtest, so every issuer needs gas first. The system seed
+    // credits gas without any MINT rows, so the per-address mint counts below stay exact.
+    await seedGas(seeder, { addresses: [ADDR1, ADDR2], system: true });
     const indexer = await initIndexer();
 
     // Block 100: Issue token
