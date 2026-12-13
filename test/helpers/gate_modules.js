@@ -238,6 +238,7 @@ const REGISTRY_ONLY_STEMS = Object.freeze([
     'anchor_replay_status_node_class_activation',
     'touched_key_cap_activation',
     'ledger_key_merge_activation',
+    'send_required_fields_activation',
 ]);
 
 const REPLACED = new Set(REPLACED_STEMS.concat(REGISTRY_ONLY_STEMS));
