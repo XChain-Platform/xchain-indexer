@@ -24,15 +24,16 @@ const { decoderQuery, indexerQuery, createDatabases, createDecoderSchema,
         resetDecoderDb, resetIndexerDb, closeAll } = require('../../integration/setup/db-connection');
 const DecoderSeeder = require('../../integration/setup/decoder-seeder');
 const { initIndexer, processBlocks, destroyIndexer, destroyFileIndexers } = require('../../integration/setup/indexer-launcher');
+const { seedGas } = require('../../integration/setup/gas-seeder');
 const { startExplorer, stopExplorer, resetExplorerPools } = require('../setup/explorer-launcher');
 const { createClient } = require('../setup/api-client');
 const { assertApiOk, assertListResponse, assertTokenFields,
         assertBalanceEntry, assertDataContains } = require('../setup/api-assertions');
 
-// Test addresses (30 chars each, valid crypto address length)
-const ADDR1 = 'mAddr1XXXXXXXXXXXXXXXXXXXXXXX1'; // issuer
-const ADDR2 = 'mAddr2XXXXXXXXXXXXXXXXXXXXXXX2'; // minter/recipient
-const ADDR3 = 'mAddr3XXXXXXXXXXXXXXXXXXXXXXX3'; // recipient
+// Test addresses (valid regtest P2PKH, which the explorer address routes accept)
+const ADDR1 = 'msK1rsgNVFPM4cR3X5rngczTKa6EtT4WKD'; // issuer
+const ADDR2 = 'mwGujTXFXMLN2YXqo4mQK4DcKy31DUcwoi'; // minter/recipient
+const ADDR3 = 'mjifPngDYQ6HHPNQdGk1kQuFkJWEiQksQp'; // recipient
 
 const BASE_TIME = 1700000000;
 const COIN = 'RBTC'; // regtest BTC prefix
@@ -332,6 +333,9 @@ beforeEach(async function () {
         await resetIndexerDb();
         await resetExplorerPools(explorer);
         seeder = new DecoderSeeder(decoderQuery);
+        // ISSUE is fee-bearing from block 0 on regtest, so every issuer needs gas first. The system seed
+        // credits gas without any MINT rows, so the per-address mint counts below stay exact.
+        await seedGas(seeder, { addresses: [ADDR1, ADDR2, ADDR3], system: true });
         indexer = await initIndexer();
     });
 }
