@@ -192,14 +192,28 @@ module.exports = {
             try {
                 await this.hubDbSync.waitForPriceLandingSync(blockToParse, blockTime, this.priceSyncTimeoutMs);
             } catch(err){
-                getLogger().warn('Deferring block ' + blockToParse + ' (price landing): ', err);
                 this.stallReason = PRICE_LANDING_BARRIER;
                 this.stallClearsAt = this.landingClearsAt(blockToParse, blockTime);
                 this.capabilityProofBarrierSkipped = false;
+                this.logLandingDefer(blockToParse, blockTime, err);
                 return true;
             }
         }
         return false;
+    },
+
+    // A block whose wait has a future clear time gets one INFO line naming its stamp lead
+    // and clear time. Any other landing defer warns on every attempt.
+    logLandingDefer(blockToParse, blockTime, err, now = Date.now()){
+        if(this.stallClearsAt === null || this.stallClearsAt === undefined){
+            getLogger().warn('Deferring block ' + blockToParse + ' (price landing): ', err);
+            return;
+        }
+        if(this._landingFutureLogged === blockToParse) return;
+        this._landingFutureLogged = blockToParse;
+        const lead = Math.max(0, Math.round(Number(blockTime) - now / 1000));
+        getLogger().info('Block ' + blockToParse + ' is stamped ' + lead + 's ahead of wall clock; ' +
+            'its price landing wait clears at ' + new Date(this.stallClearsAt).toISOString());
     },
 
     // A time shortfall opens only once the other landing chains' landed time passes this
