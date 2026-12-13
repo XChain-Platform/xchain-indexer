@@ -306,11 +306,16 @@ describe('ci fast selector', function () {
       fs.chmodSync(path.join(fakeBin, 'uname'), 0o755);
       fs.chmodSync(path.join(fakeBin, 'npm'), 0o755);
 
+      // The script plans the push even when the stage tier is red, and the plan
+      // greps the tree once per file changed since origin/develop, so this
+      // case's time would grow with whatever the checkout has unpushed. Pinning
+      // the base to HEAD gives the selector an empty diff in any checkout.
       const result = spawnSync('bash', ['bin/ci-full.sh'], {
         encoding: 'utf8',
         env: {
           ...process.env,
           CI_TIER: 'fast',
+          PROM_CI_BASE_SHA: git(['rev-parse', 'HEAD']),
           PATH: `${fakeBin}:${process.env.PATH}`
         }
       });
@@ -320,6 +325,8 @@ describe('ci fast selector', function () {
       assert(invocation, result.stdout);
       assert.strictEqual(invocation[1], 'run vendor:vm -- stage');
       assert(result.stdout.includes('vendor:vm (stage sources from ../xchain-vm)'));
+      assert(/^consensus 0$/m.test(result.stdout), result.stdout);
+      assert(!/^(?:reason|test) /m.test(result.stdout), result.stdout);
     } finally {
       fs.rmSync(fakeBin, { recursive: true, force: true });
     }
