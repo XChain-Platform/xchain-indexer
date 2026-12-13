@@ -28,7 +28,7 @@
 # layout and the venue gate's work/ layout (.ci-siblings ships them there). A
 # sibling a GitHub job checks out is REQUIRED here: missing means fail loud,
 # never skip, because GitHub will run the step this gate would be skipping.
-# ci-reusable.yml arms XCHAIN_REQUIRE_SIBLINGS=1 for the ci job's test-gate
+# The ci job arms XCHAIN_REQUIRE_SIBLINGS=1 for its test-gate
 # step whenever it checked siblings out (.ci-siblings lists seven here), which
 # turns every cross-repo guard's usual "sibling absent, skip" into a hard
 # failure; the ci tier below arms the same env so a sibling that is absent or
@@ -160,7 +160,7 @@ else
   run_tier "vendor:vm (stage sources from ../xchain-vm)" npm run vendor:vm -- stage
 fi
 
-# --- job: ci (XChain-Platform/.github ci-reusable.yml -> npm run ci) -------
+# --- job: ci (node bin/ci_shard.js --run, the sharded npm run ci) ----------
 FAST_PLAN=""
 FAST_SELECTOR_READY=0
 if [ "${CI_TIER:-full}" = "fast" ]; then
