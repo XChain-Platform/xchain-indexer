@@ -76,18 +76,18 @@ module.exports = {
     },
 
     // Create / Update record in `credits` table
-    async createCredit(action_index, tick, amount, address){
-        await this.createLedgerChangeRecord('credits', action_index, tick, amount, address);
+    async createCredit(action_index, tick, amount, address, resolved){
+        await this.createLedgerChangeRecord('credits', action_index, tick, amount, address, resolved);
     },
 
     // Create / Update record in `debits` table
-    async createDebit(action_index, tick, amount, address){
-        await this.createLedgerChangeRecord('debits', action_index, tick, amount, address);
+    async createDebit(action_index, tick, amount, address, resolved){
+        await this.createLedgerChangeRecord('debits', action_index, tick, amount, address, resolved);
     },
 
     // Create / Update record in `escrows` table
-    async createEscrow(action_index, tick, amount, address){
-        await this.createLedgerChangeRecord('escrows', action_index, tick, amount, address);
+    async createEscrow(action_index, tick, amount, address, resolved){
+        await this.createLedgerChangeRecord('escrows', action_index, tick, amount, address, resolved);
     },
 
     // Get address balances using credits/debits table data.

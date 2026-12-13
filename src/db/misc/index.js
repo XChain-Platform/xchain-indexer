@@ -40,14 +40,15 @@ function tickIdFilter(tick_id, args){
 
 module.exports = {
 
-    // Create / Update ledger change records (credits / debits / escrows)
-    async createLedgerChangeRecord(table, action_index, tick, amount, address){
+    // Create / Update ledger change records (credits / debits / escrows). `resolved` carries the
+    // tickId and addressId a caller already resolved for these spellings, so neither is read twice.
+    async createLedgerChangeRecord(table, action_index, tick, amount, address, resolved){
         // Whitelist valid ledger table names to prevent SQL injection
         const VALID_LEDGER_TABLES = ['credits', 'debits', 'escrows'];
         if(!VALID_LEDGER_TABLES.includes(table))
             throw new Error('Invalid ledger table: ' + table);
-        let tick_id    = await this.createTicker(tick);
-        let address_id = await this.createAddress(address);
+        let tick_id    = (resolved && resolved.tickId != null) ? resolved.tickId : await this.createTicker(tick);
+        let address_id = (resolved && resolved.addressId != null) ? resolved.addressId : await this.createAddress(address);
         ledgerChange.assertAddressResolved(this, address, address_id);
         await ledgerChange.recordTouchedKey(this, address, tick_id, address_id);
         // Quantize the amount before storing.
