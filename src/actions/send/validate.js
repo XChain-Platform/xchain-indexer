@@ -19,6 +19,21 @@
  ********************************************************************/
 
 const { readTickListPolicy, isAddressAllowedByTickPolicy } = require('../../db/database/tick_list_policy');
+const gateRegistry = require('../../consensus/gate_registry');
+
+const REQUIRED_FIELDS_GATE = 'send_required_fields_activation.SEND_REQUIRED_FIELDS_ACTIVATION';
+const REQUIRED_FIELDS = ['TICK', 'AMOUNT', 'DESTINATION'];
+
+// The first wire field a leg leaves absent or empty, as its refusal, once the gate is armed at
+// the processing chain's block index. A short or trailing-pipe wire group reaches here as
+// undefined or ''; below the gate those legs keep their legacy verdicts.
+function missingFieldError(handler, send){
+    let config = handler.config;
+    if(!gateRegistry.activeAt(REQUIRED_FIELDS_GATE, config['NETWORK'], config['COIN'], Number(send['BLOCK_INDEX']), null))
+        return null;
+    let field = REQUIRED_FIELDS.find((name) => handler.util.isNull(send[name]));
+    return field ? 'invalid: ' + field + ' (required)' : null;
+}
 
 async function destinationIsAllowed(handler, send, ctx){
     if(handler.util.isNull(send['DESTINATION']))
@@ -38,6 +53,10 @@ module.exports = {
     // TICK and FORMAT validations for one leg, then the general ones (validateSendLegAccess).
     // Returns the leg's error; a leg that arrives carrying one keeps it.
     async validateSendLeg(send, tokenInfo, data, ctx, error){
+        // Every leg names a TICK, an AMOUNT and a DESTINATION (gated)
+        if(!error)
+            error = missingFieldError(this, send);
+
         /*****************************************************************
          * TICK Validations
          ****************************************************************/

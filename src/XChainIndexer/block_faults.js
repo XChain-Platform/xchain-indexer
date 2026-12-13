@@ -146,6 +146,20 @@ function noteRepeatedWatchdog(error, lastIndexerBlock){
     }));
 }
 
+// Alarm once per block and mismatch when a sanity failure repeats, so an alert can key on it;
+// the retry and the recorded reason are unchanged.
+function noteSanityHalt(errorText, lastIndexerBlock){
+    if(!/^SanityError\b/.test(errorText))
+        return;
+    getLogger().error('BLOCK SANITY REPEAT: the block after ' + lastIndexerBlock + ' failed its sanity check twice ' +
+        'with the same mismatch; retrying. ' + errorText);
+    getLogger().info('[METRIC] ' + JSON.stringify({
+        metric: 'block_sanity_repeat', component: 'indexer',
+        chain: this.config['COIN'], network: this.config['NETWORK'],
+        after_block: Number(lastIndexerBlock), error: errorText, ts: Date.now()
+    }));
+}
+
 module.exports = {
 
     // Name a specialized fault immediately and a repeated generic fault on its second hit.
@@ -161,6 +175,9 @@ module.exports = {
         let errorText = error && error.message ? error.message : String(error);
         let signature = String(lastIndexerBlock) + '\n' + errorText;
         if(this._lastParseException === signature){
+            if(this._sanityHaltNoted !== signature)
+                noteSanityHalt.call(this, errorText, lastIndexerBlock);
+            this._sanityHaltNoted = signature;
             this.stallReason = 'parse_exception: ' + errorText;
             this.stallClearsAt = null;
         } else {
