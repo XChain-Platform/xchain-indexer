@@ -154,10 +154,18 @@ describe('SEND format variants', function () {
             assertApiOk(res, 'balances ADDR3');
             assertBalanceEntry(res.body, 'MSEND', '200');
 
-            // Sends endpoint should show both
+            // The sends feed pages by action: total counts the one SEND action, and data
+            // carries one row per leg, so both recipients appear under that action.
             res = await client.get(`/${COIN}/api/sends/MSEND/token`);
             assertApiOk(res, 'sends');
-            assertListResponse(res.body, 2, 'multi-send records');
+            assertListResponse(res.body, 1, 'multi-send records');
+            assert.strictEqual(res.body.total, 1, 'one multi-send action');
+            const legs = res.body.data
+                .map(row => [row.destination, Number(row.amount), String(row.action_index)])
+                .sort((a, b) => a[1] - b[1]);
+            assert.strictEqual(legs.length, 2, 'multi-send legs');
+            assert.deepStrictEqual(legs.map(leg => leg.slice(0, 2)), [[ADDR2, 100], [ADDR3, 200]]);
+            assert.strictEqual(legs[0][2], legs[1][2], 'both legs belong to one action');
         });
     });
 }

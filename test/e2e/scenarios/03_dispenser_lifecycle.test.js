@@ -59,9 +59,9 @@ function registerDispenserCreation() {
                 { source: ADDR2, data: 'MINT|0|PTOKEN|50' }
             ]);
             // Create dispenser: give 10 DTOKEN per 1 PTOKEN, escrow 50, get_address=ADDR1
-            // FORMAT: DISPENSER|0|GIVE_COIN|GIVE_TICK|GIVE_AMOUNT|GIVE_ESCROW|GET_COIN|GET_TICK|GET_AMOUNT|ADDRESS|FIAT_CODE|FIAT_AMOUNT|EXPIRATION
+            // FORMAT: DISPENSER|0|GIVE_COIN|GIVE_TICK|GIVE_AMOUNT|GIVE_OWNERSHIP|GIVE_ESCROW|GET_COIN|GET_TICK|GET_AMOUNT|GET_ADDRESS|FIAT_CODE|FIAT_AMOUNT|ORACLE_ADDRESS|EXPIRATION|ALLOW_LIST|BLOCK_LIST|MEMO
             await seeder.seedBlock(102, BASE_TIME + 20, [
-                { source: ADDR1, data: 'DISPENSER|0|BTC|DTOKEN|10|50|BTC|PTOKEN|1|' + ADDR1 + '|||' + (BASE_TIME + 90 * 86400 + 1) + '' }
+                { source: ADDR1, data: 'DISPENSER|0|BTC|DTOKEN|10|0|50|BTC|PTOKEN|1|' + ADDR1 + '||||' + (BASE_TIME + 90 * 86400 + 1) + '|||' }
             ]);
 
             await processBlocks(indexer);
@@ -99,7 +99,7 @@ function registerDispenserCancellation() {
                 { source: ADDR1, data: 'MINT|0|DCANCEL|100' }
             ]);
             await seeder.seedBlock(102, BASE_TIME + 20, [
-                { source: ADDR1, data: 'DISPENSER|0|BTC|DCANCEL|10|50|BTC|DPAY|1|' + ADDR1 + '|||' + FAR_FUTURE + '|||' }
+                { source: ADDR1, data: 'DISPENSER|0|BTC|DCANCEL|10|0|50|BTC|DPAY|1|' + ADDR1 + '||||' + FAR_FUTURE + '|||' }
             ]);
 
             await processBlocks(indexer);
