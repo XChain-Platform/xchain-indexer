@@ -59,6 +59,14 @@ const MIRRORED_CAPABILITIES = ['cross_chain', 'oracle_publish', 'price', 'attest
 let baseGateReadOverlay;            // the venue overlay, read before any witness overlay exists
 let witnessOverlay = null;          // the recorded-rules overlay this module installed, if any
 
+// The decoder schema belongs to the decoder. A node that only reads a decoder server it does
+// not own (a clone pointed at another node's decoder, say) sets this so boot checks the schema
+// exists with a read and never issues CREATE DATABASE on that server.
+function decoderSchemaVerifyOnly(){
+    const raw = CONFIG_ENV.INDEXER_DECODER_SCHEMA_VERIFY_ONLY;
+    return raw === '1' || raw === 'true';
+}
+
 async function runStartupMigrations(){
     let startedAt = Date.now();
     let attempt = 0;
@@ -381,12 +389,17 @@ module.exports = {
         this.rollback = new rollback(this);
     },
 
-    // Create and verify the decoder database, then check its schema has finished its
-    // first boot.
+    // Create (unless verify-only) and verify the decoder database, then check its schema
+    // has finished its first boot.
     async verifyDecoderDatabase(){
-        // Verify the Decoder database exists
-        let decoderDbStatus   = await this.decoderDb.createDatabase();
+        const verifyOnly = decoderSchemaVerifyOnly();
+        if(!verifyOnly) await this.decoderDb.createDatabase();
         let decoderDbVerified = await this.decoderDb.verifyDatabase();
+        if(!decoderDbVerified && verifyOnly)
+            this.util.throwError('Decoder database ' + this.decoderDbName + ' does not exist on its ' +
+                'DECODER_DB_HOST server, and INDEXER_DECODER_SCHEMA_VERIFY_ONLY is set, so the indexer ' +
+                'will not create it. Start the decoder against that database first, or correct ' +
+                'DECODER_DB_NAME / DECODER_DB_HOST.');
         if(!decoderDbVerified)
             this.util.throwError("Database " + this.decoderDbName + " doesn't exist!");
 
