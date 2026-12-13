@@ -108,9 +108,24 @@ async function writeSendRows(handler, ctx){
         marks(values.length, 7), args);
 }
 
+// Above the ledger key merge gate the batched rows merge by the ids prefetched for each
+// spelling, so this writer stores the one row per address and token the per-row writer does.
+function consolidated(handler, ctx, records){
+    if(!handler.util.ledgerKeyMergeActive(handler.indexerDb))
+        return handler.util.consolidateLedgerRecords(records);
+    let tickIds = new Map(),
+        addressIds = new Map();
+    for(const [tick, , address] of records){
+        let info = tokenInfo(ctx, tick);
+        tickIds.set(String(tick), info ? info['TICK_ID'] : null);
+        addressIds.set(String(address), ctx.addressIds.get(String(address)));
+    }
+    return handler.util.consolidateLedgerRecordsById(records, tickIds, addressIds);
+}
+
 function ledgerRows(handler, ctx, records, sign){
     let rows = [];
-    for(const [tick, amount, address] of handler.util.consolidateLedgerRecords(records)){
+    for(const [tick, amount, address] of consolidated(handler, ctx, records)){
         let info = tokenInfo(ctx, tick);
         let scale = ledgerPrecision.ledgerWriteScale(
             ledgerPrecision.isLedgerAmountPrecisionActive(handler.indexerDb.blockIndex,

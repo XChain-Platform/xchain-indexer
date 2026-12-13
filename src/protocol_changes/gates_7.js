@@ -189,3 +189,18 @@ addGate('touched_key_cap_activation.TOUCHED_KEY_CAP_ACTIVATION', 'height', {
     regtest: 0,
 });
 addGate('touched_key_cap_activation.MAX_TOUCHED_KEYS_PER_TX', 'constant', 1000);
+
+// Merge staged credits, debits and escrows by their stored tick and address ids, so two
+// spellings of one token or address land in one row. Read at the chain's own block;
+// mainnet and testnet stay UNARMED until the release names their heights.
+addGate('ledger_key_merge_activation.LEDGER_KEY_MERGE_ACTIVATION', 'height', {
+    mainnet: UNARMED,
+    'BTC:mainnet': UNARMED,
+    'LTC:mainnet': UNARMED,
+    'DOGE:mainnet': UNARMED,
+    'BTC:testnet': UNARMED,
+    'LTC:testnet': UNARMED,
+    'DOGE:testnet': UNARMED,
+    testnet: UNARMED,
+    regtest: 0,
+});
