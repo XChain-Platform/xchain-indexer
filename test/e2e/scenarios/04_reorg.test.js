@@ -92,11 +92,12 @@ async function reindexReplacementChain(seeder) {
     await decoderQuery('DELETE FROM blocks WHERE block_index >= 101');
     await seeder.seedReorgEvent([101]);
 
-    // Seed replacement chain: block 101 only mints 75 (no send to ADDR2)
-    seeder.reset();
-    // Re-cache ADDR1 since decoder still has the address from block 100
+    // Seed replacement chain: block 101 only mints 75 (no send to ADDR2). It continues the
+    // decoder's tx numbering from the stored rows and carries a tx hash of its own.
+    const [{ last }] = await decoderQuery('SELECT COALESCE(MAX(tx_index), 0) AS last FROM transactions');
+    seeder.txCounter = Number(last);
     await seeder.seedBlock(101, BASE_TIME + 10, [
-        { source: ADDR1, data: 'MINT|0|RTOK|75' }
+        { source: ADDR1, data: 'MINT|0|RTOK|75', txHash: 'd'.repeat(56) + '00000101' }
     ]);
 
     const indexer = await initIndexer();

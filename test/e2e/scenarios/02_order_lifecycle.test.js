@@ -59,13 +59,13 @@ function registerOrderCreationAndMatching() {
                 { source: ADDR2, data: 'MINT|0|TOKENB|500' }
             ]);
             // ADDR1 creates order: give 100 TOKENA, get 100 TOKENB (expiration = far future timestamp)
-            // FORMAT: ORDER|0|GIVE_COIN|GIVE_TICK|GIVE_AMOUNT|GET_COIN|GET_TICK|GET_AMOUNT|GET_ADDRESS|EXPIRATION
+            // FORMAT: ORDER|0|GIVE_COIN|GIVE_TICK|GIVE_AMOUNT|GIVE_OWNERSHIP|GET_COIN|GET_TICK|GET_AMOUNT|GET_OWNERSHIP|GET_ADDRESS|EXPIRATION|ALLOW_LIST|BLOCK_LIST|MEMO
             await seeder.seedBlock(102, BASE_TIME + 20, [
-                { source: ADDR1, data: `ORDER|0|BTC|TOKENA|100|BTC|TOKENB|100||${FAR_FUTURE}` }
+                { source: ADDR1, data: `ORDER|0|BTC|TOKENA|100|0|BTC|TOKENB|100|0|${ADDR1}|${FAR_FUTURE}|||` }
             ]);
             // ADDR2 creates matching counter-order: give 100 TOKENB, get 100 TOKENA
             await seeder.seedBlock(103, BASE_TIME + 30, [
-                { source: ADDR2, data: `ORDER|0|BTC|TOKENB|100|BTC|TOKENA|100||${FAR_FUTURE}` }
+                { source: ADDR2, data: `ORDER|0|BTC|TOKENB|100|0|BTC|TOKENA|100|0|${ADDR2}|${FAR_FUTURE}|||` }
             ]);
 
             await processBlocks(indexer);
@@ -114,7 +114,7 @@ function registerOrderCancellation() {
             ]);
             // Create order: give 200 CANCEL1, get 50 WANTOK
             await seeder.seedBlock(102, BASE_TIME + 20, [
-                { source: ADDR1, data: `ORDER|0|BTC|CANCEL1|200|BTC|WANTOK|50|${ADDR1}|${FAR_FUTURE}|||` }
+                { source: ADDR1, data: `ORDER|0|BTC|CANCEL1|200|0|BTC|WANTOK|50|0|${ADDR1}|${FAR_FUTURE}|||` }
             ]);
 
             await processBlocks(indexer);
@@ -166,7 +166,7 @@ function registerOrderExpiration() {
             ]);
             // Order with short expiration: give EXPIRY1, get EXWANT
             await seeder.seedBlock(102, BASE_TIME + 20, [
-                { source: ADDR1, data: `ORDER|0|BTC|EXPIRY1|100|BTC|EXWANT|50|${ADDR1}|${EXPIRE_TIME}|||` }
+                { source: ADDR1, data: `ORDER|0|BTC|EXPIRY1|100|0|BTC|EXWANT|50|0|${ADDR1}|${EXPIRE_TIME}|||` }
             ]);
             // Block 103 time > EXPIRE_TIME triggers expiration
             await seeder.seedBlock(103, BASE_TIME + 30, []);
