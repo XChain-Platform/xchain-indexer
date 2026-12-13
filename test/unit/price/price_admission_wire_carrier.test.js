@@ -181,6 +181,8 @@ function newHandler() {
 function batchHooks() {
     beforeEach(function () {
         indexer = createMockIndexer();
+        // Run as DOGE, the coin the regtest PRICE batch admission row lets push to the hub.
+        indexer.config['COIN'] = 'DOGE';
         capable = new Set();
         const db = indexer.indexerDb;
         db.createPrice                 = sinon.stub().resolves();

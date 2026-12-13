@@ -196,6 +196,8 @@ function batchWithFor(capable, price, network = HARNESS_NETWORK){
 function usePriceRangeHarness(bind = () => {}) {
     beforeEach(function () {
         const indexer = createMockIndexer();
+        // Run as DOGE, the coin the regtest PRICE batch admission row lets push to the hub.
+        indexer.config['COIN'] = 'DOGE';
         const capable = new Set();
 
         const db = indexer.indexerDb;
