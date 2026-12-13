@@ -28,6 +28,7 @@ const { isOraclePreloadAdmissionActive, oraclePreloadBound,
         ORACLE_PRELOAD_CAUSALITY_REFERENCE_COIN } = require('./oracle_preload_causality_gate.js');
 const { landedBoundClause } = require('./landed_bound.js');
 const { landedSelection } = require('./landed_selection.js');
+const { medianBoundTime } = require('./landed_median_bound.js');
 const { getLogger } = require('../../observability/index.js');
 // Per-block cap on the ATTEST deadline-expiry sweep. Vendored
 // byte-identical from xchain-documentation/protocol/constants.js, same convention
@@ -91,8 +92,10 @@ function admitBoundFor(config, blockHeight, opts){
 // chain, as the fee read's height branch and the VM preload bind it there; the signed admission
 // height on another chain in the admission era, as the fee read and the preload bind it there
 // (outside it the window's own block_timestamp bound is the fee read's time bound); and the
-// landed-batch clause on the block's clock wherever getLatestPrice carries it.
-function fiatReadBound(config, bound){
+// landed-batch clause on the block's clock wherever getLatestPrice applies it, capped as
+// getLatestPrice caps it under the strict rule (landed_median_bound.js).
+async function fiatReadBound(db, bound){
+    let config = db.config;
     let blockHeight = Number(bound.blockIndex), blockTime = Number(bound.blockTime);
     let sql = '', args = [];
     if(config['COIN'] === ORACLE_PRELOAD_CAUSALITY_REFERENCE_COIN){
@@ -103,9 +106,9 @@ function fiatReadBound(config, bound){
         sql = b.sql;
         args = b.args;
     }
-    let { landedActive, landedStrict } = landedSelection(config, blockHeight);
+    let { landedActive, landedStrict, landedMedianBound } = landedSelection(config, blockHeight);
     sql += landedBoundClause(landedActive, landedStrict);
-    if(landedActive) args = args.concat([blockTime]);
+    if(landedActive) args = args.concat([await medianBoundTime(db, blockHeight, blockTime, landedMedianBound)]);
     return { sql, args };
 }
 
@@ -147,7 +150,7 @@ module.exports = Object.assign({
         // block time. Armed with no such time available the read FAILS CLOSED (no price)
         // rather than answering from the unbounded selection, which is the fork this gate
         // closes; every consensus caller passes opts.blockTime.
-        let { landedActive, landedStrict } = landedSelection(this.config, blockHeight);
+        let { landedActive, landedStrict, landedMedianBound } = landedSelection(this.config, blockHeight);
         let landedTime   = opts ? Number(opts.blockTime) : NaN;
         if(landedActive && !Number.isFinite(landedTime)){
             if(!this._batchLandedNoTimeWarned){
@@ -158,6 +161,7 @@ module.exports = Object.assign({
             }
             return null;
         }
+        if(landedActive) landedTime = await medianBoundTime(this, blockHeight, landedTime, landedMedianBound);
         // Empty below the height, so every query string and argument list stays
         // byte-identical to the pre-gate one and historical replay is unchanged. The
         // clause goes LAST in each WHERE so its argument appends last.
@@ -269,7 +273,7 @@ module.exports = Object.assign({
     // the statement is the pre-gate one.
     async getPricesInTimeRange(coinPair, startTime, endTime, bound){
         this.assertPriceBarrierNotSkipped('getPricesInTimeRange');
-        let chainBound = bound ? fiatReadBound(this.config, bound) : null;
+        let chainBound = bound ? await fiatReadBound(this, bound) : null;
         let query = chainBound
             ? `SELECT price, round_number, block_timestamp
                      FROM price_snapshots
