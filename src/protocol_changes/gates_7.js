@@ -204,3 +204,18 @@ addGate('ledger_key_merge_activation.LEDGER_KEY_MERGE_ACTIVATION', 'height', {
     testnet: UNARMED,
     regtest: 0,
 });
+
+// Refuse a SEND leg, top-level or in a BATCH, with no TICK, AMOUNT or DESTINATION, and a
+// contract-emitted leg with an empty DESTINATION. Read at the chain's own block; mainnet and
+// testnet stay UNARMED until the release names their heights.
+addGate('send_required_fields_activation.SEND_REQUIRED_FIELDS_ACTIVATION', 'height', {
+    mainnet: UNARMED,
+    'BTC:mainnet': UNARMED,
+    'LTC:mainnet': UNARMED,
+    'DOGE:mainnet': UNARMED,
+    'BTC:testnet': UNARMED,
+    'LTC:testnet': UNARMED,
+    'DOGE:testnet': UNARMED,
+    testnet: UNARMED,
+    regtest: 0,
+});

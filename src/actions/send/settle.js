@@ -23,6 +23,16 @@ const { getLogger } = require('../../observability/index.js');
 const { logField } = require('../../util/log_field.js');
 const { recordProbeLegVerdict } = require('./leg_verdicts.js');
 const ledgerPrecision = require('../../consensus/ledger_amount_precision_gate.js');
+const { isRepresentableAmount } = require('../../utility/validation/amount_representability_gate.js');
+
+// Whether a valid leg has a positive on-grid amount and an empty DESTINATION. A wire leg of
+// that shape is refused at every height; zero and off-grid amounts keep their legacy verdicts.
+function creditsNoHolder(util, send, info){
+    if(send['DESTINATION'] !== '' || !info)
+        return false;
+    let amount = util.safeToString(send['AMOUNT']);
+    return isRepresentableAmount(info['DECIMALS'], amount) && util.bcgt(amount, 0);
+}
 
 function marks(count, width){
     let row = '(' + new Array(width).fill('?').join(', ') + ')';
@@ -242,6 +252,10 @@ module.exports = {
     // credit, the debit and any guard gas billed to SOURCE
     async settleSendLeg(send, tokenInfo, data, ctx, error, guard){
         let { guardFee, sameTick } = guard;
+
+        // Refuse a wire leg with an empty DESTINATION; an emitted leg waits for the required-fields gate
+        if(!error && !data['IS_EMISSION'] && creditsNoHolder(this.util, send, tokenInfo))
+            error = 'invalid: DESTINATION (required)';
 
         // Adjust balances to reduce by SEND AMOUNT
         if(!error)
