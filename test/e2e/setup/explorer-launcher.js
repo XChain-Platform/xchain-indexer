@@ -57,6 +57,14 @@ function loadExplorerClass() {
     return XChainExplorer;
 }
 
+// Explorer settings this launcher defaults when the environment leaves them unset.
+// The explorer memoizes its tip reading for EXPLORER_TIP_MEMO_MS (1 s by default)
+// and keys its result caches on that reading, so a read inside the window can
+// answer for the block before. A scenario processes a block and reads it back
+// within milliseconds, and recreates the schema between tests, so the tier reads
+// the tip on every request.
+const TEST_ENV_DEFAULTS = Object.freeze({ EXPLORER_TIP_MEMO_MS: '0' });
+
 /**
  * Build a configInfo object that satisfies XChainExplorer and its db.js layer.
  * Only configures BTC regtest pointed at the test databases.
@@ -108,9 +116,11 @@ function buildTestConfigInfo(connection = loadDbConnection()) {
         // it supplies the same shape, a live read-only view like the real one, so
         // a variable set after the explorer is built reads the same here as in
         // production. Without it every explorer query throws on an undefined env.
+        // A variable in TEST_ENV_DEFAULTS reads its default until the caller sets it.
         env: new Proxy(Object.freeze({}), {
-            get:            (_t, k) => (typeof k === 'string' ? process.env[k] : undefined),
-            has:            (_t, k) => typeof k === 'string' && k in process.env,
+            get:            (_t, k) => (typeof k !== 'string' ? undefined
+                : (k in process.env ? process.env[k] : TEST_ENV_DEFAULTS[k])),
+            has:            (_t, k) => typeof k === 'string' && (k in process.env || k in TEST_ENV_DEFAULTS),
             set:            () => false,
             deleteProperty: () => false,
             defineProperty: () => false

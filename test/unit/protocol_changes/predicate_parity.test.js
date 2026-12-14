@@ -92,8 +92,16 @@ describe('protocol_changes/predicate_parity: every gate predicate against active
 
     it('every replaced row is still a registry row and has no module left in src/ to read it through', function () {
         assert.strictEqual(REPLACED.size, 30, 'the W4 census of 20 predicate-only shims plus the 11 predicate-only twins of W5');
-        assert.strictEqual(REGISTRY_ONLY.size, 127,
-            'the registry-only gate census moved after touched_key_cap_activation');
+        assert.strictEqual(REGISTRY_ONLY.size, 131,
+            'the registry-only gate census moved after price_landed_median_bound_activation');
+        assert.ok(REGISTRY_ONLY.has('price_landed_median_bound_activation.PRICE_LANDED_MEDIAN_BOUND_ACTIVATION'),
+            'the PRICE landed median-bound gate is registry-only');
+        assert.ok(REGISTRY_ONLY.has('price_batch_admission_activation.PRICE_BATCH_ADMISSION_ACTIVATION'),
+            'the PRICE batch admission gate is registry-only');
+        assert.ok(REGISTRY_ONLY.has('ledger_key_merge_activation.LEDGER_KEY_MERGE_ACTIVATION'),
+            'the ledger key merge gate is registry-only');
+        assert.ok(REGISTRY_ONLY.has('send_required_fields_activation.SEND_REQUIRED_FIELDS_ACTIVATION'),
+            'the SEND required-fields gate is registry-only');
         assert.ok(REGISTRY_ONLY.has('attest_responsible_pay_activation.ATTEST_RESPONSIBLE_PAY_ACTIVATION'),
             'the ATTEST responsible-pay gate is registry-only');
         assert.ok(REGISTRY_ONLY.has('bridge_revive_admission.BRIDGE_REVIVE_ADMISSION_ACTIVATION'),

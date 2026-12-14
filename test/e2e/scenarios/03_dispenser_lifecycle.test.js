@@ -24,14 +24,15 @@ const { decoderQuery, indexerQuery, createDatabases, createDecoderSchema,
 const DecoderSeeder = require('../../integration/setup/decoder-seeder');
 const { initIndexer, processBlocks, destroyIndexer, destroyFileIndexers } = require('../../integration/setup/indexer-launcher');
 const { getLastActionIndexByType } = require('../../integration/setup/assertion-helpers');
+const { seedGas } = require('../../integration/setup/gas-seeder');
 const { startExplorer, stopExplorer, resetExplorerPools } = require('../setup/explorer-launcher');
 const { createClient } = require('../setup/api-client');
 const { assertApiOk, assertListResponse, assertDataContains,
         assertBalanceEntry } = require('../setup/api-assertions');
 
-const ADDR1 = 'mAddr1XXXXXXXXXXXXXXXXXXXXXXX1'; // dispenser owner
-const ADDR2 = 'mAddr2XXXXXXXXXXXXXXXXXXXXXXX2'; // buyer
-const ADDR3 = 'mAddr3XXXXXXXXXXXXXXXXXXXXXXX3'; // dispenser get_address
+const ADDR1 = 'msK1rsgNVFPM4cR3X5rngczTKa6EtT4WKD'; // dispenser owner
+const ADDR2 = 'mwGujTXFXMLN2YXqo4mQK4DcKy31DUcwoi'; // buyer
+const ADDR3 = 'mjifPngDYQ6HHPNQdGk1kQuFkJWEiQksQp'; // dispenser get_address
 
 const BASE_TIME = 1700000000;
 const FAR_FUTURE = BASE_TIME + 90 * 86400 + 1; // 90 days ahead (within 182-day free window)
@@ -58,9 +59,9 @@ function registerDispenserCreation() {
                 { source: ADDR2, data: 'MINT|0|PTOKEN|50' }
             ]);
             // Create dispenser: give 10 DTOKEN per 1 PTOKEN, escrow 50, get_address=ADDR1
-            // FORMAT: DISPENSER|0|GIVE_COIN|GIVE_TICK|GIVE_AMOUNT|GIVE_ESCROW|GET_COIN|GET_TICK|GET_AMOUNT|ADDRESS|FIAT_CODE|FIAT_AMOUNT|EXPIRATION
+            // FORMAT: DISPENSER|0|GIVE_COIN|GIVE_TICK|GIVE_AMOUNT|GIVE_OWNERSHIP|GIVE_ESCROW|GET_COIN|GET_TICK|GET_AMOUNT|GET_ADDRESS|FIAT_CODE|FIAT_AMOUNT|ORACLE_ADDRESS|EXPIRATION|ALLOW_LIST|BLOCK_LIST|MEMO
             await seeder.seedBlock(102, BASE_TIME + 20, [
-                { source: ADDR1, data: 'DISPENSER|0|BTC|DTOKEN|10|50|BTC|PTOKEN|1|' + ADDR1 + '|||' + (BASE_TIME + 90 * 86400 + 1) + '' }
+                { source: ADDR1, data: 'DISPENSER|0|BTC|DTOKEN|10|0|50|BTC|PTOKEN|1|' + ADDR1 + '||||' + (BASE_TIME + 90 * 86400 + 1) + '|||' }
             ]);
 
             await processBlocks(indexer);
@@ -98,7 +99,7 @@ function registerDispenserCancellation() {
                 { source: ADDR1, data: 'MINT|0|DCANCEL|100' }
             ]);
             await seeder.seedBlock(102, BASE_TIME + 20, [
-                { source: ADDR1, data: 'DISPENSER|0|BTC|DCANCEL|10|50|BTC|DPAY|1|' + ADDR1 + '|||' + FAR_FUTURE + '|||' }
+                { source: ADDR1, data: 'DISPENSER|0|BTC|DCANCEL|10|0|50|BTC|DPAY|1|' + ADDR1 + '||||' + FAR_FUTURE + '|||' }
             ]);
 
             await processBlocks(indexer);
@@ -156,6 +157,9 @@ describe('E2E: Dispenser Lifecycle @regression @tier2', function () {
         await resetIndexerDb();
         await resetExplorerPools(explorer);
         seeder = new DecoderSeeder(decoderQuery);
+        // ISSUE is fee-bearing from block 0 on regtest, so every issuer needs gas first. The system seed
+        // credits gas without any MINT rows, so the per-address mint counts below stay exact.
+        await seedGas(seeder, { addresses: [ADDR1, ADDR2, ADDR3], system: true });
         indexer = await initIndexer();
     });
 

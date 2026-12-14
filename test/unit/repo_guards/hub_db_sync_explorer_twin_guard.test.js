@@ -108,18 +108,41 @@ describe('hub DB sync explorer twin guard', () => {
     }
   });
 
-  it('names every attempted ref when no base resolves', () => {
+  it('checks every canonical twin when no base resolves', () => {
     const fixture = twinFixture();
     try {
       const result = runGuard(fixture, {
         args: ['--base', 'missing-explicit'],
         env: { PROM_CI_BASE_SHA: 'missing-push' },
       });
-      assert.equal(result.status, 2, result.stdout + result.stderr);
+      assert.equal(result.status, 0, result.stdout + result.stderr);
       assert.match(
         result.stderr,
         /no base resolved; tried --base missing-explicit, PROM_CI_BASE_SHA missing-push, origin\/develop, develop/,
       );
+      assert.match(
+        result.stdout,
+        /OK: no push base; all 2 canonical hub_db_sync explorer twin\(s\) are byte-identical \(full-tree check\)/,
+      );
+    } finally {
+      fs.rmSync(fixture.root, { recursive: true, force: true });
+    }
+  });
+
+  it('catches a drifted twin in the full-tree check when no base resolves', () => {
+    const fixture = twinFixture();
+    try {
+      fs.appendFileSync(
+        path.join(fixture.explorer, 'src', 'hub', 'hub_db_sync', 'chain_identity.js'),
+        'pre-existing drift\n',
+      );
+      const result = runGuard(fixture, { env: { PROM_CI_BASE_SHA: '' } });
+      assert.equal(result.status, 1, result.stdout + result.stderr);
+      assert.match(
+        result.stdout,
+        /DRIFT: xchain-explorer\/src\/hub\/hub_db_sync\/chain_identity\.js differs from canonical xchain-indexer\/src\/hub\/hub_db_sync\/chain_identity\.js/,
+      );
+      assert.doesNotMatch(result.stdout, /live_events/);
     } finally {
       fs.rmSync(fixture.root, { recursive: true, force: true });
     }

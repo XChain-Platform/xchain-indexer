@@ -133,6 +133,9 @@ function newPriceHandler(indexer, hubClient){
 function usePriceBatchHarness(bind) {
     beforeEach(function () {
         const indexer = createMockIndexer();
+        // The handler runs as DOGE, a coin price_batch_admission_activation lets push to the hub
+        // (regtest arms the row at genesis).
+        indexer.config['COIN'] = 'DOGE';
         const capable = new Set();
 
         const db = indexer.indexerDb;

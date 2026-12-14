@@ -43,6 +43,7 @@ function outboxView(rows, tip) {
         getLatestBlockIndex: tip,
         getHubPushDeliveryFrontier: () => db.getHubPushDeliveryFrontier(),
         getBlockTime: (b) => 1000 + b,
+        getPreviousBlockTimes: (b) => Array(11).fill(1000 + b),
     });
 }
 

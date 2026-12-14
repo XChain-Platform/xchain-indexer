@@ -24,15 +24,16 @@ const { decoderQuery, indexerQuery, createDatabases, createDecoderSchema,
         resetDecoderDb, resetIndexerDb, closeAll } = require('../../integration/setup/db-connection');
 const DecoderSeeder = require('../../integration/setup/decoder-seeder');
 const { initIndexer, processBlocks, destroyIndexer, destroyFileIndexers } = require('../../integration/setup/indexer-launcher');
+const { seedGas } = require('../../integration/setup/gas-seeder');
 const { startExplorer, stopExplorer, resetExplorerPools } = require('../setup/explorer-launcher');
 const { createClient } = require('../setup/api-client');
 const { assertApiOk, assertListResponse, assertTokenFields,
         assertBalanceEntry, assertDataContains } = require('../setup/api-assertions');
 
-// Test addresses (30 chars each, valid crypto address length)
-const ADDR1 = 'mAddr1XXXXXXXXXXXXXXXXXXXXXXX1'; // issuer
-const ADDR2 = 'mAddr2XXXXXXXXXXXXXXXXXXXXXXX2'; // minter/recipient
-const ADDR3 = 'mAddr3XXXXXXXXXXXXXXXXXXXXXXX3'; // recipient
+// Test addresses (valid regtest P2PKH, which the explorer address routes accept)
+const ADDR1 = 'msK1rsgNVFPM4cR3X5rngczTKa6EtT4WKD'; // issuer
+const ADDR2 = 'mwGujTXFXMLN2YXqo4mQK4DcKy31DUcwoi'; // minter/recipient
+const ADDR3 = 'mjifPngDYQ6HHPNQdGk1kQuFkJWEiQksQp'; // recipient
 
 const BASE_TIME = 1700000000;
 const COIN = 'RBTC'; // regtest BTC prefix
@@ -153,10 +154,18 @@ describe('SEND format variants', function () {
             assertApiOk(res, 'balances ADDR3');
             assertBalanceEntry(res.body, 'MSEND', '200');
 
-            // Sends endpoint should show both
+            // The sends feed pages by action: total counts the one SEND action, and data
+            // carries one row per leg, so both recipients appear under that action.
             res = await client.get(`/${COIN}/api/sends/MSEND/token`);
             assertApiOk(res, 'sends');
-            assertListResponse(res.body, 2, 'multi-send records');
+            assertListResponse(res.body, 1, 'multi-send records');
+            assert.strictEqual(res.body.total, 1, 'one multi-send action');
+            const legs = res.body.data
+                .map(row => [row.destination, Number(row.amount), String(row.action_index)])
+                .sort((a, b) => a[1] - b[1]);
+            assert.strictEqual(legs.length, 2, 'multi-send legs');
+            assert.deepStrictEqual(legs.map(leg => leg.slice(0, 2)), [[ADDR2, 100], [ADDR3, 200]]);
+            assert.strictEqual(legs[0][2], legs[1][2], 'both legs belong to one action');
         });
     });
 }
@@ -332,6 +341,9 @@ beforeEach(async function () {
         await resetIndexerDb();
         await resetExplorerPools(explorer);
         seeder = new DecoderSeeder(decoderQuery);
+        // ISSUE is fee-bearing from block 0 on regtest, so every issuer needs gas first. The system seed
+        // credits gas without any MINT rows, so the per-address mint counts below stay exact.
+        await seedGas(seeder, { addresses: [ADDR1, ADDR2, ADDR3], system: true });
         indexer = await initIndexer();
     });
 }

@@ -24,13 +24,14 @@ const { decoderQuery, indexerQuery, createDatabases, createDecoderSchema,
         resetDecoderDb, resetIndexerDb, closeAll } = require('../../integration/setup/db-connection');
 const DecoderSeeder = require('../../integration/setup/decoder-seeder');
 const { initIndexer, processBlocks, destroyIndexer, destroyFileIndexers } = require('../../integration/setup/indexer-launcher');
+const { seedGas } = require('../../integration/setup/gas-seeder');
 const { startExplorer, stopExplorer, resetExplorerPools } = require('../setup/explorer-launcher');
 const { createClient } = require('../setup/api-client');
 const { assertApiOk, assertTokenFields, assertBalanceEntry,
         assertListResponse } = require('../setup/api-assertions');
 
-const ADDR1 = 'mAddr1XXXXXXXXXXXXXXXXXXXXXXX1';
-const ADDR2 = 'mAddr2XXXXXXXXXXXXXXXXXXXXXXX2';
+const ADDR1 = 'msK1rsgNVFPM4cR3X5rngczTKa6EtT4WKD';
+const ADDR2 = 'mwGujTXFXMLN2YXqo4mQK4DcKy31DUcwoi';
 
 const BASE_TIME = 1700000000;
 const COIN = 'RBTC';
@@ -45,6 +46,9 @@ async function indexOriginalChain(explorer) {
     await resetExplorerPools(explorer);
 
     const seeder = new DecoderSeeder(decoderQuery);
+    // ISSUE is fee-bearing from block 0 on regtest, so every issuer needs gas first. The system seed
+    // credits gas without any MINT rows, so the per-address mint counts below stay exact.
+    await seedGas(seeder, { addresses: [ADDR1, ADDR2], system: true });
     const indexer = await initIndexer();
 
     // Block 100: Issue token
@@ -88,11 +92,12 @@ async function reindexReplacementChain(seeder) {
     await decoderQuery('DELETE FROM blocks WHERE block_index >= 101');
     await seeder.seedReorgEvent([101]);
 
-    // Seed replacement chain: block 101 only mints 75 (no send to ADDR2)
-    seeder.reset();
-    // Re-cache ADDR1 since decoder still has the address from block 100
+    // Seed replacement chain: block 101 only mints 75 (no send to ADDR2). It continues the
+    // decoder's tx numbering from the stored rows and carries a tx hash of its own.
+    const [{ last }] = await decoderQuery('SELECT COALESCE(MAX(tx_index), 0) AS last FROM transactions');
+    seeder.txCounter = Number(last);
     await seeder.seedBlock(101, BASE_TIME + 10, [
-        { source: ADDR1, data: 'MINT|0|RTOK|75' }
+        { source: ADDR1, data: 'MINT|0|RTOK|75', txHash: 'd'.repeat(56) + '00000101' }
     ]);
 
     const indexer = await initIndexer();

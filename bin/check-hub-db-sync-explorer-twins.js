@@ -80,6 +80,12 @@ function changedHubDbSyncFiles(root, base) {
   return output.toString('utf8').split('\0').filter((file) => HUB_DB_SYNC_PATH.test(file));
 }
 
+// List every canonical file at HEAD (the set a diff from an empty base yields).
+function allHubDbSyncFiles(root) {
+  const output = execFileSync('git', ['-C', root, 'ls-tree', '-r', '--name-only', '-z', 'HEAD']);
+  return output.toString('utf8').split('\0').filter((file) => HUB_DB_SYNC_PATH.test(file));
+}
+
 function sameFile(left, right) {
   if (!fs.existsSync(left) || !fs.existsSync(right)) {
     return !fs.existsSync(left) && !fs.existsSync(right);
@@ -157,16 +163,19 @@ function main(args = process.argv.slice(2), env = process.env) {
     { explicit: options.base, push: env.PROM_CI_BASE_SHA },
     attempted,
   );
+  // Check the full tree when no base resolves (a new-branch push has none).
   if (!base) {
-    console.error(`hub_db_sync twin guard: no base resolved; tried ${attempted.join(', ')}`);
-    return 2;
+    console.error(
+      `hub_db_sync twin guard: no base resolved; tried ${attempted.join(', ')}; checking the full tree`,
+    );
   }
 
   let changed;
   try {
-    changed = changedHubDbSyncFiles(indexer, base);
+    changed = base ? changedHubDbSyncFiles(indexer, base) : allHubDbSyncFiles(indexer);
   } catch (error) {
-    console.error(`hub_db_sync twin guard: could not inspect ${base}...HEAD: ${error.message}`);
+    const range = base ? `${base}...HEAD` : 'HEAD';
+    console.error(`hub_db_sync twin guard: could not inspect ${range}: ${error.message}`);
     return 2;
   }
 
@@ -185,6 +194,14 @@ function main(args = process.argv.slice(2), env = process.env) {
   }
   if (drift) return 1;
 
+  const at = explorerRef ? ` at companion ref ${explorerRef}` : '';
+  if (!base) {
+    console.log(
+      `OK: no push base; all ${changed.length} canonical hub_db_sync explorer twin(s) are ` +
+        `byte-identical${at} (full-tree check).`,
+    );
+    return 0;
+  }
   console.log(
     changed.length
       ? `OK: ${changed.length} changed canonical hub_db_sync explorer twin(s) are byte-identical` +
@@ -197,6 +214,7 @@ function main(args = process.argv.slice(2), env = process.env) {
 if (require.main === module) process.exitCode = main();
 
 module.exports = {
+  allHubDbSyncFiles,
   changedHubDbSyncFiles,
   companionRef,
   fileAtRevision,

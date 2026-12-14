@@ -78,6 +78,8 @@ async function stagesTheClockOnTheRetraction() {
         retractXcallRange: sinon.stub().resolves(), retractMatchRange: sinon.stub().resolves(),
         retractBridgeRange: sinon.stub().resolves() };
     const idx = createMockIndexer({ hubClient });
+    // DOGE: on regtest only it pushes a PRICE batch, so only it retracts one.
+    idx.config['COIN'] = 'DOGE';
     idx.protocolChanges = { isDefined: sinon.stub().returns(true), isEnabled: sinon.stub().resolves(true) };
     Object.assign(idx.indexerDb, indexerViewOver(times, 'testnet'));
     const rb = new Rollback(idx);
@@ -97,6 +99,19 @@ async function stagesTheClockOnTheRetraction() {
     assert.deepStrictEqual(hubClient.retractPriceRange.firstCall.args[4], want);
 }
 
+// A coin outside the admission set retracts no window it never pushed; a row with no block
+// index keeps the old whole-window retraction.
+async function retractsOnlyPushedWindows() {
+    const self = { indexerView: indexerViewOver(chain(1700000000, 100, 140), 'regtest'),
+        config: { NETWORK: 'regtest', COIN: 'BTC' } };
+    self.indexerView.doQueryStrict = async () => [
+        { action_index: 52, batch_first_round: 200, batch_last_round: 201, block_index: 130 },
+        { action_index: 60, batch_first_round: 202, batch_last_round: 205, block_index: null }
+    ];
+    assert.deepStrictEqual(await readPhase.collectRetractedPriceBatches.call(self, 50),
+        [{ first_round: 202, last_round: 205 }]);
+}
+
 describe('Rollback retracted PRICE batch landing clock @regression', function () {
     afterEach(function () { sinon.restore(); });
     it('rebuilds the exact clock the forward pass sent, which is not the raw stamp on a median-time network', rebuildsTheForwardClock);
@@ -109,7 +124,7 @@ describe('Rollback retracted PRICE batch landing clock @regression', function ()
         for (let h = 120; h <= 140; h++) replaced.set(h, old.get(h) - 900);
         assert.notStrictEqual(await decoderOver(replaced, 'testnet').protocolTimeForStoredBlock(130), sent,
             'the decoder answers with the replacement chain after the reorg');
-        const self = { indexerView: indexerViewOver(old, 'testnet'),
+        const self = { indexerView: indexerViewOver(old, 'testnet'), config: { NETWORK: 'regtest', COIN: 'DOGE' },
             decoderDb: new Proxy({}, { get() { throw new Error('decoder read during rollback'); } }) };
         self.indexerView.doQueryStrict = async () => [
             { action_index: 52, batch_first_round: '200', batch_last_round: '201', block_index: 130 },
@@ -121,6 +136,8 @@ describe('Rollback retracted PRICE batch landing clock @regression', function ()
             { first_round: 202, last_round: 205 }
         ]);
     });
+
+    it('retracts only the windows this chain pushed', retractsOnlyPushedWindows);
 
     it('sends the raw stamp on a raw-time network, reading only the landing rows', async function () {
         const times = chain(1700000000, 100, 140);

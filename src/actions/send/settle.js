@@ -23,6 +23,16 @@ const { getLogger } = require('../../observability/index.js');
 const { logField } = require('../../util/log_field.js');
 const { recordProbeLegVerdict } = require('./leg_verdicts.js');
 const ledgerPrecision = require('../../consensus/ledger_amount_precision_gate.js');
+const { isRepresentableAmount } = require('../../utility/validation/amount_representability_gate.js');
+
+// Whether a valid leg has a positive on-grid amount and an empty DESTINATION. A wire leg of
+// that shape is refused at every height; zero and off-grid amounts keep their legacy verdicts.
+function creditsNoHolder(util, send, info){
+    if(send['DESTINATION'] !== '' || !info)
+        return false;
+    let amount = util.safeToString(send['AMOUNT']);
+    return isRepresentableAmount(info['DECIMALS'], amount) && util.bcgt(amount, 0);
+}
 
 function marks(count, width){
     let row = '(' + new Array(width).fill('?').join(', ') + ')';
@@ -108,9 +118,24 @@ async function writeSendRows(handler, ctx){
         marks(values.length, 7), args);
 }
 
+// Above the ledger key merge gate the batched rows merge by the ids prefetched for each
+// spelling, so this writer stores the one row per address and token the per-row writer does.
+function consolidated(handler, ctx, records){
+    if(!handler.util.ledgerKeyMergeActive(handler.indexerDb))
+        return handler.util.consolidateLedgerRecords(records);
+    let tickIds = new Map(),
+        addressIds = new Map();
+    for(const [tick, , address] of records){
+        let info = tokenInfo(ctx, tick);
+        tickIds.set(String(tick), info ? info['TICK_ID'] : null);
+        addressIds.set(String(address), ctx.addressIds.get(String(address)));
+    }
+    return handler.util.consolidateLedgerRecordsById(records, tickIds, addressIds);
+}
+
 function ledgerRows(handler, ctx, records, sign){
     let rows = [];
-    for(const [tick, amount, address] of handler.util.consolidateLedgerRecords(records)){
+    for(const [tick, amount, address] of consolidated(handler, ctx, records)){
         let info = tokenInfo(ctx, tick);
         let scale = ledgerPrecision.ledgerWriteScale(
             ledgerPrecision.isLedgerAmountPrecisionActive(handler.indexerDb.blockIndex,
@@ -227,6 +252,10 @@ module.exports = {
     // credit, the debit and any guard gas billed to SOURCE
     async settleSendLeg(send, tokenInfo, data, ctx, error, guard){
         let { guardFee, sameTick } = guard;
+
+        // Refuse a wire leg with an empty DESTINATION; an emitted leg waits for the required-fields gate
+        if(!error && !data['IS_EMISSION'] && creditsNoHolder(this.util, send, tokenInfo))
+            error = 'invalid: DESTINATION (required)';
 
         // Adjust balances to reduce by SEND AMOUNT
         if(!error)

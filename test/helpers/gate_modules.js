@@ -237,6 +237,10 @@ const REGISTRY_ONLY_STEMS = Object.freeze([
     'attest_responsible_pay_activation',
     'anchor_replay_status_node_class_activation',
     'touched_key_cap_activation',
+    'ledger_key_merge_activation',
+    'send_required_fields_activation',
+    'price_batch_admission_activation',
+    'price_landed_median_bound_activation',
 ]);
 
 const REPLACED = new Set(REPLACED_STEMS.concat(REGISTRY_ONLY_STEMS));

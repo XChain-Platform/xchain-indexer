@@ -73,7 +73,8 @@ const DONATION_PROJECTION_TEST = 'bin/test/check_chain_registry_donations.test.j
 const GROUPS = [
   {
     group: 'main',
-    args: ['--timeout', '30000', '--recursive', '--exit'],
+    // --no-config drops .mocharc, so the bootstrap the unit tier loads is named here.
+    args: ['--timeout', '30000', '--recursive', '--exit', '--require', './test/helpers/setup.js'],
     patterns: [
       /^bin\/test\/(?:.*\/)?[^/]+\.test\.js$/,
       /^test\/unit\/(?:.*\/)?[^/]+\.test\.js$/,
@@ -568,6 +569,7 @@ function main() {
 }
 
 module.exports = {
+  GROUPS,
   findTrackedRequirers,
   findTrackedSupportUsers,
   replayPlans,

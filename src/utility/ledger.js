@@ -22,6 +22,10 @@
 
 'use strict';
 
+const gateRegistry = require('../consensus/gate_registry');
+
+const LEDGER_KEY_MERGE_GATE = 'ledger_key_merge_activation.LEDGER_KEY_MERGE_ACTIVATION';
+
 function hasOwn(object, key){
     return Object.prototype.hasOwnProperty.call(object, key);
 }
@@ -37,6 +41,13 @@ function setOwn(object, key, value){
         enumerable: true,
         configurable: true
     });
+}
+
+// The merge key for one spelling: its id when it resolved to one, else the spelling itself.
+// The prefixes keep an id from ever equalling a spelling.
+function idKey(ids, spelling){
+    let id = ids.get(spelling);
+    return (id === null || id === undefined) ? 's:' + spelling : 'i:' + id;
 }
 
 // Installed onto Utility.prototype by ../utility.js, non-enumerable; each method runs with
@@ -149,6 +160,51 @@ module.exports = {
             data.push(info);
         }
         return data;
+    },
+
+    // Whether staged legs merge by the ids the writer stores them under. Read from the
+    // writer's own block and configuration, as the ledger amount precision rule is.
+    ledgerKeyMergeActive(db){
+        let config = db.config || {};
+        return gateRegistry.activeAt(LEDGER_KEY_MERGE_GATE, config['NETWORK'], config['COIN'], db.blockIndex, null);
+    },
+
+    // Consolidate ledger records by resolved ids; a spelling with no id keys by itself. Amounts
+    // merge as in consolidateLedgerRecords and records keep first-seen order and spellings, so a
+    // list whose spellings share no id comes back unchanged.
+    consolidateLedgerRecordsById(records, tickIds, addressIds){
+        let groups = new Map();
+        for(let idx in records){
+            let [tick, amount, address] = records[idx];
+            tick = String(tick);
+            address = String(address);
+            let key = idKey(tickIds, tick) + '\0' + idKey(addressIds, address);
+            let group = groups.get(key);
+            if(group === undefined)
+                groups.set(key, [tick, amount, address]);
+            else
+                group[1] = (group[1]) ? this.bcadd(group[1], amount, 18) : amount;
+        }
+        return Array.from(groups.values());
+    },
+
+    // Resolve every staged tick and address spelling once, in the order the legacy writer first
+    // resolved them: debits, then credits, then escrows, each in staging order. That order is
+    // what assigns a new tick or address its dense id, so it must not move.
+    async resolveLedgerIds(db, lists){
+        let tickIds = new Map(),
+            addressIds = new Map();
+        for(let records of lists){
+            for(let idx in records){
+                let tick = String(records[idx][0]),
+                    address = String(records[idx][2]);
+                if(!tickIds.has(tick))
+                    tickIds.set(tick, await db.createTicker(tick));
+                if(!addressIds.has(address))
+                    addressIds.set(address, await db.createAddress(address));
+            }
+        }
+        return { tickIds, addressIds };
     },
 
     // Process any transaction FEE according the user's ADDRESS preferences
@@ -286,6 +342,8 @@ module.exports = {
     // Process any transaction ledger changes (credits / debits / escrows)
     async processTransactionLedgerChanges(db, data, credits, debits, escrows){
         await this.assertControllerCompleteness(db, data, debits);
+        if(this.ledgerKeyMergeActive(db))
+            return await this.writeLedgerChangesById(db, data['ACTION_INDEX'], credits, debits, escrows);
         // Consolidate the credit / debit / escrow records to write as few records as possible
         debits  = this.consolidateLedgerRecords(debits);
         credits = this.consolidateLedgerRecords(credits);
@@ -305,6 +363,19 @@ module.exports = {
         for(let idx in escrows){
             let [tick, amount, address] = escrows[idx];
             await db.createEscrow(action_index, tick, amount, address);
+        }
+    },
+
+    // Legs merge by (action, address id, tick id) before writing, so each key is written once
+    // with its summed amount, matching validation, which already debits the in-memory balances
+    // by tick id.
+    async writeLedgerChangesById(db, action_index, credits, debits, escrows){
+        let { tickIds, addressIds } = await this.resolveLedgerIds(db, [debits, credits, escrows]);
+        let writers = [[debits, 'createDebit'], [credits, 'createCredit'], [escrows, 'createEscrow']];
+        for(let [records, writer] of writers){
+            for(let [tick, amount, address] of this.consolidateLedgerRecordsById(records, tickIds, addressIds))
+                await db[writer](action_index, tick, amount, address,
+                    { tickId: tickIds.get(tick), addressId: addressIds.get(address) });
         }
     }
 };
