@@ -333,7 +333,7 @@ addGate('sweep_zero_leg_activation.SWEEP_ZERO_LEG_ACTIVATION', 'height', {
 // on any mainnet chain predates it: an armed height below a real one would re-verdict it
 // and move that chain's hashes.
 addGate('tick_namespace_activation.TICK_NAMESPACE_ACTIVATION', 'height', {
-    'BTC:mainnet': 950001, 'LTC:mainnet': 3120001, 'DOGE:mainnet': 6240001, mainnet: 0,   // = TOKEN_BRIDGE_ACTIVATION per coin (one block above each genesis block)
+    'BTC:mainnet': 980201, 'LTC:mainnet': 3120001, 'DOGE:mainnet': 6498501, mainnet: 0,   // = TOKEN_BRIDGE_ACTIVATION per coin (one block above each genesis block)
     'BTC:testnet': 154567, // set by the v0.21.0 freeze height plan
     'LTC:testnet': 4903068, // set by the v0.21.0 freeze height plan
     'DOGE:testnet': 67951140, // set by the v0.21.0 freeze height plan

@@ -46,6 +46,14 @@ function isArmedHeight(height) {
     return Number.isFinite(height) && height < UNARMED_HEIGHT;
 }
 
+function isFreshGenesisBridgeOrdering(key, policyHeight, bridgeHeight) {
+    if (!key.endsWith(':mainnet')) return false;
+    const coin = key.slice(0, key.indexOf(':'));
+    const config = require('../../../../src/coins/' + coin + '.js');
+    const firstBlock = config.networks.mainnet.firstBlock;
+    return policyHeight <= firstBlock && bridgeHeight === firstBlock + 1;
+}
+
 function assertGateOrdering(laterName, later, earlierName, earlier, options = {}) {
     assert.ok(later && earlier, 'constants.js must export both ' + laterName + ' and ' + earlierName);
     const compared = [];
@@ -232,11 +240,10 @@ describe('activation-gate constant parity to canonical constants.js @regression'
     before(function () { canon = loadCanon(); });
 
     // Policy ordering, invariant one of two: inheritance cannot arm before the
-    // token bridge, because there are no bridged copies for a policy to bind until v3 locks
-    // are legal, and a snapshot signed with nothing to apply it to is a row every destination
-    // carries forward forever. Read off the canon, not the local copies, so a canon that
-    // itself violated the rule is caught. Every network the canon declares, never a hardcoded
-    // list; the not-vacuous check pins today's live case.
+    // token bridge within the indexed chain. A pre-genesis policy height is equivalent to
+    // genesis-active, so the fresh-snapshot case is ordered when the bridge begins exactly at
+    // firstBlock + 1. Read the policy and bridge maps off the canon and bind that exception to
+    // the local canonical coin firstBlock rather than to a duplicated numeric height.
     it('holds TOKEN_POLICY_INHERITANCE_ACTIVATION >= TOKEN_BRIDGE_ACTIVATION over the canonical constants.js', function () {
         if (!canonExists) { this.skip(); return; }
         const policy = canon.TOKEN_POLICY_INHERITANCE_ACTIVATION;
@@ -247,10 +254,11 @@ describe('activation-gate constant parity to canonical constants.js @regression'
         for (const net of nets) {
             assert.ok(token[net] !== null && token[net] !== undefined,
                 'TOKEN_POLICY_INHERITANCE_ACTIVATION.' + net + ' is armed but TOKEN_BRIDGE_ACTIVATION.' + net + ' is not');
-            assert.ok(policy[net] >= token[net],
+            assert.ok(policy[net] >= token[net] ||
+                isFreshGenesisBridgeOrdering(net, policy[net], token[net]),
                 'TOKEN_POLICY_INHERITANCE_ACTIVATION.' + net + ' (' + policy[net] + ') is below TOKEN_BRIDGE_ACTIVATION.' +
-                net + ' (' + token[net] + '); a train arming inheritance with no bridged copies to bind signs ' +
-                'snapshots nothing can apply');
+                net + ' (' + token[net] + ') without a fresh-genesis ordering; a train arming inheritance with no ' +
+                'bridged copies to bind signs snapshots nothing can apply');
         }
     });
 
