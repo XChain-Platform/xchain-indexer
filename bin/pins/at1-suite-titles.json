@@ -790,15 +790,6 @@
       "capability snapshot proof pinned set parser refuses an empty array",
       "capability snapshot proof pinned set parser refuses invalid JSON"
     ],
-    "0a48e65b6918b36b": [
-      "hub DB sync explorer twin guard checks only pushed canonical changes and names both drifted twin files",
-      "hub DB sync explorer twin guard falls back to a local develop ref when origin/develop is absent",
-      "hub DB sync explorer twin guard is an indexer CI drift tier with the explorer checkout required",
-      "hub DB sync explorer twin guard keeps an explicit base ahead of the push base",
-      "hub DB sync explorer twin guard keeps the valid push base ahead of develop fallbacks",
-      "hub DB sync explorer twin guard names every attempted ref when no base resolves",
-      "hub DB sync explorer twin guard rejects a pushed canonical file when its explorer twin is missing"
-    ],
     "0a4ac8a2365a20bf": [
       "hub selector learned hub bounds ages out a learned hub after three hub lists omit it but keeps seeds and the followed hub",
       "hub selector learned hub bounds caps the learned hub list while still admitting configured addresses",
@@ -13059,6 +13050,16 @@
       "DEPLOY meta verdicts (CONTRACT_META_REQUIRED) @regression @tier1 BELOW the flag day the gate is consulted by NAME: only CONTRACT_META_REQUIRED turns the verdict off",
       "DEPLOY meta verdicts (CONTRACT_META_REQUIRED) @regression @tier1 BELOW the flag day version '' still deploys with TODAY's verdict (valid), so a from-genesis replay is unchanged"
     ],
+    "89a03c211ca8b75b": [
+      "hub DB sync explorer twin guard catches a drifted twin in the full-tree check when no base resolves",
+      "hub DB sync explorer twin guard checks every canonical twin when no base resolves",
+      "hub DB sync explorer twin guard checks only pushed canonical changes and names both drifted twin files",
+      "hub DB sync explorer twin guard falls back to a local develop ref when origin/develop is absent",
+      "hub DB sync explorer twin guard is an indexer CI drift tier with the explorer checkout required",
+      "hub DB sync explorer twin guard keeps an explicit base ahead of the push base",
+      "hub DB sync explorer twin guard keeps the valid push base ahead of develop fallbacks",
+      "hub DB sync explorer twin guard rejects a pushed canonical file when its explorer twin is missing"
+    ],
     "89abb8c8ab0b6fc6": [
       "Database.normalizeDataValues() @regression @tier1 converts LOCK_MINT string \"1\" to integer 1",
       "Database.normalizeDataValues() @regression @tier1 converts a mathjs bignumber object to string",
@@ -22885,7 +22886,7 @@
   "scripts": {
     "test": {
       "fileCount": 1860,
-      "titleCount": 17674,
+      "titleCount": 17675,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -24542,7 +24543,7 @@
         "test/unit/repo_guards/carrier_logic_pin.test.js": "0c13b5d1d073adc0",
         "test/unit/repo_guards/consensus_identity_gates_field.test.js": "0b4f10f70d95b773",
         "test/unit/repo_guards/coverage_thresholds_sync.test.js": "4bdbcbd6ab8ca369",
-        "test/unit/repo_guards/hub_db_sync_explorer_twin_guard.test.js": "0a48e65b6918b36b",
+        "test/unit/repo_guards/hub_db_sync_explorer_twin_guard.test.js": "89a03c211ca8b75b",
         "test/unit/repo_guards/hub_push_outbox_tx_only.test.js": "ddae2554907c33d6",
         "test/unit/repo_guards/indexer_env_isolation.test.js": "5ff43b842db3cb86",
         "test/unit/repo_guards/indexer_prototype_composition.test.js": "b119a047da6992c8",
