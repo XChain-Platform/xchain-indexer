@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.3] - 2026-12-14
+
+### Added
+
+- Strict price reads apply a landed median bound behind a new activation row.
+- Hub pushes and their retractions carry a PRICE batch admission row behind a new activation.
+- Ledger writers merge staged legs by their stored tick and address ids behind a new activation.
+
+### Changed
+
+- Every SEND leg requires a destination once its activation row arms.
+- Landed times publish at the median clock, and an indexer with a hub database requires the mirror.
+- An indexer verifies the decoder schema without creating it.
+- A future-stamped block's landing wait is logged once instead of on every attempt.
+
 ## [1.0.2] - 2026-12-10
 
 ### Fixed
