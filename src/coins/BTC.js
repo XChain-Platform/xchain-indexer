@@ -95,7 +95,7 @@ module.exports = {
             // (folded by consensusSubset() in index.js, pin regenerated
             // 2026-08-06): it decides which block the action history begins at, so
             // changing it is a coordinated one-wave flag-day, not a local knob.
-            firstBlock: 950000,
+            firstBlock: 980200,
             // Block-0 hash of the CHAIN itself. This is NOT the XChain
             // `genesis` pin below: that one pins the bootstrap LEDGER, this one pins the
             // coin node's own genesis block, and it is the ONLY constant that tells one
@@ -174,10 +174,12 @@ module.exports = {
             // The six stay reserved names (RESERVED_FUTURE_ROOTS in xchain-indexer, operator
             // ruling 2026-10-17): with no row left, a new ISSUE of any of them is refused
             // wherever TICK_NAMESPACE_ACTIVATION binds (unarmed on mainnet today).
+            // 2026-12-14: Genesis moved to the fresh snapshot height by operator ruling;
+            // hashes are placeholders until the snapshot ledger and dump are regenerated.
             genesis: {
-                block:      950000,
-                ledgerHash: '13aeeebb9f2e27d507ca96fb7c54a1bfa98b9cc80c3feebd5d1ad022ce7e2b73',
-                dumpHash:   '85431c2c41d6442e38aa78af804148dd6ead207aca036f6e44fbf2bee8c2846e',
+                block:      980200,
+                ledgerHash: 'GENESIS-MOVE-PLACEHOLDER-BTC-LEDGER-SHA256',
+                dumpHash:   'GENESIS-MOVE-PLACEHOLDER-BTC-DUMP-SHA256',
                 airdropPaths:         [],
                 airdropHashes:        [],
                 airdropAmounts:       [],
