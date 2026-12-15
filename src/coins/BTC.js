@@ -175,11 +175,11 @@ module.exports = {
             // ruling 2026-10-17): with no row left, a new ISSUE of any of them is refused
             // wherever TICK_NAMESPACE_ACTIVATION binds (unarmed on mainnet today).
             // 2026-12-14: Genesis moved to the fresh snapshot height by operator ruling;
-            // hashes are placeholders until the snapshot ledger and dump are regenerated.
+            // both hashes pin the 980200 snapshot ledger and its regenerated dump.
             genesis: {
                 block:      980200,
-                ledgerHash: 'GENESIS-MOVE-PLACEHOLDER-BTC-LEDGER-SHA256',
-                dumpHash:   'GENESIS-MOVE-PLACEHOLDER-BTC-DUMP-SHA256',
+                ledgerHash: 'fe430f5fbf5fbbf751ae795593af0400616959828d448e3bb30c6639062f7646',
+                dumpHash:   '47a9d01c84b6c7a1dbba7956a3b04758da072d2740452bca07360ebe2be0d1f2',
                 airdropPaths:         [],
                 airdropHashes:        [],
                 airdropAmounts:       [],
