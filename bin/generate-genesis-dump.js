@@ -20,27 +20,41 @@
  *
  * Usage (Node 22, MariaDB reachable):
  *   INDEXER_COIN=BTC INDEXER_NETWORK=regtest \
- *     XCHAIN_GENESIS_BLOCK=100 GENESIS_LEDGER_PATH=data/genesis/BTC-ledger.csv \
+ *     XCHAIN_GENESIS_BLOCK=100 XCHAIN_GENESIS_BLOCK_TIME=1700000000 \
+ *     GENESIS_LEDGER_PATH=data/genesis/BTC-ledger.csv \
  *     node bin/generate-genesis-dump.js data/genesis/BTC-genesis-dump.ndjson.gz
  *
  * Uses the integration test harness for DB wiring (scratch xchain_test_* DBs), so it
- * never touches a live indexer DB. The dump itself is environment-independent.
+ * never touches a live indexer DB. The dump is determined by the explicit inputs.
  *
  ********************************************************************/
 
 const path = require('path');
-const SETUP = path.join(__dirname, '..', 'test', 'integration', 'setup');
-const { decoderQuery, createDatabases, createDecoderSchema,
-        resetDecoderDb, resetIndexerDb, closeAll } = require(path.join(SETUP, 'db-connection'));
-const DecoderSeeder = require(path.join(SETUP, 'decoder-seeder'));
-const { initIndexer, destroyIndexer } = require(path.join(SETUP, 'indexer-launcher'));
-const GenesisDump = require(path.join(__dirname, '..', 'src', 'chain', 'genesis_dump.js'));
+const { resolveGenesisBlockTime } = require(path.join(__dirname, 'lib', 'genesis_block_time.js'));
 
 const outFile = process.argv[2];
 if(!outFile){
     console.error('usage: node bin/generate-genesis-dump.js <out-file.ndjson.gz>');
     process.exit(2);
 }
+
+let GENESIS_BLOCK_TIME;
+try {
+    GENESIS_BLOCK_TIME = resolveGenesisBlockTime(
+        process.env.INDEXER_NETWORK,
+        process.env.XCHAIN_GENESIS_BLOCK_TIME
+    );
+} catch (e) {
+    console.error(e.message);
+    process.exit(2);
+}
+
+const SETUP = path.join(__dirname, '..', 'test', 'integration', 'setup');
+const { decoderQuery, createDatabases, createDecoderSchema,
+        resetDecoderDb, resetIndexerDb, closeAll } = require(path.join(SETUP, 'db-connection'));
+const DecoderSeeder = require(path.join(SETUP, 'decoder-seeder'));
+const { initIndexer, destroyIndexer } = require(path.join(SETUP, 'indexer-launcher'));
+const GenesisDump = require(path.join(__dirname, '..', 'src', 'chain', 'genesis_dump.js'));
 
 (async () => {
     const GENESIS_BLOCK = Number(process.env.XCHAIN_GENESIS_BLOCK || '100');
@@ -51,7 +65,7 @@ if(!outFile){
 
     // Seed an empty block at the genesis height (the injector runs before the real-tx loop).
     const seeder = new DecoderSeeder(decoderQuery);
-    await seeder.seedBlock(GENESIS_BLOCK, 1700000000, []);
+    await seeder.seedBlock(GENESIS_BLOCK, GENESIS_BLOCK_TIME, []);
 
     const indexer = await initIndexer();
     if(Number(indexer.config['GENESIS_BLOCK']) !== GENESIS_BLOCK){
@@ -67,7 +81,7 @@ if(!outFile){
     await indexer.indexerDb.beginTransaction();
     indexer.indexerDb.blockIndex = GENESIS_BLOCK;
     const t0 = process.hrtime.bigint();
-    await indexer.genesis.inject(GENESIS_BLOCK, 1700000000);
+    await indexer.genesis.inject(GENESIS_BLOCK, GENESIS_BLOCK_TIME);
     const injectSec = Number(process.hrtime.bigint() - t0) / 1e9;
 
     const dump = new GenesisDump(indexer.indexerDb, indexer.util, indexer.config);
@@ -78,6 +92,7 @@ if(!outFile){
     console.log('\n=== genesis dump written ===');
     console.log('coin:           ' + indexer.config['COIN']);
     console.log('genesis block:  ' + GENESIS_BLOCK);
+    console.log('genesis time:   ' + GENESIS_BLOCK_TIME);
     console.log('inject time:    ' + injectSec.toFixed(1) + 's');
     console.log('file:           ' + outFile);
     console.log('tables/rows:    ' + Object.keys(res.rowCounts).length + ' tables, ' + totalRows + ' rows');

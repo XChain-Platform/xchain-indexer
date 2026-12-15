@@ -61,7 +61,7 @@ module.exports = {
                 supportsSegwit:       false,
                 singleOpReturnPolicy: true, // DOGE/LTC enforce one OP_RETURN per tx
             },
-            firstBlock: 6240000,
+            firstBlock: 6498500,
             // Block-0 hash of the chain (full rationale in BTC.js mainnet).
             // Unpinned until the operator reads it off the fleet's own node:
             // `dogecoin-cli getblockhash 0`. This is the value that separates a
@@ -102,10 +102,12 @@ module.exports = {
             // The six stay reserved names (RESERVED_FUTURE_ROOTS in xchain-indexer, operator
             // ruling 2026-10-17): with no row left, a new ISSUE of any of them is refused
             // wherever TICK_NAMESPACE_ACTIVATION binds (unarmed on mainnet today).
+            // 2026-12-14: Genesis moved to the fresh snapshot height by operator ruling;
+            // both hashes pin the 6498500 snapshot ledger and its regenerated dump.
             genesis: {
-                block:      6240000,
-                ledgerHash: '888fc0be89d4ac58dff24ef5b02c8ccfb947cef9c3d4bc3b28db2202e68da5df',
-                dumpHash:   '9aae4cdf2bc14de119e089c267d442aec4671e01f6139aff486460798bb96a92',
+                block:      6498500,
+                ledgerHash: 'a75ed27d01ce647e809888a3dbd3e1ce3a8772f71112b61d4e5b39c0f322d37c',
+                dumpHash:   'f5ea507a544334df90b788bcad12226f54af0e6872b01d7cc7031005dd7b203f',
                 airdropPaths:         [],
                 airdropHashes:        [],
                 airdropAmounts:       [],

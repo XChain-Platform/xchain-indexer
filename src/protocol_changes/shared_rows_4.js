@@ -387,7 +387,7 @@ addGate('swq_source_cap_activation.SWQ_SOURCE_CAP_ACTIVATION', 'height', {
 // slot because snapshot_block is a BTC height, so an arming cut must size BTC to arm LAST in
 // wall clock. Regtest is 0 so the e2e rail exercises the armed rule from genesis.
 addGate('token_bridge_activation.TOKEN_BRIDGE_ACTIVATION', 'height', {
-    'BTC:mainnet': 950001, 'LTC:mainnet': 3120001, 'DOGE:mainnet': 6240001, mainnet: 0,   // one block above each coin's genesis dump block, so the genesis block replays unarmed
+    'BTC:mainnet': 980201, 'LTC:mainnet': 3120001, 'DOGE:mainnet': 6498501, mainnet: 0,   // one block above each coin's genesis dump block, so the genesis block replays unarmed
     'BTC:testnet': 154567, // set by the v0.21.0 freeze height plan
     'LTC:testnet': 4903068, // set by the v0.21.0 freeze height plan
     'DOGE:testnet': 67951140, // set by the v0.21.0 freeze height plan
