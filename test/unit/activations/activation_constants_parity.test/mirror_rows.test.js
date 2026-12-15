@@ -31,9 +31,9 @@ const MIRRORED = [
 const REQUIRED_ROWS = new Map([
     ['stateHash.ATTEST_BATCH_HEAD_STATE_HASH_ACTIVATION', {
         // Mainnet arms per chain above its genesis dump block, with no bare fallback.
-        'BTC:mainnet': 961000,
+        'BTC:mainnet': 980201,
         'LTC:mainnet': 3154250,
-        'DOGE:mainnet': 6319000,
+        'DOGE:mainnet': 6498501,
         'BTC:testnet': 156230,
         'LTC:testnet': 4912984,
         'DOGE:testnet': 67989993,

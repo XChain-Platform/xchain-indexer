@@ -378,7 +378,7 @@ addGate('remote_token_admission_activation.REMOTE_TOKEN_ADMISSION_ACTIVATION', '
 // stateHash: the state_hash class for the batch-completion stamp on a surviving v5 attest head.
 // Armed on each mainnet chain above its genesis dump block, on testnet per chain at the row's heights, and from genesis on regtest.
 addGate('stateHash.ATTEST_BATCH_HEAD_STATE_HASH_ACTIVATION', 'height', {
-    'BTC:mainnet': 961000, 'LTC:mainnet': 3154250, 'DOGE:mainnet': 6319000,   // above each genesis block, whose bundled dump hashes carry no attest_batch_head section
+    'BTC:mainnet': 980201, 'LTC:mainnet': 3154250, 'DOGE:mainnet': 6498501,   // above each genesis block, whose bundled dump hashes carry no attest_batch_head section
     'BTC:testnet': 156230,
     'LTC:testnet': 4912984,
     'DOGE:testnet': 67989993,
