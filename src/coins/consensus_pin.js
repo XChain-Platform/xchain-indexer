@@ -27,10 +27,12 @@
 module.exports = {
     CONSENSUS_CONFIG_PIN: {
         // Arm mainnet in the 1.0.x re-cut by operator ruling 2026-12-06.
+        // REGENERATED 2026-12-14: BTC and DOGE firstBlock moved to the fresh
+        // mainnet snapshot heights by operator ruling; LTC is unchanged.
         mainnet: {
-            BTC:  '1fd448eafb00c95f526f1d01422df98c1af8876a0adbefd859fca19c7d789a31',
+            BTC:  'f97de4b7ca87d17e79e9939db124141afb519ad410de334e928f00b33c657599',
             LTC:  '3d3d4b3820199d4398b53eb239be552acd281dff678cda0d88acf3932af2076e',
-            DOGE: 'cc2a4db628dd3759bcf64dd35dc6b9ee2726be1a9d38eb5e5596bc3a9d0bf99e',
+            DOGE: 'cc17780ec1622557abe5a83c68a0046957e64c59d6636afe82bd307f7ed42e75',
         },
 
         // REGENERATED 2026-07-28: folding `wireFormat` into
