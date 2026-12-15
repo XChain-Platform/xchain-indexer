@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.4] - 2026-12-15
+
+### Added
+
+- The image bundles the BTC 980,200 and DOGE 6,498,500 genesis ledgers and dumps.
+
+### Changed
+
+- Mainnet genesis moves to BTC block 980,200 and DOGE block 6,498,500.
+
 ## [1.0.3] - 2026-12-14
 
 ### Added
