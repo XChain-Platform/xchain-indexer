@@ -24,6 +24,7 @@
 // Module-level state and pure helpers that the split keeps in one place, so the class
 // and every mixin read the same instance of each.
 const { capabilityConfig, usesCapabilitySnapshot } = require('../shared.js');
+const launchValidatorSet = require('../../consensus/gates/launch_validator_set.js');
 const slashAddBack = require('./slash_add_back.js');
 
 // Stake-key path: per-pubkey aggregate of active, non-revoked stakes. From
@@ -53,18 +54,23 @@ async function stakeKeyQualifies(db, pubkey_id, valid_id, blockIndex, minStake){
 // read as the stake-key path reads it.
 async function delegatedKeyQualifies(db, pubkey_id, valid_id, blockIndex, minStake){
     const armed = slashAddBack.slashHistoricalSetActive(db.config, blockIndex);
+    const sourceStakeFilter = launchValidatorSet.sqlFilter(
+        db.config, blockIndex, 's2.signing_pubkey_id', true);
     let query = `SELECT SUM(${slashAddBack.stakeAmountAt('s2', armed)}) AS total
                  FROM stakes s2${slashAddBack.laterBurnsJoin('s2', armed)}
                  WHERE s2.status_id = ?
                    AND s2.activation_block <= ?
                    AND (s2.deactivation_block IS NULL OR s2.deactivation_block > ?)
+                    ${sourceStakeFilter.clause}
                    AND s2.source_id IN (
                        SELECT d.source_id FROM delegations d
                        WHERE d.signing_pubkey_id = ?
                          AND d.status_id = ?
                          AND d.activation_block <= ?
                          AND (d.deactivation_block IS NULL OR d.deactivation_block > ?))`;
-    let rows = await db.doQuery(query, [...slashAddBack.laterBurnsArgs(blockIndex, armed), valid_id, blockIndex, blockIndex, pubkey_id, valid_id, blockIndex, blockIndex]);
+    let rows = await db.doQuery(query, [...slashAddBack.laterBurnsArgs(blockIndex, armed),
+        valid_id, blockIndex, blockIndex, ...sourceStakeFilter.args,
+        pubkey_id, valid_id, blockIndex, blockIndex]);
     return rows.length > 0 && rows[0].total !== null && db.util.bcgte(String(rows[0].total), minStake);
 }
 
@@ -73,9 +79,11 @@ module.exports = {
     // Check whether a pubkey's active stake qualifies for a capability.
     // Returns true if SUM(active stake amount for pubkey) >= governance.min_stake[capability].
     async hasCapability(pubkey, capability, blockIndex, minStakeOverride){
+        if(blockIndex === undefined || blockIndex === null)
+            blockIndex = await this.getLatestBlockIndex();
+        if(!launchValidatorSet.isLaunchValidator(this.config, blockIndex, pubkey))
+            return false;
         if(capability === 'archive_publish' && this.config['COIN'] === 'BTC'){
-            if(blockIndex === undefined || blockIndex === null)
-                blockIndex = await this.getLatestBlockIndex();
             let weights = await this.getStakeWeightsByCapability(
                 capability, blockIndex, minStakeOverride);
             let key = String(pubkey).toLowerCase();
@@ -103,8 +111,6 @@ module.exports = {
         if(valid_id === null) return false;
         let pubkey_id = await this.getPubkeyId(String(pubkey).toLowerCase());
         if(pubkey_id === null) return false;
-        if(blockIndex === undefined || blockIndex === null)
-            blockIndex = await this.getLatestBlockIndex();
         // Permanent disqualification (WI-2 bump 2): an equivocation-slashed key is barred
         // from ALL capabilities - must agree with the effective-set queries
         // (effectiveCapabilitySetSql / _stakeWeightsSql), which exclude it too.
