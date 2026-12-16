@@ -43,6 +43,7 @@ const GATE_MODULE_PATHS = Object.freeze({
     dispense_payment_tally_scale_activation: 'actions/dispense/dispense_payment_tally_scale_gate.js',
     dispenser_send_amount_compare_activation: 'db/dispensers/dispenser_send_amount_compare_gate.js',
     ledger_amount_precision_activation: 'consensus/ledger_amount_precision_gate.js',
+    launch_validator_set: 'consensus/gates/launch_validator_set.js',
     oracle_preload_causality_activation: 'db/prices/oracle_preload_causality_gate.js',
     price_zero_validity_activation: 'actions/price/price_zero_validity_gate.js',
     slash_grid_activation: 'db/contracts/slash_grid_gate.js',

@@ -45,6 +45,10 @@ const REGISTRY_ONLY = new Set(REGISTRY_ONLY_STEMS.map(keyOf));
 
 // Gate rows the table cannot compare, and why.
 const SKIPPED = {
+    'launch_validator_set.LAUNCH_VALIDATOR_SET_ACTIVATION':
+        'paired with the lift row: isLaunchValidatorSetActive() is true only after activation and before lift',
+    'launch_validator_set.LAUNCH_VALIDATOR_SET_LIFT_HEIGHT':
+        'paired with the activation row: isLaunchValidatorSetActive() negates this boundary',
     'mainnet_launch_activation.MAINNET_LAUNCH_ACTIVATION':
         'registry-only time row with no predicate: admitsPrelaunch() takes launchActive from its caller, and testnet and regtest never consult it',
     'attest_responsible_widening_activation.ATTEST_RESPONSIBLE_WIDENING_ACTIVATION':

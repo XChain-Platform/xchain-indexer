@@ -23,6 +23,7 @@ const path    = require('path');
 // Module-level state and pure helpers that the split keeps in one place, so the class
 // and every mixin read the same instance of each.
 const { requireStakeWeight } = require('../shared.js');
+const launchValidatorSet = require('../../consensus/gates/launch_validator_set.js');
 // The capabilities mixin is cut into parts by behaviour under capabilities/; this entry merges them
 // back into the one method set db/index.js installs, at the position those methods held here.
 const effectiveStake = require('./effective_stake.js');
@@ -156,15 +157,18 @@ module.exports = {
         // block transaction. It cannot name a stored BIGINT row, so answer absent instead.
         if(!Number.isFinite(snapshot)) return [];
         let limit = validatorQueryLimit(this.config);
+        let launchFilter = launchValidatorSet.sqlFilter(
+            this.config, snapshot, 'signing_pubkey', false);
         let query = `SELECT signing_pubkey AS pubkey, source, amount AS weight
                      FROM capability_snapshots FORCE INDEX (uq_cap_snap)
-                     WHERE capability = ? AND snapshot_block = ?
+                     WHERE capability = ? AND snapshot_block = ?${launchFilter.clause}
                      ORDER BY signing_pubkey ASC, source ASC
                      LIMIT ${limit}`;
         // doQueryStrict (not doQuery): a CONSENSUS input read on the hub mirror, which never
         // holds a transaction, so doQuery turns a transient DB fault into an empty weight set,
         // collapsing the stake-weighted quorum denominator S to 0 on this node alone.
-        let rows = await this.mirrorDb().doQueryStrict(query, [capability, snapshot]);
+        let rows = await this.mirrorDb().doQueryStrict(
+            query, [capability, snapshot, ...launchFilter.args]);
         let result = rows.map(r => ({
             pubkey: String(r.pubkey),
             source: r.source == null ? '' : String(r.source),
@@ -200,15 +204,18 @@ module.exports = {
         // block transaction. It cannot name a stored BIGINT row, so answer absent instead.
         if(!Number.isFinite(snapshot)) return [];
         let limit = validatorQueryLimit(this.config);
+        let launchFilter = launchValidatorSet.sqlFilter(
+            this.config, snapshot, 'signing_pubkey', false);
         let query = `SELECT signing_pubkey AS pubkey, amount
                      FROM capability_snapshots FORCE INDEX (uq_cap_snap)
-                     WHERE capability = ? AND snapshot_block = ?
+                     WHERE capability = ? AND snapshot_block = ?${launchFilter.clause}
                      ORDER BY signing_pubkey ASC, source ASC
                      LIMIT ${limit}`;
         // doQueryStrict (not doQuery): a CONSENSUS input read on the hub mirror, which never
         // holds a transaction, so doQuery turns a transient DB fault into an empty capable set
         // on this node alone, and its quorum verdict stops matching the fleet's.
-        let rows = await this.mirrorDb().doQueryStrict(query, [capability, snapshot]);
+        let rows = await this.mirrorDb().doQueryStrict(
+            query, [capability, snapshot, ...launchFilter.args]);
         // Guard a NULL amount to '0' so all three snapshot read methods render it
         // identically: the sibling getCapabilitySnapshotWeights (r.weight == null ?
         // '0') and the BTC local path both coerce NULL to '0'; without this an
@@ -226,19 +233,24 @@ module.exports = {
     // counting rows would inflate N above the set the tally is drawn from.
     async getCapabilitySnapshotCount(capability, snapshotBlock){
         this.assertCapabilityProofNotHeld('getCapabilitySnapshotCount', capability, snapshotBlock);
+        let launchFilter = launchValidatorSet.sqlFilter(
+            this.config, snapshotBlock, 'signing_pubkey', false);
         let query = `SELECT COUNT(DISTINCT signing_pubkey) AS cnt
                      FROM capability_snapshots
-                     WHERE capability = ? AND snapshot_block = ?`;
+                     WHERE capability = ? AND snapshot_block = ?${launchFilter.clause}`;
         // doQueryStrict (not doQuery): a CONSENSUS input read on the hub mirror, which never
         // holds a transaction, so doQuery turns a transient DB fault into N = 0, which is the
         // quorum DENOMINATOR, on this node alone.
-        let rows = await this.mirrorDb().doQueryStrict(query, [capability, snapshotBlock]);
+        let rows = await this.mirrorDb().doQueryStrict(
+            query, [capability, snapshotBlock, ...launchFilter.args]);
         return rows.length > 0 ? Number(rows[0].cnt) : 0;
     },
 
     // Whether a pubkey is in the mirrored capability snapshot at a block (qualified).
     async isPubkeyInCapabilitySnapshot(pubkey, capability, snapshotBlock){
         this.assertCapabilityProofNotHeld('isPubkeyInCapabilitySnapshot', capability, snapshotBlock);
+        if(!launchValidatorSet.isLaunchValidator(this.config, snapshotBlock, pubkey))
+            return false;
         let query = `SELECT 1 FROM capability_snapshots
                      WHERE capability = ? AND snapshot_block = ? AND signing_pubkey = ? LIMIT 1`;
         // doQueryStrict (not doQuery): a CONSENSUS input read on the hub mirror, which never
