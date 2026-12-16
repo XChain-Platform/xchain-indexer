@@ -389,7 +389,7 @@ addGate('stateHash.ATTEST_BATCH_HEAD_STATE_HASH_ACTIVATION', 'height', {
 // requests admitted at or above this request-block height. Every reader uses
 // coin BTC because the request row is materialized on BTC even for relays.
 addGate('attest_chain_response_activation.ATTEST_CHAIN_RESPONSE_ACTIVATION', 'height', {
-    'BTC:mainnet': 981500,
+    'BTC:mainnet': UNARMED,
     mainnet: UNARMED,
     'BTC:testnet': 166300,
     testnet: UNARMED,

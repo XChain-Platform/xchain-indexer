@@ -38,7 +38,7 @@ const CASES = {
     testnet: { mirror: 151324, chain: 166300,
         blocks: [151323, 151324, 166299, 166300, 166301, null] },
     regtest: { mirror: 0, chain: 0, blocks: [0, 1, null] },
-    mainnet: { mirror: gateRegistry.get(RESPONSE_MIRROR_KEY).mainnet, chain: 981500,
+    mainnet: { mirror: gateRegistry.get(RESPONSE_MIRROR_KEY).mainnet, chain: 9999999999,
         blocks: [0, 1, 981499, 981500, null] },
 };
 
