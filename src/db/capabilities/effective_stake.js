@@ -21,6 +21,8 @@
  *
  ********************************************************************/
 
+const launchValidatorSet = require('../../consensus/gates/launch_validator_set.js');
+
 module.exports = {
 
     // Effective-set / capability view of a pubkey's stake, mirroring effectiveCapabilitySetSql.
@@ -33,11 +35,15 @@ module.exports = {
     //   Path 1: direct stake key, excluding DELEGATE v2 revocations active at blk.
     //   Path 2: delegated-only key, resolving to the delegating source's aggregate active stake.
     async getEffectiveStakeByPubkey(pubkey, blockIndex){
+        if(blockIndex === undefined || blockIndex === null)
+            blockIndex = await this.getLatestBlockIndex();
+        if(!launchValidatorSet.isLaunchValidator(this.config, blockIndex, pubkey))
+            return null;
         let pubkey_id = await this.getPubkeyId(String(pubkey).toLowerCase());
         if(pubkey_id === null)
             return null;
         let valid_id = await this.getStatusId('valid');
-        let blk = (blockIndex !== undefined && blockIndex !== null) ? blockIndex : null;
+        let blk = blockIndex;
 
         let direct = await stakePaths.directStake(this, pubkey_id, valid_id, blk);
         if(direct !== null)
@@ -103,6 +109,8 @@ const stakePaths = {
         // delegating source's aggregate active stake (mirrors the delegated-key branch of
         // hasCapability). The returned amount is the source's total so the hub self-qualifies
         // when delegation-only; source_id/activation_block are from the delegation row.
+        let sourceStakeFilter = launchValidatorSet.sqlFilter(
+            db.config, blk, 's2.signing_pubkey_id', true);
         let q2 = `SELECT d.source_id AS source_id,
                          d.signing_pubkey_id AS signing_pubkey_id,
                          ip.pubkey AS signing_pubkey,
@@ -116,11 +124,13 @@ const stakePaths = {
                   WHERE d.signing_pubkey_id = ?
                     AND d.status_id = ?
                     AND s2.status_id = ?
+                    ${sourceStakeFilter.clause}
                     AND NOT EXISTS (
                         SELECT 1 FROM capability_slash_events cse
                         WHERE cse.signing_pubkey_id = d.signing_pubkey_id
                           AND cse.block_index <= ?)`;
-        let a2 = [pubkey_id, valid_id, valid_id, blk !== null ? blk : 0];
+        let a2 = [pubkey_id, valid_id, valid_id, ...sourceStakeFilter.args,
+            blk !== null ? blk : 0];
         if(blk !== null){
             q2 += ' AND d.activation_block <= ? AND (d.deactivation_block IS NULL OR d.deactivation_block > ?)';
             q2 += ' AND s2.activation_block <= ? AND (s2.deactivation_block IS NULL OR s2.deactivation_block > ?)';
