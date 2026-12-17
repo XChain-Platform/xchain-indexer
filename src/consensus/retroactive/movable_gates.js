@@ -20,6 +20,9 @@ const MOVABLE_GATES = Object.freeze([]);
 const HISTORY_PRESERVING_GATES = Object.freeze([
     'vm_token_info_legacy_window.VM_TOKEN_INFO_LEGACY_WINDOW_END',
     'vm_balance_snapshot_fixed_notation.VM_BALANCE_SNAPSHOT_FIXED_NOTATION',
+    // Preserve gates that guard behavior no history exercised before their activation heights.
+    'launch_validator_set.LAUNCH_VALIDATOR_SET_ACTIVATION',
+    'launch_validator_set.LAUNCH_VALIDATOR_SET_LIFT_HEIGHT',
 ]);
 
 module.exports = { MOVABLE_GATES, HISTORY_PRESERVING_GATES };
