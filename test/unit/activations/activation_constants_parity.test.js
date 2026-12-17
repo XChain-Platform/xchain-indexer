@@ -232,6 +232,9 @@ const GATES = [
     // transactions are indexed, so the canon must equal the rows block_passes reads.
     ['mainnet_launch_activation',           'MAINNET_LAUNCH_ACTIVATION'],
     ['prelaunch_seed_sources',              'PRELAUNCH_SEED_SOURCES'],
+    ['launch_validator_set',                'LAUNCH_VALIDATOR_SET_ACTIVATION'],
+    ['launch_validator_set',                'LAUNCH_VALIDATOR_SET_LIFT_HEIGHT'],
+    ['launch_validator_set',                'MAINNET_LAUNCH_VALIDATOR_PUBKEYS'],
 ];
 // The canonical map, loaded by each block's before-all hook.
 let canon = null;

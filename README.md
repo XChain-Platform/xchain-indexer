@@ -4,8 +4,8 @@
 # XChain Platform Indexer
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.0.4-blue" alt="Version">
-  <img src="https://img.shields.io/badge/tests-18%2C575%2B%20passing-brightgreen" alt="Tests">
+  <img src="https://img.shields.io/badge/version-1.0.5-blue" alt="Version">
+  <img src="https://img.shields.io/badge/tests-18%2C584%2B%20passing-brightgreen" alt="Tests">
   <img src="https://img.shields.io/badge/node-%3E%3D22-green" alt="Node">
   <img src="https://img.shields.io/badge/license-AGPL--3.0--or--later-blue" alt="License">
 </p>
@@ -144,7 +144,7 @@ neither source sets one, so these defaults hold on an unconfigured box:
 | `node bin/archive_heads_by_author.js --author ADDRESS [--from-seq N] [--limit N] [--db NAME] [--json] [--expect-redrawn] [--expect-conflict]` | Read-only; issues SELECTs only. Lists the author's archive heads at every status and summarizes refused sequences and later valid or unverified heads. `--expect-redrawn` exits 1 when no valid head follows a refused sequence. `--expect-conflict` exits 1 when no refused head is found or a refused head has no earlier valid or unverified head at its sequence with a different CRC or count. |
 | `node bin/bench_net_balance.js` | Read-only; issues SELECTs only. Times `getNetBalance` for the address and tick pairs with the longest credit/debit history, then reports per-key timings and p50/p95/max. `--batched` also times and checks grouped reads; `--blocks N` benchmarks recent ledger-changing blocks. |
 | `node bin/measure_vm_snapshot_bytes.js` | Read-only; issues SELECTs only. Builds uncached cross-chain VM snapshots for recent contract-execution blocks and reports serialized size, build time and serialization time. Select blocks with `--from N`, `--to N` and `--limit N`; add `--cached` to report cross-block cache hits and misses for the same blocks; add `--polls` to also report the per-execution poll snapshot bytes. |
-| `npm test` | Run unit tests (~17,675 tests) |
+| `npm test` | Run unit tests (~17,684 tests) |
 | `npm run test:integration` | Integration tests (~483 tests, requires MariaDB) |
 | `npm run test:e2e` | End-to-end tests (46 tests, requires full stack) |
 | `npm run test:boundary` | Boundary condition tests (205 tests) |
@@ -159,11 +159,11 @@ neither source sets one, so these defaults hold on an unconfigured box:
 | `npm run test:guard-dependencies:report` | Guard dependency tests with coverage report (125 tests) |
 | `npm run test:perf` | All performance tests (30 tests) |
 | `npm run test:perf:regimes` | Load-regime scenarios: fast chain (DOGE) and fee spike (9 tests) |
-| `npm run test:regression` | Regression tests (tagged across all suites, 13,941 tests) |
-| `npm run test:regression:fast` | Fast regression (tier1 + tier4, unit only, 7,958 tests) |
-| `npm run test:regression:full` | Full regression suite (13,941 tests) |
-| `npm run test:nodb` | All tests that don't require a database (17,928 tests) |
-| `npm run test:full` | Complete test suite (18,484 tests) |
+| `npm run test:regression` | Regression tests (tagged across all suites, 13,950 tests) |
+| `npm run test:regression:fast` | Fast regression (tier1 + tier4, unit only, 7,964 tests) |
+| `npm run test:regression:full` | Full regression suite (13,950 tests) |
+| `npm run test:nodb` | All tests that don't require a database (17,937 tests) |
+| `npm run test:full` | Complete test suite (18,493 tests) |
 
 Run these readings from the indexer working directory against the database named by the indexer's own `INDEXER_DB_*` environment, and use `--json` to print JSON.
 In a deployed indexer container, prefix the same commands and flags with `docker exec <indexer-container>`; they run from the image WORKDIR `/XChainIndexer` against the database named by the container's own `INDEXER_DB_*` environment.
