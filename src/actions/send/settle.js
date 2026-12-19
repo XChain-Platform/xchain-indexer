@@ -25,6 +25,8 @@ const { recordProbeLegVerdict } = require('./leg_verdicts.js');
 const ledgerPrecision = require('../../consensus/ledger_amount_precision_gate.js');
 const { isRepresentableAmount } = require('../../utility/validation/amount_representability_gate.js');
 
+const QUERY_CHUNK_SIZE = 500;
+
 // Whether a valid leg has a positive on-grid amount and an empty DESTINATION. A wire leg of
 // that shape is refused at every height; zero and off-grid amounts keep their legacy verdicts.
 function creditsNoHolder(util, send, info){
@@ -43,13 +45,20 @@ function unique(values){
     return [...new Set(values.filter((value) => value !== null && value !== undefined))];
 }
 
+function chunks(values){
+    let out = [];
+    for(let offset = 0; offset < values.length; offset += QUERY_CHUNK_SIZE)
+        out.push(values.slice(offset, offset + QUERY_CHUNK_SIZE));
+    return out;
+}
+
 function tokenInfo(ctx, tick){
     if(ctx.ticks[tick]) return ctx.ticks[tick];
     if(ctx.gasInfo && String(ctx.gasInfo['TICK']) === String(tick)) return ctx.gasInfo;
     return null;
 }
 
-// A malformed destination kept on the batched path above the touched-key gate, recorded with no id
+// A malformed destination kept on the batched path above its independent gate, recorded with no id
 function unregisteredDestination(ctx, row){
     return Boolean(ctx.unregisteredDestinations && ctx.unregisteredDestinations.has(String(row['DESTINATION'])));
 }
@@ -59,12 +68,18 @@ async function memoIds(handler, rows){
     let memos = unique(rows.map((row) => row['MEMO']).filter((memo) => !handler.util.isNull(memo)));
     let ids = new Map();
     if(memos.length === 0) return ids;
-    let load = async () => await db.doQuery(
-        'SELECT id, memo FROM index_memos WHERE memo IN (' + memos.map(() => '?').join(',') + ')', memos.slice());
+    let load = async () => {
+        let found = [];
+        for(const chunk of chunks(memos))
+            found.push(...await db.doQuery(
+                'SELECT id, memo FROM index_memos WHERE memo IN (' + chunk.map(() => '?').join(',') + ')', chunk));
+        return found;
+    };
     for(const row of await load()) ids.set(String(row.memo), Number(row.id));
     let missing = memos.filter((memo) => !ids.has(String(memo)));
     if(missing.length > 0){
-        await db.doQuery('INSERT IGNORE INTO index_memos (memo) VALUES ' + marks(missing.length, 1), missing.slice());
+        for(const chunk of chunks(missing))
+            await db.doQuery('INSERT IGNORE INTO index_memos (memo) VALUES ' + marks(chunk.length, 1), chunk);
         for(const row of await load()) ids.set(String(row.memo), Number(row.id));
     }
     return ids;
@@ -111,11 +126,13 @@ async function writeSendRows(handler, ctx){
             ordinal
         };
     });
-    let args = values.flatMap((row) => [row.tickId, row.addressId, row.amount, row.memoId,
-        row.statusId, row.actionIndex, row.ordinal]);
-    await db.doQuery(
-        'INSERT INTO sends (tick_id, destination_id, amount, memo_id, status_id, action_index, leg_ordinal) VALUES ' +
-        marks(values.length, 7), args);
+    for(const chunk of chunks(values)){
+        let args = chunk.flatMap((row) => [row.tickId, row.addressId, row.amount, row.memoId,
+            row.statusId, row.actionIndex, row.ordinal]);
+        await db.doQuery(
+            'INSERT INTO sends (tick_id, destination_id, amount, memo_id, status_id, action_index, leg_ordinal) VALUES ' +
+            marks(chunk.length, 7), args);
+    }
 }
 
 // Above the ledger key merge gate the batched rows merge by the ids prefetched for each
@@ -159,10 +176,11 @@ async function refreshBalances(handler, rows){
     let keys = new Map();
     for(const row of rows) keys.set(row.addressId + '\0' + row.tickId, row);
     let pairs = [...keys.values()];
-    let args = pairs.flatMap((row) => [row.addressId, row.tickId]);
-    let current = pairs.length === 0 ? [] : await db.doQuery(
-        'SELECT address_id, tick_id, amount FROM balances WHERE (address_id, tick_id) IN (' +
-        marks(pairs.length, 2) + ')', args);
+    let current = [];
+    for(const chunk of chunks(pairs))
+        current.push(...await db.doQuery(
+            'SELECT address_id, tick_id, amount FROM balances WHERE (address_id, tick_id) IN (' +
+            marks(chunk.length, 2) + ')', chunk.flatMap((row) => [row.addressId, row.tickId])));
     let amounts = new Map();
     for(const row of current)
         amounts.set(row.address_id + '\0' + row.tick_id, String(row.amount));
@@ -180,12 +198,12 @@ async function refreshBalances(handler, rows){
         if(amount==0) deletes.push(row);
         else upserts.push([row.tickId, row.addressId, amount]);
     }
-    if(upserts.length > 0)
-        await db.doQuery('INSERT INTO balances (tick_id, address_id, amount) VALUES ' + marks(upserts.length, 3) +
-            ' ON DUPLICATE KEY UPDATE amount=VALUES(amount)', upserts.flat());
-    if(deletes.length > 0)
-        await db.doQuery('DELETE FROM balances WHERE (address_id, tick_id) IN (' + marks(deletes.length, 2) + ')',
-            deletes.flatMap((row) => [row.addressId, row.tickId]));
+    for(const chunk of chunks(upserts))
+        await db.doQuery('INSERT INTO balances (tick_id, address_id, amount) VALUES ' + marks(chunk.length, 3) +
+            ' ON DUPLICATE KEY UPDATE amount=VALUES(amount)', chunk.flat());
+    for(const chunk of chunks(deletes))
+        await db.doQuery('DELETE FROM balances WHERE (address_id, tick_id) IN (' + marks(chunk.length, 2) + ')',
+            chunk.flatMap((row) => [row.addressId, row.tickId]));
 }
 
 async function writeLedgerRows(handler, data, ctx){
@@ -200,12 +218,12 @@ async function writeLedgerRows(handler, data, ctx){
 
     let credits = ledgerRows(handler, ctx, ctx.credits, 1);
     let debits = ledgerRows(handler, ctx, ctx.debits, -1);
-    if(credits.length > 0)
+    for(const chunk of chunks(credits))
         await db.doQuery('INSERT INTO credits (amount, action_index, address_id, tick_id) VALUES ' +
-            marks(credits.length, 4), credits.flatMap((row) => [row.amount, data['ACTION_INDEX'], row.addressId, row.tickId]));
-    if(debits.length > 0)
+            marks(chunk.length, 4), chunk.flatMap((row) => [row.amount, data['ACTION_INDEX'], row.addressId, row.tickId]));
+    for(const chunk of chunks(debits))
         await db.doQuery('INSERT INTO debits (amount, action_index, address_id, tick_id) VALUES ' +
-            marks(debits.length, 4), debits.flatMap((row) => [row.amount, data['ACTION_INDEX'], row.addressId, row.tickId]));
+            marks(chunk.length, 4), chunk.flatMap((row) => [row.amount, data['ACTION_INDEX'], row.addressId, row.tickId]));
 
     let ledger = credits.concat(debits);
     if(db._smtTouched){
@@ -239,9 +257,9 @@ async function writeMappings(handler, data, ctx){
         }).filter((id) => id !== undefined && id !== null);
     let rows = addresses.map((id) => [data['ACTION_INDEX'], 2, id])
         .concat(ticks.map((id) => [data['ACTION_INDEX'], 1, id]));
-    if(rows.length > 0)
+    for(const chunk of chunks(rows))
         await db.doQuery('INSERT INTO mappings_actions (action_index, type_id, id) VALUES ' +
-            marks(rows.length, 3), rows.flat());
+            marks(chunk.length, 3), chunk.flat());
 }
 
 // Installed onto Send.prototype by index.js; each method runs with `this` bound to the

@@ -21,8 +21,15 @@ const gateRegistry = require('../../../../src/consensus/gate_registry');
 const { destination, runCappedSend } = require('./helpers/capped_send_world.js');
 
 const GATE = 'touched_key_cap_activation.TOUCHED_KEY_CAP_ACTIVATION';
+const BULK_GATE = 'malformed_send_bulk_activation.MALFORMED_SEND_BULK_ACTIVATION';
 const LIMIT = 'touched_key_cap_activation.MAX_TOUCHED_KEYS_PER_TX';
 const BELOW = { network: 'testnet', height: 166099 };
+const CAPPED = { network: 'testnet', height: 167000 };
+const UNCAPPED = [
+    { network: 'mainnet', height: 981500 },
+    { network: 'testnet', height: 167500 },
+];
+const LARGE_COUNTS = [1001, 8000, 20000];
 
 function limit(){
     return gateRegistry.get(LIMIT);
@@ -45,11 +52,11 @@ describe('SEND touched-key cap @regression @tier1', function () {
         assert.strictEqual(result.status, 'valid');
         assert.strictEqual(result.rows.length, 1000);
         assert.ok(result.rows.every((row) => row.status === 'valid'));
-        assert.strictEqual(insertsInto(result, 'credits'), 1);
+        assert.strictEqual(insertsInto(result, 'credits'), 2);
     });
 
     it('refuses a SEND one leg over the cap as a whole, recording one refused leg', async function () {
-        const result = await runCappedSend(destinations(limit() + 1));
+        const result = await runCappedSend(destinations(limit() + 1), CAPPED);
         assert.strictEqual(result.status, 'invalid: SEND (too many legs)');
         assert.deepStrictEqual(result.rows.map((row) => row.status), ['invalid: SEND (too many legs)']);
         assert.strictEqual(insertsInto(result, 'credits'), 0);
@@ -62,9 +69,21 @@ describe('SEND touched-key cap @regression @tier1', function () {
         assert.strictEqual(result.status, 'valid');
         assert.strictEqual(result.rows.length, 1001);
     });
+
+    for(const venue of UNCAPPED){
+        for(const count of LARGE_COUNTS){
+            it('applies ' + count + ' recipients on uncapped ' + venue.network, async function () {
+                const result = await runCappedSend(destinations(count), venue);
+                assert.strictEqual(result.status, 'valid');
+                assert.strictEqual(result.rows.length, count);
+                assert.strictEqual(insertsInto(result, 'sends'), Math.ceil(count / 500));
+                assert.strictEqual(insertsInto(result, 'credits'), Math.ceil(count / 500));
+            });
+        }
+    }
 });
 
-describe('SEND malformed destinations under the touched-key gate @regression @tier1', function () {
+describe('SEND malformed destinations under the bulk-path gate @regression @tier1', function () {
     beforeEach(function () { sinon.stub(getLogger(), 'info'); });
     afterEach(function () { sinon.restore(); });
 
@@ -108,7 +127,7 @@ describe('SEND malformed destinations under the touched-key gate @regression @ti
     });
 
     it('settles malformed destinations leg by leg below the testnet activation', async function () {
-        assert.strictEqual(gateRegistry.activeAt(GATE, BELOW.network, 'BTC', BELOW.height, null), false);
+        assert.strictEqual(gateRegistry.activeAt(BULK_GATE, BELOW.network, 'BTC', BELOW.height, null), false);
         const legs = [destination(0), 'not-an-address', destination(1)];
         const result = await runCappedSend(legs, BELOW);
         assert.deepStrictEqual(result.rows, []);
@@ -117,7 +136,7 @@ describe('SEND malformed destinations under the touched-key gate @regression @ti
     });
 
     it('settles a leg with no destination leg by leg above the gate', async function () {
-        assert.strictEqual(gateRegistry.activeAt(GATE, 'regtest', 'BTC', 100, null), true);
+        assert.strictEqual(gateRegistry.activeAt(BULK_GATE, 'regtest', 'BTC', 100, null), true);
         const result = await runCappedSend([], { params: ['0', 'TEST', '1'], format: 0 });
         assert.deepStrictEqual(result.rows, []);
         assert.strictEqual(result.perLegSends.length, 1);

@@ -37,11 +37,14 @@ const { siblingCheckout, skipOrFail } = require('../../helpers/sibling_checkout.
 // sibling branches that still carry the legacy underscore spelling.
 const { buildAttestationAccessor, accessorRefusal } = (() => {
     let refusal = null;
-    for (const spelling of ['../../../../xchain-vm/src/readonly-accessors.js',
-                            '../../../../xchain-vm/src/readonly_accessors.js']) {
+    const root = process.env.XCHAIN_VM_DIR;
+    const spellings = root
+        ? [path.join(root, 'src/readonly-accessors.js'), path.join(root, 'src/readonly_accessors.js')]
+        : ['../../../../xchain-vm/src/readonly-accessors.js', '../../../../xchain-vm/src/readonly_accessors.js'];
+    for (const spelling of spellings) {
         const verdict = siblingCheckout(__dirname, spelling);
         if (verdict.usable) return require(spelling);
-        if (fs.existsSync(path.join(__dirname, spelling))) refusal = verdict;
+        if (fs.existsSync(verdict.path)) refusal = verdict;
     }
     // Present but refused (a lane symlink into a live main checkout): load nothing and
     // let the one case that calls the accessor skip or fail naming the reason.

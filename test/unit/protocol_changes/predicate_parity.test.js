@@ -96,8 +96,8 @@ describe('protocol_changes/predicate_parity: every gate predicate against active
 
     it('every replaced row is still a registry row and has no module left in src/ to read it through', function () {
         assert.strictEqual(REPLACED.size, 30, 'the W4 census of 20 predicate-only shims plus the 11 predicate-only twins of W5');
-        assert.strictEqual(REGISTRY_ONLY.size, 131,
-            'the registry-only gate census moved after price_landed_median_bound_activation');
+        assert.strictEqual(REGISTRY_ONLY.size, 133,
+            'the registry-only gate census moved after malformed_send_bulk_activation');
         assert.ok(REGISTRY_ONLY.has('price_landed_median_bound_activation.PRICE_LANDED_MEDIAN_BOUND_ACTIVATION'),
             'the PRICE landed median-bound gate is registry-only');
         assert.ok(REGISTRY_ONLY.has('price_batch_admission_activation.PRICE_BATCH_ADMISSION_ACTIVATION'),
@@ -114,6 +114,10 @@ describe('protocol_changes/predicate_parity: every gate predicate against active
             'the transaction payment activation gate is registry-only');
         assert.ok(REGISTRY_ONLY.has('touched_key_cap_activation.TOUCHED_KEY_CAP_ACTIVATION'),
             'the touched-key cap gate is registry-only');
+        assert.ok(REGISTRY_ONLY.has('touched_key_cap_deactivation.TOUCHED_KEY_CAP_DEACTIVATION'),
+            'the touched-key cap deactivation gate is registry-only');
+        assert.ok(REGISTRY_ONLY.has('malformed_send_bulk_activation.MALFORMED_SEND_BULK_ACTIVATION'),
+            'the malformed SEND bulk gate is registry-only');
         assert.ok(REGISTRY_ONLY.has('dispatch_quorum.DISPATCH_SNAPSHOT_BURIAL_ACTIVATION'));
         assert.ok(REGISTRY_ONLY.has('order_expiry_cap_activation.ORDER_EXPIRY_CAP_ACTIVATION'));
         assert.ok(REGISTRY_ONLY.has('attest_chain_response_activation.ATTEST_CHAIN_RESPONSE_ACTIVATION'),
