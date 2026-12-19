@@ -22,6 +22,12 @@ const gateRegistry = require('../../../../../src/consensus/gate_registry');
 const { SOURCE, DESTINATION, makeSweepContext } = require('./helpers/sweep_context.js');
 
 const LIMIT = 'touched_key_cap_activation.MAX_TOUCHED_KEYS_PER_TX';
+const CAPPED = { network: 'testnet', height: 200000 };
+const UNCAPPED = [
+    { network: 'mainnet', height: 981500 },
+    { network: 'testnet', height: 5418100 },
+];
+const LARGE_COUNTS = [1001, 8000, 20000];
 
 function balances(count){
     const out = {};
@@ -30,7 +36,7 @@ function balances(count){
 }
 
 // One SWEEP of `count` held balances and nothing else to DESTINATION.
-async function run(count, network = 'regtest', height = 100){
+async function run(count, { network = 'regtest', height = 100 } = {}){
     const { indexer, handler } = makeSweepContext();
     indexer.config.NETWORK = network;
     indexer.config.COIN = 'BTC';
@@ -44,25 +50,36 @@ async function run(count, network = 'regtest', height = 100){
     const settle = sinon.spy(handler, 'settleSweep');
     const data = createBaseData({ ACTION: 'SWEEP', FORMAT: 0, SOURCE, BLOCK_INDEX: height });
     await handler.parse(['0', DESTINATION, '1', '0'], data, null);
-    return { data, settled: settle.callCount };
+    return { db, data, settled: settle.callCount };
 }
 
 describe('SWEEP touched-key cap @regression @tier1', function () {
     afterEach(function () { sinon.restore(); });
 
     it('sweeps exactly the cap of balances', async function () {
-        const { data } = await run(gateRegistry.get(LIMIT));
+        const { data } = await run(gateRegistry.get(LIMIT), CAPPED);
         assert.strictEqual(data.STATUS, 'valid');
     });
 
     it('refuses a SWEEP one balance over the cap before any balance moves', async function () {
-        const { data, settled } = await run(gateRegistry.get(LIMIT) + 1);
+        const { data, settled } = await run(gateRegistry.get(LIMIT) + 1, CAPPED);
         assert.strictEqual(data.STATUS, 'invalid: SWEEP (too many legs)');
         assert.strictEqual(settled, 0);
     });
 
     it('sweeps the same balances below the testnet activation', async function () {
-        const { data } = await run(gateRegistry.get(LIMIT) + 1, 'testnet', 166099);
+        const { data } = await run(gateRegistry.get(LIMIT) + 1, { network: 'testnet', height: 166099 });
         assert.strictEqual(data.STATUS, 'valid');
     });
+
+    for(const venue of UNCAPPED){
+        for(const count of LARGE_COUNTS){
+            it('applies ' + count + ' balances on uncapped ' + venue.network, async function () {
+                const { db, data, settled } = await run(count, venue);
+                assert.strictEqual(data.STATUS, 'valid');
+                assert.strictEqual(settled, 1);
+                assert.ok(db.createCredit.callCount >= count);
+            });
+        }
+    }
 });

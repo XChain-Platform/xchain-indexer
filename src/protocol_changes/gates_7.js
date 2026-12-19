@@ -174,10 +174,37 @@ addGate('anchor_replay_status_node_class_activation.ANCHOR_REPLAY_STATUS_NODE_CL
     regtest: 0,
 });
 
-// Cap the ledger keys one SEND, AIRDROP, DIVIDEND or SWEEP touches, and one BATCH's SEND legs;
-// the gate also keeps a SEND with malformed destinations batched. Read at the processing chain's
-// own block index, so mainnet and testnet arm per chain at the 1.0.2 heights above.
+// Cap the ledger keys one SEND, AIRDROP, DIVIDEND or SWEEP touches, and one BATCH's SEND legs.
+// Keep only released testnet history; mainnet never armed and LTC testnet never reached its boundary.
 addGate('touched_key_cap_activation.TOUCHED_KEY_CAP_ACTIVATION', 'height', {
+    mainnet: UNPINNED,
+    'BTC:mainnet': UNPINNED,
+    'LTC:mainnet': UNPINNED,
+    'DOGE:mainnet': UNPINNED,
+    'BTC:testnet': 166300,
+    'LTC:testnet': UNPINNED,
+    'DOGE:testnet': 68166900,
+    testnet: UNARMED,
+    regtest: 0,
+});
+addGate('touched_key_cap_activation.MAX_TOUCHED_KEYS_PER_TX', 'constant', 1000);
+
+// End the released BTC and DOGE testnet cap intervals at future boundaries.
+// Preserve regtest block zero while leaving later blocks uncapped.
+addGate('touched_key_cap_deactivation.TOUCHED_KEY_CAP_DEACTIVATION', 'height', {
+    mainnet: UNPINNED,
+    'BTC:mainnet': UNPINNED,
+    'LTC:mainnet': UNPINNED,
+    'DOGE:mainnet': UNPINNED,
+    'BTC:testnet': 5418100,
+    'LTC:testnet': UNPINNED,
+    'DOGE:testnet': 68205500,
+    testnet: UNARMED,
+    regtest: 1,
+});
+
+// Keep malformed SEND destinations on the bulk path at the released 1.0.2 heights.
+addGate('malformed_send_bulk_activation.MALFORMED_SEND_BULK_ACTIVATION', 'height', {
     mainnet: 981500,
     'BTC:mainnet': 981500,
     'LTC:mainnet': 3235500,
@@ -188,7 +215,6 @@ addGate('touched_key_cap_activation.TOUCHED_KEY_CAP_ACTIVATION', 'height', {
     testnet: UNARMED,
     regtest: 0,
 });
-addGate('touched_key_cap_activation.MAX_TOUCHED_KEYS_PER_TX', 'constant', 1000);
 
 // Merge staged credits, debits and escrows by their stored tick and address ids, so two
 // spellings of one token or address land in one row. Read at the chain's own block;

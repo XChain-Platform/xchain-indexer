@@ -26,7 +26,8 @@ const {
 const { createAttestMockHub } = require('../../../helpers/attest_mock_hub.js');
 
 const CHAIN_RESPONSE_KEY = 'attest_chain_response_activation.ATTEST_CHAIN_RESPONSE_ACTIVATION';
-const HUB_ROOT = path.resolve(__dirname, '../../../../../xchain-hub');
+const HUB_ROOT = process.env.XCHAIN_HUB_DIR
+    || path.resolve(__dirname, '../../../../../xchain-hub');
 const AttestationConsensus = require(path.join(HUB_ROOT, 'src/attestation/consensus.js'));
 const AttestationPublisher = require(path.join(HUB_ROOT, 'src/attestation/publisher.js'));
 const ValidatorIdentity = require(path.join(HUB_ROOT, 'src/validators/identity.js'));

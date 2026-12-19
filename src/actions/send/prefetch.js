@@ -22,9 +22,10 @@
 
 const gateRegistry = require('../../consensus/gate_registry');
 const { indexIdCreationSuppressed } = require('../../db/index_tables/resolve_only.js');
-const { touchedKeyCapActive } = require('../../consensus/gates/touched_key_cap.js');
 
 const TICK_CACHE_GATE = 'tick_cache_null_prototype_activation.TICK_CACHE_NULL_PROTOTYPE_ACTIVATION';
+const MALFORMED_SEND_BULK_GATE = 'malformed_send_bulk_activation.MALFORMED_SEND_BULK_ACTIVATION';
+const QUERY_CHUNK_SIZE = 500;
 
 function bulkSendDb(handler){
     let db = handler.indexerDb;
@@ -40,15 +41,23 @@ function marks(values){
     return values.map(() => '?').join(',');
 }
 
+function chunks(values){
+    let out = [];
+    for(let offset = 0; offset < values.length; offset += QUERY_CHUNK_SIZE)
+        out.push(values.slice(offset, offset + QUERY_CHUNK_SIZE));
+    return out;
+}
+
 async function loadAddressIds(handler, addresses){
     let db = handler.indexerDb;
     let ids = new Map();
     addresses = unique(addresses);
     if(addresses.length === 0) return ids;
 
-    let rows = await db.doQuery(
-        'SELECT id, address FROM index_addresses WHERE address IN (' + marks(addresses) + ')',
-        addresses);
+    let rows = [];
+    for(const chunk of chunks(addresses))
+        rows.push(...await db.doQuery(
+            'SELECT id, address FROM index_addresses WHERE address IN (' + marks(chunk) + ')', chunk));
     let requested = new Map();
     for(const address of addresses){
         let key = String(address).toLowerCase();
@@ -72,15 +81,16 @@ async function loadAddressIds(handler, addresses){
 
     let tail = await db.doQuery('SELECT id FROM index_addresses ORDER BY id DESC LIMIT 1');
     let next = tail.length > 0 ? Number(tail[0].id) + 1 : 1;
-    let args = [];
     let blockIndex = handler.util.isNull(db.blockIndex) ? null : db.blockIndex;
+    let pending = [];
     for(const group of missingGroups.values()){
         for(const address of group) ids.set(address, next);
-        args.push(next++, group[0], blockIndex);
+        pending.push([next++, group[0], blockIndex]);
     }
-    await db.doQuery(
-        'INSERT IGNORE INTO index_addresses (id, address, block_index) VALUES ' +
-        missing.map(() => '(?, ?, ?)').join(', '), args);
+    for(const chunk of chunks(pending))
+        await db.doQuery(
+            'INSERT IGNORE INTO index_addresses (id, address, block_index) VALUES ' +
+            chunk.map(() => '(?, ?, ?)').join(', '), chunk.flat());
 
     if(typeof db.probeRecoveryPending === 'function' && await db.probeRecoveryPending()){
         for(const address of missing)
@@ -101,27 +111,28 @@ async function loadPreferences(handler, addresses, data){
     }
     if(addresses.length === 0) return preferences;
 
-    let args = addresses.slice();
-    args.push('valid');
     let scope = '';
+    let tail = ['valid'];
     if(!handler.util.isNull(data['ACTION_INDEX']) && handler.util.isNumeric(data['ACTION_INDEX'])){
         scope = ' AND a1.action_index < ?';
-        args.push(data['ACTION_INDEX']);
+        tail.push(data['ACTION_INDEX']);
     } else if(!handler.util.isNull(data['BLOCK_INDEX']) && handler.util.isNumeric(data['BLOCK_INDEX'])){
         scope = ' AND t1.block_index < ?';
-        args.push(data['BLOCK_INDEX']);
+        tail.push(data['BLOCK_INDEX']);
     }
-    let rows = await handler.indexerDb.doQuery(
-        `SELECT ia.address, a1.fee_preference, a1.require_memo, a1.dispenser_preference
+    let rows = [];
+    for(const chunk of chunks(addresses))
+        rows.push(...await handler.indexerDb.doQuery(
+            `SELECT ia.address, a1.fee_preference, a1.require_memo, a1.dispenser_preference
            FROM addresses a1
            INNER JOIN actions a2 ON a1.action_index=a2.action_index
            INNER JOIN transactions t1 ON t1.tx_index=a2.tx_index
            INNER JOIN index_statuses s1 ON s1.id=a1.status_id
            INNER JOIN index_addresses ia ON ia.id=t1.source_id
-          WHERE ia.address IN (` + marks(addresses) + `)
+          WHERE ia.address IN (` + marks(chunk) + `)
             AND (a2.action_format IS NULL OR a2.action_format!=1)
             AND s1.status=?` + scope + `
-          ORDER BY ia.id, a1.action_index ASC`, args);
+          ORDER BY ia.id, a1.action_index ASC`, chunk.concat(tail)));
     let requested = new Map();
     for(const address of addresses){
         let key = String(address).toLowerCase();
@@ -141,8 +152,8 @@ async function loadPreferences(handler, addresses, data){
     return preferences;
 }
 
-// Address ids and preferences in two bulk reads when every destination is well formed, and
-// above the touched-key gate when the rest are present but malformed: those legs fail their
+// Address ids and preferences in bulk reads when every destination is well formed, and above
+// the malformed-destination bulk gate when the rest are present but malformed: those legs fail their
 // format check and are written with no address id. Otherwise one read per destination.
 async function loadDestinationContext(handler, destinations, data){
     let wellFormed = bulkSendDb(handler)
@@ -150,7 +161,8 @@ async function loadDestinationContext(handler, destinations, data){
         : null;
     let bulk = wellFormed !== null && (wellFormed.length === destinations.length ||
         (destinations.every((address) => !handler.util.isNull(address)) &&
-            touchedKeyCapActive(handler.config, data['BLOCK_INDEX'])));
+            gateRegistry.activeAt(MALFORMED_SEND_BULK_GATE, handler.config['NETWORK'], handler.config['COIN'],
+                Number(data['BLOCK_INDEX']), null)));
     if(bulk){
         let accepted = new Set(wellFormed);
         let unregistered = wellFormed.length === destinations.length ? null
@@ -214,16 +226,20 @@ async function loadControllerPolicies(handler, addressIds, ticks, data){
         tail.push(blockIndex);
     }
     let fields = 'action_class, action_index, contract_index, is_unbind, cooldown_end_block';
-    let tokenRows = tokenSubjects.length === 0 ? [] : await handler.indexerDb.doQuery(
-        'SELECT tick_id AS subject_id, ' + fields +
-        ' FROM token_controllers WHERE tick_id IN (' + marks(tokenSubjects) +
-        ") AND action_class IN ('transfer','all')" + scope +
-        ' ORDER BY tick_id, action_index ASC', tokenSubjects.concat(tail));
-    let addressRows = addressSubjects.length === 0 ? [] : await handler.indexerDb.doQuery(
-        'SELECT address_id AS subject_id, ' + fields +
-        ' FROM address_controllers WHERE address_id IN (' + marks(addressSubjects) +
-        ") AND action_class IN ('transfer','all')" + scope +
-        ' ORDER BY address_id, action_index ASC', addressSubjects.concat(tail));
+    let tokenRows = [];
+    for(const chunk of chunks(tokenSubjects))
+        tokenRows.push(...await handler.indexerDb.doQuery(
+            'SELECT tick_id AS subject_id, ' + fields +
+            ' FROM token_controllers WHERE tick_id IN (' + marks(chunk) +
+            ") AND action_class IN ('transfer','all')" + scope +
+            ' ORDER BY tick_id, action_index ASC', chunk.concat(tail)));
+    let addressRows = [];
+    for(const chunk of chunks(addressSubjects))
+        addressRows.push(...await handler.indexerDb.doQuery(
+            'SELECT address_id AS subject_id, ' + fields +
+            ' FROM address_controllers WHERE address_id IN (' + marks(chunk) +
+            ") AND action_class IN ('transfer','all')" + scope +
+            ' ORDER BY address_id, action_index ASC', chunk.concat(tail)));
     let tokenControllers = effectiveControllers(tokenRows, tokenSubjects, blockIndex);
     let addressControllers = effectiveControllers(addressRows, addressSubjects, blockIndex);
     let noControllers = [...tokenControllers.values(), ...addressControllers.values()]
@@ -363,23 +379,27 @@ module.exports = {
             for(const destination of destinations) balances[destination] = {};
             if(destinations.length === 0) return balances;
 
-            let args = destinations.slice();
             let scope = '';
+            let tail = [];
             if(!this.util.isNull(data['ACTION_INDEX']) && this.util.isNumeric(data['ACTION_INDEX'])){
                 scope = ' AND m.action_index < ?';
-                args.push(data['ACTION_INDEX']);
+                tail.push(data['ACTION_INDEX']);
             } else if(!this.util.isNull(data['BLOCK_INDEX']) && this.util.isNumeric(data['BLOCK_INDEX'])){
                 scope = ' AND a.block_index <= ?';
-                args.push(data['BLOCK_INDEX']);
+                tail.push(data['BLOCK_INDEX']);
             }
-            let sql = (table) => `SELECT ia.address, m.tick_id, m.amount
+            let sql = (table, chunk) => `SELECT ia.address, m.tick_id, m.amount
                 FROM ${table} m
                 INNER JOIN actions a ON a.action_index=m.action_index
                 INNER JOIN tokens t ON t.tick_id=m.tick_id
                 INNER JOIN index_addresses ia ON ia.id=m.address_id
-                WHERE ia.address IN (` + marks(destinations) + ')' + scope;
-            let credits = await this.indexerDb.doQuery(sql('credits'), args.slice());
-            let debits = await this.indexerDb.doQuery(sql('debits'), args.slice());
+                WHERE ia.address IN (` + marks(chunk) + ')' + scope;
+            let credits = [];
+            let debits = [];
+            for(const chunk of chunks(destinations)){
+                credits.push(...await this.indexerDb.doQuery(sql('credits', chunk), chunk.concat(tail)));
+                debits.push(...await this.indexerDb.doQuery(sql('debits', chunk), chunk.concat(tail)));
+            }
             let creditTicks = new Map();
             let requested = new Map();
             for(const address of destinations){

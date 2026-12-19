@@ -25,9 +25,15 @@ const { SOURCE, useBatchHarness } = require('./helpers/batch_harness.js');
 
 const LIMIT = 'touched_key_cap_activation.MAX_TOUCHED_KEYS_PER_TX';
 const ADDR = 'mjrCrhL4qjKo1oGYJb78Lp8GoBiF6yFTZM';
+const CAPPED = { network: 'testnet', height: 200000 };
+const UNCAPPED = [
+    { network: 'mainnet', height: 981500 },
+    { network: 'testnet', height: 5418100 },
+];
+const LARGE_COUNTS = [1001, 8000, 20000];
 
-let indexer, handler;
-const bind = (h) => { ({ indexer, handler } = h); };
+let indexer, actionsCtx, handler;
+const bind = (h) => { ({ indexer, actionsCtx, handler } = h); };
 
 // A FORMAT 1 SEND sub-command of `legs` legs of TEST to one address.
 function send(legs){
@@ -37,7 +43,7 @@ function send(legs){
     return fields.join('|');
 }
 
-async function run(commands, network = 'regtest', height = 100){
+async function run(commands, { network = 'regtest', height = 100 } = {}){
     indexer.config.NETWORK = network;
     indexer.config.COIN = 'BTC';
     indexer.indexerDb.isActionAllowed.resolves(true);
@@ -55,14 +61,14 @@ describe('BATCH SEND leg tally @regression @tier3', function () {
 
     it('refuses a BATCH whose SEND sub-commands carry more legs than the cap together', async function () {
         const half = gateRegistry.get(LIMIT) / 2 + 1;
-        const data = await run([send(half), send(half)]);
+        const data = await run([send(half), send(half)], CAPPED);
         assert.strictEqual(data.STATUS, 'invalid: BATCH (too many legs)');
         assert.strictEqual(indexer.indexerDb.createBatch.firstCall.args[0].STATUS, 'invalid: BATCH (too many legs)');
     });
 
     it('admits SEND sub-commands that together carry exactly the cap', async function () {
         const half = gateRegistry.get(LIMIT) / 2;
-        const data = await run([send(half), send(half)]);
+        const data = await run([send(half), send(half)], CAPPED);
         assert.notStrictEqual(data.STATUS, 'invalid: BATCH (too many legs)');
     });
 
@@ -70,7 +76,7 @@ describe('BATCH SEND leg tally @regression @tier3', function () {
         const junk = ['SEND', 'send|', 'SEND|zz|TEST|1', 'SEND|999|a|b|c', 'SEND|"2"|x', 'SEND|1|||||', 'xfer|0|TEST|1|' + ADDR];
         const reader = sinon.spy(sendLegs, 'pushSendLegs');
         try {
-            const data = await run(junk);
+            const data = await run(junk, CAPPED);
             assert.notStrictEqual(data.STATUS, 'invalid: BATCH (too many legs)');
             assert.ok(indexer.indexerDb.createBatch.calledOnce, 'the BATCH is recorded');
             assert.ok(reader.thisValues.filter((self) => self === null).length >= 6, 'the tally read every SEND');
@@ -81,7 +87,18 @@ describe('BATCH SEND leg tally @regression @tier3', function () {
 
     it('leaves the same BATCH to its sub-commands below the testnet activation', async function () {
         const half = gateRegistry.get(LIMIT) / 2 + 1;
-        const data = await run([send(half), send(half)], 'testnet', 166099);
+        const data = await run([send(half), send(half)], { network: 'testnet', height: 166099 });
         assert.notStrictEqual(data.STATUS, 'invalid: BATCH (too many legs)');
     });
+
+    for(const venue of UNCAPPED){
+        for(const count of LARGE_COUNTS){
+            it('dispatches ' + count + ' SEND legs on uncapped ' + venue.network, async function () {
+                const data = await run([send(count)], venue);
+                assert.strictEqual(data.STATUS, 'valid');
+                assert.strictEqual(actionsCtx.processAction.callCount, 1);
+                assert.strictEqual(actionsCtx.processAction.firstCall.args[1].length, count * 2 + 3);
+            });
+        }
+    }
 });

@@ -24,6 +24,12 @@ const gateRegistry = require('../../../../../src/consensus/gate_registry');
 const { freshAirdrop } = require('./helpers/airdrop_fixtures.js');
 
 const LIMIT = 'touched_key_cap_activation.MAX_TOUCHED_KEYS_PER_TX';
+const CAPPED = { network: 'testnet', height: 200000 };
+const UNCAPPED = [
+    { network: 'mainnet', height: 981500 },
+    { network: 'testnet', height: 5418100 },
+];
+const LARGE_COUNTS = [1001, 8000, 20000];
 
 function members(count){
     return Array.from({ length: count }, (_, i) => 'member' + i);
@@ -69,14 +75,14 @@ describe('AIRDROP touched-key cap @regression @tier1', function () {
     afterEach(function () { sinon.restore(); });
 
     it('pays an AIRDROP that reaches exactly the cap', async function () {
-        const { data, statuses } = await run(gateRegistry.get(LIMIT));
+        const { data, statuses } = await run(gateRegistry.get(LIMIT), CAPPED);
         assert.strictEqual(data.STATUS, 'valid');
         assert.deepStrictEqual(statuses, ['valid']);
     });
 
     it('refuses the whole AIRDROP once its legs together reach past the cap', async function () {
         const half = gateRegistry.get(LIMIT) / 2 + 1;
-        const { data, statuses, writes } = await run(half, { legs: 2 });
+        const { data, statuses, writes } = await run(half, { legs: 2, ...CAPPED });
         assert.strictEqual(data.STATUS, 'invalid: AIRDROP (too many recipients)');
         assert.deepStrictEqual(statuses, ['invalid: AIRDROP (too many recipients)']);
         const names = writes.map(([name]) => name);
@@ -91,9 +97,20 @@ describe('AIRDROP touched-key cap @regression @tier1', function () {
         assert.deepStrictEqual(statuses, ['valid', 'valid']);
     });
 
+    for(const venue of UNCAPPED){
+        for(const count of LARGE_COUNTS){
+            it('applies ' + count + ' recipients on uncapped ' + venue.network, async function () {
+                const { db, data, statuses } = await run(count, venue);
+                assert.strictEqual(data.STATUS, 'valid');
+                assert.deepStrictEqual(statuses, ['valid']);
+                assert.strictEqual(db.createCredit.callCount, count + 1);
+            });
+        }
+    }
+
     it('records an under-cap AIRDROP with a refused leg the same above and below the activation', async function () {
         const shape = { legs: 3, ticks: ['TEST', 'NOPE', 'TEST'] };
-        const above = await run(40, shape);
+        const above = await run(40, { ...shape, ...CAPPED });
         const below = await run(40, { ...shape, network: 'testnet', height: 166099 });
         const legs = above.writes.filter(([name]) => name === 'createAirdrop').map(([, args]) => JSON.parse(args)[0].STATUS);
         assert.deepStrictEqual(legs, ['valid', 'invalid: TICK (unknown)', 'valid']);

@@ -31,6 +31,14 @@ const { getLogger } = require('../../observability/index.js');
 
 const TICK_NORMALIZE_KEY = 'tick_normalize_activation.TICK_NORMALIZE_ACTIVATION';
 const LEGACY_UNIQUE_TICK_PREFIX = 200;
+const SMT_NAME_QUERY_CHUNK_SIZE = 500;
+
+function chunks(values){
+    let out = [];
+    for(let offset = 0; offset < values.length; offset += SMT_NAME_QUERY_CHUNK_SIZE)
+        out.push(values.slice(offset, offset + SMT_NAME_QUERY_CHUNK_SIZE));
+    return out;
+}
 
 function missingSmtIds(cache, ids){
     let groups = new Map();
@@ -152,14 +160,18 @@ module.exports = {
         let missingTicks = missingSmtIds(this._smtTickNameCache, tickIds);
         if(missingAddresses.size > 0){
             let ids = Array.from(missingAddresses.values(), (group) => group[0]);
-            let rows = await this.doQueryStrict('SELECT id, address FROM index_addresses WHERE id IN (' +
-                ids.map(() => '?').join(',') + ')', ids);
+            let rows = [];
+            for(const chunk of chunks(ids))
+                rows.push(...await this.doQueryStrict('SELECT id, address FROM index_addresses WHERE id IN (' +
+                    chunk.map(() => '?').join(',') + ')', chunk));
             cacheSmtRows(this._smtAddressNameCache, missingAddresses, rows, 'address');
         }
         if(missingTicks.size > 0){
             let ids = Array.from(missingTicks.values(), (group) => group[0]);
-            let rows = await this.doQueryStrict('SELECT id, tick FROM index_tickers WHERE id IN (' +
-                ids.map(() => '?').join(',') + ')', ids);
+            let rows = [];
+            for(const chunk of chunks(ids))
+                rows.push(...await this.doQueryStrict('SELECT id, tick FROM index_tickers WHERE id IN (' +
+                    chunk.map(() => '?').join(',') + ')', chunk));
             cacheSmtRows(this._smtTickNameCache, missingTicks, rows, 'tick');
         }
         return {

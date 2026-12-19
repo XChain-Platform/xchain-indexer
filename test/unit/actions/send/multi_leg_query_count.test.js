@@ -67,16 +67,18 @@ function sortedBalances(rows){
     return rows.sort((a, b) => a.address.localeCompare(b.address) || a.tick.localeCompare(b.tick));
 }
 
-function assertOneStatement(result, prefix){
-    assert.strictEqual(result.statements.filter((sql) => sql.startsWith(prefix)).length, 1);
+function assertStatementCount(result, prefix, count){
+    assert.strictEqual(result.statements.filter((sql) => sql.startsWith(prefix)).length, count);
 }
 
-function assertBulkStatementShape(result){
-    assertOneStatement(result, 'SELECT id, address FROM index_addresses WHERE id IN');
-    assertOneStatement(result, 'SELECT id, tick FROM index_tickers WHERE id IN');
-    assertOneStatement(result, 'INSERT INTO sends');
-    assertOneStatement(result, 'INSERT INTO credits');
-    assertOneStatement(result, 'INSERT INTO debits');
+function assertBulkStatementShape(result, count){
+    const chunks = Math.ceil(count / 500);
+    assertStatementCount(result, 'SELECT id, address FROM index_addresses WHERE id IN',
+        Math.ceil((count + 1) / 500));
+    assertStatementCount(result, 'SELECT id, tick FROM index_tickers WHERE id IN', 1);
+    assertStatementCount(result, 'INSERT INTO sends', chunks);
+    assertStatementCount(result, 'INSERT INTO credits', chunks);
+    assertStatementCount(result, 'INSERT INTO debits', 1);
 }
 
 async function runSend(count, options = {}){
@@ -289,20 +291,19 @@ describe('SEND multi-leg statement bound @regression @tier1', function () {
         sinon.restore();
     });
 
-    it('uses the same statement count for 10 and 1,000 legs and preserves base rows', async function () {
+    it('bounds statement growth by fixed-size chunks and preserves base rows', async function () {
         assert.strictEqual(fixture.base_commit, '4521db406554d70dcaa61d907cf2497d2bd40bcc');
         let ten = await runSend(10);
         let thousand = await runSend(1000);
 
         assert.strictEqual(ten.status, 'valid');
         assert.strictEqual(thousand.status, 'valid');
-        assert.ok(thousand.statementCount <= ten.statementCount,
+        assert.ok(thousand.statementCount <= 2 * ten.statementCount,
             `1,000 legs used ${thousand.statementCount} statements; 10 legs used ${ten.statementCount}`);
-        assert.strictEqual(thousand.statementCount, ten.statementCount);
 
         for(const [count, result] of [[10, ten], [1000, thousand]]){
             assert.deepStrictEqual(result.rows, fixture.cases[String(count)]);
-            assertBulkStatementShape(result);
+            assertBulkStatementShape(result, count);
         }
     });
 
@@ -322,17 +323,18 @@ describe('SEND multi-leg statement bound @regression @tier1', function () {
         assert.strictEqual(result.statements.filter((sql) => sql.startsWith('INSERT INTO sends')).length, 1);
     });
 
-    it('keeps controller policy statements constant while running every leg guard', async function () {
+    it('chunks controller policy statements while running every leg guard', async function () {
         let ten = await runSend(10, { controllers: true });
         let thousand = await runSend(1000, { controllers: true });
 
-        assert.strictEqual(thousand.statementCount, ten.statementCount,
+        assert.ok(thousand.statementCount <= 2 * ten.statementCount,
             `controlled 1,000 legs used ${thousand.statementCount} statements; 10 legs used ${ten.statementCount}`);
         assert.strictEqual(ten.guardCalls, 30);
         assert.strictEqual(thousand.guardCalls, 3000);
-        for(const result of [ten, thousand]){
+        for(const [count, result] of [[10, ten], [1000, thousand]]){
             assert.strictEqual(result.statements.filter((sql) => sql.includes('FROM token_controllers')).length, 1);
-            assert.strictEqual(result.statements.filter((sql) => sql.includes('FROM address_controllers')).length, 1);
+            assert.strictEqual(result.statements.filter((sql) => sql.includes('FROM address_controllers')).length,
+                Math.ceil((count + 1) / 500));
             assert.strictEqual(result.statements.filter((sql) => sql.includes('one controller policy')).length, 0);
         }
     });
