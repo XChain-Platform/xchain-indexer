@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.6] - 2026-12-19
+
+### Changed
+
+- Remove the per-transaction recipient cap while preserving released activation history.
+- End the testnet recipient limit ahead of each observed chain tip.
+
+### Fixed
+
+- Keep malformed SEND handling history preserving across the split destination checks.
+
 ## [1.0.5] - 2026-12-17
 
 ### Added
