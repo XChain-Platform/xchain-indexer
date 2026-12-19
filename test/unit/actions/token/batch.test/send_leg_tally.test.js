@@ -25,10 +25,10 @@ const { SOURCE, useBatchHarness } = require('./helpers/batch_harness.js');
 
 const LIMIT = 'touched_key_cap_activation.MAX_TOUCHED_KEYS_PER_TX';
 const ADDR = 'mjrCrhL4qjKo1oGYJb78Lp8GoBiF6yFTZM';
-const CAPPED = { network: 'testnet', height: 200000 };
+const CAPPED = { network: 'testnet', height: 167000 };
 const UNCAPPED = [
     { network: 'mainnet', height: 981500 },
-    { network: 'testnet', height: 5418100 },
+    { network: 'testnet', height: 167500 },
 ];
 const LARGE_COUNTS = [1001, 8000, 20000];
 

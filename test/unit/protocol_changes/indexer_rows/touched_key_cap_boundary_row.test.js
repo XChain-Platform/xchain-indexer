@@ -20,9 +20,9 @@ const DEACTIVATION = 'touched_key_cap_deactivation.TOUCHED_KEY_CAP_DEACTIVATION'
 const LIMIT = 'touched_key_cap_activation.MAX_TOUCHED_KEYS_PER_TX';
 const BULK = 'malformed_send_bulk_activation.MALFORMED_SEND_BULK_ACTIVATION';
 const TESTNET = {
-    BTC: { activation: 166300, deactivation: 5418100 },
+    BTC: { activation: 166300, deactivation: 167500 },
     LTC: { activation: UNPINNED, deactivation: UNPINNED },
-    DOGE: { activation: 68166900, deactivation: 68205500 },
+    DOGE: { activation: 68166900, deactivation: 68199700 },
 };
 const BULK_HEIGHTS = {
     mainnet: { BTC: 981500, LTC: 3235500, DOGE: 6512500 },

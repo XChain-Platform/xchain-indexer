@@ -196,9 +196,9 @@ addGate('touched_key_cap_deactivation.TOUCHED_KEY_CAP_DEACTIVATION', 'height', {
     'BTC:mainnet': UNPINNED,
     'LTC:mainnet': UNPINNED,
     'DOGE:mainnet': UNPINNED,
-    'BTC:testnet': 5418100,
+    'BTC:testnet': 167500,
     'LTC:testnet': UNPINNED,
-    'DOGE:testnet': 68205500,
+    'DOGE:testnet': 68199700,
     testnet: UNARMED,
     regtest: 1,
 });
