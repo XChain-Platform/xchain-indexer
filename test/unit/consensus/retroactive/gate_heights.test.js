@@ -37,6 +37,8 @@ const RULESET_GATE = 'train_activation.TRAIN_ACTIVATION';
 const LEGACY_WINDOW = 'vm_token_info_legacy_window.VM_TOKEN_INFO_LEGACY_WINDOW_END';
 const FIXED_BALANCE_NOTATION =
     'vm_balance_snapshot_fixed_notation.VM_BALANCE_SNAPSHOT_FIXED_NOTATION';
+const MALFORMED_SEND_BULK_ACTIVATION =
+    'malformed_send_bulk_activation.MALFORMED_SEND_BULK_ACTIVATION';
 const LAUNCH_VALIDATOR_SET_ACTIVATION =
     'launch_validator_set.LAUNCH_VALIDATOR_SET_ACTIVATION';
 const LAUNCH_VALIDATOR_SET_LIFT_HEIGHT =
@@ -142,6 +144,7 @@ describe('retroactive gate height map @regression @tier1', function(){
         assert.deepStrictEqual(HISTORY_PRESERVING_GATES, [
             LEGACY_WINDOW,
             FIXED_BALANCE_NOTATION,
+            MALFORMED_SEND_BULK_ACTIVATION,
             LAUNCH_VALIDATOR_SET_ACTIVATION,
             LAUNCH_VALIDATOR_SET_LIFT_HEIGHT,
         ]);

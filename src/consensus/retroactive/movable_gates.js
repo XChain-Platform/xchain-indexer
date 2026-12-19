@@ -20,6 +20,8 @@ const MOVABLE_GATES = Object.freeze([]);
 const HISTORY_PRESERVING_GATES = Object.freeze([
     'vm_token_info_legacy_window.VM_TOKEN_INFO_LEGACY_WINDOW_END',
     'vm_balance_snapshot_fixed_notation.VM_BALANCE_SNAPSHOT_FIXED_NOTATION',
+    // Preserve the released 1.0.2 touched-key cap heights under the split malformed-SEND name.
+    'malformed_send_bulk_activation.MALFORMED_SEND_BULK_ACTIVATION',
     // Preserve gates that guard behavior no history exercised before their activation heights.
     'launch_validator_set.LAUNCH_VALIDATOR_SET_ACTIVATION',
     'launch_validator_set.LAUNCH_VALIDATOR_SET_LIFT_HEIGHT',
