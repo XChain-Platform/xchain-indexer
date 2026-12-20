@@ -1322,6 +1322,16 @@
       "ROLLCALL epoch close (\u00a73.4) when the close does not run at all is a no-op at a block that closes no epoch",
       "ROLLCALL epoch close (\u00a73.4) when the close does not run at all is a no-op off BTC, where no stake row lives"
     ],
+    "0ead9923f43669db": [
+      "AnchorRecovery price tombstone carrier guard @regression @tier1 applies a tombstone to a populated table when an earlier batch carried the key",
+      "AnchorRecovery price tombstone carrier guard @regression @tier1 applies a tombstone whose carrier row recovery quarantined",
+      "AnchorRecovery price tombstone carrier guard @regression @tier1 applies each tombstone of a key archived, retracted, republished and retracted again",
+      "AnchorRecovery price tombstone carrier guard @regression @tier1 counts an applicable tombstone in a dry run and writes nothing",
+      "AnchorRecovery price tombstone carrier guard @regression @tier1 keeps a mirror-fed row when no earlier batch carried the tombstoned key",
+      "AnchorRecovery price tombstone carrier guard @regression @tier1 keeps a row its own archive writes beside a tombstone for the same key",
+      "AnchorRecovery price tombstone carrier guard @regression @tier1 keeps a tombstoned row whose only carrier failed verification and names the failure",
+      "AnchorRecovery price tombstone carrier guard @regression @tier1 keeps the row an earlier head at the same seq wrote when a second head tombstones it"
+    ],
     "0ef5583765eab080": [
       "repair-validator-stats missed_count @regression a legacy row re-derives through the same routine the reorg recompute uses",
       "repair-validator-stats missed_count @regression an empty pin charges nobody",
@@ -23007,7 +23017,7 @@
   "scripts": {
     "test": {
       "fileCount": 1867,
-      "titleCount": 17782,
+      "titleCount": 17790,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -24659,6 +24669,7 @@
         "test/unit/recovery/recovery_driver_tieorder.test.js": "afe91c9de44e3786",
         "test/unit/recovery/recovery_hub_local_ids.test.js": "4c3305638b075e0d",
         "test/unit/recovery/recovery_pending_rollback.test.js": "ffd3458e0bcdeccb",
+        "test/unit/recovery/recovery_price_tombstone_guard.test.js": "0ead9923f43669db",
         "test/unit/recovery/recovery_reward_derive_block.test.js": "aecd5f3b6277cb8f",
         "test/unit/recovery/recovery_stub_columns.test.js": "11ba414b73ec82b8",
         "test/unit/recovery/recovery_v3_fold_wrapper.test.js": "8eaa90408ac98dc5",
@@ -25277,7 +25288,7 @@
     },
     "test:regression": {
       "fileCount": 1429,
-      "titleCount": 14034,
+      "titleCount": 14042,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -26547,6 +26558,7 @@
         "test/unit/recovery/recovery_driver_tieorder.test.js": "afe91c9de44e3786",
         "test/unit/recovery/recovery_hub_local_ids.test.js": "4c3305638b075e0d",
         "test/unit/recovery/recovery_pending_rollback.test.js": "ffd3458e0bcdeccb",
+        "test/unit/recovery/recovery_price_tombstone_guard.test.js": "0ead9923f43669db",
         "test/unit/recovery/recovery_reward_derive_block.test.js": "aecd5f3b6277cb8f",
         "test/unit/recovery/recovery_stub_columns.test.js": "11ba414b73ec82b8",
         "test/unit/recovery/row_source.test.js": "10e82ef418788e4b",
@@ -26712,7 +26724,7 @@
     },
     "test:regression:fast": {
       "fileCount": 807,
-      "titleCount": 8042,
+      "titleCount": 8050,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -27429,6 +27441,7 @@
         "test/unit/recovery/recovery_driver_tieorder.test.js": "afe91c9de44e3786",
         "test/unit/recovery/recovery_hub_local_ids.test.js": "4c3305638b075e0d",
         "test/unit/recovery/recovery_pending_rollback.test.js": "ffd3458e0bcdeccb",
+        "test/unit/recovery/recovery_price_tombstone_guard.test.js": "0ead9923f43669db",
         "test/unit/recovery/recovery_reward_derive_block.test.js": "aecd5f3b6277cb8f",
         "test/unit/recovery/recovery_stub_columns.test.js": "11ba414b73ec82b8",
         "test/unit/recovery/row_source.test.js": "10e82ef418788e4b",
@@ -27525,7 +27538,7 @@
     },
     "test:regression:full": {
       "fileCount": 1429,
-      "titleCount": 14034,
+      "titleCount": 14042,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -28795,6 +28808,7 @@
         "test/unit/recovery/recovery_driver_tieorder.test.js": "afe91c9de44e3786",
         "test/unit/recovery/recovery_hub_local_ids.test.js": "4c3305638b075e0d",
         "test/unit/recovery/recovery_pending_rollback.test.js": "ffd3458e0bcdeccb",
+        "test/unit/recovery/recovery_price_tombstone_guard.test.js": "0ead9923f43669db",
         "test/unit/recovery/recovery_reward_derive_block.test.js": "aecd5f3b6277cb8f",
         "test/unit/recovery/recovery_stub_columns.test.js": "11ba414b73ec82b8",
         "test/unit/recovery/row_source.test.js": "10e82ef418788e4b",

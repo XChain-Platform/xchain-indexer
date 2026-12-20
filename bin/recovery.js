@@ -177,7 +177,7 @@ class AnchorRecovery {
     async run(){
         let report = { batches: 0, verified: 0, failed: [], matches: 0, snapshots: 0,
                        calls: 0, rewards: 0, bridges: 0, policies: 0, lists: 0,
-                       checkpoints: 0, prices: 0, tombstones: 0 };
+                       checkpoints: 0, prices: 0, tombstones: 0, tombstones_skipped: 0 };
 
         this.log('recovery: archive-backed hub mirrors: ' + ANCHOR_RECOVERY_TABLES.join(', '));
 
@@ -221,17 +221,19 @@ class AnchorRecovery {
             return report;
         }
 
+        let priceLedger = checkpointPrice.createPriceLedger();
         for(let v1 of v1s){
             report.batches++;
             let batchSeq = Number(v1.match_batch_seq);
             try {
                 let archive = await this.verifyBatch(v1);
+                let tombstones = checkpointPrice.planTombstones(priceLedger, batchSeq, archive);
                 // The anchor txid is not in the archive blob, but it IS recoverable at
                 // rebuild time: it is the DOGE transaction hash of this v1 ANCHOR action.
                 // Populate it so a recovery-fed mirror matches a mirror-fed one, where the
                 // hub backfills anchor_txid on publish (hub_db_sync COALESCE upgrade path).
                 let anchorTxid = await this.anchorTxid(v1.action_index);
-                if(!this.dryRun) await this.rebuild(archive, report, v1.network, anchorTxid);
+                if(!this.dryRun) await this.rebuild(archive, report, v1.network, anchorTxid, tombstones.apply);
                 else {
                     report.matches   += archive.matches.length;
                     report.calls     += (archive.calls || []).length;
@@ -242,13 +244,17 @@ class AnchorRecovery {
                     report.lists    += (archive.list_snapshots || []).length;
                     report.checkpoints += (archive.state_checkpoints || []).length;
                     report.prices      += (archive.price_snapshots || []).length;
-                    report.tombstones  += (archive.price_tombstones || []).length;
+                    report.tombstones  += tombstones.apply.length;
                 }
+                checkpointPrice.recordAcceptedBatch(priceLedger, batchSeq, archive);
+                report.tombstones_skipped += tombstones.skipped.length;
+                this.logSkippedTombstones(batchSeq, tombstones.skipped);
                 report.verified++;
                 this.log('recovery: batch ' + batchSeq + ' OK (' + recoveryTableLogFromArchive(archive) + ', ' +
                          ((archive.rewards || []).length) + ' rewards, ' +
                          ((archive.price_tombstones || []).length) + ' tombstones)');
             } catch(e){
+                checkpointPrice.recordFailedBatch(priceLedger, batchSeq);
                 report.failed.push({ batch_seq: batchSeq, reason: e.message });
                 this.log('recovery: batch ' + batchSeq + ' FAILED: ' + e.message);
             }
@@ -256,9 +262,17 @@ class AnchorRecovery {
 
         this.log('recovery: ' + report.verified + '/' + report.batches + ' batches verified, ' +
                  recoveryTableLogFromReport(report) + ', ' + report.rewards + ' reward rows, ' +
-                 report.tombstones + ' price tombstones' +
+                 report.tombstones + ' price tombstones, ' + report.tombstones_skipped + ' kept' +
                  (this.dryRun ? ' (dry run, nothing written)' : ''));
         return report;
+    }
+
+    // One line per batch naming at most five keys, so a large archive cannot flood the log.
+    logSkippedTombstones(batchSeq, skipped){
+        if(skipped.length === 0) return;
+        let named = skipped.slice(0, 5).map(s => s.key + ' (' + s.reason + ')').join(', ');
+        this.log('recovery: batch ' + batchSeq + ' kept ' + skipped.length + ' price tombstone key(s): ' + named +
+                 (skipped.length > 5 ? ', +' + (skipped.length - 5) + ' more' : ''));
     }
 
     // ── Per-batch verification ──────────────────────────────────────────────────
@@ -953,7 +967,7 @@ class AnchorRecovery {
     // outside a transaction (so a failed INSERT here used to leave the batch reported OK with
     // rows silently missing) and re-throws inside one, which is what this per-batch rollback
     // then acts on. A DR tool must never report a batch verified when its rows did not land.
-    async rebuild(archive, report, network, anchorTxid = null){
+    async rebuild(archive, report, network, anchorTxid = null, tombstones = []){
         let rewards = archive.rewards || [];
         // Hoisted ahead of every write: a batch that cannot restore its rewards must fail
         // before it half-writes its matches, which is the exact partial-batch shape the
@@ -974,7 +988,7 @@ class AnchorRecovery {
         try {
             dogeTx = await this.begin(this.db);
             btcTx  = (rewards.length > 0) ? await this.begin(this.btcDb) : false;
-            await this.writeBatch(archive, delta, network, anchorTxid, rewards);
+            await this.writeBatch(archive, delta, network, anchorTxid, rewards, tombstones);
             if(dogeTx) await this.db.commitTransaction();
             if(btcTx)  await this.btcDb.commitTransaction();
         } catch(e){
@@ -1006,7 +1020,7 @@ class AnchorRecovery {
             [...heights, ...keyValues]);
     }
 
-    async writeBatch(archive, report, network, anchorTxid, rewards){
+    async writeBatch(archive, report, network, anchorTxid, rewards, tombstones = []){
         // Archived ids are hub-local provenance, so recovery never binds them into
         // mirror primary keys. Each table lands on its natural key under a local
         // AUTO_INCREMENT surrogate, matching hub_db_sync and the modular writers.
@@ -1018,7 +1032,7 @@ class AnchorRecovery {
         }
         await bridgePolicy.writeArchive(this.db, archive, report);
         await listShareRecovery.writeArchive(this.db, archive, report);
-        await checkpointPrice.writeArchive(this.db, archive, report);
+        await checkpointPrice.writeArchive(this.db, archive, report, tombstones);
         for(let m of archive.matches){
             let existing = await this.db.doQuery(
                 'SELECT match_id FROM cross_chain_matches WHERE match_id = ? LIMIT 1', [m.match_id]);
