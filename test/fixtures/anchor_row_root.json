@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "leaf_preimage": "0x00 || XCAROW || 0x00 || 1 || 0x00 || KIND || 0x00 || ROW_JSON",
+  "rows": [
+    ["matches", {"match_index":"m1","give_amount":"1.00000000"}],
+    ["matches", {"match_index":"m2","give_amount":"2.00000000"}],
+    ["calls", {"call_index":"c1","method":"settle"}],
+    ["rewards", {"reward_index":"r1","amount":"3.00000000"}],
+    ["bridge_transfers", {"transfer_index":"b1","tick":"XBTC"}],
+    ["policy_snapshots", {"tick":"XBTC","policy_hash":"1111111111111111111111111111111111111111111111111111111111111111"}],
+    ["state_checkpoints", {"chain":"BTC","block_index":100}],
+    ["capability_snapshots", {"capability":"archive_publish","snapshot_block":100}]
+  ],
+  "leaves": [
+    "bf69c8f248ce312fdef9f0a617bf857a6f969c698cb71aadd3b2d687922e6bd0",
+    "f4410b0da5a5a5fa69cca21f81eef2365ced5d4467ed53a89471447d441c797e",
+    "fe12a38218809252d9af738933149226eb7686a7e3cbc6ac79dbaa63369587c0",
+    "15cf99ada50111e8446a27eccf4290d2b3d134cbbf20e32895b5af5188a488f7",
+    "3b2509f17270771a609bd2a3fdc64586688b92977021821fa3662a2ae879c393",
+    "26fb593f1f4043cb67fc298317c292e23353628549212f1406209949524f4486",
+    "2662af7811e59ed084975c19859812cf7714597cfacf6fecc2d5af89b12c815d",
+    "c46e0c7f9b81d02888edf98fe1e0207507af4c24659e1815c3b3d768fb30d59c"
+  ],
+  "roots": {
+    "1": "bf69c8f248ce312fdef9f0a617bf857a6f969c698cb71aadd3b2d687922e6bd0",
+    "2": "598355d96279b9b0003201070e396dd0436373f6bf8dea2a0ab6ba652c910b12",
+    "3": "201394dd5cb17f9efe535fd664fdf32f4550f514a3b28756d9f25fb13afa5335",
+    "5": "5a2df063410e723b90937a1ee1a2382e5e4113231e2096d4361848e6110bb89b",
+    "8": "d4c7efe805d2510ec8a60819cc3fb70fd0eee3f5232901b5c0cf9ccf34c78cdc"
+  },
+  "proofs": {
+    "1": {"index":0,"siblings":[]},
+    "2": {"index":1,"siblings":["bf69c8f248ce312fdef9f0a617bf857a6f969c698cb71aadd3b2d687922e6bd0"]},
+    "3": {"index":2,"siblings":["7d0eefdcd395118b3a5c35e09d967d4c8f3ccc6db2a7ba96fbb4a9689d9151dd","598355d96279b9b0003201070e396dd0436373f6bf8dea2a0ab6ba652c910b12"]},
+    "5": {"index":4,"siblings":["7d0eefdcd395118b3a5c35e09d967d4c8f3ccc6db2a7ba96fbb4a9689d9151dd","f883205469c0b06a6e429f91fe4dc4fb27b76ce7cc97606fb777dc3a2205550c","0d9867c298ca330206f4208ad3207b85bda7e0de85196deb7171d2ba36316805"]},
+    "8": {"index":7,"siblings":["2662af7811e59ed084975c19859812cf7714597cfacf6fecc2d5af89b12c815d","5dea50927d17194e20400500f34db5b21f4764948b1ed489231d3d032dff8433","0d9867c298ca330206f4208ad3207b85bda7e0de85196deb7171d2ba36316805"]}
+  },
+  "root_suffix": "|XCAROOT1|42|8|2|d4c7efe805d2510ec8a60819cc3fb70fd0eee3f5232901b5c0cf9ccf34c78cdc",
+  "equivocation_round_id": "BTC|regtest|100|7|42|R",
+  "full_wire": "ANCHOR|3|regtest|100|1|BTC|100|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb|cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc|dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd|7|100|eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee|1|ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff|1|1|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111|2|0|42|8|2|d4c7efe805d2510ec8a60819cc3fb70fd0eee3f5232901b5c0cf9ccf34c78cdc|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|1|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+}

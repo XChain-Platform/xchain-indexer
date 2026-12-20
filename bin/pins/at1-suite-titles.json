@@ -5819,6 +5819,18 @@
       "hub config poll helpers uses the default for a zero interval",
       "hub config poll helpers uses the default interval and staleness limit when unset"
     ],
+    "3a9b8d59ec30b703": [
+      "retroactive gate height map @regression @tier1 classifies the first public anchor row root heights without a replay target or refusal",
+      "retroactive gate height map @regression @tier1 flags a later move of an applied height at the old boundary",
+      "retroactive gate height map @regression @tier1 flags an earlier move at the new boundary",
+      "retroactive gate height map @regression @tier1 flags de-arming at the old boundary for null, absent and the sentinel",
+      "retroactive gate height map @regression @tier1 ignores a move wholly above the tip",
+      "retroactive gate height map @regression @tier1 never records epoch or ruleset rows as movable gate heights",
+      "retroactive gate height map @regression @tier1 records every height and time row, including an indexer-only gate",
+      "retroactive gate height map @regression @tier1 records only the first declaration of a history-preserving gate without a replay target",
+      "retroactive gate height map @regression @tier1 refuses a non-listed key and ships no movable gates",
+      "retroactive gate height map @regression @tier1 splits allowlisted and refused moves without changing their shared target"
+    ],
     "3acadfbac98262cf": [
       "non-finite numeric query keys never reach SQL @regression @tier1 answers no anchor parent, chunks, or reissue heads for an infinite batch sequence",
       "non-finite numeric query keys never reach SQL @regression @tier1 answers no capability rows for an infinite snapshot block",
@@ -6678,13 +6690,6 @@
       "_smtTouched: the touched key is canonical on BOTH axes @regression a wire ^<id> ADDRESS reference records the canonical address, not the caret form",
       "_smtTouched: the touched key is canonical on BOTH axes @regression an ordinary canonical address is unchanged (no regression on the common path)",
       "_smtTouched: the touched key is canonical on BOTH axes @regression an unresolvable address records NOTHING rather than a raw fallback"
-    ],
-    "4575532f7d0df8ce": [
-      "protocol_changes anchor fold rows arms both regtest entries from the shared venue variable",
-      "protocol_changes anchor fold rows classifies both stems as registry-only",
-      "protocol_changes anchor fold rows follows the mainnet registry boundary and the v0.21.3 testnet boundary",
-      "protocol_changes anchor fold rows keeps every shared row part at or under 400 lines",
-      "protocol_changes anchor fold rows ships both activation maps with registry-defined mainnet and v0.21.3 testnet heights"
     ],
     "45970d1fc868c9cc": [
       "ANCHOR v1 archive head same-author re-issue refusal @regression @tier3 indexes the conflicting head valid below the gate without reading the stored heads",
@@ -18537,17 +18542,6 @@
       "SLASH action handler: equivocation verifier @regression REJECTS XCONFIG when the two messages disagree on snapshot_block",
       "SLASH action handler: equivocation verifier @regression REJECTS XCONFIG with a non-config CAPABILITY label (derived, not trusted)"
     ],
-    "ccf3e1ee05d93d56": [
-      "retroactive gate height map @regression @tier1 flags a later move of an applied height at the old boundary",
-      "retroactive gate height map @regression @tier1 flags an earlier move at the new boundary",
-      "retroactive gate height map @regression @tier1 flags de-arming at the old boundary for null, absent and the sentinel",
-      "retroactive gate height map @regression @tier1 ignores a move wholly above the tip",
-      "retroactive gate height map @regression @tier1 never records epoch or ruleset rows as movable gate heights",
-      "retroactive gate height map @regression @tier1 records every height and time row, including an indexer-only gate",
-      "retroactive gate height map @regression @tier1 records only the first declaration of a history-preserving gate without a replay target",
-      "retroactive gate height map @regression @tier1 refuses a non-listed key and ships no movable gates",
-      "retroactive gate height map @regression @tier1 splits allowlisted and refused moves without changing their shared target"
-    ],
     "ccfcffb6bf9aa3e9": [
       "pending_hub_pushes payload widen against MariaDB @tier3 fresh schema stores a large payload with four-byte UTF-8 byte-for-byte",
       "pending_hub_pushes payload widen against MariaDB @tier3 manual migration converges the legacy TEXT utf8mb3 shape"
@@ -19493,6 +19487,10 @@
       "Batch @regression @tier3 issuance limits v2 (BATCH_ISSUANCE_LIMITS) R2 global command cap gate ON: empty elements count, so a trailing \";\" tips 250 over the cap",
       "Batch @regression @tier3 issuance limits v2 (BATCH_ISSUANCE_LIMITS) R2 global command cap gate ON: exactly 250 commands \u2192 valid, every command dispatched"
     ],
+    "d78a0b05ecfcdf57": [
+      "archive row Merkle root vectors @regression @tier1 matches leaves, padded roots and proofs at the frozen row counts",
+      "archive row Merkle root vectors @regression @tier1 rejects a forged row, an out-of-range index and the wrong proof depth"
+    ],
     "d79dd6171d0ebfbc": [
       "SQL schema column parity (definition path vs ledger path) @regression a migration-added column has the same TYPE/nullability/default as its definition",
       "SQL schema column parity (definition path vs ledger path) @regression a migration-added column lands in the DEFINITION's column position (AFTER/FIRST anchor)",
@@ -20332,6 +20330,14 @@
       "Coinpay_Expire (COINPAY_EXPIRE) @regression @tier2 seller order state transitions finalises an expiring seller order with no remaining obligations",
       "Coinpay_Expire (COINPAY_EXPIRE) @regression @tier2 seller order state transitions open seller order is not finalised (no cancelling/expiring state)",
       "Coinpay_Expire (COINPAY_EXPIRE) @regression @tier2 sweep-destination routing routes released tokens to sweep destination when seller is in cancelling"
+    ],
+    "e247977b8f73e353": [
+      "protocol_changes anchor fold rows arms both regtest entries from the shared venue variable",
+      "protocol_changes anchor fold rows classifies both stems as registry-only",
+      "protocol_changes anchor fold rows follows the mainnet registry boundary and the v0.21.3 testnet boundary",
+      "protocol_changes anchor fold rows keeps every shared row part at or under 400 lines",
+      "protocol_changes anchor fold rows ships both activation maps with registry-defined mainnet and v0.21.3 testnet heights",
+      "protocol_changes anchor fold rows ships the row root public heights and arms regtest only from its own variable"
     ],
     "e285cca529713787": [
       "state_hash BET status-flip class (P4) @regression armed: a settlement flip folds into bet_status and changes the hash",
@@ -22922,8 +22928,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1861,
-      "titleCount": 17710,
+      "fileCount": 1862,
+      "titleCount": 17714,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -23751,6 +23757,7 @@
         "test/unit/consensus/anchor_reward_derive/legacy_reward_pins.test.js": "028d9c4e35e45055",
         "test/unit/consensus/anchor_reward_derive/reward_groups.test.js": "67c89e84e7aba170",
         "test/unit/consensus/anchor_reward_legacy_pins.test.js": "5850544318f17ee6",
+        "test/unit/consensus/archive_row_root.test.js": "d78a0b05ecfcdf57",
         "test/unit/consensus/armed_map/canonical.test.js": "217c172ce31951f5",
         "test/unit/consensus/armed_map/fingerprint.test.js": "2d0fbd9be3ae6160",
         "test/unit/consensus/armed_map/manifest.test.js": "48e4b9048c476673",
@@ -23824,7 +23831,7 @@
         "test/unit/consensus/retroactive/checkpoint_supersede_hub_parity.test.js": "f6b259d36a8cb4f1",
         "test/unit/consensus/retroactive/checkpoint_supersede_rules.test.js": "30eea5c9ebd63b22",
         "test/unit/consensus/retroactive/checkpoint_trust_root.test.js": "38c029afe0f6d1a8",
-        "test/unit/consensus/retroactive/gate_heights.test.js": "ccf3e1ee05d93d56",
+        "test/unit/consensus/retroactive/gate_heights.test.js": "3a9b8d59ec30b703",
         "test/unit/consensus/retroactive/go_binding.test.js": "33bcfe129ec665b5",
         "test/unit/consensus/retroactive/mirror_coverage.test.js": "c2e631a4f801cc39",
         "test/unit/consensus/retroactive/mirror_supersede_columns.test.js": "451d0a6244bcecdb",
@@ -24482,7 +24489,7 @@
         "test/unit/protocol/protocol_changes.test/vm_activation_gates.test.js": "9f55cc89b32cedc0",
         "test/unit/protocol_changes/active_stake_collation_gate.test.js": "0132b33d63d849c7",
         "test/unit/protocol_changes/anchor/anchor_bundle_order_row.test.js": "332212f43d474164",
-        "test/unit/protocol_changes/anchor/anchor_fold_rows.test.js": "4575532f7d0df8ce",
+        "test/unit/protocol_changes/anchor/anchor_fold_rows.test.js": "e247977b8f73e353",
         "test/unit/protocol_changes/apply_length_meter_row.test.js": "119b65b4deda5802",
         "test/unit/protocol_changes/assembler.test.js": "870c5e025315eaa5",
         "test/unit/protocol_changes/bet_feed_list_edit_row.test.js": "fa6eeb02fd6c0a0f",
@@ -25186,8 +25193,8 @@
       }
     },
     "test:regression": {
-      "fileCount": 1423,
-      "titleCount": 13976,
+      "fileCount": 1424,
+      "titleCount": 13979,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -25846,6 +25853,7 @@
         "test/unit/config/genesis_airdrop_config_pinning.test.js": "6e9aa937f4be8f15",
         "test/unit/config/parse_bridged_tick.test.js": "617c4a9b9bb25f3c",
         "test/unit/config/touch_guards_env.test.js": "8f02c7885f4b9349",
+        "test/unit/consensus/archive_row_root.test.js": "d78a0b05ecfcdf57",
         "test/unit/consensus/batch_root_discriminator_gate.test.js": "cfac4f7733abc10d",
         "test/unit/consensus/bigint_surface_strip_matches_vm.test.js": "22b82a85f1d56a65",
         "test/unit/consensus/blockhash_conformance_twin.test.js": "6ac6af20f1a3c64d",
@@ -25885,7 +25893,7 @@
         "test/unit/consensus/retroactive/checkpoint_supersede_hub_parity.test.js": "f6b259d36a8cb4f1",
         "test/unit/consensus/retroactive/checkpoint_supersede_rules.test.js": "30eea5c9ebd63b22",
         "test/unit/consensus/retroactive/checkpoint_trust_root.test.js": "38c029afe0f6d1a8",
-        "test/unit/consensus/retroactive/gate_heights.test.js": "ccf3e1ee05d93d56",
+        "test/unit/consensus/retroactive/gate_heights.test.js": "3a9b8d59ec30b703",
         "test/unit/consensus/retroactive/go_binding.test.js": "33bcfe129ec665b5",
         "test/unit/consensus/retroactive/mirror_coverage.test.js": "c2e631a4f801cc39",
         "test/unit/consensus/retroactive/mirror_supersede_columns.test.js": "451d0a6244bcecdb",
@@ -26615,8 +26623,8 @@
       }
     },
     "test:regression:fast": {
-      "fileCount": 801,
-      "titleCount": 7984,
+      "fileCount": 802,
+      "titleCount": 7987,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -26866,6 +26874,7 @@
         "test/unit/chain/price_landing_clear.test.js": "cb64ed488753cac7",
         "test/unit/chain/utxo_tracker_unavailable.test.js": "90ad908fbf1ec561",
         "test/unit/config/parse_bridged_tick.test.js": "617c4a9b9bb25f3c",
+        "test/unit/consensus/archive_row_root.test.js": "d78a0b05ecfcdf57",
         "test/unit/consensus/batch_root_discriminator_gate.test.js": "cfac4f7733abc10d",
         "test/unit/consensus/bigint_surface_strip_matches_vm.test.js": "22b82a85f1d56a65",
         "test/unit/consensus/bridge_proof_client/checkpoint_section_pick_baseline.test.js": "78d02846d4627582",
@@ -26891,7 +26900,7 @@
         "test/unit/consensus/retroactive/checkpoint_supersede_hub_parity.test.js": "f6b259d36a8cb4f1",
         "test/unit/consensus/retroactive/checkpoint_supersede_rules.test.js": "30eea5c9ebd63b22",
         "test/unit/consensus/retroactive/checkpoint_trust_root.test.js": "38c029afe0f6d1a8",
-        "test/unit/consensus/retroactive/gate_heights.test.js": "ccf3e1ee05d93d56",
+        "test/unit/consensus/retroactive/gate_heights.test.js": "3a9b8d59ec30b703",
         "test/unit/consensus/retroactive/go_binding.test.js": "33bcfe129ec665b5",
         "test/unit/consensus/retroactive/mirror_coverage.test.js": "c2e631a4f801cc39",
         "test/unit/consensus/retroactive/replay_marker.test.js": "5288272104276873",
@@ -27422,8 +27431,8 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 1423,
-      "titleCount": 13976,
+      "fileCount": 1424,
+      "titleCount": 13979,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -28082,6 +28091,7 @@
         "test/unit/config/genesis_airdrop_config_pinning.test.js": "6e9aa937f4be8f15",
         "test/unit/config/parse_bridged_tick.test.js": "617c4a9b9bb25f3c",
         "test/unit/config/touch_guards_env.test.js": "8f02c7885f4b9349",
+        "test/unit/consensus/archive_row_root.test.js": "d78a0b05ecfcdf57",
         "test/unit/consensus/batch_root_discriminator_gate.test.js": "cfac4f7733abc10d",
         "test/unit/consensus/bigint_surface_strip_matches_vm.test.js": "22b82a85f1d56a65",
         "test/unit/consensus/blockhash_conformance_twin.test.js": "6ac6af20f1a3c64d",
@@ -28121,7 +28131,7 @@
         "test/unit/consensus/retroactive/checkpoint_supersede_hub_parity.test.js": "f6b259d36a8cb4f1",
         "test/unit/consensus/retroactive/checkpoint_supersede_rules.test.js": "30eea5c9ebd63b22",
         "test/unit/consensus/retroactive/checkpoint_trust_root.test.js": "38c029afe0f6d1a8",
-        "test/unit/consensus/retroactive/gate_heights.test.js": "ccf3e1ee05d93d56",
+        "test/unit/consensus/retroactive/gate_heights.test.js": "3a9b8d59ec30b703",
         "test/unit/consensus/retroactive/go_binding.test.js": "33bcfe129ec665b5",
         "test/unit/consensus/retroactive/mirror_coverage.test.js": "c2e631a4f801cc39",
         "test/unit/consensus/retroactive/mirror_supersede_columns.test.js": "451d0a6244bcecdb",
