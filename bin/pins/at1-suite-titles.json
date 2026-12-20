@@ -8195,6 +8195,9 @@
       "XChainIndexer hub consensus-hash check logs a standing mismatch once, and logs again when it changes or returns",
       "XChainIndexer hub consensus-hash check logs once across repeated polls that serve the same mismatch"
     ],
+    "59c66a4cc7a978ef": [
+      "Batch @regression @tier3 a sub-command ACTION named like an Object.prototype member is refused as an unknown ACTION and writes no shared object, either side of normalization"
+    ],
     "59d539b097446621": [
       "DEPLOY meta verdicts (CONTRACT_META_REQUIRED) @regression @tier1 function-export contracts (R1) a function export WITH f.meta reports metaType object and deploys valid with its columns",
       "DEPLOY meta verdicts (CONTRACT_META_REQUIRED) @regression @tier1 function-export contracts (R1) a function export WITHOUT f.meta reports metaType undefined and is (meta required)",
@@ -23082,8 +23085,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1875,
-      "titleCount": 17842,
+      "fileCount": 1876,
+      "titleCount": 17843,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -23537,6 +23540,7 @@
         "test/unit/actions/token/batch.test/issue_prototype_tick.test.js": "1578864921f5e334",
         "test/unit/actions/token/batch.test/limit_composition.test.js": "58140c764617368e",
         "test/unit/actions/token/batch.test/limit_precedence.test.js": "52c65c431929e0c6",
+        "test/unit/actions/token/batch.test/prototype_subaction.test.js": "59c66a4cc7a978ef",
         "test/unit/actions/token/batch.test/send_leg_tally.test.js": "b36fcebd4740e11f",
         "test/unit/actions/token/batch.test/send_missing_destination.test.js": "8b2f2fb06a1c5c9d",
         "test/unit/actions/token/batch.test/spam_collapse_creates.test.js": "9931e18386ea70e0",
@@ -25360,8 +25364,8 @@
       }
     },
     "test:regression": {
-      "fileCount": 1435,
-      "titleCount": 14077,
+      "fileCount": 1436,
+      "titleCount": 14078,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -25796,6 +25800,7 @@
         "test/unit/actions/token/batch.test/issue_prototype_tick.test.js": "1578864921f5e334",
         "test/unit/actions/token/batch.test/limit_composition.test.js": "58140c764617368e",
         "test/unit/actions/token/batch.test/limit_precedence.test.js": "52c65c431929e0c6",
+        "test/unit/actions/token/batch.test/prototype_subaction.test.js": "59c66a4cc7a978ef",
         "test/unit/actions/token/batch.test/send_leg_tally.test.js": "b36fcebd4740e11f",
         "test/unit/actions/token/batch.test/send_missing_destination.test.js": "8b2f2fb06a1c5c9d",
         "test/unit/actions/token/batch.test/spam_collapse_creates.test.js": "9931e18386ea70e0",
@@ -27619,8 +27624,8 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 1435,
-      "titleCount": 14077,
+      "fileCount": 1436,
+      "titleCount": 14078,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -28055,6 +28060,7 @@
         "test/unit/actions/token/batch.test/issue_prototype_tick.test.js": "1578864921f5e334",
         "test/unit/actions/token/batch.test/limit_composition.test.js": "58140c764617368e",
         "test/unit/actions/token/batch.test/limit_precedence.test.js": "52c65c431929e0c6",
+        "test/unit/actions/token/batch.test/prototype_subaction.test.js": "59c66a4cc7a978ef",
         "test/unit/actions/token/batch.test/send_leg_tally.test.js": "b36fcebd4740e11f",
         "test/unit/actions/token/batch.test/send_missing_destination.test.js": "8b2f2fb06a1c5c9d",
         "test/unit/actions/token/batch.test/spam_collapse_creates.test.js": "9931e18386ea70e0",
