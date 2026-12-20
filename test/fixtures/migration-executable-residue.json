@@ -510,5 +510,13 @@
   "2026-12-06-validator-detail-token-send-indexes.sql": {
     "residue": "a7152c00e84fab1a447380ae54cd3227ee947e39cadc24bf37cd92f77c8af2d6",
     "sha256": "76cae74d21987cd7c43ec72149de8838ac5e5864657c3de4e232adcac5b93451"
+  },
+  "2026-12-19-anchor-actions-row-root.sql": {
+    "residue": "3a0a494a7974d511e20730aea99380cf38fb0dd88e06acc334f75b453c278ba1",
+    "sha256": "4ba47365dd94fd97c4f47da8f1098af102d7a4f577243acd07ab835d5fde9a03"
+  },
+  "2026-12-19-anchor-root-row-mirror.sql": {
+    "residue": "6fa5e2ae325d36c3413b13fe63fc4148ab9de6b511c9f80fcb2158a11a144499",
+    "sha256": "347d0975710a0c3ec340b57ae2278bf420edc5fbdd81297d25be50e0de0af415"
   }
 }
