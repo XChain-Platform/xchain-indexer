@@ -21,17 +21,19 @@ const assert = require('assert');
 
 const gateRegistry = require('../../../../src/consensus/gate_registry.js');
 const { ROW_ROOT_GATE } = require('../../../../src/actions/anchor/v3/v3_archive_check.js');
-const { TICK_OWN_KEY_ACTIVATION, tickOwnKeyActive, tickMemo } =
+const { TICK_OWN_KEY_ACTIVATION, tickOwnKeyActive, tickMemo, inheritedPackListSkipped } =
     require('../../../../src/actions/send/tick_own_key.js');
-const { SOURCE, DESTINATION, makeData, useSendHarness } =
+const { SOURCE, DESTINATION, makeData, makeBalances, useSendHarness } =
     require('../token/send.test/helpers/send_harness.js');
 
 const ENV = 'XC_ANCHOR_ROW_ROOT_REGTEST_ACTIVATION';
 const HEIGHT = 100;
-// Inherited members with no length: below the activation they skip the per-tick checks.
-const BYPASS_TICKS = ['__proto__', 'toString'];
-// Inherited functions with length 1: below the activation they reach the pack loop as packs.
-const THROW_TICKS = ['constructor', 'hasOwnProperty'];
+// Inherited members with no positive length: below the activation they skip the per-tick checks.
+const BYPASS_TICKS = ['__proto__', 'toString', 'valueOf', 'toLocaleString'];
+// Inherited callables with a positive length: on the plain table they reached the pack loop as
+// the pack list and threw, so the gated-pack lookup takes them like any other tick at every height.
+const THROW_TICKS = ['constructor', 'hasOwnProperty', 'isPrototypeOf', 'propertyIsEnumerable',
+    '__defineGetter__', '__defineSetter__', '__lookupGetter__', '__lookupSetter__'];
 const HANDOFF = 'invalid: gated token transfer requires key handoff message';
 const HONEST = 'TEST';
 
@@ -88,6 +90,18 @@ describe('TICK own-key activation @regression @tier1', function () {
         });
     });
 
+    it('sorts every inherited member name by whether the plain gated-pack table threw on it', function () {
+        const names = Object.getOwnPropertyNames(Object.prototype);
+        assert.deepStrictEqual(names.slice().sort(), BYPASS_TICKS.concat(THROW_TICKS).sort(),
+            'the running engine adds or drops an Object.prototype member');
+        for (const tick of BYPASS_TICKS)
+            assert.strictEqual(inheritedPackListSkipped(tick), true, tick);
+        for (const tick of THROW_TICKS)
+            assert.strictEqual(inheritedPackListSkipped(tick), false, tick);
+        for (const tick of [HONEST, 'CONSTRUCTOR', '^12', ''])
+            assert.strictEqual(inheritedPackListSkipped(tick), false, tick);
+    });
+
     it('hands out a plain table below the activation and a null-prototype one at it', function () {
         const config = { NETWORK: 'regtest', COIN: 'BTC' };
         withArm(String(HEIGHT), () => {
@@ -101,6 +115,11 @@ describe('TICK own-key activation @regression @tier1', function () {
 describe('SEND per-tick memo tables @regression @tier1', function () {
     let indexer, handler;
     useSendHarness((h) => { ({ indexer, handler } = h); });
+    // A fresh funded balance per read: settlement debits the object it was handed, and these
+    // cases send more than the harness default covers.
+    beforeEach(function () {
+        indexer.indexerDb.getAddressBalances.callsFake(async () => makeBalances(1, 1000));
+    });
 
     async function send(tick, blockIndex) {
         const data = makeData({ FORMAT: 0, SOURCE, BLOCK_INDEX: blockIndex });
@@ -149,18 +168,36 @@ describe('SEND per-tick memo tables @regression @tier1', function () {
             assert.strictEqual(await send(tick, HEIGHT), HANDOFF, tick);
         }
         for (const tick of THROW_TICKS) {
-            await assert.rejects(send(tick, HEIGHT - 1), /packs is not iterable/, tick + ' replayed below the activation');
+            assert.strictEqual(await send(tick, HEIGHT - 1), HANDOFF, tick + ' below the activation');
             assert.strictEqual(await send(tick, HEIGHT), HANDOFF, tick);
         }
         assert.strictEqual(await send(HONEST, HEIGHT - 1), HANDOFF);
         assert.strictEqual(await send(HONEST, HEIGHT), HANDOFF);
     });
 
-    it('settles an open token whose name has a callable prototype member only from the activation', async function () {
+    it('parses a SEND of a token named after a callable prototype member below the activation', async function () {
+        const honest = await send(HONEST, HEIGHT - 1);
+        assert.strictEqual(honest, 'valid');
         for (const tick of THROW_TICKS) {
-            await assert.rejects(send(tick, HEIGHT - 1), /packs is not iterable/, tick + ' replayed below the activation');
+            assert.strictEqual(await send(tick, HEIGHT - 1), honest, tick + ' below the activation');
             assert.strictEqual(await send(tick, HEIGHT), 'valid', tick);
         }
+    });
+
+    it('parses such a SEND below the activation with the regtest row unarmed', async function () {
+        for (const tick of THROW_TICKS.concat(BYPASS_TICKS, HONEST)) {
+            const data = makeData({ FORMAT: 0, SOURCE, BLOCK_INDEX: HEIGHT });
+            await withArm(undefined, () => handler.parse(['0', tick, '100', DESTINATION, ''], data, null));
+            assert.strictEqual(data['STATUS'], 'valid', tick);
+        }
+    });
+
+    it('reads the gated packs of a callable member name and of no other inherited name below the activation', async function () {
+        const read = [];
+        indexer.indexerDb.getGatedPackThresholds.callsFake(async (tick) => { read.push(tick); return []; });
+        for (const tick of THROW_TICKS.concat(BYPASS_TICKS, HONEST))
+            await send(tick, HEIGHT - 1);
+        assert.deepStrictEqual(read, THROW_TICKS.concat(HONEST));
     });
 
     it('leaves every other open token unchanged on both sides', async function () {

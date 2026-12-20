@@ -22,7 +22,7 @@
 
 const gateRegistry = require('../../consensus/gate_registry');
 const { indexIdCreationSuppressed } = require('../../db/index_tables/resolve_only.js');
-const { tickMemo } = require('./tick_own_key.js');
+const { tickMemo, tickOwnKeyActive, inheritedPackListSkipped } = require('./tick_own_key.js');
 
 const TICK_CACHE_GATE = 'tick_cache_null_prototype_activation.TICK_CACHE_NULL_PROTOTYPE_ACTIVATION';
 const MALFORMED_SEND_BULK_GATE = 'malformed_send_bulk_activation.MALFORMED_SEND_BULK_ACTIVATION';
@@ -292,10 +292,17 @@ module.exports = {
         // is active the lookup is keyed by the name the id resolves to; the result stays
         // stored under the spelling the leg carries, which is what the later phases read.
         let caretKeyed = gateRegistry.activeAt('send_caret_pack_key_activation.SEND_CARET_PACK_KEY_ACTIVATION', this.config['NETWORK'], null, null, data['BLOCK_TIME']);
-        let gatedPacks = tickMemo(this.config, data['BLOCK_INDEX']);
+        // Own-keyed at every height. Below the activation an inherited member name keeps the
+        // empty list its member stood for, and one whose member threw is looked up (tick_own_key.js).
+        let ownKeyed = tickOwnKeyActive(this.config, data['BLOCK_INDEX']);
+        let gatedPacks = Object.create(null);
         for(let send of sends){
             let tick = send[0];
             if(gatedPacks[tick] !== undefined) continue;
+            if(!ownKeyed && inheritedPackListSkipped(tick)){
+                gatedPacks[tick] = [];
+                continue;
+            }
             let packTick = tick;
             if(caretKeyed && String(tick).substring(0,1) === '^'){
                 let info = ticks[tick];
