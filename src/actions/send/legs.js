@@ -20,7 +20,10 @@
  ********************************************************************/
 
 const gateRegistry = require('../../consensus/gate_registry');
+const { tickOwnKeyActive } = require('./tick_own_key.js');
 const ADDRESS_IDENTITY_POLICY_KEY = 'address_identity_policy_activation.ADDRESS_IDENTITY_POLICY_ACTIVATION';
+// The message V8 gave when the leg loop destructured the total inherited from Object.prototype.
+const INHERITED_TOTAL_ERROR = 'object is not iterable (cannot read property Symbol(Symbol.iterator))';
 
 // Installed onto Send.prototype by index.js; each method runs with `this` bound to the
 // handler, exactly as the class method it was.
@@ -131,8 +134,11 @@ module.exports = {
     },
 
     // Total resolved ticks by recipient without changing the legs or prefetched token map.
+    // Both levels are null-prototype, so a DESTINATION spelled __proto__ is an own key and
+    // never writes Object.prototype. Below the TICK own-key activation an emitted SEND to it
+    // raises the TypeError the inherited write led to, which the emission catch commits.
     gatedTotalsByTickId(sends, ticks, data, casefoldDestination=false){
-        let totals = {};
+        let totals = Object.create(null);
         if(!Array.isArray(sends))
             return totals;
 
@@ -145,8 +151,11 @@ module.exports = {
 
             let tickId = tokenInfo['TICK_ID'];
             let destinationKey = casefoldDestination ? String(destination).toLowerCase() : destination;
+            if(destinationKey === '__proto__' && data && data['IS_EMISSION'] &&
+               !tickOwnKeyActive(this.config, data['BLOCK_INDEX']))
+                throw new TypeError(INHERITED_TOTAL_ERROR);
             if(!totals[destinationKey])
-                totals[destinationKey] = {};
+                totals[destinationKey] = Object.create(null);
             let prior = totals[destinationKey][tickId] || 0;
             totals[destinationKey][tickId] = this.util.bcadd(prior, amount, tokenInfo['DECIMALS']);
         }

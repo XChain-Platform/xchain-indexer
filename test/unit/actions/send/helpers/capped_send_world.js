@@ -87,8 +87,8 @@ function serveStatements(world, sql, args){
 }
 
 // Parse one SEND to `destinations` on `network` at `height`: FORMAT 1 unless raw params are given.
-// `reparse` answers that the action's sends rows already exist.
-async function runCappedSend(destinations, { network = 'regtest', height = 100, params = null, format = 1, reparse = false } = {}){
+// `reparse` answers that the action's sends rows already exist; `emission` marks it VM-emitted.
+async function runCappedSend(destinations, { network = 'regtest', height = 100, params = null, format = 1, reparse = false, emission = false } = {}){
     let indexer = createMockIndexer();
     indexer.config.NETWORK = network;
     indexer.config.COIN = 'BTC';
@@ -112,6 +112,7 @@ async function runCappedSend(destinations, { network = 'regtest', height = 100, 
         return world.statuses.get(status);
     });
     let data = createBaseData({ ACTION: 'SEND', FORMAT: format, SOURCE, BLOCK_INDEX: height, ACTION_INDEX: 7000 });
+    if(emission) data.IS_EMISSION = true;
     await new Send(actionsFor(indexer)).parse(params || briefParams(destinations), data, null);
     let statusOf = new Map([...world.statuses].map(([status, id]) => [id, status]));
     return {

@@ -4364,6 +4364,14 @@
       "HubDbSync watchdog measures transport not processing (ITEM 2477) @regression @tier2 a watermark frame arriving during a long row-apply backlog keeps the watchdog quiet",
       "HubDbSync watchdog measures transport not processing (ITEM 2477) @regression @tier2 half-open detection intact: no frames for the timeout window STILL terminates the socket"
     ],
+    "3268a29a14f4c30e": [
+      "SEND gated totals for a prototype-named DESTINATION @regression @tier1 folds a cased __PROTO__ into the own __proto__ key under the address identity policy",
+      "SEND gated totals for a prototype-named DESTINATION @regression @tier1 keeps the emission failure of an emitted SEND to __proto__ below the activation",
+      "SEND gated totals for a prototype-named DESTINATION @regression @tier1 keys every member-named recipient as an own key and writes no shared object",
+      "SEND gated totals for a prototype-named DESTINATION @regression @tier1 refuses a top-level SEND to __proto__ on its DESTINATION alone, here and fresh",
+      "SEND gated totals for a prototype-named DESTINATION @regression @tier1 refuses an emitted SEND to __proto__ on its DESTINATION from the activation",
+      "SEND gated totals for a prototype-named DESTINATION @regression @tier1 settles a valid leg beside a __proto__ leg, here and fresh"
+    ],
     "3277653238c8d36f": [
       "ANCHOR order reason helpers accepts sections in plain-string CHAIN order",
       "ANCHOR order reason helpers accepts sorted, empty, and one-element signature lists",
@@ -23068,8 +23076,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1873,
-      "titleCount": 17832,
+      "fileCount": 1874,
+      "titleCount": 17838,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -23430,6 +23438,7 @@
         "test/unit/actions/rollcall/rollcall_canonical_vectors.test.js": "8070a2ba28b917ea",
         "test/unit/actions/rollcall/signatures.test.js": "8c9c2189fe754abc",
         "test/unit/actions/send/multi_leg_query_count.test.js": "9c2efda7f07a3f09",
+        "test/unit/actions/send/proto_destination_totals.test.js": "3268a29a14f4c30e",
         "test/unit/actions/send/required_fields.test.js": "46fcb34bf4ffab3d",
         "test/unit/actions/send/tick_own_key.test.js": "51980271628130e9",
         "test/unit/actions/send/touched_key_cap.test.js": "933461bb9a9dda0d",
@@ -25344,8 +25353,8 @@
       }
     },
     "test:regression": {
-      "fileCount": 1433,
-      "titleCount": 14067,
+      "fileCount": 1434,
+      "titleCount": 14073,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -25691,6 +25700,7 @@
         "test/unit/actions/quote_request_params.test.js": "57d04e89a493ffe1",
         "test/unit/actions/rollcall/rollcall_canonical_vectors.test.js": "8070a2ba28b917ea",
         "test/unit/actions/send/multi_leg_query_count.test.js": "9c2efda7f07a3f09",
+        "test/unit/actions/send/proto_destination_totals.test.js": "3268a29a14f4c30e",
         "test/unit/actions/send/required_fields.test.js": "46fcb34bf4ffab3d",
         "test/unit/actions/send/tick_own_key.test.js": "51980271628130e9",
         "test/unit/actions/send/touched_key_cap.test.js": "933461bb9a9dda0d",
@@ -26783,8 +26793,8 @@
       }
     },
     "test:regression:fast": {
-      "fileCount": 810,
-      "titleCount": 8071,
+      "fileCount": 811,
+      "titleCount": 8077,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -26891,6 +26901,7 @@
         "test/unit/actions/price/batch_admission.test.js": "290c3b7311d40983",
         "test/unit/actions/quote_request_params.test.js": "57d04e89a493ffe1",
         "test/unit/actions/send/multi_leg_query_count.test.js": "9c2efda7f07a3f09",
+        "test/unit/actions/send/proto_destination_totals.test.js": "3268a29a14f4c30e",
         "test/unit/actions/send/required_fields.test.js": "46fcb34bf4ffab3d",
         "test/unit/actions/send/tick_own_key.test.js": "51980271628130e9",
         "test/unit/actions/send/touched_key_cap.test.js": "933461bb9a9dda0d",
@@ -27599,8 +27610,8 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 1433,
-      "titleCount": 14067,
+      "fileCount": 1434,
+      "titleCount": 14073,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -27946,6 +27957,7 @@
         "test/unit/actions/quote_request_params.test.js": "57d04e89a493ffe1",
         "test/unit/actions/rollcall/rollcall_canonical_vectors.test.js": "8070a2ba28b917ea",
         "test/unit/actions/send/multi_leg_query_count.test.js": "9c2efda7f07a3f09",
+        "test/unit/actions/send/proto_destination_totals.test.js": "3268a29a14f4c30e",
         "test/unit/actions/send/required_fields.test.js": "46fcb34bf4ffab3d",
         "test/unit/actions/send/tick_own_key.test.js": "51980271628130e9",
         "test/unit/actions/send/touched_key_cap.test.js": "933461bb9a9dda0d",

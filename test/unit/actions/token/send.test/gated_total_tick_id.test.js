@@ -108,7 +108,7 @@ describe('Send handler: gated total by resolved tick ID @regression @tier1', fun
             { 99: makeToken({ TICK_ID: 7 }) },
         );
 
-        assert.deepStrictEqual(totals, {});
+        assert.deepStrictEqual(totals, Object.create(null));
     });
 
     it('requires handoffs when recipient case variants together cross the threshold', async function () {
