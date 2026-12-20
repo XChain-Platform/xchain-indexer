@@ -18692,6 +18692,22 @@
       "activation-gate constant parity to canonical constants.js @regression train_activation.js TRAIN_ACTIVATION is value-identical to xchain-documentation/protocol/constants.js",
       "activation-gate constant parity to canonical constants.js @regression xchain_bridge_activation.js XCHAIN_BRIDGE_ACTIVATION is value-identical to xchain-documentation/protocol/constants.js"
     ],
+    "cc1993c3f75e1cd8": [
+      "HubDbSync anchored root mirror admits honest batches and leaves @regression @tier1 admits an honest anchored batch and writes it",
+      "HubDbSync anchored root mirror admits honest batches and leaves @regression @tier1 admits every honest leaf under its held batch with one batch read",
+      "HubDbSync anchored root mirror admits honest batches and leaves @regression @tier1 covers a body whose row count is not a power of two and carries a 4-byte character",
+      "HubDbSync anchored root mirror refuses batches that do not reproduce their root @regression @tier1 refuses a batch whose body is not an archive body, without throwing",
+      "HubDbSync anchored root mirror refuses batches that do not reproduce their root @regression @tier1 refuses an anchored batch whose body does not reproduce its row_root",
+      "HubDbSync anchored root mirror refuses batches that do not reproduce their root @regression @tier1 refuses an anchored batch whose body was swapped under an honest root",
+      "HubDbSync anchored root mirror refuses batches that do not reproduce their root @regression @tier1 refuses an anchored batch whose match_count or network differs from its body",
+      "HubDbSync anchored root mirror refuses batches that do not reproduce their root @regression @tier1 refuses an anchored batch whose row_count differs from its body",
+      "HubDbSync anchored root mirror refuses leaves outside their anchored body @regression @tier1 refuses a leaf carrying a NUL byte, without throwing",
+      "HubDbSync anchored root mirror refuses leaves outside their anchored body @regression @tier1 refuses a leaf whose kind was relabelled",
+      "HubDbSync anchored root mirror refuses leaves outside their anchored body @regression @tier1 refuses a leaf whose row_json was tampered under its honest leaf_hash",
+      "HubDbSync anchored root mirror refuses leaves outside their anchored body @regression @tier1 refuses a self-consistent leaf that is not in the anchored body",
+      "HubDbSync anchored root mirror refuses leaves outside their anchored body @regression @tier1 refuses an honest leaf served under the wrong or an out-of-range leaf_index",
+      "HubDbSync anchored root mirror refuses leaves outside their anchored body @regression @tier1 refuses every leaf of a held batch whose stored body does not reproduce its root"
+    ],
     "cc57b93bcffa6440": [
       "status-table composite (status_id, action_index) index @regression a dated mode=auto migration adds the composite and drops the single-column status_id for all three tables",
       "status-table composite (status_id, action_index) index @regression dispenser_statuses declares the composite (status_id, action_index) index in the base schema",
@@ -22990,8 +23006,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1866,
-      "titleCount": 17768,
+      "fileCount": 1867,
+      "titleCount": 17782,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -24372,6 +24388,7 @@
         "test/unit/hub/hub_db_sync/reconnect_repage/mid_pass_ready_frame.test.js": "0948e1b1e33bcc60",
         "test/unit/hub/hub_db_sync/reconnect_repage/reconnect_repage.test.js": "298aa4ba8cf7060c",
         "test/unit/hub/hub_db_sync/retraction_fence_columns.test.js": "521ffb32e51656bb",
+        "test/unit/hub/hub_db_sync/root_archive/anchored_root_trust.test.js": "cc1993c3f75e1cd8",
         "test/unit/hub/hub_db_sync/root_archive/anchored_rows.test.js": "ef49e5718591e96e",
         "test/unit/hub/hub_db_sync/root_archive/optional_root_tables.test.js": "0bf6fff93d79d7ff",
         "test/unit/hub/hub_db_sync/security_pattern/wire_table_sinks.test.js": "f5d34dc046d3e8e8",
