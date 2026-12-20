@@ -25276,8 +25276,8 @@
       }
     },
     "test:regression": {
-      "fileCount": 1428,
-      "titleCount": 14020,
+      "fileCount": 1429,
+      "titleCount": 14034,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -26343,6 +26343,7 @@
         "test/unit/hub/hub_db_sync/reconnect_repage/floor_start.test.js": "81a917dd5d925a14",
         "test/unit/hub/hub_db_sync/reconnect_repage/mid_pass_ready_frame.test.js": "0948e1b1e33bcc60",
         "test/unit/hub/hub_db_sync/reconnect_repage/reconnect_repage.test.js": "298aa4ba8cf7060c",
+        "test/unit/hub/hub_db_sync/root_archive/anchored_root_trust.test.js": "cc1993c3f75e1cd8",
         "test/unit/hub/hub_db_sync/root_archive/anchored_rows.test.js": "ef49e5718591e96e",
         "test/unit/hub/hub_db_sync/root_archive/optional_root_tables.test.js": "0bf6fff93d79d7ff",
         "test/unit/hub/hub_db_sync/state_checkpoints_reset_resume.test.js": "09b36d1e26137022",
@@ -26710,8 +26711,8 @@
       }
     },
     "test:regression:fast": {
-      "fileCount": 806,
-      "titleCount": 8028,
+      "fileCount": 807,
+      "titleCount": 8042,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -27276,6 +27277,7 @@
         "test/unit/hub/hub_db_sync/reconnect_repage/floor_start.test.js": "81a917dd5d925a14",
         "test/unit/hub/hub_db_sync/reconnect_repage/mid_pass_ready_frame.test.js": "0948e1b1e33bcc60",
         "test/unit/hub/hub_db_sync/reconnect_repage/reconnect_repage.test.js": "298aa4ba8cf7060c",
+        "test/unit/hub/hub_db_sync/root_archive/anchored_root_trust.test.js": "cc1993c3f75e1cd8",
         "test/unit/hub/hub_db_sync/root_archive/anchored_rows.test.js": "ef49e5718591e96e",
         "test/unit/hub/hub_db_sync/root_archive/optional_root_tables.test.js": "0bf6fff93d79d7ff",
         "test/unit/hub/hub_db_sync/state_checkpoints_reset_resume.test.js": "09b36d1e26137022",
@@ -27522,8 +27524,8 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 1428,
-      "titleCount": 14020,
+      "fileCount": 1429,
+      "titleCount": 14034,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -28589,6 +28591,7 @@
         "test/unit/hub/hub_db_sync/reconnect_repage/floor_start.test.js": "81a917dd5d925a14",
         "test/unit/hub/hub_db_sync/reconnect_repage/mid_pass_ready_frame.test.js": "0948e1b1e33bcc60",
         "test/unit/hub/hub_db_sync/reconnect_repage/reconnect_repage.test.js": "298aa4ba8cf7060c",
+        "test/unit/hub/hub_db_sync/root_archive/anchored_root_trust.test.js": "cc1993c3f75e1cd8",
         "test/unit/hub/hub_db_sync/root_archive/anchored_rows.test.js": "ef49e5718591e96e",
         "test/unit/hub/hub_db_sync/root_archive/optional_root_tables.test.js": "0bf6fff93d79d7ff",
         "test/unit/hub/hub_db_sync/state_checkpoints_reset_resume.test.js": "09b36d1e26137022",
