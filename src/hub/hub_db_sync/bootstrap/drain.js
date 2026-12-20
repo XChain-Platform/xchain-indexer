@@ -28,7 +28,7 @@
 
 const { getLogger } = require('../../../observability/index.js');
 const { HUB_SCHEMA_VERSION } = require('../../hub_schema_version');
-const { CROSS_CHAIN_TABLES } = require('../mirror_tables.js');
+const { CROSS_CHAIN_TABLES, snapshotPageLimit } = require('../mirror_tables.js');
 const { hasExpectedSchemaVersion, schemaVersionLabel } = require('../schema_version_check.js');
 const { sanitizeHeights } = require('../watermark_config.js');
 
@@ -93,7 +93,7 @@ module.exports = {
             drain.selectorRevision !== this._selectorRevision) return null;
 
         // Fully drained only if the final page wasn't full and everything applied.
-        let fullyDrained = drain.lastPageCount < PAGE_LIMIT && drain.applyErrors === 0;
+        let fullyDrained = drain.lastPageCount < drain.pageLimit && drain.applyErrors === 0;
         fullyDrained = await this.applyHeldPricePredecessors(drain, fullyDrained);
         if (!this.acceptPriceMirrorBound(drain, fullyDrained)) return null;
         this.notePriceFloorAfterDrain(drain, fullyDrained);
@@ -189,6 +189,7 @@ module.exports = {
         let drain = {
             table: table, scope: scope,
             lastId: cursor.lastId, readyCeiling: cursor.readyCeiling,
+            pageLimit: snapshotPageLimit(table, PAGE_LIMIT),
             connectionEpoch: this._wsEpoch,
             selectorRevision: this._selectorRevision,
             fullTable: cursor.lastId === 0,
@@ -340,14 +341,14 @@ module.exports = {
         // the drain BEGINNING rather than only its result. The counter above then reports
         // every bootstrapProgressMs until it lands.
         let announcedCeiling = this.readyCeilingFor(table);
-        if (Number.isFinite(announcedCeiling) && announcedCeiling > PAGE_LIMIT)
+        if (Number.isFinite(announcedCeiling) && announcedCeiling > drain.pageLimit)
             getLogger().info('HubDbSync: draining ' + table + ' from id ' + drain.lastId +
                 ' (the hub reports ' + announcedCeiling + ' as its highest id)');
 
         for (let page = 0; page < MAX_PAGES; page++) {
             if (drain.connectionEpoch !== this._wsEpoch ||
                 drain.selectorRevision !== this._selectorRevision) return false;
-            let path = '/hub-db/snapshot/' + table + '?since_id=' + drain.lastId + '&limit=' + PAGE_LIMIT;
+            let path = '/hub-db/snapshot/' + table + '?since_id=' + drain.lastId + '&limit=' + drain.pageLimit;
             this._bootstrapPageSince = Date.now();           // page age, see bootstrapPageSpared
             let result = await this.fetchSnapshotPage(drain, path);
             if (result === DRAIN_ABORTED) return false;
@@ -384,7 +385,7 @@ module.exports = {
                 this._pendingBootstrapHeights = pageHeights;
             }
             if (drain.applyErrors > 0) break;                // hole hit: stop paging, retry from it
-            if (result.rows.length < PAGE_LIMIT) break;      // short page = drained
+            if (result.rows.length < drain.pageLimit) break; // short page = drained
         }
         return true;
     },

@@ -28,7 +28,7 @@
 
 const { getLogger } = require('../../../observability/index.js');
 const { HUB_SCHEMA_VERSION } = require('../../hub_schema_version');
-const { CROSS_CHAIN_TABLES } = require('../mirror_tables.js');
+const { CROSS_CHAIN_TABLES, snapshotPageLimit } = require('../mirror_tables.js');
 const { PRICE_MIRROR_MIN_PRE_HORIZON_ROUNDS, PRICE_MIRROR_LOOKBACK_GROWTH,
         PRICE_MIRROR_LOOKBACK_MAX_S } = require('../mirror_bounds.js');
 const { hasExpectedSchemaVersion, schemaVersionLabel } = require('../schema_version_check.js');
@@ -49,7 +49,7 @@ module.exports = {
         getLogger().info('HubDbSync: gap detected in ' + table + ' (position=' + position +
                     ' hub_ready=' + hubReadyMaxId + '), fetching catch-up rows');
         try {
-            let catchUpPath = '/hub-db/snapshot/' + table + '?since_id=' + position + '&limit=10000';
+            let catchUpPath = '/hub-db/snapshot/' + table + '?since_id=' + position + '&limit=' + snapshotPageLimit(table, 10000);
             let catchUp = await this.httpGet(catchUpPath);
             if (catchUp && Array.isArray(catchUp.rows)) await this.applyCatchUpPage(drain, catchUp);
         } catch (err) {

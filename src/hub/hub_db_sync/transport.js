@@ -28,7 +28,7 @@ const https  = require('https');
 const url    = require('url');
 const { getLogger } = require('../../observability/index.js');
 const { sanitizeHeights } = require('./watermark_config.js');
-const { REPAGE_PER_CONNECTION_TABLES } = require('./mirror_tables.js');
+const { REPAGE_PER_CONNECTION_TABLES, OPTIONAL_MIRROR_TABLES } = require('./mirror_tables.js');
 const { sendHubRequest } = require('../hub_client/request.js');
 
 let WebSocket = null;
@@ -82,7 +82,9 @@ const transportMethods = {
             this.captureConnectionAddress();
             let parsed = url.parse(this.hubUrl);
             let wsScheme = parsed.protocol === 'https:' ? 'wss:' : 'ws:';
-            let wsUrl = wsScheme + '//' + parsed.host + '/hub-db/subscribe';
+            // Names the optional tables this client can apply; a hub that predates them
+            // ignores the query and lists none in its ready frame.
+            let wsUrl = wsScheme + '//' + parsed.host + '/hub-db/subscribe?optional=' + OPTIONAL_MIRROR_TABLES.join(',');
 
             let headers = {};
             let apiKey = this.mirrorApiKey();
@@ -192,6 +194,7 @@ const transportMethods = {
         // no socket was open sit below it, so the tables with such producers re-page from zero
         // on every connection, which also runs their reconciliation passes.
         this.markRepageOwed(REPAGE_PER_CONNECTION_TABLES);
+        this.noteOptionalTablesOffered(event);
 
         // Hub has registered our subscription. Capture hub-side max IDs
         // (included by HubDbBroadcaster for gap detection after bootstrap).

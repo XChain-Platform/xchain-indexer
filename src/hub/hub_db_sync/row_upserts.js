@@ -251,6 +251,17 @@ function bridgeTransferUpsertSql(cols, placeholders, network, snapshotBlock) {
 // accepts. The six upgrade paths above are keyed on the table AND on the presence of
 // the column their gate reads, so an older hub (or a mirror whose local table lacks
 // that column) falls through to the plain INSERT IGNORE rather than guessing.
+// anchor_root_batches: a batch is immutable content under its (network, row_root) key, but
+// the hub learns its DOGE block, and a leader its txid, after first serving it and then
+// re-streams the batch row. INSERT IGNORE would strand both on the first copy, so take a
+// non-NULL incoming value and never clear a held one.
+function anchorRootBatchUpsertSql(cols, placeholders) {
+    let sets = ['anchor_txid', 'doge_block'].filter(c => cols.includes(c))
+        .map(c => '`' + c + '` = COALESCE(VALUES(`' + c + '`), `' + c + '`)');
+    let insert = 'INSERT INTO anchor_root_batches (' + cols.map(c => '`' + c + '`').join(', ') + ') VALUES (' + placeholders + ')';
+    return sets.length ? insert + ' ON DUPLICATE KEY UPDATE ' + sets.join(', ') : 'INSERT IGNORE' + insert.slice('INSERT'.length);
+}
+
 function mirrorUpsertSql(table, cols, placeholders, network, snapshotBlock) {
     table = canonicalMirrorTable(table);
     if (table === null) throw new Error('mirrorUpsertSql requires a mirrored table');
@@ -279,6 +290,7 @@ function mirrorUpsertSql(table, cols, placeholders, network, snapshotBlock) {
     if (table === 'oracle_prices' && cols.includes('push_generation')) return oraclePriceUpsertSql(cols, placeholders);
     if (table === 'cross_chain_matches' && cols.includes('anchor_txid')) return crossChainMatchUpsertSql(cols, placeholders);
     if (table === 'attestation_responses' && cols.includes('batch_action_index')) return attestationResponseUpsertSql(cols, placeholders);
+    if (table === 'anchor_root_batches') return anchorRootBatchUpsertSql(cols, placeholders);
     if (table === 'bridge_transfers' && cols.includes('status') && cols.includes('push_generation'))
         return bridgeTransferUpsertSql(cols, placeholders, network, snapshotBlock);
     return 'INSERT IGNORE INTO ' + table + ' (' + cols.join(', ') + ') VALUES (' + placeholders + ')';

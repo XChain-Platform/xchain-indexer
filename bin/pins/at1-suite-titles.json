@@ -1081,6 +1081,14 @@
       "consensus identity GATES field and pin comparison pins the relay-response deadline row in both checkout readings",
       "consensus identity GATES field and pin comparison pins the same-token offer refusal row in both checkout readings"
     ],
+    "0bf6fff93d79d7ff": [
+      "HubDbSync optional root tables against a hub that does not offer them @regression @tier1 asks for no root page and certifies every other table when the ready frame lists none",
+      "HubDbSync optional root tables against a hub that does not offer them @regression @tier1 drains them again once a later ready frame offers them",
+      "HubDbSync optional root tables against a hub that does not offer them @regression @tier1 never holds the gate on a re-page debt an unoffered root table carries",
+      "HubDbSync optional root tables against a hub that does not offer them @regression @tier1 withdraws the root tables on a 404 page and still certifies the rest",
+      "HubDbSync optional root tables against a hub that offers them @regression @tier1 fills both tables from the snapshot pages, batch before leaves, and joins them to the gate",
+      "HubDbSync optional root tables against a hub that offers them @regression @tier1 holds the gate while an offered root table cannot drain"
+    ],
     "0bf881f235cb766f": [
       "testnet arm: dispenser compare and stake-weight collation @regression @tier1 BTC:testnet both predicates flip exactly at the height",
       "testnet arm: dispenser compare and stake-weight collation @regression @tier1 BTC:testnet dispenser send compare keeps the legacy predicate one block below and diverges at the height",
@@ -8980,12 +8988,6 @@
       "retroactive-go rewitness arguments @regression @tier1 accepts --rewitness with the open marker target",
       "retroactive-go rewitness arguments @regression @tier1 accepts bare --rewitness for the open marker target",
       "retroactive-go rewitness arguments @regression @tier1 refuses --rewitness with a target that does not match the open marker"
-    ],
-    "635597455cc8b26d": [
-      "HubDbSync anchored archive root mirror @regression @tier1 admits a leaf only after its anchored batch is local",
-      "HubDbSync anchored archive root mirror @regression @tier1 admits only anchored batch states",
-      "HubDbSync anchored archive root mirror @regression @tier1 declares both tables with the hub row store columns and keys",
-      "HubDbSync anchored archive root mirror @regression @tier1 keeps both tables out of the mirror set until the hub serves them"
     ],
     "6368c79c3a6d3a2f": [
       "migrate CLI --file targeting @regression --file scopes the run to the named migration (passes opts.only)",
@@ -21598,6 +21600,16 @@
       "fresh and migrated schema convergence against a real MariaDB @tier3 converges along the boot path: reconcile, boot migrations, operator CLI, next boot",
       "fresh and migrated schema convergence against a real MariaDB @tier3 starts from a materially older schema rather than a second fresh install"
     ],
+    "ef49e5718591e96e": [
+      "HubDbSync anchored archive root mirror @regression @tier1 admits a leaf only after its anchored batch is local",
+      "HubDbSync anchored archive root mirror @regression @tier1 admits only anchored batch states",
+      "HubDbSync anchored archive root mirror @regression @tier1 asks for batch pages of ten and treats a full page of ten as more to come",
+      "HubDbSync anchored archive root mirror @regression @tier1 declares both tables with the hub row store columns and keys",
+      "HubDbSync anchored archive root mirror @regression @tier1 drains both tables id-paged, batches before leaves, with no per-connection re-page",
+      "HubDbSync anchored archive root mirror @regression @tier1 pages batches ten at a time because each row carries a whole archive body",
+      "HubDbSync anchored archive root mirror @regression @tier1 reads one anchored batch once, however many of its leaves arrive",
+      "HubDbSync anchored archive root mirror @regression @tier1 takes a later txid or DOGE block onto a held batch and never clears one"
+    ],
     "ef698dc60d5299ef": [
       "Programmable policy layer : Phase B enforcement @regression CONTROLLER_GUARD activation gate honored at the chokepoint at/above activation \u2192 guard runs, can deny, and surfaces payout_legs",
       "Programmable policy layer : Phase B enforcement @regression CONTROLLER_GUARD activation gate honored at the chokepoint below activation \u2192 address-side controller is also a strict no-op",
@@ -22978,8 +22990,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1865,
-      "titleCount": 17758,
+      "fileCount": 1866,
+      "titleCount": 17768,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -24267,7 +24279,6 @@
         "test/unit/hub/hub_client.test/push_methods.test.js": "df1fca920021bbe3",
         "test/unit/hub/hub_client.test/retractions.test.js": "e8f3158d242019f6",
         "test/unit/hub/hub_config_staleness.test.js": "e114e1b97d1caeb4",
-        "test/unit/hub/hub_db_sync/anchored_rows.test.js": "635597455cc8b26d",
         "test/unit/hub/hub_db_sync/barriers/admission_chain_margin.test.js": "a13a3eb9fe3202cb",
         "test/unit/hub/hub_db_sync/barriers/attest_waiter_self_heal.test.js": "cc91537bca695659",
         "test/unit/hub/hub_db_sync/barriers/attestation_copies_nonfatal.test.js": "ec54ef7f5a98eeeb",
@@ -24361,6 +24372,8 @@
         "test/unit/hub/hub_db_sync/reconnect_repage/mid_pass_ready_frame.test.js": "0948e1b1e33bcc60",
         "test/unit/hub/hub_db_sync/reconnect_repage/reconnect_repage.test.js": "298aa4ba8cf7060c",
         "test/unit/hub/hub_db_sync/retraction_fence_columns.test.js": "521ffb32e51656bb",
+        "test/unit/hub/hub_db_sync/root_archive/anchored_rows.test.js": "ef49e5718591e96e",
+        "test/unit/hub/hub_db_sync/root_archive/optional_root_tables.test.js": "0bf6fff93d79d7ff",
         "test/unit/hub/hub_db_sync/security_pattern/wire_table_sinks.test.js": "f5d34dc046d3e8e8",
         "test/unit/hub/hub_db_sync/snapshot_barrier_admission_height.test.js": "e385cbbc8cd1189a",
         "test/unit/hub/hub_db_sync/state_checkpoints_reset_resume.test.js": "09b36d1e26137022",
@@ -25246,8 +25259,8 @@
       }
     },
     "test:regression": {
-      "fileCount": 1427,
-      "titleCount": 14010,
+      "fileCount": 1428,
+      "titleCount": 14020,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -26240,7 +26253,6 @@
         "test/unit/hub/hash_coverage.test/attest_batch_link_excluded.test.js": "27767578c21e1894",
         "test/unit/hub/hash_coverage.test/content_parity.test.js": "d6d1c2ce9ac6de6a",
         "test/unit/hub/hub_config_staleness.test.js": "e114e1b97d1caeb4",
-        "test/unit/hub/hub_db_sync/anchored_rows.test.js": "635597455cc8b26d",
         "test/unit/hub/hub_db_sync/barriers/attest_waiter_self_heal.test.js": "cc91537bca695659",
         "test/unit/hub/hub_db_sync/barriers/attestation_copies_nonfatal.test.js": "ec54ef7f5a98eeeb",
         "test/unit/hub/hub_db_sync/barriers/barrier_strict_reads.test.js": "54db3c09825bab01",
@@ -26314,6 +26326,8 @@
         "test/unit/hub/hub_db_sync/reconnect_repage/floor_start.test.js": "81a917dd5d925a14",
         "test/unit/hub/hub_db_sync/reconnect_repage/mid_pass_ready_frame.test.js": "0948e1b1e33bcc60",
         "test/unit/hub/hub_db_sync/reconnect_repage/reconnect_repage.test.js": "298aa4ba8cf7060c",
+        "test/unit/hub/hub_db_sync/root_archive/anchored_rows.test.js": "ef49e5718591e96e",
+        "test/unit/hub/hub_db_sync/root_archive/optional_root_tables.test.js": "0bf6fff93d79d7ff",
         "test/unit/hub/hub_db_sync/state_checkpoints_reset_resume.test.js": "09b36d1e26137022",
         "test/unit/hub/hub_db_sync/validity_read_tables.test.js": "816d9a465e12ae5b",
         "test/unit/hub/hub_db_sync/watermark_interval_hub_parity.test.js": "4e69a425c6f8c78b",
@@ -26679,8 +26693,8 @@
       }
     },
     "test:regression:fast": {
-      "fileCount": 805,
-      "titleCount": 8018,
+      "fileCount": 806,
+      "titleCount": 8028,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -27194,7 +27208,6 @@
         "test/unit/hub/barrier_hold_ceiling.test/indexer_reaction.test.js": "cbe019ced7ee08e9",
         "test/unit/hub/barrier_hold_ceiling.test/resync_and_reporting.test.js": "e8f38215ae3e6079",
         "test/unit/hub/client/json_http_failure.test.js": "b95a06770694af62",
-        "test/unit/hub/hub_db_sync/anchored_rows.test.js": "635597455cc8b26d",
         "test/unit/hub/hub_db_sync/barriers/attestation_copies_nonfatal.test.js": "ec54ef7f5a98eeeb",
         "test/unit/hub/hub_db_sync/barriers/barrier_strict_reads.test.js": "54db3c09825bab01",
         "test/unit/hub/hub_db_sync/barriers/mirror_dispute_barrier.test.js": "0723d9f6d06d7f50",
@@ -27246,6 +27259,8 @@
         "test/unit/hub/hub_db_sync/reconnect_repage/floor_start.test.js": "81a917dd5d925a14",
         "test/unit/hub/hub_db_sync/reconnect_repage/mid_pass_ready_frame.test.js": "0948e1b1e33bcc60",
         "test/unit/hub/hub_db_sync/reconnect_repage/reconnect_repage.test.js": "298aa4ba8cf7060c",
+        "test/unit/hub/hub_db_sync/root_archive/anchored_rows.test.js": "ef49e5718591e96e",
+        "test/unit/hub/hub_db_sync/root_archive/optional_root_tables.test.js": "0bf6fff93d79d7ff",
         "test/unit/hub/hub_db_sync/state_checkpoints_reset_resume.test.js": "09b36d1e26137022",
         "test/unit/hub/hub_db_sync/validity_read_tables.test.js": "816d9a465e12ae5b",
         "test/unit/hub/hub_mirror_read_max_ids.test.js": "f59780a5cacf7da9",
@@ -27490,8 +27505,8 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 1427,
-      "titleCount": 14010,
+      "fileCount": 1428,
+      "titleCount": 14020,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -28484,7 +28499,6 @@
         "test/unit/hub/hash_coverage.test/attest_batch_link_excluded.test.js": "27767578c21e1894",
         "test/unit/hub/hash_coverage.test/content_parity.test.js": "d6d1c2ce9ac6de6a",
         "test/unit/hub/hub_config_staleness.test.js": "e114e1b97d1caeb4",
-        "test/unit/hub/hub_db_sync/anchored_rows.test.js": "635597455cc8b26d",
         "test/unit/hub/hub_db_sync/barriers/attest_waiter_self_heal.test.js": "cc91537bca695659",
         "test/unit/hub/hub_db_sync/barriers/attestation_copies_nonfatal.test.js": "ec54ef7f5a98eeeb",
         "test/unit/hub/hub_db_sync/barriers/barrier_strict_reads.test.js": "54db3c09825bab01",
@@ -28558,6 +28572,8 @@
         "test/unit/hub/hub_db_sync/reconnect_repage/floor_start.test.js": "81a917dd5d925a14",
         "test/unit/hub/hub_db_sync/reconnect_repage/mid_pass_ready_frame.test.js": "0948e1b1e33bcc60",
         "test/unit/hub/hub_db_sync/reconnect_repage/reconnect_repage.test.js": "298aa4ba8cf7060c",
+        "test/unit/hub/hub_db_sync/root_archive/anchored_rows.test.js": "ef49e5718591e96e",
+        "test/unit/hub/hub_db_sync/root_archive/optional_root_tables.test.js": "0bf6fff93d79d7ff",
         "test/unit/hub/hub_db_sync/state_checkpoints_reset_resume.test.js": "09b36d1e26137022",
         "test/unit/hub/hub_db_sync/validity_read_tables.test.js": "816d9a465e12ae5b",
         "test/unit/hub/hub_db_sync/watermark_interval_hub_parity.test.js": "4e69a425c6f8c78b",
