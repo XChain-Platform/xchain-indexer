@@ -22124,6 +22124,10 @@
     "f4d512605040b459": [
       "VM ledger-read loader: buildVmBalancesAndTokenInfo @regression @tier2 re-keys to nested symbol-keyed balances + loads tokenInfo, bounded by action_index"
     ],
+    "f51ae0c9eab39d8b": [
+      "hub selector mainnet default seeds keeps every testnet seed on the shared testnet port",
+      "hub selector mainnet default seeds names each validator on its own published port, never a non-validator hub"
+    ],
     "f5240c5a6e5448af": [
       "rollcall_proof_client decides at exactly the maturity boundary, not one block later",
       "rollcall_proof_client decides on a well-formed, buried, manifest-matching answer",
@@ -23107,8 +23111,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1879,
-      "titleCount": 17859,
+      "fileCount": 1880,
+      "titleCount": 17861,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -24388,6 +24392,7 @@
         "test/unit/hub/client/hub_rate_limit.test.js": "443daccf4ca4d682",
         "test/unit/hub/client/hub_selector.test.js": "5eda3afa01cb5509",
         "test/unit/hub/client/hub_selector_learned_bound.test.js": "0a4ac8a2365a20bf",
+        "test/unit/hub/client/hub_selector_mainnet_seeds.test.js": "f51ae0c9eab39d8b",
         "test/unit/hub/client/hub_selector_mirror_failover.test.js": "6b7ea0bfac603c5f",
         "test/unit/hub/client/json_http_failure.test.js": "b95a06770694af62",
         "test/unit/hub/hash_coverage.test.js": "74513e474bce99e9",
