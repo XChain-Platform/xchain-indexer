@@ -104,7 +104,7 @@ const VALIDITY_READ_TABLES = ['remote_token_snapshots', 'list_snapshots', 'polic
 const MIRRORED_TABLES = ['price_snapshots', 'oracle_prices', 'cross_chain_matches', 'cross_chain_calls',
                          'capability_snapshots', 'bridge_transfers', 'policy_snapshots', 'list_snapshots',
                          'remote_token_snapshots', 'state_checkpoints', 'anchor_reward_attestations',
-                         'attestation_responses'];
+                         'attestation_responses', 'anchor_root_batches', 'anchor_root_rows'];
 
 // Return the exact local table constant a wire value names. Never coerce or normalize:
 // every guard and every SQL builder must see the same canonical string.
@@ -119,7 +119,8 @@ function canonicalMirrorTable(value) {
 // hand-built schema would fail every insert after startup.
 const AUTO_INCREMENT_ID_TABLES = ['price_snapshots', 'oracle_prices', 'cross_chain_matches', 'cross_chain_calls',
                                   'bridge_transfers', 'policy_snapshots', 'list_snapshots',
-                                  'remote_token_snapshots', 'state_checkpoints', 'anchor_reward_attestations'];
+                                  'remote_token_snapshots', 'state_checkpoints', 'anchor_reward_attestations',
+                                  'anchor_root_batches', 'anchor_root_rows'];
 
 // Tables whose validity barrier is certified by the hub's per-chain height watermark.
 // They still participate in every complete bootstrap drain, but mirrorStatus reports
@@ -167,6 +168,10 @@ const HEIGHT_MIRROR_TABLES = ['remote_token_snapshots'];
 // by the per-chain height watermark (waitForListShareSync), has no honest seconds value.
 const HUB_STATE_TABLES = ['state_checkpoints', 'anchor_reward_attestations', 'attestation_responses'];
 
+// Content-addressed form-2 archive bodies. Only anchored batches and their rows
+// enter a mirror; proposed and signed bodies are hub-local coordination state.
+const ROOT_ARCHIVE_TABLES = ['anchor_root_batches', 'anchor_root_rows'];
+
 // The tables whose hub rows change under an id the mirror has already paged past, or
 // vanish by a deletion the hub never replays: price_snapshots (the batch_block_time stamp,
 // skipped to finalized, the unsigned retraction DELETE), oracle_prices (a generation
@@ -177,7 +182,8 @@ const HUB_STATE_TABLES = ['state_checkpoints', 'anchor_reward_attestations', 'at
 // also what arms the reconciliation passes that clear what the hub no longer holds. Cost:
 // the whole of each table is served once per reconnect; price_snapshots dominates.
 const REPAGE_PER_CONNECTION_TABLES = ['price_snapshots', 'oracle_prices', 'cross_chain_matches',
-                                      'cross_chain_calls', 'bridge_transfers'];
+                                      'cross_chain_calls', 'bridge_transfers',
+                                      'anchor_root_batches'];
 
 // The column that names a mirrored row to an operator when a mirror fence refuses or purges
 // it, and the settlement family tag its refusal carries. A fence runs BEFORE the settlement
@@ -204,7 +210,8 @@ const REFUSED_ROW_NAMED_CAP = 10000;
 
 module.exports = {
     RETRACTION_COLUMNS, RETRACTION_CHAIN_COLUMNS,
-    CROSS_CHAIN_TABLES, CHAIN_ID_FENCED_TABLES, HUB_STATE_TABLES, HEIGHT_MIRROR_TABLES,
+    CROSS_CHAIN_TABLES, CHAIN_ID_FENCED_TABLES, HUB_STATE_TABLES, ROOT_ARCHIVE_TABLES,
+    HEIGHT_MIRROR_TABLES,
     VALIDITY_READ_TABLES, QUORUM_CLASS_TABLES,
     MIRRORED_TABLES, canonicalMirrorTable, AUTO_INCREMENT_ID_TABLES,
     REPAGE_PER_CONNECTION_TABLES,

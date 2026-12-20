@@ -95,6 +95,7 @@ const { bodyDigestActive } = require('../src/actions/anchor/archive/body_digest.
 const bridgePolicy = require('./recovery/bridge_policy.js');
 const listShareRecovery = require('./recovery/list_share.js');
 const checkpointPrice = require('./recovery/checkpoint_price.js');
+const { ArchiveRowSource, rowSourceArgs } = require('./recovery/row_source.js');
 const listShare = require('../src/consensus/list_share_settle.js');
 const lifecycle = require('../src/hub/table_lifecycle.js');
 const CHECKPOINT_COMMITMENT_KEY = 'checkpoint_commitment_activation.CHECKPOINT_COMMITMENT_ACTIVATION';
@@ -164,6 +165,7 @@ class AnchorRecovery {
         // nothing archive-derived may ever reach it, or the archive picks its own bar again.
         this.minStakeActivations = opts.minStakeActivations || null;
         this.log    = opts.log || ((msg) => console.log(msg));
+        this.rowSource = opts.rowSource || new ArchiveRowSource(opts.rowSources || []);
     }
 
     async run(){
@@ -284,57 +286,10 @@ class AnchorRecovery {
     }
 
     async verifyBatch(v1){
-        // Reassemble v1 chunk 0 + v2 continuations.
-        let totalChunks = Number(v1.total_chunks) || 1;
-        let b64 = String(v1.archive_b64 || '');
-        if(totalChunks > 1){
-            // Import the live path's query rather than inline a copy: recovery holds
-            // only a doQuery handle, and a hand-copied shape drifts on the authorship
-            // term. Rejected 'invalid: ...' rows are excluded so one permissionless junk
-            // v2 tx cannot inflate the count and block the batch forever ('incomplete
-            // batch'); 'orphan' rows are KEPT (a chunk that landed before its
-            // parent head carries legitimate archive bytes) and are exactly why the
-            // authorship filter must be in the read path; and only chunks authored by
-            // this head's own publisher count at all. Lowest action_index wins per
-            // index, deterministically. Mirrors the v1 status join above and
-            // rollback.js's valid-chunk self-join; do NOT loosen to unfiltered.
-            // The batch key is (match_batch_seq, head author), so THIS head reassembles
-            // the chunks of its own publisher and a junk head squatting the seq cannot filter them
-            // out. The batch's canonical head (earliest v1 row, the one row resolved
-            // identically on every node without consulting status) is byte-for-byte the
-            // anchor the live parse path uses, so recovery and live indexing never apply
-            // different rules to the same batch.
-            let scope = await this.archiveAuthorScope(v1);
-            let rows = (scope !== null)
-                ? await this.db.doQuery(ARCHIVE_CHUNK_SET_BY_AUTHOR_SQL, [Number(v1.match_batch_seq), scope])
-                : await this.db.doQuery(ARCHIVE_CHUNK_SET_SQL,
-                    [Number(v1.match_batch_seq), foldArchiveHeadFloor(v1.network, 'DOGE'),
-                     Number(v1.match_batch_seq)]);
-            // Completeness is exact index coverage of {1..totalChunks-1}, NOT a bare chunk
-            // count — byte-identical to the live head/chunk gates via archiveChunkCoverage,
-            // so recovery and the live path never disagree on whether a batch assembles or on
-            // the reassembled byte order. Out-of-range chunks are dropped rather than counted,
-            // so a stray orphan can neither inflate the count past totalChunks-1 ('incomplete
-            // batch' forever) nor pad a set missing a real index up to length.
-            let chunks  = dedupeArchiveChunks(rows);
-            let ordered = archiveChunkCoverage(chunks, totalChunks);
-            if(!ordered){
-                let inRange = chunks.filter(c => { let i = Number(c.chunk_index); return i >= 1 && i <= totalChunks - 1; }).length;
-                throw new Error('incomplete batch: ' + inRange + '/' + (totalChunks - 1) + ' continuation chunks');
-            }
-            for(let c of ordered) b64 += c.archive_b64;
-        }
-
-        // CRC binds the blob to the signed structure.
-        // Bound decompressed output (gzip-bomb DoS guard); zlib throws RangeError past
-        // the cap, which the catch rejects as an invalid archive.
-        let json;
-        try { json = zlib.gunzipSync(Buffer.from(b64, 'base64url'), { maxOutputLength: 16 * 1024 * 1024 }).toString('utf8'); }
-        catch(e){ throw new Error('archive is not valid gzip'); }
-        if(this.crc32Hex(json) !== String(v1.batch_crc32))
-            throw new Error('BATCH_CRC32 mismatch');
-
-        let archive = JSON.parse(json);
+        let rootForm = v1.row_root != null;
+        let loaded = await this.loadArchiveBody(v1);
+        let json = loaded.json;
+        let archive = loaded.body;
         if(!archive || !Array.isArray(archive.matches))
             throw new Error('malformed archive JSON');
         if(archive.matches.length !== Number(v1.match_count))
@@ -380,7 +335,7 @@ class AnchorRecovery {
             ? this.foldWrapperCanonical(v1, foldWrapper, digest) : this.wrapperCanonical(v1, digest);
         let wrapperSigs = this.parseSigs(v1.validator_signatures);
         const weighted = swq.isStakeWeightedQuorumActive(wrapperBlock, v1.network);
-        const digestVerified = bodyDigestActive(v1.network, wrapperBlock) &&
+        const digestVerified = !rootForm && bodyDigestActive(v1.network, wrapperBlock) &&
             this.quorumVerified(canonical(crypto.createHash('sha256').update(json, 'utf8').digest('hex')),
                 wrapperSigs, wrapperSet, weighted);
         if(!digestVerified && !this.quorumVerified(canonical(), wrapperSigs, wrapperSet, weighted))
@@ -455,6 +410,48 @@ class AnchorRecovery {
         }
 
         return archive;
+    }
+
+    async loadArchiveBody(v1){
+        if(v1.row_root != null) return await this.rowSource.fetchBody(v1);
+        return await this.loadLegacyArchiveBody(v1);
+    }
+
+    async loadLegacyArchiveBody(v1){
+        let totalChunks = Number(v1.total_chunks) || 1;
+        let b64 = String(v1.archive_b64 || '');
+        if(totalChunks > 1){
+            // Use the live path's author-scoped query and exact coverage rule.
+            let scope = await this.archiveAuthorScope(v1);
+            let rows = (scope !== null)
+                ? await this.db.doQuery(ARCHIVE_CHUNK_SET_BY_AUTHOR_SQL,
+                    [Number(v1.match_batch_seq), scope])
+                : await this.db.doQuery(ARCHIVE_CHUNK_SET_SQL,
+                    [Number(v1.match_batch_seq), foldArchiveHeadFloor(v1.network, 'DOGE'),
+                     Number(v1.match_batch_seq)]);
+            let chunks = dedupeArchiveChunks(rows);
+            let ordered = archiveChunkCoverage(chunks, totalChunks);
+            if(!ordered){
+                let inRange = chunks.filter(c => {
+                    let i = Number(c.chunk_index);
+                    return i >= 1 && i <= totalChunks - 1;
+                }).length;
+                throw new Error('incomplete batch: ' + inRange + '/' +
+                    (totalChunks - 1) + ' continuation chunks');
+            }
+            for(let chunk of ordered) b64 += chunk.archive_b64;
+        }
+
+        let json;
+        try {
+            json = zlib.gunzipSync(Buffer.from(b64, 'base64url'),
+                { maxOutputLength: 16 * 1024 * 1024 }).toString('utf8');
+        } catch(e){
+            throw new Error('archive is not valid gzip');
+        }
+        if(this.crc32Hex(json) !== String(v1.batch_crc32))
+            throw new Error('BATCH_CRC32 mismatch');
+        return { body: JSON.parse(json), json };
     }
 
     // Group archived snapshot rows by (capability, snapshot_block) - the locus both
@@ -1274,8 +1271,7 @@ class AnchorRecovery {
 
     wrapperCanonical(v1, bodySha256){
         let raw = this.rawCheckpointCanonical(v1) +
-                archiveCanonicalSuffix({ MATCH_BATCH_SEQ: v1.match_batch_seq, MATCH_COUNT: v1.match_count,
-                                         BATCH_CRC32: v1.batch_crc32, TOTAL_CHUNKS: v1.total_chunks, BODY_SHA256: bodySha256 });
+                this.archiveSuffix(v1, bodySha256);
         if(eq.isEquivHeaderActive(v1.snapshot_block, v1.network))
             return eq.buildEquivCanonical(eq.ENGINE_TAGS.CHECKPOINT,
                 v1.chain + '|' + v1.network + '|' + v1.block_index + '|' + v1.checkpoint_seq + '|' + v1.match_batch_seq, 0, raw);
@@ -1302,12 +1298,21 @@ class AnchorRecovery {
         let raw = this.rawCheckpointCanonical(w) + '|' +
                 [String(w.state_root || '').toLowerCase(), String(w.state_root_version),
                  String(w.block_merkle_root || '').toLowerCase(), String(w.block_merkle_version)].join('|') +
-                archiveCanonicalSuffix({ MATCH_BATCH_SEQ: head.match_batch_seq, MATCH_COUNT: head.match_count,
-                                         BATCH_CRC32: head.batch_crc32, TOTAL_CHUNKS: head.total_chunks, BODY_SHA256: bodySha256 });
+                this.archiveSuffix(head, bodySha256);
         if(eq.isEquivHeaderActive(w.snapshot_block, w.network))
             return eq.buildEquivCanonical(eq.ENGINE_TAGS.CHECKPOINT,
-                w.chain + '|' + w.network + '|' + w.block_index + '|' + w.checkpoint_seq + '|' + head.match_batch_seq, 0, raw);
+                w.chain + '|' + w.network + '|' + w.block_index + '|' + w.checkpoint_seq + '|' +
+                head.match_batch_seq + (head.row_root != null ? '|R' : ''), 0, raw);
         return raw;
+    }
+
+    archiveSuffix(head, bodySha256){
+        if(head.row_root != null)
+            return archiveCanonicalSuffix({ MATCH_BATCH_SEQ: head.match_batch_seq,
+                ROW_COUNT: head.row_count, MATCH_COUNT: head.match_count, ROW_ROOT: head.row_root });
+        return archiveCanonicalSuffix({ MATCH_BATCH_SEQ: head.match_batch_seq,
+            MATCH_COUNT: head.match_count, BATCH_CRC32: head.batch_crc32,
+            TOTAL_CHUNKS: head.total_chunks, BODY_SHA256: bodySha256 });
     }
 
     // Hub CrossChainDexEngine.canonicalMatch / indexer cross_settle.canonical.
@@ -1447,6 +1452,12 @@ if(require.main === module){
         const skipStakeVerification = process.argv.includes('--skip-stake-verification');
         const ackUnverified         = process.argv.includes('--i-understand-unverified');
         const verifyStakes          = !skipStakeVerification;
+        let rowSources;
+        try { rowSources = rowSourceArgs(process.argv.slice(2)); }
+        catch(err){
+            console.error('recovery: ' + err.message);
+            process.exit(2);
+        }
         let   dryRun                = process.argv.includes('--dry-run');
         if(skipStakeVerification && !dryRun && !ackUnverified){
             console.warn('recovery: --skip-stake-verification WITHOUT --i-understand-unverified: forcing --dry-run so no rows are written. Re-run with --i-understand-unverified to perform an unverified rebuild (only the documented pre-BTC-reindex reward restore should).');
@@ -1484,7 +1495,8 @@ if(require.main === module){
             console.warn('recovery: running WITH --skip-stake-verification. Archived validator sets will NOT be cross-checked against on-chain BTC stakes; a self-consistent forged archive would pass verification.');
 
         try {
-            const recovery = new AnchorRecovery(db, { btcDb, dryRun, verifyStakes, util: indexerLike.util });
+            const recovery = new AnchorRecovery(db, { btcDb, dryRun, verifyStakes,
+                util: indexerLike.util, rowSources });
             const report = await recovery.run();
             process.exitCode = (report.failed.length > 0) ? 1 : 0;
         } catch(err){

@@ -137,6 +137,10 @@
 // v11 ROLL: the v10 order stands. The hub rolls FIRST and stamps 11, then every indexer and
 // the explorer roll back to back behind it. The whole roll completes BELOW every network's
 // remote_token_admission_activation height.
-const HUB_SCHEMA_VERSION = 11;
+//
+// v12: the mirror set gained anchor_root_batches and anchor_root_rows. They carry
+// only anchored form-2 archive bodies and proof leaves; earlier readers omit the
+// recovery material entirely, so strict equality parks them until both tables exist.
+const HUB_SCHEMA_VERSION = 12;
 
 module.exports = { HUB_SCHEMA_VERSION };

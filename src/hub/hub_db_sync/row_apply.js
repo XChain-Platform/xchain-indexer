@@ -128,6 +128,8 @@ module.exports = {
             getLogger().error('HubDbSync: refusing row apply for a non-mirrored table');
             return false;
         }
+        if (typeof this.anchoredRootRowAllowed === 'function' &&
+            !(await this.anchoredRootRowAllowed(table, row))) return false;
         // Chain-identity fence, first and for every path that applies a row (bootstrap
         // per-row, batch fallback, live event, buffered replay). Returns false so the
         // bootstrap's accounting can tell a refused relic from an applied row; the caller
@@ -159,6 +161,8 @@ module.exports = {
         let placeholders = cols.map(() => '?').join(', ');
         let args = cols.map(c => coerceMirrorValue(row[c], this.cachedColumnType(table, c)));
         let written = await applyMirrorWrite(this.hubDb, mirrorUpsertSql(table, cols, placeholders, this.network, row.snapshot_block), args);
+        if (typeof this.noteAnchoredRootBatch === 'function')
+            await this.noteAnchoredRootBatch(table, row);
         // Every distinct copy of an anchor reward tuple is kept beside the first-wins row.
         if (table === 'anchor_reward_attestations') await recordAttestationCopy(this, row);
         // The batch link is carried onto the local ATTEST v1 row when the row arrives linked,
