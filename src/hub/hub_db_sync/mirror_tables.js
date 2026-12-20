@@ -186,7 +186,7 @@ const OPTIONAL_MIRROR_TABLES = ROOT_ARCHIVE_TABLES;
 // Rows per snapshot page where PAGE_LIMIT would be too heavy. An anchor_root_batches row
 // carries its whole archive body, up to ANCHOR_ROOT_MAX_ROWS rows of JSON, so a page of
 // ten stays a few megabytes. A drain compares each page with the limit it asked for, so
-// a short page still means drained.
+// a short page still means drained unless the hub marked it capped.
 const SNAPSHOT_PAGE_LIMITS = Object.freeze({ anchor_root_batches: 10 });
 
 function snapshotPageLimit(table, fallback) {

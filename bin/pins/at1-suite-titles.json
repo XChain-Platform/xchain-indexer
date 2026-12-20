@@ -663,6 +663,20 @@
       "HubDbSync ready frame harness leaves an older-hub ready frame uncertified after a partial drain and retries once",
       "HubDbSync ready frame harness restores every stubbed sync method"
     ],
+    "07a3ef8959e3e965": [
+      "HubDbSync capped root archive snapshot pages capped pages a capped catch-up page leaves the drain uncertified",
+      "HubDbSync capped root archive snapshot pages capped pages a capped page of rows the cursor already passed ends the drain uncertified",
+      "HubDbSync capped root archive snapshot pages capped pages a drain that runs out of pages on a capped page stays uncertified",
+      "HubDbSync capped root archive snapshot pages capped pages anchor_root_batches: a capped page that moves no cursor ends the drain uncertified",
+      "HubDbSync capped root archive snapshot pages capped pages anchor_root_batches: keeps paging past a capped short page",
+      "HubDbSync capped root archive snapshot pages capped pages anchor_root_rows: a capped page that moves no cursor ends the drain uncertified",
+      "HubDbSync capped root archive snapshot pages capped pages anchor_root_rows: keeps paging past a capped short page",
+      "HubDbSync capped root archive snapshot pages uncapped pages anchor_root_batches: a short page with capped false is drained",
+      "HubDbSync capped root archive snapshot pages uncapped pages anchor_root_batches: a short page with no capped key is drained",
+      "HubDbSync capped root archive snapshot pages uncapped pages anchor_root_rows: a short page with capped false is drained",
+      "HubDbSync capped root archive snapshot pages uncapped pages anchor_root_rows: a short page with no capped key is drained",
+      "HubDbSync capped root archive snapshot pages uncapped pages only a literal true counts as capped"
+    ],
     "07b2a6dc25793d40": [
       "listMembershipHash @regression @tier1 does not mutate the input array",
       "listMembershipHash @regression @tier1 hashes a fixed two-address membership preimage",
@@ -23016,8 +23030,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1867,
-      "titleCount": 17790,
+      "fileCount": 1869,
+      "titleCount": 17802,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -24400,6 +24414,7 @@
         "test/unit/hub/hub_db_sync/retraction_fence_columns.test.js": "521ffb32e51656bb",
         "test/unit/hub/hub_db_sync/root_archive/anchored_root_trust.test.js": "cc1993c3f75e1cd8",
         "test/unit/hub/hub_db_sync/root_archive/anchored_rows.test.js": "ef49e5718591e96e",
+        "test/unit/hub/hub_db_sync/root_archive/capped_snapshot_pages.test.js": "07a3ef8959e3e965",
         "test/unit/hub/hub_db_sync/root_archive/optional_root_tables.test.js": "0bf6fff93d79d7ff",
         "test/unit/hub/hub_db_sync/security_pattern/wire_table_sinks.test.js": "f5d34dc046d3e8e8",
         "test/unit/hub/hub_db_sync/snapshot_barrier_admission_height.test.js": "e385cbbc8cd1189a",
@@ -25287,7 +25302,7 @@
       }
     },
     "test:regression": {
-      "fileCount": 1429,
+      "fileCount": 1430,
       "titleCount": 14042,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
@@ -26723,7 +26738,7 @@
       }
     },
     "test:regression:fast": {
-      "fileCount": 807,
+      "fileCount": 808,
       "titleCount": 8050,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
@@ -27537,7 +27552,7 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 1429,
+      "fileCount": 1430,
       "titleCount": 14042,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",

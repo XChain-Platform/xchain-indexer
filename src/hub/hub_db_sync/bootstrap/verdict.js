@@ -71,6 +71,8 @@ module.exports = {
         }
         for (let row of catchUp.rows)
             if (!(await this.applyPendingRow(drain, row, false))) break;
+        // A capped catch-up page left rows behind it; the next drain resumes from the cursor.
+        if (catchUp.capped === true) drain.lastPageCapped = true;
     },
 
     // Apply the per-pair predecessors the bound declined, for the pairs this drain kept
