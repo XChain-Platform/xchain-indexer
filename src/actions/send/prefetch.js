@@ -254,12 +254,15 @@ function sameScope(value, expected){
     return String(value) === String(expected);
 }
 
-function createTickCache(handler, data){
+function tickCacheOwnKeyed(handler, data){
     let config = handler.config;
-    let active = config && typeof config['NETWORK'] === 'string' && typeof config['COIN'] === 'string' &&
+    return !!config && typeof config['NETWORK'] === 'string' && typeof config['COIN'] === 'string' &&
         gateRegistry.activeAt(TICK_CACHE_GATE, config['NETWORK'], config['COIN'],
             Number(data['BLOCK_INDEX']), null);
-    return active ? Object.create(null) : {};
+}
+
+function createTickCache(handler, data){
+    return tickCacheOwnKeyed(handler, data) ? Object.create(null) : {};
 }
 
 // Installed onto Send.prototype by index.js; each method runs with `this` bound to the
@@ -292,11 +295,12 @@ module.exports = {
         // is active the lookup is keyed by the name the id resolves to; the result stays
         // stored under the spelling the leg carries, which is what the later phases read.
         let caretKeyed = gateRegistry.activeAt('send_caret_pack_key_activation.SEND_CARET_PACK_KEY_ACTIVATION', this.config['NETWORK'], null, null, data['BLOCK_TIME']);
-        // Own-keyed, except that an emission below the activation keeps the plain table. Below
-        // the activation the own-keyed table gives a no-packs member name the answer the plain
-        // table gave it and looks up every other member name (tick_own_key.js).
+        // Below the activation the table stays plain for an emission and wherever the TICK
+        // cache above is plain. Otherwise it is own-keyed; below the activation it gives a
+        // no-packs member name the answer the plain table gave it and looks up every other
+        // member name (tick_own_key.js).
         let ownKeyed = tickOwnKeyActive(this.config, data['BLOCK_INDEX']);
-        let plainTable = !ownKeyed && !!data['IS_EMISSION'];
+        let plainTable = !ownKeyed && (!!data['IS_EMISSION'] || !tickCacheOwnKeyed(this, data));
         let gatedPacks = plainTable ? {} : Object.create(null);
         for(let send of sends){
             let tick = send[0];

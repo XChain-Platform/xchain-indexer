@@ -19,9 +19,9 @@
  * member (constructor, __proto__, hasOwnProperty) reads as not yet looked up
  * instead of returning the inherited member. Below it they are plain objects
  * as before, so replayed verdicts stay the same. The gated-pack table of a
- * SEND that is not an emission is own-keyed at every height; below the
- * activation it gives each inherited name the answer the plain table gave,
- * except a name whose member cannot be iterated as a pack list.
+ * top-level or BATCH SEND is own-keyed wherever SEND's TICK cache is; below
+ * the activation it gives each inherited name the answer the plain table
+ * gave, except a name whose member cannot be iterated as a pack list.
  *
  ********************************************************************/
 
@@ -52,14 +52,15 @@ function tickMemo(config, blockIndex){
 // own-keyed table keeps that answer for them. Every other member (constructor,
 // hasOwnProperty and the rest) is a callable with a positive length that the pack loop
 // cannot iterate. A top-level or BATCH SEND that reaches the loop with one throws, and
-// its block rolls back and retries without end, so outside an emission such a TICK is
-// looked up like any other. An emitted SEND keeps the plain table, because the emission
-// catch records that throw as the execution's verdict.
-const NO_PACK_MEMBERS = Object.freeze(new Set(['__proto__', 'toString', 'valueOf', 'toLocaleString']));
+// its block rolls back and retries without end, so there such a TICK is looked up like
+// any other. An emitted SEND keeps the plain table, because the emission catch records
+// that throw as the execution's verdict; so does a SEND below the TICK cache activation,
+// where the TICK cache is plain as well.
+const NO_PACK_MEMBERS = Object.freeze(['__proto__', 'toString', 'valueOf', 'toLocaleString']);
 
 // True when the own-keyed table below the activation answers tick with no packs and no read.
 function inheritedPackListSkipped(tick){
-    return NO_PACK_MEMBERS.has(tick);
+    return NO_PACK_MEMBERS.includes(tick);
 }
 
 module.exports = { TICK_OWN_KEY_ACTIVATION, NO_PACK_MEMBERS, tickOwnKeyActive, tickMemo, inheritedPackListSkipped };
