@@ -17,8 +17,10 @@ const HubDbSync = require('../../../../../src/hub/hub_db_sync.js');
 const { HUB_SCHEMA_VERSION } = require('../../../../../src/hub/hub_schema_version');
 const { MIRRORED_TABLES, OPTIONAL_MIRROR_TABLES, ROOT_ARCHIVE_TABLES } =
     require('../../../../../src/hub/hub_db_sync/mirror_tables.js');
+const merkle = require('../../../../../src/consensus/merkle.js');
 
-const ROOT = 'cd'.repeat(32);
+const BODY = { network: 'regtest', matches: [{ match_id: 'm-0' }, { match_id: 'm-1' }] };
+const ROOT = merkle.archiveRowRoot(BODY);
 const MARK = 1700000500;
 const REQUIRED_TABLES = MIRRORED_TABLES.filter(t => !ROOT_ARCHIVE_TABLES.includes(t));
 
@@ -33,9 +35,9 @@ function rootMirrorDb() {
     const tables = { anchor_root_batches: [], anchor_root_rows: [] };
     const doQuery = sinon.stub().callsFake(async (sql, args) => {
         const text = String(sql);
-        if (/^SELECT row_root FROM anchor_root_batches/.test(text))
+        if (/^SELECT [^;]* FROM anchor_root_batches/.test(text))
             return tables.anchor_root_batches.filter(b => b.network === args[0] && b.row_root === args[1] &&
-                b.status === 'anchored').map(b => ({ row_root: b.row_root }));
+                b.status === 'anchored');
         const insert = text.match(/^INSERT (?:IGNORE )?INTO (anchor_root_batches|anchor_root_rows) \(([^)]*)\)/);
         if (insert) {
             const cols = insert[2].split(',').map(c => c.trim().replace(/`/g, ''));
@@ -140,10 +142,11 @@ describe('HubDbSync optional root tables against a hub that offers them @regress
         const { tables, hubDb } = rootMirrorDb();
         const sync = makeSync(hubDb);
         const batch = { id: 4, network: 'regtest', row_root: ROOT, author: 'a'.repeat(64), batch_seq: 9,
-            row_count: 2, match_count: 2, body_json: '{"matches":[]}', status: 'anchored',
+            row_count: 2, match_count: 2, body_json: JSON.stringify(BODY), status: 'anchored',
             anchor_txid: 'b'.repeat(64), doge_block: 500 };
         const leaves = [0, 1].map(i => ({ id: 10 + i, network: 'regtest', row_root: ROOT, leaf_index: i,
-            kind: 'matches', row_key: 'm-' + i, row_json: '{"match_id":"m-' + i + '"}', leaf_hash: String(i).repeat(64) }));
+            kind: 'matches', row_key: 'm-' + i, row_json: JSON.stringify(BODY.matches[i]),
+            leaf_hash: merkle.toHex(merkle.archiveRowLeaves(BODY)[i]) }));
         sinon.stub(sync, 'httpGet').callsFake(async path => {
             if (path.startsWith('/hub-db/snapshot/anchor_root_batches?')) return snapshotPage('anchor_root_batches', [batch]);
             if (path.startsWith('/hub-db/snapshot/anchor_root_rows?')) return snapshotPage('anchor_root_rows', leaves);

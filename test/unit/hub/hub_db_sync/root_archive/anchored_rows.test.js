@@ -12,8 +12,21 @@ const { HUB_SCHEMA_VERSION } = require('../../../../../src/hub/hub_schema_versio
 const { REPAGE_PER_CONNECTION_TABLES, AUTO_INCREMENT_ID_TABLES, ROOT_ARCHIVE_TABLES,
         MIRRORED_TABLES, snapshotPageLimit } = require('../../../../../src/hub/hub_db_sync/mirror_tables.js');
 const { mirrorUpsertSql } = require('../../../../../src/hub/hub_db_sync/row_upserts.js');
+const merkle = require('../../../../../src/consensus/merkle.js');
 const fs = require('fs');
 const path = require('path');
+
+// An anchored batch of `count` match rows and its leaves, as the hub row store builds them.
+function archiveOf(count){
+    const body = { network: 'regtest', matches: Array.from({ length: count }, (_, i) => ({ match_id: 'm' + i })) };
+    const rowRoot = merkle.archiveRowRoot(body);
+    const leaves = merkle.archiveRowLeaves(body);
+    const batch = { network: 'regtest', row_root: rowRoot, row_count: count, match_count: count,
+        body_json: JSON.stringify(body), status: 'anchored' };
+    const rows = body.matches.map((match, i) => ({ network: 'regtest', row_root: rowRoot, leaf_index: i,
+        kind: 'matches', row_json: JSON.stringify(match), leaf_hash: merkle.toHex(leaves[i]) }));
+    return { batch, rows };
+}
 
 function makeSync(rows){
     const doQuery = sinon.stub().resolves(rows || []);
@@ -27,31 +40,31 @@ describe('HubDbSync anchored archive root mirror @regression @tier1', function (
     afterEach(function () { sinon.restore(); });
 
     it('admits only anchored batch states', async function () {
+        const { batch } = archiveOf(1);
         const { sync } = makeSync();
         for(const status of ['proposed', 'signed', 'abandoned'])
             assert.strictEqual(await sync.anchoredRootRowAllowed(
-                'anchor_root_batches', { status }), false);
+                'anchor_root_batches', Object.assign({}, batch, { status })), false);
         assert.strictEqual(await sync.anchoredRootRowAllowed(
-            'anchor_root_batches', { status: 'anchored' }), true);
+            'anchor_root_batches', batch), true);
     });
 
     it('admits a leaf only after its anchored batch is local', async function () {
-        const row = { network: 'regtest', row_root: 'aa'.repeat(32) };
+        const { batch, rows } = archiveOf(1);
         const absent = makeSync([]);
         assert.strictEqual(await absent.sync.anchoredRootRowAllowed(
-            'anchor_root_rows', row), false);
-        const present = makeSync([{ row_root: row.row_root }]);
+            'anchor_root_rows', rows[0]), false);
+        const present = makeSync([batch]);
         assert.strictEqual(await present.sync.anchoredRootRowAllowed(
-            'anchor_root_rows', row), true);
+            'anchor_root_rows', rows[0]), true);
         assert.match(present.doQuery.firstCall.args[0], /status = 'anchored'/);
     });
 
     it('reads one anchored batch once, however many of its leaves arrive', async function () {
-        const root = 'bb'.repeat(32);
-        const { sync, doQuery } = makeSync([{ row_root: root }]);
-        for(let leaf = 0; leaf < 50; leaf++)
-            assert.strictEqual(await sync.anchoredRootRowAllowed(
-                'anchor_root_rows', { network: 'regtest', row_root: root, leaf_index: leaf }), true);
+        const { batch, rows } = archiveOf(50);
+        const { sync, doQuery } = makeSync([batch]);
+        for(const row of rows)
+            assert.strictEqual(await sync.anchoredRootRowAllowed('anchor_root_rows', row), true);
         assert.strictEqual(doQuery.callCount, 1);
     });
 
