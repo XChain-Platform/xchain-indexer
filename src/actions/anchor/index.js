@@ -215,7 +215,10 @@ class Anchor {
             // its own SECTION_SNAPSHOT_BLOCK, the block its signatures were produced over.
             base += '|' + [String(d['STATE_ROOT'] || '').toLowerCase(), String(d['STATE_ROOT_VERSION']),
                            String(d['BLOCK_MERKLE_ROOT'] || '').toLowerCase(), String(d['BLOCK_MERKLE_VERSION'])].join('|');
-            if(signsExtendedCanonical(d['SECTION_INDEX'], d['FOLD_ARCHIVE'])) roundId += '|' + d['FOLD_ARCHIVE']['MATCH_BATCH_SEQ'];
+            if(signsExtendedCanonical(d['SECTION_INDEX'], d['FOLD_ARCHIVE'])){
+                roundId += '|' + d['FOLD_ARCHIVE']['MATCH_BATCH_SEQ'];
+                if(d['FOLD_ARCHIVE']['ROW_ROOT'] != null) roundId += '|R';
+            }
             base = extendSectionCanonicalBase(base, d['SECTION_INDEX'], d['FOLD_ARCHIVE']);
         }
         if(eq.isEquivHeaderActive(d['SNAPSHOT_BLOCK'], d['NETWORK']))
@@ -325,7 +328,7 @@ class Anchor {
         error = verdict.error;
 
         await recordFoldAction(this, data, sections, archive, publisherSigs, error);
-        if(archive !== null){
+        if(archive !== null && archive.ROW_ROOT == null){
             let wrapper = sections[Number(archive.WRAPPER_SECTION_INDEX)] || {};
             await reassembly.reassembleAtHead(
                 this, Object.assign({}, data, wrapper, archive), error, 3);

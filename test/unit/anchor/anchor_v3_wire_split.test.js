@@ -15,8 +15,11 @@
 'use strict';
 
 const assert = require('assert');
+const sinon = require('sinon');
 const fixture = require('../../fixtures/anchor_canonical_vectors.json');
 const { splitV3Wire } = require('../../../src/actions/anchor/v3/v3_wire.js');
+const { foldArchiveReason } = require('../../../src/actions/anchor/v3/v3_archive_check.js');
+const gateRegistry = require('../../../src/consensus/gate_registry.js');
 
 const SECTION_FIELDS = [
     'chain', 'block_index', 'block_hash', 'ledger_hash', 'actions_hash',
@@ -34,6 +37,15 @@ const ARCHIVE_FIELDS = [
 
 function paramsFor(name){
     return fixture.vectors[name].split('|').slice(1);
+}
+
+function rootParams(){
+    const params = paramsFor('v3_no_archive');
+    const archiveCountIndex = params.length - 7;
+    params[archiveCountIndex] = '2';
+    params.splice(archiveCountIndex + 1, 0,
+        '0', '42', '10', '2', 'a'.repeat(64));
+    return params;
 }
 
 function expectedSection(section){
@@ -92,14 +104,43 @@ describe('ANCHOR v3 wire splitter', function () {
         assertBundleFields(actual, 'bundle_v3_no_archive');
         assert.strictEqual(actual.archive, null);
     });
+});
 
-    it('refuses ARCHIVE_COUNT 2', function () {
-        const params = paramsFor('v3');
-        const archiveCountIndex = paramsFor('v3_no_archive').length - 7;
-        params[archiveCountIndex] = '2';
-        assert.deepStrictEqual(splitV3Wire(params), { error: 'invalid: ARCHIVE_COUNT' });
+describe('ANCHOR v3 wire splitter', function () {
+    afterEach(function () { sinon.restore(); });
+    it('refuses ARCHIVE_COUNT 2 below the gate', function () {
+        const parsed = splitV3Wire(rootParams());
+        sinon.stub(gateRegistry, 'activeAt').returns(false);
+        assert.strictEqual(foldArchiveReason(
+            { config: { NETWORK: 'regtest', COIN: 'DOGE' } }, parsed.archive,
+            { BLOCK_INDEX: 99, SNAPSHOT_BLOCK: 199 }), 'invalid: ARCHIVE_COUNT');
     });
 
+    it('accepts ARCHIVE_COUNT 2 above both plane gates', function () {
+        const parsed = splitV3Wire(rootParams());
+        sinon.stub(gateRegistry, 'activeAt').returns(true);
+        assert.strictEqual(parsed.ARCHIVE_COUNT, '2');
+        assert.deepStrictEqual(parsed.archive, {
+            WRAPPER_SECTION_INDEX: '0', MATCH_BATCH_SEQ: '42', ROW_COUNT: '10',
+            MATCH_COUNT: '2', ROW_ROOT: 'a'.repeat(64)
+        });
+        assert.strictEqual(foldArchiveReason(
+            { config: { NETWORK: 'regtest', COIN: 'DOGE' } }, parsed.archive,
+            { BLOCK_INDEX: 100, SNAPSHOT_BLOCK: 200 }), null);
+    });
+
+    for(const inactiveCoin of ['DOGE', 'BTC'])
+        it('refuses ARCHIVE_COUNT 2 below the ' + inactiveCoin + ' plane gate', function () {
+            const parsed = splitV3Wire(rootParams());
+            sinon.stub(gateRegistry, 'activeAt').callsFake((key, network, coin) =>
+                coin !== inactiveCoin);
+            assert.strictEqual(foldArchiveReason(
+                { config: { NETWORK: 'regtest', COIN: 'DOGE' } }, parsed.archive,
+                { BLOCK_INDEX: 100, SNAPSHOT_BLOCK: 200 }), 'invalid: ARCHIVE_COUNT');
+        });
+});
+
+describe('ANCHOR v3 wire splitter', function () {
     it('refuses a wrapper index outside the section range', function () {
         const params = paramsFor('v3');
         const archiveCountIndex = paramsFor('v3_no_archive').length - 7;

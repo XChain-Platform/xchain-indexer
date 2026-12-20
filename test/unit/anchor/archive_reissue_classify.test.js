@@ -53,6 +53,29 @@ describe('classifyArchiveReissue()', function () {
         const stored = [{ batch_crc32: 'deadbeef' }, { match_count: 4 }, {}];
         assert.strictEqual(classifyArchiveReissue(stored, INCOMING), 'conflict');
     });
+
+    it('recognizes an identical row-root form as a duplicate', function () {
+        const root = 'ab'.repeat(32);
+        const incoming = { row_root: root, row_count: 9, match_count: 4 };
+        assert.strictEqual(classifyArchiveReissue(
+            [{ row_root: root.toUpperCase(), row_count: '9', match_count: '4' }], incoming),
+        'duplicate');
+    });
+
+    it('treats another form under the same sequence as a conflict', function () {
+        const incoming = { row_root: 'ab'.repeat(32), row_count: 9, match_count: 4 };
+        assert.strictEqual(classifyArchiveReissue(
+            [{ batch_crc32: 'deadbeef', match_count: 4 }], incoming), 'conflict');
+    });
+
+    it('treats a different root, row count or match count as a conflict', function () {
+        const incoming = { row_root: 'ab'.repeat(32), row_count: 9, match_count: 4 };
+        for(const stored of [
+            { row_root: 'cd'.repeat(32), row_count: 9, match_count: 4 },
+            { row_root: incoming.row_root, row_count: 8, match_count: 4 },
+            { row_root: incoming.row_root, row_count: 9, match_count: 3 }
+        ]) assert.strictEqual(classifyArchiveReissue([stored], incoming), 'conflict');
+    });
 });
 
 describe('ARCHIVE_REISSUE_RETRY_REASON', function () {

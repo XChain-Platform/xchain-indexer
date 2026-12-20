@@ -15,7 +15,7 @@ const { foldActionRows } = require('../../../../../src/actions/anchor/v3/v3_rows
 const { anchorActionRow } = require('../../../../../src/db/anchors/anchor_action_row.js');
 
 const ARCHIVE_COLUMNS = [
-    'MATCH_BATCH_SEQ', 'MATCH_COUNT', 'BATCH_CRC32', 'TOTAL_CHUNKS',
+    'MATCH_BATCH_SEQ', 'MATCH_COUNT', 'ROW_COUNT', 'ROW_ROOT', 'BATCH_CRC32', 'TOTAL_CHUNKS',
     'CHUNK_INDEX', 'ARCHIVE_B64'
 ];
 const CHAIN_COLUMNS = [
@@ -116,6 +116,24 @@ describe('ANCHOR v3 action rows', function () {
         for(const column of CHAIN_COLUMNS) assert.strictEqual(rows[0][column], null);
         for(const column of ARCHIVE_COLUMNS.filter(column => column !== 'CHUNK_INDEX'))
             assert.strictEqual(rows[0][column], archive[column]);
+    });
+
+    it('stores a root form without inline chunk fields', function () {
+        const { data, sections, wrapperSigs } = fixtures();
+        const archive = {
+            WRAPPER_SECTION_INDEX: 0, MATCH_BATCH_SEQ: '73', ROW_COUNT: '10',
+            MATCH_COUNT: '4', ROW_ROOT: 'ab'.repeat(32)
+        };
+        const rows = foldActionRows(data, sections, archive, wrapperSigs);
+        const wrapper = rows[0];
+        const rootRow = rows[3];
+        assert.strictEqual(wrapper.ROW_ROOT, archive.ROW_ROOT);
+        assert.strictEqual(wrapper.ROW_COUNT, archive.ROW_COUNT);
+        assert.strictEqual(rootRow.ROW_ROOT, archive.ROW_ROOT);
+        assert.strictEqual(rootRow.ROW_COUNT, archive.ROW_COUNT);
+        assert.strictEqual(rootRow.CHUNK_INDEX, null);
+        assert.strictEqual(rootRow.ARCHIVE_B64, undefined);
+        assert.strictEqual(rootRow.TOTAL_CHUNKS, undefined);
     });
 
     it('records one data-only row for a malformed action', function () {

@@ -161,6 +161,17 @@ describe('anchor-action-query: getanchorconfirmations', function () {
             assert.deepStrictEqual(r.anchors.map(a => a.action_index), [11, 11, 12]);
             assert.deepStrictEqual(r.anchors.map(a => a.section_index), [0, 1, 0]);
         });
+
+        it('serves the form-2 archive commitment', function () {
+            const root = 'ab'.repeat(32);
+            const result = buildAnchorConfirmationsResponse(CONFIG, 200, [txidRow({
+                version: 3, match_batch_seq: 9, match_count: 4,
+                row_count: 10, row_root: root.toUpperCase()
+            })]);
+            assert.strictEqual(result.anchors[0].row_root, root);
+            assert.strictEqual(result.anchors[0].row_count, 10);
+            assert.strictEqual(result.anchors[0].match_count, 4);
+        });
     });
 });
 
@@ -173,7 +184,8 @@ describe('anchor-action-query: getanchorconfirmations', function () {
         });
 
         it('selects the columns the reward binding compares against', function () {
-            for (const col of ['a.publisher', 'a.snapshot_block', 'a.checkpoint_seq', 'a.match_batch_seq', 'a.version', 's.status'])
+            for (const col of ['a.publisher', 'a.snapshot_block', 'a.checkpoint_seq',
+                'a.match_batch_seq', 'a.match_count', 'a.row_count', 'a.row_root', 'a.version', 's.status'])
                 assert.ok(ANCHOR_BY_TXID_SQL.includes(col), 'missing ' + col);
         });
 

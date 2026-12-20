@@ -174,7 +174,7 @@ module.exports = {
                 `UPDATE anchor_actions SET section_index=?, version=?, chain=?, network=?, block_index=?, block_hash=?,
                         ledger_hash=?, actions_hash=?, contract_hash=?, checkpoint_seq=?, snapshot_block=?,
                         state_root=?, state_root_version=?, block_merkle_root=?, block_merkle_version=?,
-                        match_batch_seq=?, match_count=?, batch_crc32=?, total_chunks=?, chunk_index=?,
+                        match_batch_seq=?, match_count=?, row_root=?, row_count=?, batch_crc32=?, total_chunks=?, chunk_index=?,
                         archive_b64=?, validator_signatures=?, publisher=?, publisher_attestations=?,
                         status_id=?, block_index_doge=?, body_sha256=?
                  WHERE action_index=? AND section_index=?`, args.concat([action_index, section_index]));
@@ -184,10 +184,10 @@ module.exports = {
                         (section_index, version, chain, network, block_index, block_hash, ledger_hash, actions_hash,
                          contract_hash, checkpoint_seq, snapshot_block, state_root, state_root_version,
                          block_merkle_root, block_merkle_version, match_batch_seq, match_count,
-                         batch_crc32, total_chunks, chunk_index, archive_b64, validator_signatures,
+                         row_root, row_count, batch_crc32, total_chunks, chunk_index, archive_b64, validator_signatures,
                          publisher, publisher_attestations,
                          status_id, block_index_doge, body_sha256, action_index)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, args.concat([action_index]));
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, args.concat([action_index]));
         }
     },
 

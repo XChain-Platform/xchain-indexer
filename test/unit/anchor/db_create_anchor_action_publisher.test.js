@@ -36,9 +36,9 @@ const Database          = require('../../../src/db');
 // right after action_index in the definition), so every later index is one past
 // where it sat before ANCHOR v7.
 const IDX_SECTION_INDEX          = 0;
-const IDX_VALIDATOR_SIGNATURES   = 21;
-const IDX_PUBLISHER              = 22;
-const IDX_PUBLISHER_ATTESTATIONS = 23;
+const IDX_VALIDATOR_SIGNATURES   = 23;
+const IDX_PUBLISHER              = 24;
+const IDX_PUBLISHER_ATTESTATIONS = 25;
 
 function makeDb() {
     const config  = getTestConfig();
@@ -130,12 +130,12 @@ describe('createAnchorAction publisher tail', function () {
         const [sql, args] = query.secondCall.args;
         assert.strictEqual((sql.match(/\?/g) || []).length, args.length);
         assert.match(sql, /body_sha256/);
-        assert.strictEqual(args[26], digest);
+        assert.strictEqual(args[28], digest);
     });
 
     it('leaves the digest NULL for legacy writers', async function(){
         const { args } = await runCreate(makeDb(), { ACTION_INDEX: 9, FORMAT: 1, STATUS: 'valid', BLOCK_INDEX: 100 });
-        assert.strictEqual(args[26], null);
+        assert.strictEqual(args[28], null);
     });
 
 });

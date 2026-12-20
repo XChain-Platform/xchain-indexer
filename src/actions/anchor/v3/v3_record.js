@@ -41,7 +41,7 @@ async function recordFoldAction(handler, data, sections, archive, publisherSigs,
     if(!data.STATUS) data.STATUS = error || 'valid';
 
     let chains = sections.map(section => section.CHAIN).join(',');
-    let archiveCount = archive === null ? 0 : 1;
+    let archiveCount = archive === null ? 0 : Number(data.ARCHIVE_COUNT || 1);
     getLogger().info('ANCHOR v3 : ' + logField(data.NETWORK) + ' @ snapshot ' + logField(data.SNAPSHOT_BLOCK) +
         ' (' + logField(sections.length) + ' section(s): ' + logField(chains) + ') : ARCHIVE_COUNT ' +
         logField(archiveCount) + ' : ' + logField(data.STATUS));

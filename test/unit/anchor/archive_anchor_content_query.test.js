@@ -33,8 +33,9 @@
 
 const assert = require('assert');
 const {
-    ARCHIVE_ANCHOR_BY_CONTENT_SQL, ARCHIVE_ANCHOR_ROW_LIMIT, ARCHIVE_CRC_RE,
-    ARCHIVE_HEAD_VERSIONS, validateArchiveAnchorParams, selectArchiveHeadRow,
+    ARCHIVE_ANCHOR_BY_CONTENT_SQL, ARCHIVE_ANCHOR_BY_ROOT_SQL,
+    ARCHIVE_ANCHOR_ROW_LIMIT, ARCHIVE_CRC_RE,
+    ARCHIVE_HEAD_VERSIONS, validateArchiveAnchorParams, validateArchiveRootParams, selectArchiveHeadRow,
     presentChunkIndexes, buildArchiveAnchorResponse
 } = require('../../../src/actions/anchor/anchor_action_query');
 const { archiveHeadPredicate } = require('../../../src/consensus/state_hash.js');
@@ -179,6 +180,38 @@ describe('archive-anchor content query: ARCHIVE_ANCHOR_BY_CONTENT_SQL @regressio
     it('does not filter on status (mirrored and unmirrored nodes store the same head differently)', function () {
         assert.ok(!/s\.status\s*(=|NOT LIKE|IN)/.test(ARCHIVE_ANCHOR_BY_CONTENT_SQL));
         assert.ok(ARCHIVE_ANCHOR_BY_CONTENT_SQL.includes('s.status'), 'status is still RETURNED for the caller');
+    });
+});
+
+describe('archive-anchor root query @regression @tier1', function () {
+    const ROOT = 'ab'.repeat(32);
+
+    it('validates the root content key without case normalization', function () {
+        const base = {
+            chain: 'BTC', network: 'regtest', block_index: 500,
+            checkpoint_seq: 100, row_root: ROOT, row_count: 10
+        };
+        assert.strictEqual(validateArchiveRootParams(base).ok, true);
+        assert.strictEqual(validateArchiveRootParams({ ...base, row_root: ROOT.toUpperCase() }).ok, false);
+        assert.strictEqual(validateArchiveRootParams({ ...base, row_count: 0 }).ok, false);
+    });
+
+    it('keys the root lookup on checkpoint identity, root and count', function () {
+        for(const term of ['k.chain = ?', 'k.network = ?', 'k.block_index = ?',
+            'k.checkpoint_seq = ?', 'k.row_root = ?', 'k.row_count = ?'])
+            assert.ok(ARCHIVE_ANCHOR_BY_ROOT_SQL.includes(term), 'missing predicate: ' + term);
+        assert.ok(!/WHERE[\s\S]*match_batch_seq\s*=/.test(ARCHIVE_ANCHOR_BY_ROOT_SQL));
+    });
+
+    it('reports a root head complete without chunk reads', function () {
+        const res = buildArchiveAnchorResponse(CONFIG, 705, head({
+            version: 3, row_root: ROOT, row_count: 10,
+            batch_crc32: null, total_chunks: null
+        }), [{ chunk_index: 1 }]);
+        assert.deepStrictEqual(res.chunks_present, []);
+        assert.strictEqual(res.chunks_complete, true);
+        assert.strictEqual(res.row_root, ROOT);
+        assert.strictEqual(res.row_count, 10);
     });
 });
 

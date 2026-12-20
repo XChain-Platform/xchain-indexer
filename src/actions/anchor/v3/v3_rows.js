@@ -17,10 +17,13 @@
 const { canonicalBatchCrc } = require('../v3_canonical.js');
 
 const ARCHIVE_FIELDS = [
-    'MATCH_BATCH_SEQ', 'MATCH_COUNT', 'BATCH_CRC32', 'TOTAL_CHUNKS', 'BODY_SHA256', 'ARCHIVE_B64'
+    'MATCH_BATCH_SEQ', 'MATCH_COUNT', 'ROW_COUNT', 'ROW_ROOT',
+    'BATCH_CRC32', 'TOTAL_CHUNKS', 'BODY_SHA256', 'ARCHIVE_B64'
 ];
 
-const WRAPPER_FIELDS = ['MATCH_COUNT', 'BATCH_CRC32', 'TOTAL_CHUNKS', 'BODY_SHA256'];
+const WRAPPER_FIELDS = [
+    'MATCH_COUNT', 'ROW_COUNT', 'ROW_ROOT', 'BATCH_CRC32', 'TOTAL_CHUNKS', 'BODY_SHA256'
+];
 
 const CHAIN_FIELDS = [
     'CHAIN', 'BLOCK_INDEX_CHECKPOINTED', 'BLOCK_HASH', 'LEDGER_HASH',
@@ -37,6 +40,8 @@ function chainRow(data, section, sectionIndex, archive){
         STATUS: data.STATUS,
         MATCH_BATCH_SEQ: null,
         MATCH_COUNT: null,
+        ROW_COUNT: null,
+        ROW_ROOT: null,
         BATCH_CRC32: null,
         BODY_SHA256: null,
         TOTAL_CHUNKS: null,
@@ -45,7 +50,8 @@ function chainRow(data, section, sectionIndex, archive){
     });
     if(wraps){
         for(let field of WRAPPER_FIELDS) row[field] = archive[field];
-        row.BATCH_CRC32 = canonicalBatchCrc(archive.BATCH_CRC32);
+        if(archive.BATCH_CRC32 != null)
+            row.BATCH_CRC32 = canonicalBatchCrc(archive.BATCH_CRC32);
     }
     delete row.SIGS;
     return row;
@@ -54,7 +60,7 @@ function chainRow(data, section, sectionIndex, archive){
 function archiveRow(data, sections, archive, wrapperSigs){
     let row = Object.assign({}, data, {
         SECTION_INDEX: sections.length,
-        CHUNK_INDEX: 0,
+        CHUNK_INDEX: archive.ROW_ROOT == null ? 0 : null,
         VALIDATOR_SIGNATURES: JSON.stringify(wrapperSigs)
     });
     for(let field of ARCHIVE_FIELDS) row[field] = archive[field];

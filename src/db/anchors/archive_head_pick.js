@@ -21,6 +21,10 @@ function archiveHeadPickPredicate(alias) {
         alias + '.chain IS NULL AND ' + alias + '.block_index_doge >= ?))';
 }
 
+function isRootArchiveHead(row) {
+    return row != null && row.row_root != null;
+}
+
 // `coin` is optional for network-only callers; DOGE-height readers supply DOGE.
 function foldArchiveHeadFloor(network, coin) {
     const table = gateRegistry.get(FOLD_GATE);
@@ -35,4 +39,4 @@ function foldArchiveHeadFloor(network, coin) {
     return (typeof floor === 'number' && Number.isFinite(floor)) ? floor : UNARMED;
 }
 
-module.exports = { archiveHeadPickPredicate, foldArchiveHeadFloor };
+module.exports = { archiveHeadPickPredicate, foldArchiveHeadFloor, isRootArchiveHead };

@@ -40,6 +40,15 @@ describe('ANCHOR v3 wrapper section canonical', function () {
         assert.strictEqual(archiveCanonicalSuffix(archive), expected);
     });
 
+    it('builds the row-root suffix in canonical field order', function () {
+        const root = {
+            MATCH_BATCH_SEQ: '42', ROW_COUNT: '10', MATCH_COUNT: '2',
+            ROW_ROOT: 'ab'.repeat(32)
+        };
+        assert.strictEqual(archiveCanonicalSuffix(root),
+            SEP + 'XCAROOT1' + SEP + '42' + SEP + '10' + SEP + '2' + SEP + 'ab'.repeat(32));
+    });
+
     it('embeds an upper-case batch CRC as lower-case', function () {
         const upper = Object.assign({}, archive, { BATCH_CRC32: 'ABCDEF01' });
         assert.strictEqual(archiveCanonicalSuffix(upper), SEP + '42' + SEP + '17' + SEP + 'abcdef01' + SEP + '1');

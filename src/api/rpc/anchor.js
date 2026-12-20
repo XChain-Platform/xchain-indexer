@@ -25,7 +25,29 @@ const { getLogger } = require('../../observability/index.js');
 
 function buildAnchorRpc(ctx){
     return Object.assign({}, anchorActionRpc(ctx), anchorConfirmationsRpc(ctx),
-        latestAnchorRpc(ctx), archiveAnchorRpc(ctx));
+        latestAnchorRpc(ctx), archiveAnchorRpc(ctx), archiveRootRpc(ctx));
+}
+
+function archiveRootRpc({ indexer }){
+    return {
+        async getarchiveanchorbyroot(params){
+            if(!indexer.indexerDb) return { error: 'indexer database not ready' };
+            const v = anchorActionQuery.validateArchiveRootParams(params);
+            if(!v.ok) return { error: v.error };
+            const db = indexer.indexerDb.apiView();
+            try {
+                const latest = await db.getLatestBlockIndex();
+                const found = await db.getArchiveAnchorByRoot(
+                    params.chain, params.network, v.block_index, v.checkpoint_seq,
+                    v.row_root, v.row_count, v.author);
+                return anchorActionQuery.buildArchiveAnchorResponse(
+                    indexer.config, latest, found.head, found.chunks);
+            } catch(err){
+                getLogger().error('getarchiveanchorbyroot error:', err);
+                return { error: 'failed to look up archive anchor root' };
+            }
+        },
+    };
 }
 
 // Look up the on-chain ANCHOR checkpoint record (from anchor_actions, the

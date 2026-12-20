@@ -36,18 +36,19 @@ const BLOCK = 157500;
 const SNAP = 155055;
 
 // One valid v3 section on the origin chain, the only checkpoint this node holds.
-function v3Row(chain){
-    return { chain, network: NET, block_index: SNAP + 10, checkpoint_seq: SNAP + 10, snapshot_block: SNAP + 10,
-             state_root: 'b'.repeat(64), state_root_version: 2, version: 3 };
+function v3Row(chain, extra = {}){
+    return Object.assign(
+        { chain, network: NET, block_index: SNAP + 10, checkpoint_seq: SNAP + 10, snapshot_block: SNAP + 10,
+          state_root: 'b'.repeat(64), state_root_version: 2, version: 3 }, extra);
 }
 
 // The two anchor reads answer the v3 row only when their version list admits 3, as the
 // SQL's a.version IN (...) would; the mirrored reads are empty.
-function stubDb(chain){
+function stubDb(chain, extra = {}){
     const reads = [];
     const anchorRead = name => async (versions, c, network, bound) => {
         reads.push({ name, versions: [].concat(versions), chain: c, network, bound });
-        return [].concat(versions).includes(3) && c === chain ? [v3Row(chain)] : [];
+        return [].concat(versions).includes(3) && c === chain ? [v3Row(chain, extra)] : [];
     };
     return {
         reads,
@@ -105,6 +106,17 @@ describe('selectCheckpoint reads ANCHOR v3 checkpoint sections from their flag d
             assert.deepStrictEqual(db.reads[0].versions, [0]);
         });
     }
+
+    it('keeps the BTC checkpoint section selectable when its bundle carries a form-2 archive', async function(){
+        gates(true, false);
+        const db = stubDb('BTC', { row_root: 'c'.repeat(64), row_count: 5, match_count: 2 });
+        const ctx = { indexerDb: db, coin: 'BTC', network: NET, blockIndex: BLOCK };
+        const pick = await selectCheckpoint(transfer('BTC'), ctx);
+        assert.ok(pick);
+        assert.strictEqual(pick.source, 'anchor_actions');
+        assert.strictEqual(pick.chain, 'BTC');
+        assert.strictEqual(pick.state_root, 'b'.repeat(64));
+    });
 
     it('reads mainnet from the registry, keeps testnet unarmed below its heights and active from genesis on regtest', function(){
         const gateRegistry = require('../../../../src/consensus/gate_registry');

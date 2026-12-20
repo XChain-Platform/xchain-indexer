@@ -14,7 +14,10 @@ const assert = require('assert');
 const zlib = require('zlib');
 
 const Anchor = require('../../../../../src/actions/anchor/index.js');
-const { foldArchiveReason } = require('../../../../../src/actions/anchor/v3/v3_archive_check.js');
+const sinon = require('sinon');
+const gateRegistry = require('../../../../../src/consensus/gate_registry.js');
+const { ANCHOR_ROOT_MAX_ROWS, foldArchiveReason } =
+    require('../../../../../src/actions/anchor/v3/v3_archive_check.js');
 
 function fixtures(){
     const handler = new Anchor({ config: { NETWORK: 'regtest' } });
@@ -32,6 +35,7 @@ function fixtures(){
 }
 
 describe('ANCHOR v3 archive check', function () {
+    afterEach(function () { sinon.restore(); });
     it('accepts a valid single-body archive', function () {
         const { handler, archive, data } = fixtures();
 
@@ -73,5 +77,32 @@ describe('ANCHOR v3 archive check', function () {
         archive.BATCH_CRC32 = archive.BATCH_CRC32 === '00000000' ? 'ffffffff' : '00000000';
 
         assert.strictEqual(foldArchiveReason(handler, archive, data), null);
+    });
+});
+
+describe('ANCHOR v3 archive check', function () {
+    afterEach(function () { sinon.restore(); });
+    it('rejects malformed root fields as ARCHIVE_COUNT', function () {
+        sinon.stub(gateRegistry, 'activeAt').returns(true);
+        const base = {
+            MATCH_BATCH_SEQ: '7', ROW_COUNT: '8', MATCH_COUNT: '2', ROW_ROOT: 'a'.repeat(64)
+        };
+        for(const change of [
+            { ROW_COUNT: '0' }, { ROW_COUNT: String(ANCHOR_ROOT_MAX_ROWS + 1) },
+            { MATCH_COUNT: '9' }, { ROW_ROOT: 'A'.repeat(64) }, { MATCH_BATCH_SEQ: '-1' }
+        ]) assert.strictEqual(foldArchiveReason(
+            { config: { NETWORK: 'regtest', COIN: 'DOGE' } },
+            Object.assign({}, base, change), { BLOCK_INDEX: 100, SNAPSHOT_BLOCK: 200 }),
+        'invalid: ARCHIVE_COUNT');
+    });
+
+    it('uses one anchor_bundle canonical and no archive reward for root form', function () {
+        const handler = new Anchor({ config: { NETWORK: 'regtest' } });
+        const canonical = handler.rewardCanonical({
+            FORMAT: 3, NETWORK: 'regtest', SNAPSHOT_BLOCK: 200,
+            PUBLISHER: 'ab'.repeat(32), ROW_ROOT: 'cd'.repeat(32)
+        });
+        assert.match(canonical, /\|anchor_bundle\|/);
+        assert.doesNotMatch(canonical, /anchor_archive/);
     });
 });

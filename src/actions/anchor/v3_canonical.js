@@ -18,6 +18,10 @@ function canonicalBatchCrc(crc){
 }
 
 function archiveCanonicalSuffix(archive){
+    if(archive.ROW_ROOT != null)
+        return ['XCAROOT1', String(archive.MATCH_BATCH_SEQ), String(archive.ROW_COUNT),
+                String(archive.MATCH_COUNT), String(archive.ROW_ROOT)]
+            .map(value => SEP + value).join('');
     const fields = [String(archive.MATCH_BATCH_SEQ), String(archive.MATCH_COUNT), canonicalBatchCrc(archive.BATCH_CRC32),
                     String(archive.TOTAL_CHUNKS)];
     if(archive.BODY_SHA256 != null) fields.push(archive.BODY_SHA256);
