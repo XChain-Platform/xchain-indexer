@@ -24,7 +24,7 @@ function archiveOf(count){
     const batch = { network: 'regtest', row_root: rowRoot, row_count: count, match_count: count,
         body_json: JSON.stringify(body), status: 'anchored' };
     const rows = body.matches.map((match, i) => ({ network: 'regtest', row_root: rowRoot, leaf_index: i,
-        kind: 'matches', row_json: JSON.stringify(match), leaf_hash: merkle.toHex(leaves[i]) }));
+        kind: 'matches', row_key: '["m' + i + '"]', row_json: JSON.stringify(match), leaf_hash: merkle.toHex(leaves[i]) }));
     return { batch, rows };
 }
 

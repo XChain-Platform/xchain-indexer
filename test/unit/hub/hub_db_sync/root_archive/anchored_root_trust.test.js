@@ -16,6 +16,10 @@ function leafHex(kind, rowJson){
     return merkle.toHex(merkle.leafHash(merkle.joinFields(['XCAROW', '1', kind, rowJson])));
 }
 
+// The row_key the hub row store files each honest leaf below under, in leaf order.
+const HONEST_KEYS = ['["m1"]', '["m2"]', '["anchor","7","' + 'ab'.repeat(16) + '",""]',
+    '["7","BTC/DOGE"]', '["8","BTC/DOGE"]'];
+
 // An archive body and its batch and leaf rows built the way the hub row store builds them:
 // rows enumerated in ARCHIVE_ROW_KINDS order, row_json is JSON.stringify of each row.
 function honestArchive(){
@@ -32,7 +36,7 @@ function honestArchive(){
         for(const row of body[kind] || []){
             const rowJson = JSON.stringify(row);
             rows.push({ network: NETWORK, row_root: rowRoot, leaf_index: rows.length, kind,
-                row_key: JSON.stringify([String(rows.length)]), row_json: rowJson, leaf_hash: leafHex(kind, rowJson) });
+                row_key: HONEST_KEYS[rows.length], row_json: rowJson, leaf_hash: leafHex(kind, rowJson) });
         }
     }
     const batch = { network: NETWORK, row_root: rowRoot, author: 'cd'.repeat(32), batch_seq: 3,
@@ -184,5 +188,64 @@ describe('HubDbSync anchored root mirror refuses leaves outside their anchored b
         for(const row of rows)
             assert.strictEqual(await sync.applyRow('anchor_root_rows', row), false, 'leaf ' + row.leaf_index);
         assert.strictEqual(writes.length, 0);
+    });
+});
+
+// No leaf hash covers row_key, so each of these leaves is otherwise valid under its root.
+describe('HubDbSync anchored root mirror refuses a leaf filed under a key its row does not derive @regression @tier1', function () {
+    afterEach(function () { sinon.restore(); });
+
+    it('refuses two valid leaves whose row_key values were swapped, and writes neither', async function () {
+        const { batch, rows } = honestArchive();
+        const { sync, writes } = makeSync(batch);
+        const first = Object.assign({}, rows[0], { row_key: rows[1].row_key });
+        const second = Object.assign({}, rows[1], { row_key: rows[0].row_key });
+        assert.strictEqual(await sync.applyRow('anchor_root_rows', first), false);
+        assert.strictEqual(await sync.applyRow('anchor_root_rows', second), false);
+        assert.strictEqual(writes.length, 0);
+    });
+
+    it('refuses a row_key that differs from the derived key only in spelling', async function () {
+        const { batch, rows } = honestArchive();
+        const { sync } = makeSync(batch);
+        for(const rowKey of ['m1', '["M1"]', '["m1"] ', '[ "m1" ]', '["m1",""]', ''])
+            assert.strictEqual(await sync.anchoredRootRowAllowed('anchor_root_rows',
+                Object.assign({}, rows[0], { row_key: rowKey })), false, rowKey);
+    });
+
+    it('refuses a leaf with no row_key or a row_key that is not a string, without throwing', async function () {
+        const { batch, rows } = honestArchive();
+        const { sync } = makeSync(batch);
+        for(const rowKey of [undefined, null, 1, ['m1'], { key: 'm1' }])
+            assert.strictEqual(await sync.anchoredRootRowAllowed('anchor_root_rows',
+                Object.assign({}, rows[0], { row_key: rowKey })), false, String(rowKey));
+    });
+
+    it('admits honest leaves of every archive kind under the key the row store derives', async function () {
+        const body = {
+            network: NETWORK,
+            matches: [{ match_id: 'm9' }],
+            calls: [{ call_id: 'c1', phase: 'final' }],
+            rewards: [{ reward_type: 'anchor', round_number: 3, validator_pubkey: 'cd', round_qualifier: null }],
+            bridge_transfers: [{ transfer_id: 't1' }],
+            policy_snapshots: [{ snapshot_id: 'p1' }],
+            state_checkpoints: [{ chain: 'BTC', network: NETWORK, block_index: 100, checkpoint_seq: 4 }],
+            price_snapshots: [{ round_number: 5, coin_pair: 'LTC/DOGE' }],
+            price_tombstones: [{ round_number: 6, coin_pair: 'LTC/DOGE' }],
+            list_snapshots: [{ snapshot_id: 'l1' }],
+            capability_snapshots: [{ snapshot_block: 800000, capability: 'archive_publish', signing_pubkey: 'ef', source: 'stake' }]
+        };
+        const keys = ['["m9"]', '["c1","final"]', '["anchor","3","cd",""]', '["t1"]', '["p1"]',
+            '["BTC","regtest","100","4"]', '["5","LTC/DOGE"]', '["6","LTC/DOGE"]', '["l1"]',
+            '["800000","archive_publish","ef","stake"]'];
+        const rowRoot = merkle.archiveRowRoot(body);
+        const rows = merkle.ARCHIVE_ROW_KINDS.map((kind, i) => ({ network: NETWORK, row_root: rowRoot, leaf_index: i, kind,
+            row_key: keys[i], row_json: JSON.stringify(body[kind][0]), leaf_hash: leafHex(kind, JSON.stringify(body[kind][0])) }));
+        const batch = { network: NETWORK, row_root: rowRoot, row_count: rows.length, match_count: 1,
+            body_json: JSON.stringify(body), status: 'anchored' };
+        const { sync, writes } = makeSync(batch);
+        for(const row of rows)
+            assert.notStrictEqual(await sync.applyRow('anchor_root_rows', row), false, row.kind);
+        assert.strictEqual(writes.length, rows.length);
     });
 });

@@ -19,6 +19,7 @@
 'use strict';
 
 const merkle = require('../../consensus/merkle.js');
+const { rowKey } = require('../../consensus/archive_row/row_key.js');
 const { getLogger } = require('../../observability/index.js');
 const { OPTIONAL_MIRROR_TABLES } = require('./mirror_tables.js');
 
@@ -63,14 +64,17 @@ function verifiedBatchLeaves(batch){
 }
 
 // A leaf belongs to a verified batch only when its own hash re-derives from kind and
-// row_json and equals the body's leaf at its index.
+// row_json and equals the body's leaf at its index. No hash covers row_key, so it must
+// also be the key the row store derives from that verified row, or a hub could file a
+// proven row under another row's key in the mirror's key index.
 function leafInBatch(row, leaves){
     if(typeof row.leaf_index !== 'number' && !/^\d+$/.test(String(row.leaf_index))) return false;
     let index = Number(row.leaf_index);
     if(!Number.isSafeInteger(index) || index < 0 || index >= leaves.length) return false;
     try {
         let derived = merkle.toHex(merkle.leafHash(merkle.joinFields(['XCAROW', '1', String(row.kind), String(row.row_json)])));
-        return derived === String(row.leaf_hash) && derived === leaves[index];
+        if(derived !== String(row.leaf_hash) || derived !== leaves[index]) return false;
+        return typeof row.row_key === 'string' && row.row_key === rowKey(String(row.kind), JSON.parse(String(row.row_json)));
     } catch(_error){
         return false;
     }
@@ -141,7 +145,7 @@ module.exports = {
         let leaves = await heldBatchLeaves(this, row, key);
         if(!leaves) return false;
         if(leafInBatch(row, leaves)) return true;
-        if(leaves.length) logRefusedRoot(this, key, 'a served leaf is not the body leaf at its index');
+        if(leaves.length) logRefusedRoot(this, key, 'a served leaf is not the body leaf at its index under its derived row_key');
         return false;
     }
 };

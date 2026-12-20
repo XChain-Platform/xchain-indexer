@@ -145,7 +145,7 @@ describe('HubDbSync optional root tables against a hub that offers them @regress
             row_count: 2, match_count: 2, body_json: JSON.stringify(BODY), status: 'anchored',
             anchor_txid: 'b'.repeat(64), doge_block: 500 };
         const leaves = [0, 1].map(i => ({ id: 10 + i, network: 'regtest', row_root: ROOT, leaf_index: i,
-            kind: 'matches', row_key: 'm-' + i, row_json: JSON.stringify(BODY.matches[i]),
+            kind: 'matches', row_key: '["m-' + i + '"]', row_json: JSON.stringify(BODY.matches[i]),
             leaf_hash: merkle.toHex(merkle.archiveRowLeaves(BODY)[i]) }));
         sinon.stub(sync, 'httpGet').callsFake(async path => {
             if (path.startsWith('/hub-db/snapshot/anchor_root_batches?')) return snapshotPage('anchor_root_batches', [batch]);
