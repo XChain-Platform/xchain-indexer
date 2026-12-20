@@ -8331,6 +8331,26 @@
       "hub-mirror created_at is DATETIME, not TIMESTAMP @regression the migration file scores auto-eligible (no destructive statement)",
       "hub-mirror created_at is DATETIME, not TIMESTAMP @regression the pre-ledger baseline re-freezes all four created_at entries to DATETIME DEFAULT CURRENT_TIMESTAMP"
     ],
+    "5bb6d8b378714ec0": [
+      "HubDbSync anchored root mirror admits honest batches and leaves @regression @tier1 admits an honest anchored batch and writes it",
+      "HubDbSync anchored root mirror admits honest batches and leaves @regression @tier1 admits every honest leaf under its held batch with one batch read",
+      "HubDbSync anchored root mirror admits honest batches and leaves @regression @tier1 covers a body whose row count is not a power of two and carries a 4-byte character",
+      "HubDbSync anchored root mirror refuses a leaf filed under a key its row does not derive @regression @tier1 admits honest leaves of every archive kind under the key the row store derives",
+      "HubDbSync anchored root mirror refuses a leaf filed under a key its row does not derive @regression @tier1 refuses a leaf with no row_key or a row_key that is not a string, without throwing",
+      "HubDbSync anchored root mirror refuses a leaf filed under a key its row does not derive @regression @tier1 refuses a row_key that differs from the derived key only in spelling",
+      "HubDbSync anchored root mirror refuses a leaf filed under a key its row does not derive @regression @tier1 refuses two valid leaves whose row_key values were swapped, and writes neither",
+      "HubDbSync anchored root mirror refuses batches that do not reproduce their root @regression @tier1 refuses a batch whose body is not an archive body, without throwing",
+      "HubDbSync anchored root mirror refuses batches that do not reproduce their root @regression @tier1 refuses an anchored batch whose body does not reproduce its row_root",
+      "HubDbSync anchored root mirror refuses batches that do not reproduce their root @regression @tier1 refuses an anchored batch whose body was swapped under an honest root",
+      "HubDbSync anchored root mirror refuses batches that do not reproduce their root @regression @tier1 refuses an anchored batch whose match_count or network differs from its body",
+      "HubDbSync anchored root mirror refuses batches that do not reproduce their root @regression @tier1 refuses an anchored batch whose row_count differs from its body",
+      "HubDbSync anchored root mirror refuses leaves outside their anchored body @regression @tier1 refuses a leaf carrying a NUL byte, without throwing",
+      "HubDbSync anchored root mirror refuses leaves outside their anchored body @regression @tier1 refuses a leaf whose kind was relabelled",
+      "HubDbSync anchored root mirror refuses leaves outside their anchored body @regression @tier1 refuses a leaf whose row_json was tampered under its honest leaf_hash",
+      "HubDbSync anchored root mirror refuses leaves outside their anchored body @regression @tier1 refuses a self-consistent leaf that is not in the anchored body",
+      "HubDbSync anchored root mirror refuses leaves outside their anchored body @regression @tier1 refuses an honest leaf served under the wrong or an out-of-range leaf_index",
+      "HubDbSync anchored root mirror refuses leaves outside their anchored body @regression @tier1 refuses every leaf of a held batch whose stored body does not reproduce its root"
+    ],
     "5bbee267d0d4ea16": [
       "CALLBACK_ARGS_EXACT: ATTEST callback @regression @tier1 a JSON response with a \"|\" keeps the developer param in slot 4",
       "CALLBACK_ARGS_EXACT: ATTEST callback @regression @tier1 a callback param \"a|b\" stays one argument",
@@ -18716,22 +18736,6 @@
       "activation-gate constant parity to canonical constants.js @regression train_activation.js TRAIN_ACTIVATION is value-identical to xchain-documentation/protocol/constants.js",
       "activation-gate constant parity to canonical constants.js @regression xchain_bridge_activation.js XCHAIN_BRIDGE_ACTIVATION is value-identical to xchain-documentation/protocol/constants.js"
     ],
-    "cc1993c3f75e1cd8": [
-      "HubDbSync anchored root mirror admits honest batches and leaves @regression @tier1 admits an honest anchored batch and writes it",
-      "HubDbSync anchored root mirror admits honest batches and leaves @regression @tier1 admits every honest leaf under its held batch with one batch read",
-      "HubDbSync anchored root mirror admits honest batches and leaves @regression @tier1 covers a body whose row count is not a power of two and carries a 4-byte character",
-      "HubDbSync anchored root mirror refuses batches that do not reproduce their root @regression @tier1 refuses a batch whose body is not an archive body, without throwing",
-      "HubDbSync anchored root mirror refuses batches that do not reproduce their root @regression @tier1 refuses an anchored batch whose body does not reproduce its row_root",
-      "HubDbSync anchored root mirror refuses batches that do not reproduce their root @regression @tier1 refuses an anchored batch whose body was swapped under an honest root",
-      "HubDbSync anchored root mirror refuses batches that do not reproduce their root @regression @tier1 refuses an anchored batch whose match_count or network differs from its body",
-      "HubDbSync anchored root mirror refuses batches that do not reproduce their root @regression @tier1 refuses an anchored batch whose row_count differs from its body",
-      "HubDbSync anchored root mirror refuses leaves outside their anchored body @regression @tier1 refuses a leaf carrying a NUL byte, without throwing",
-      "HubDbSync anchored root mirror refuses leaves outside their anchored body @regression @tier1 refuses a leaf whose kind was relabelled",
-      "HubDbSync anchored root mirror refuses leaves outside their anchored body @regression @tier1 refuses a leaf whose row_json was tampered under its honest leaf_hash",
-      "HubDbSync anchored root mirror refuses leaves outside their anchored body @regression @tier1 refuses a self-consistent leaf that is not in the anchored body",
-      "HubDbSync anchored root mirror refuses leaves outside their anchored body @regression @tier1 refuses an honest leaf served under the wrong or an out-of-range leaf_index",
-      "HubDbSync anchored root mirror refuses leaves outside their anchored body @regression @tier1 refuses every leaf of a held batch whose stored body does not reproduce its root"
-    ],
     "cc57b93bcffa6440": [
       "status-table composite (status_id, action_index) index @regression a dated mode=auto migration adds the composite and drops the single-column status_id for all three tables",
       "status-table composite (status_id, action_index) index @regression dispenser_statuses declares the composite (status_id, action_index) index in the base schema",
@@ -19844,6 +19848,13 @@
       "HubDbSync stall harness drives one resync at stage 1 without reporting a fatal stall",
       "HubDbSync stall harness leaves an advancing stream watermark healthy",
       "HubDbSync stall harness reports the frozen stream watermark once at stage 2"
+    ],
+    "d869e03fbf532d2e": [
+      "src/consensus/archive_row/row_key.js is the byte twin of the hub row store mapping derives the keys the row store files each kind under",
+      "src/consensus/archive_row/row_key.js is the byte twin of the hub row store mapping is byte-identical to xchain-hub/src/consensus/archive_row/row_key.js",
+      "src/consensus/archive_row/row_key.js is the byte twin of the hub row store mapping reads absent and null key fields as empty and stringifies every other value",
+      "src/consensus/archive_row/row_key.js is the byte twin of the hub row store mapping refuses an unknown kind and a key over 512 characters",
+      "src/consensus/archive_row/row_key.js is the byte twin of the hub row store mapping this repo carries the module"
     ],
     "d8b5e860c7d126cc": [
       "getPollResultsForVM() VOTE_POLL_TICK_VISIBLE tick gating @regression @tier1 groups the batched option rows onto the poll that owns them",
@@ -23030,8 +23041,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1869,
-      "titleCount": 17802,
+      "fileCount": 1870,
+      "titleCount": 17811,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -23860,6 +23871,7 @@
         "test/unit/consensus/anchor_reward_derive/legacy_reward_pins.test.js": "028d9c4e35e45055",
         "test/unit/consensus/anchor_reward_derive/reward_groups.test.js": "67c89e84e7aba170",
         "test/unit/consensus/anchor_reward_legacy_pins.test.js": "5850544318f17ee6",
+        "test/unit/consensus/archive_row_key/archive_row_key_twin_parity.test.js": "d869e03fbf532d2e",
         "test/unit/consensus/archive_row_root.test.js": "d78a0b05ecfcdf57",
         "test/unit/consensus/armed_map/canonical.test.js": "217c172ce31951f5",
         "test/unit/consensus/armed_map/fingerprint.test.js": "2d0fbd9be3ae6160",
@@ -24412,7 +24424,7 @@
         "test/unit/hub/hub_db_sync/reconnect_repage/mid_pass_ready_frame.test.js": "0948e1b1e33bcc60",
         "test/unit/hub/hub_db_sync/reconnect_repage/reconnect_repage.test.js": "298aa4ba8cf7060c",
         "test/unit/hub/hub_db_sync/retraction_fence_columns.test.js": "521ffb32e51656bb",
-        "test/unit/hub/hub_db_sync/root_archive/anchored_root_trust.test.js": "cc1993c3f75e1cd8",
+        "test/unit/hub/hub_db_sync/root_archive/anchored_root_trust.test.js": "5bb6d8b378714ec0",
         "test/unit/hub/hub_db_sync/root_archive/anchored_rows.test.js": "ef49e5718591e96e",
         "test/unit/hub/hub_db_sync/root_archive/capped_snapshot_pages.test.js": "07a3ef8959e3e965",
         "test/unit/hub/hub_db_sync/root_archive/optional_root_tables.test.js": "0bf6fff93d79d7ff",
@@ -25303,7 +25315,7 @@
     },
     "test:regression": {
       "fileCount": 1430,
-      "titleCount": 14042,
+      "titleCount": 14046,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -26369,7 +26381,7 @@
         "test/unit/hub/hub_db_sync/reconnect_repage/floor_start.test.js": "81a917dd5d925a14",
         "test/unit/hub/hub_db_sync/reconnect_repage/mid_pass_ready_frame.test.js": "0948e1b1e33bcc60",
         "test/unit/hub/hub_db_sync/reconnect_repage/reconnect_repage.test.js": "298aa4ba8cf7060c",
-        "test/unit/hub/hub_db_sync/root_archive/anchored_root_trust.test.js": "cc1993c3f75e1cd8",
+        "test/unit/hub/hub_db_sync/root_archive/anchored_root_trust.test.js": "5bb6d8b378714ec0",
         "test/unit/hub/hub_db_sync/root_archive/anchored_rows.test.js": "ef49e5718591e96e",
         "test/unit/hub/hub_db_sync/root_archive/optional_root_tables.test.js": "0bf6fff93d79d7ff",
         "test/unit/hub/hub_db_sync/state_checkpoints_reset_resume.test.js": "09b36d1e26137022",
@@ -26739,7 +26751,7 @@
     },
     "test:regression:fast": {
       "fileCount": 808,
-      "titleCount": 8050,
+      "titleCount": 8054,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -27304,7 +27316,7 @@
         "test/unit/hub/hub_db_sync/reconnect_repage/floor_start.test.js": "81a917dd5d925a14",
         "test/unit/hub/hub_db_sync/reconnect_repage/mid_pass_ready_frame.test.js": "0948e1b1e33bcc60",
         "test/unit/hub/hub_db_sync/reconnect_repage/reconnect_repage.test.js": "298aa4ba8cf7060c",
-        "test/unit/hub/hub_db_sync/root_archive/anchored_root_trust.test.js": "cc1993c3f75e1cd8",
+        "test/unit/hub/hub_db_sync/root_archive/anchored_root_trust.test.js": "5bb6d8b378714ec0",
         "test/unit/hub/hub_db_sync/root_archive/anchored_rows.test.js": "ef49e5718591e96e",
         "test/unit/hub/hub_db_sync/root_archive/optional_root_tables.test.js": "0bf6fff93d79d7ff",
         "test/unit/hub/hub_db_sync/state_checkpoints_reset_resume.test.js": "09b36d1e26137022",
@@ -27553,7 +27565,7 @@
     },
     "test:regression:full": {
       "fileCount": 1430,
-      "titleCount": 14042,
+      "titleCount": 14046,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -28619,7 +28631,7 @@
         "test/unit/hub/hub_db_sync/reconnect_repage/floor_start.test.js": "81a917dd5d925a14",
         "test/unit/hub/hub_db_sync/reconnect_repage/mid_pass_ready_frame.test.js": "0948e1b1e33bcc60",
         "test/unit/hub/hub_db_sync/reconnect_repage/reconnect_repage.test.js": "298aa4ba8cf7060c",
-        "test/unit/hub/hub_db_sync/root_archive/anchored_root_trust.test.js": "cc1993c3f75e1cd8",
+        "test/unit/hub/hub_db_sync/root_archive/anchored_root_trust.test.js": "5bb6d8b378714ec0",
         "test/unit/hub/hub_db_sync/root_archive/anchored_rows.test.js": "ef49e5718591e96e",
         "test/unit/hub/hub_db_sync/root_archive/optional_root_tables.test.js": "0bf6fff93d79d7ff",
         "test/unit/hub/hub_db_sync/state_checkpoints_reset_resume.test.js": "09b36d1e26137022",
