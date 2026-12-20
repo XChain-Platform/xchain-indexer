@@ -28,7 +28,7 @@ const DECLARED = [
     'getpendingcrosschaincalls', 'getcrosschaincallresult', 'getpricebatches', 'getpricebatchpayload',
     'getattestbatches', 'getactionconfirmations', 'getanchoraction', 'getrollcallsigners',
     'getanchorconfirmations', 'getlatestanchor', 'getarchiveanchor', 'getarchiveanchorbyroot', 'getreorghistory', 'getstakesourcebypubkey',
-    'getrollcalls', 'getrollcallabsences', 'getcapabilitystakeproof'
+    'getrollcalls', 'getrollcallabsences', 'getcapabilitystakeproof', 'getcapabilitystakeproofs'
 ];
 
 function controller(){

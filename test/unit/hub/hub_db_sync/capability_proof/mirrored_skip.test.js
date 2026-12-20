@@ -55,9 +55,8 @@ function localMirror(rows) {
             }
             if (/^SELECT snapshot_block, capability, signing_pubkey, source FROM capability_snapshots WHERE/.test(sql)) {
                 if (mirror.presenceAnswer) return mirror.presenceAnswer;
-                const wanted = keyOf({ snapshot_block: args[0], capability: args[1],
-                                       signing_pubkey: args[2], source: args[3] });
-                return mirror.rows.filter(local => keyOf(local) === wanted).slice(0, 1);
+                const blocks = new Set(args.map(String));
+                return mirror.rows.filter(local => blocks.has(String(local.snapshot_block)));
             }
             if (/^SELECT MAX\(id\) AS max_id FROM capability_snapshots/.test(sql))
                 return [{ max_id: mirror.rows.length }];
@@ -93,6 +92,8 @@ function restartedSync(mirror, verdictFor, servedRows) {
     sinon.stub(sync, 'mirrorNetworkScope').resolves(null);
     sinon.stub(sync, 'reconcileForeignCapabilitySnapshots').resolves();
     sinon.stub(sync, 'releaseSnapshotWaiters').resolves();
+    // These cases pin the single-block route; the batch route has its own suite.
+    sync._capabilityProofBatchUnsupported = { hubUrl: sync.hubUrl, until: Infinity };
     return { sync, judged };
 }
 

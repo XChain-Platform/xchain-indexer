@@ -46,6 +46,19 @@ function capabilityStakeProofRpc({ indexer }){
                 return { error: 'failed to build capability stake proof' };
             }
         },
+
+        // The same proof for many heights at once; see getCapabilityStakeProofs.
+        async getcapabilitystakeproofs({capability, block_indexes, pubkeys} = {}){
+            if(!indexer.indexerDb)
+                return { error: 'indexer database not ready' };
+            let db = indexer.indexerDb.apiView();
+            try {
+                return await db.getCapabilityStakeProofs(capability, block_indexes, pubkeys);
+            } catch (err) {
+                getLogger().error('getcapabilitystakeproofs error:', err);
+                return { error: 'failed to build capability stake proofs' };
+            }
+        },
     };
 }
 

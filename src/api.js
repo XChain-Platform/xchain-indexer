@@ -165,6 +165,7 @@ const FEDERATION_READ_METHODS = new Set([
     'getcapabilityvalidators',
     'getstakeweightsbycapability',
     'getcapabilitystakeproof',
+    'getcapabilitystakeproofs',
     'getstakesourcebypubkey',
     'getfullnodeverifiers',
     'getpendingattestation_requests',
