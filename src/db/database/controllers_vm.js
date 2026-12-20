@@ -28,6 +28,7 @@
 
 const gateRegistry = require('../../consensus/gate_registry.js');
 const { UNARMED } = require('../../protocol_changes/core.js');
+const { tickOwnKeyActive } = require('../../actions/send/tick_own_key.js');
 
 const VM_TOKEN_INFO_LEGACY_WINDOW_KEY =
     'vm_token_info_legacy_window.VM_TOKEN_INFO_LEGACY_WINDOW_END';
@@ -39,6 +40,15 @@ function legacyTokenInfoAt(network, coin, blockIndex){
     const end = Object.prototype.hasOwnProperty.call(table, coinKey) ? table[coinKey] : table[network];
     if(typeof end !== 'number' || !Number.isFinite(end) || end >= UNARMED) return false;
     return !gateRegistry.activeAt(VM_TOKEN_INFO_LEGACY_WINDOW_KEY, network, coin, blockIndex, null);
+}
+
+// Store value under a stored TICK symbol. From the TICK own-key activation the key is always an
+// own property, so a token named __proto__ keeps its entry; below it the plain assignment stands.
+function putSymbol(ownKeyed, table, symbol, value){
+    if(ownKeyed)
+        Object.defineProperty(table, symbol, { value, writable: true, enumerable: true, configurable: true });
+    else
+        table[symbol] = value;
 }
 
 module.exports = {
@@ -167,6 +177,7 @@ module.exports = {
         let balances  = {};
         let tokenInfo = {};
         let tickCache = {}; // tick_id -> symbol, reused across addresses (avoids N+1)
+        let ownKeyed  = tickOwnKeyActive(this.config, blockIndex);
 
         for(let address of addresses){
             if(this.util.isNull(address))
@@ -189,13 +200,13 @@ module.exports = {
                 // object and math throws "[DecimalError] Invalid argument: [object Object]".
                 // Stringify to the canonical numeric form (matches getAddressBalances'
                 // other consumer in getBalancesForAddress).
-                bySymbol[symbol] = String(flat[tick_id]);
+                putSymbol(ownKeyed, bySymbol, symbol, String(flat[tick_id]));
                 // Load token metadata once per referenced symbol (getTokenInfo
                 // returns false when the tick does not exist at this action_index).
-                if(tokenInfo[symbol] === undefined){
+                if(ownKeyed ? !Object.hasOwn(tokenInfo, symbol) : tokenInfo[symbol] === undefined){
                     let info = await this.getTokenInfo(symbol, blockIndex, actionIndex);
                     if(info)
-                        tokenInfo[symbol] = info;
+                        putSymbol(ownKeyed, tokenInfo, symbol, info);
                 }
             }
             balances[address] = bySymbol;

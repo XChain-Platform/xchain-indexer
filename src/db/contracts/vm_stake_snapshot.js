@@ -22,6 +22,7 @@
  ********************************************************************/
 
 const { stakeSnapshotStrings } = require('./stake_snapshot_strings.js');
+const { tickOwnKeyActive } = require('../../actions/send/tick_own_key.js');
 
 module.exports = {
 
@@ -119,7 +120,8 @@ module.exports = {
         // in a forked worker and the read-only data must cross the IPC boundary.
         // xchain-vm/src/readonly-accessors.js rebuilds the sync getStake/
         // getTotalStaked/getStakers accessors from this shape inside the worker.
-        let snapshot = snapshotShape.serialize(util, perPubkeyTick, perTickStakers, tickDecimals);
+        let ownKeyed = tickOwnKeyActive(this.config, blockIndex);
+        let snapshot = snapshotShape.serialize(util, perPubkeyTick, perTickStakers, tickDecimals, ownKeyed);
         return decimalStringsActive === true ? stakeSnapshotStrings(util, snapshot) : snapshot;
     },
 
@@ -230,10 +232,11 @@ function activationDelay(db){
 
 // The serialization step of getContractStakeDataForVM, kept off the exported object so
 // Database.prototype gains no method. Turns the aggregated maps into plain objects, each
-// tick's stakers sorted and capped at 1000.
+// tick's stakers sorted and capped at 1000. From the TICK own-key activation the per-tick
+// tables take every TICK as an own key, so a token named __proto__ keeps its total and stakers.
 const snapshotShape = {
 
-    serialize(util, perPubkeyTick, perTickStakers, tickDecimals){
+    serialize(util, perPubkeyTick, perTickStakers, tickDecimals, ownKeyed = false){
         let stakeByPubkeyTick = {};
         for(let [key, amt] of perPubkeyTick.entries()) stakeByPubkeyTick[key] = amt;
 
@@ -260,6 +263,11 @@ const snapshotShape = {
                 if(util.bcgt(a.amount, b.amount)) return -1;
                 return a.pubkey < b.pubkey ? -1 : a.pubkey > b.pubkey ? 1 : 0;
             });
+            if(ownKeyed){
+                Object.defineProperty(totalByTick, tick, { value: total, writable: true, enumerable: true, configurable: true });
+                Object.defineProperty(stakersByTick, tick, { value: arr.slice(0, 1000), writable: true, enumerable: true, configurable: true });
+                continue;
+            }
             totalByTick[tick]   = total;
             stakersByTick[tick] = arr.slice(0, 1000);
         }

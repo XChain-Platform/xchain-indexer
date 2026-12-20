@@ -6018,6 +6018,12 @@
       "E2E: Token Lifecycle @regression @tier3 complete token lifecycle GET /api/status returns explorer config",
       "E2E: Token Lifecycle @regression @tier3 complete token lifecycle GET /api/token returns correct token info"
     ],
+    "43783452242f1520": [
+      "VM snapshots for a prototype-named stored TICK @regression @tier1 carries a __proto__ token's total and stakers from the activation",
+      "VM snapshots for a prototype-named stored TICK @regression @tier1 carries every symbol in the ledger snapshot from the activation",
+      "VM snapshots for a prototype-named stored TICK @regression @tier1 keeps the plain-table ledger snapshot below the activation",
+      "VM snapshots for a prototype-named stored TICK @regression @tier1 keeps the plain-table stake snapshot below the activation"
+    ],
     "4385266db12e6aae": [
       "MINT query and rollback scope @regression @tier1 purges every mint counter input and recomputes both derived projections",
       "MINT query and rollback scope @regression @tier1 scopes mint totals and token supply strictly before the current action",
@@ -23076,8 +23082,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1874,
-      "titleCount": 17838,
+      "fileCount": 1875,
+      "titleCount": 17842,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -24102,6 +24108,7 @@
         "test/unit/db/database/exact_u64.test.js": "c171a686246e7883",
         "test/unit/db/database/pool_teardown.test.js": "34ad22878ccc0a0e",
         "test/unit/db/database/u64_pool_typecast.test.js": "467278efba55c298",
+        "test/unit/db/database/vm_snapshot_prototype_tick.test.js": "43783452242f1520",
         "test/unit/db/db.test.js": "89abb8c8ab0b6fc6",
         "test/unit/db/db.test/capability_prototype_names.test.js": "5e89e3b8e33ba178",
         "test/unit/db/db.test/continued_normalization.test.js": "3b9048a10470f805",
@@ -25353,8 +25360,8 @@
       }
     },
     "test:regression": {
-      "fileCount": 1434,
-      "titleCount": 14073,
+      "fileCount": 1435,
+      "titleCount": 14077,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -26146,6 +26153,7 @@
         "test/unit/db/closed_dispenser_lookup.test.js": "2079b10f2327b97b",
         "test/unit/db/connection_unavailable.test/producer_path.test.js": "69cf4bd688ec1717",
         "test/unit/db/database/u64_pool_typecast.test.js": "467278efba55c298",
+        "test/unit/db/database/vm_snapshot_prototype_tick.test.js": "43783452242f1520",
         "test/unit/db/db.test.js": "89abb8c8ab0b6fc6",
         "test/unit/db/db.test/capability_prototype_names.test.js": "5e89e3b8e33ba178",
         "test/unit/db/db.test/continued_normalization.test.js": "3b9048a10470f805",
@@ -26793,8 +26801,8 @@
       }
     },
     "test:regression:fast": {
-      "fileCount": 811,
-      "titleCount": 8077,
+      "fileCount": 812,
+      "titleCount": 8081,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -27139,6 +27147,7 @@
         "test/unit/db/closed_dispenser_lookup.test.js": "2079b10f2327b97b",
         "test/unit/db/connection_unavailable.test/producer_path.test.js": "69cf4bd688ec1717",
         "test/unit/db/database/u64_pool_typecast.test.js": "467278efba55c298",
+        "test/unit/db/database/vm_snapshot_prototype_tick.test.js": "43783452242f1520",
         "test/unit/db/db.test.js": "89abb8c8ab0b6fc6",
         "test/unit/db/db.test/capability_prototype_names.test.js": "5e89e3b8e33ba178",
         "test/unit/db/db.test/continued_normalization.test.js": "3b9048a10470f805",
@@ -27610,8 +27619,8 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 1434,
-      "titleCount": 14073,
+      "fileCount": 1435,
+      "titleCount": 14077,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -28403,6 +28412,7 @@
         "test/unit/db/closed_dispenser_lookup.test.js": "2079b10f2327b97b",
         "test/unit/db/connection_unavailable.test/producer_path.test.js": "69cf4bd688ec1717",
         "test/unit/db/database/u64_pool_typecast.test.js": "467278efba55c298",
+        "test/unit/db/database/vm_snapshot_prototype_tick.test.js": "43783452242f1520",
         "test/unit/db/db.test.js": "89abb8c8ab0b6fc6",
         "test/unit/db/db.test/capability_prototype_names.test.js": "5e89e3b8e33ba178",
         "test/unit/db/db.test/continued_normalization.test.js": "3b9048a10470f805",
