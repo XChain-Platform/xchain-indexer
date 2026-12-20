@@ -1095,6 +1095,11 @@
       "consensus identity GATES field and pin comparison pins the relay-response deadline row in both checkout readings",
       "consensus identity GATES field and pin comparison pins the same-token offer refusal row in both checkout readings"
     ],
+    "0b6d8ab583c1ec25": [
+      "LIST prototype-named items @regression @tier1 drops a __proto__ item below the activation and records it from the activation",
+      "LIST prototype-named items @regression @tier1 keeps every other item unchanged on both sides",
+      "LIST prototype-named items @regression @tier1 records an unknown __proto__ item as invalid only from the activation"
+    ],
     "0bf6fff93d79d7ff": [
       "HubDbSync optional root tables against a hub that does not offer them @regression @tier1 asks for no root page and certifies every other table when the ready frame lists none",
       "HubDbSync optional root tables against a hub that does not offer them @regression @tier1 drains them again once a later ready frame offers them",
@@ -1893,6 +1898,12 @@
       "coinpay and bet u64 reads keep exact values above 2^53 reads a NULL coinpay EXPIRATION as 0, as before",
       "coinpay and bet u64 reads keep exact values above 2^53 reads a safe coinpay EXPIRATION as a Number",
       "coinpay and bet u64 reads keep exact values above 2^53 reads safe bet feed u64 values as Numbers and keeps NULL lists NULL"
+    ],
+    "1578864921f5e334": [
+      "Batch @regression @tier3 aggregate gas pre-check with a prototype-named ISSUE TICK collapses a no-gas batch led by such a TICK from the activation",
+      "Batch @regression @tier3 aggregate gas pre-check with a prototype-named ISSUE TICK keeps an honest no-gas batch collapsed on both sides",
+      "Batch @regression @tier3 aggregate gas pre-check with a prototype-named ISSUE TICK lets a funded batch led by such a TICK through on both sides",
+      "Batch @regression @tier3 aggregate gas pre-check with a prototype-named ISSUE TICK prices every prototype-named TICK as a new issuance from the activation"
     ],
     "157a12acb2f83ae1": [
       "Database.updateTokens dense ticker id concurrency @unit @regression does not let parallel new-ticker updates reserve the same next id",
@@ -7302,6 +7313,22 @@
       "Dispenser refill token policy @regression @tier2 below the height settles a refill from a listed-out SOURCE and makes neither policy read",
       "Dispenser refill token policy @regression @tier2 below the height settles a refill of a sleeping token and makes neither policy read",
       "Dispenser refill token policy @regression @tier2 the row follows mainnet, arms per testnet coin, and is active from regtest genesis"
+    ],
+    "51980271628130e9": [
+      "SEND gated packs below the own-key activation @regression @tier1 gives a SEND of an unknown callable member name the verdict any unknown TICK gets",
+      "SEND gated packs below the own-key activation @regression @tier1 keeps the plain table for an emitted SEND below the activation",
+      "SEND gated packs below the own-key activation @regression @tier1 leaves every other open token unchanged on both sides",
+      "SEND gated packs below the own-key activation @regression @tier1 parses a SEND of a token named after a callable prototype member below the activation",
+      "SEND gated packs below the own-key activation @regression @tier1 parses such a SEND below the activation with the regtest row unarmed",
+      "SEND gated packs below the own-key activation @regression @tier1 reads the gated packs of a callable member name and of no other inherited name below the activation",
+      "SEND per-tick memo tables @regression @tier1 checks a sleeping token named after a prototype member from the activation",
+      "SEND per-tick memo tables @regression @tier1 checks the SOURCE allow and block lists for such a token from the activation",
+      "SEND per-tick memo tables @regression @tier1 reads the gated packs of such a token from the activation",
+      "SEND per-tick memo tables @regression @tier1 runs on the regtest BTC config the arm applies to",
+      "TICK own-key activation @regression @tier1 follows the regtest arm of the anchor row root row",
+      "TICK own-key activation @regression @tier1 hands out a plain table below the activation and a null-prototype one at it",
+      "TICK own-key activation @regression @tier1 is the anchor row root row, active from each chain's own height",
+      "TICK own-key activation @regression @tier1 sorts every inherited member name by how the plain gated-pack table answers it"
     ],
     "51b18424f3d44a94": [
       "Issue: caret TICK may not create a token (ISSUE_CARET_TICK_NO_CREATE) @regression @tier1 an owner caret v1 edit of an existing token stays valid with the flag on",
@@ -23041,8 +23068,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1870,
-      "titleCount": 17811,
+      "fileCount": 1873,
+      "titleCount": 17832,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -23254,6 +23281,7 @@
         "test/unit/actions/contract/list.test/list_rename_no_head.test.js": "2eb700fe5f2cbcf6",
         "test/unit/actions/contract/list.test/memo.test.js": "0d6d46561dd1ed75",
         "test/unit/actions/contract/list.test/part_seams.test.js": "4164cd6128483bd6",
+        "test/unit/actions/contract/list.test/prototype_item.test.js": "0b6d8ab583c1ec25",
         "test/unit/actions/contract/list.test/shared_list_fees.test.js": "3504b9c89af4189f",
         "test/unit/actions/contract/list.test/unarmed_no_rematch.test.js": "6c0d603662abddb2",
         "test/unit/actions/contract/message.test.js": "d7dd66c300ddeafd",
@@ -23403,6 +23431,7 @@
         "test/unit/actions/rollcall/signatures.test.js": "8c9c2189fe754abc",
         "test/unit/actions/send/multi_leg_query_count.test.js": "9c2efda7f07a3f09",
         "test/unit/actions/send/required_fields.test.js": "46fcb34bf4ffab3d",
+        "test/unit/actions/send/tick_own_key.test.js": "51980271628130e9",
         "test/unit/actions/send/touched_key_cap.test.js": "933461bb9a9dda0d",
         "test/unit/actions/slash/content_parsers.test.js": "6672c77f4b647ec8",
         "test/unit/actions/slash/revive_discriminator.test.js": "5f496cfc1da49c9e",
@@ -23490,6 +23519,7 @@
         "test/unit/actions/token/batch.test/cost_budget.test.js": "4bff0fee163d2611",
         "test/unit/actions/token/batch.test/deploy_mint_caps.test.js": "abd77958f2e4b61e",
         "test/unit/actions/token/batch.test/issuance_limits.test.js": "d73f1514348d69e0",
+        "test/unit/actions/token/batch.test/issue_prototype_tick.test.js": "1578864921f5e334",
         "test/unit/actions/token/batch.test/limit_composition.test.js": "58140c764617368e",
         "test/unit/actions/token/batch.test/limit_precedence.test.js": "52c65c431929e0c6",
         "test/unit/actions/token/batch.test/send_leg_tally.test.js": "b36fcebd4740e11f",
@@ -25314,8 +25344,8 @@
       }
     },
     "test:regression": {
-      "fileCount": 1430,
-      "titleCount": 14046,
+      "fileCount": 1433,
+      "titleCount": 14067,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -25542,6 +25572,7 @@
         "test/unit/actions/contract/list.test/list_rename_no_head.test.js": "2eb700fe5f2cbcf6",
         "test/unit/actions/contract/list.test/memo.test.js": "0d6d46561dd1ed75",
         "test/unit/actions/contract/list.test/part_seams.test.js": "4164cd6128483bd6",
+        "test/unit/actions/contract/list.test/prototype_item.test.js": "0b6d8ab583c1ec25",
         "test/unit/actions/contract/list.test/shared_list_fees.test.js": "3504b9c89af4189f",
         "test/unit/actions/contract/list.test/unarmed_no_rematch.test.js": "6c0d603662abddb2",
         "test/unit/actions/contract/message.test.js": "d7dd66c300ddeafd",
@@ -25661,6 +25692,7 @@
         "test/unit/actions/rollcall/rollcall_canonical_vectors.test.js": "8070a2ba28b917ea",
         "test/unit/actions/send/multi_leg_query_count.test.js": "9c2efda7f07a3f09",
         "test/unit/actions/send/required_fields.test.js": "46fcb34bf4ffab3d",
+        "test/unit/actions/send/tick_own_key.test.js": "51980271628130e9",
         "test/unit/actions/send/touched_key_cap.test.js": "933461bb9a9dda0d",
         "test/unit/actions/stake/collect.test.js": "6ea9b4fd29f9e873",
         "test/unit/actions/stake/delegate.test.js": "dbb6f593f551838f",
@@ -25744,6 +25776,7 @@
         "test/unit/actions/token/batch.test/cost_budget.test.js": "4bff0fee163d2611",
         "test/unit/actions/token/batch.test/deploy_mint_caps.test.js": "abd77958f2e4b61e",
         "test/unit/actions/token/batch.test/issuance_limits.test.js": "d73f1514348d69e0",
+        "test/unit/actions/token/batch.test/issue_prototype_tick.test.js": "1578864921f5e334",
         "test/unit/actions/token/batch.test/limit_composition.test.js": "58140c764617368e",
         "test/unit/actions/token/batch.test/limit_precedence.test.js": "52c65c431929e0c6",
         "test/unit/actions/token/batch.test/send_leg_tally.test.js": "b36fcebd4740e11f",
@@ -26750,8 +26783,8 @@
       }
     },
     "test:regression:fast": {
-      "fileCount": 808,
-      "titleCount": 8054,
+      "fileCount": 810,
+      "titleCount": 8071,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -26822,6 +26855,7 @@
         "test/unit/actions/contract/deploy_contract_meta.test/storage.test.js": "ecb7501f02dad476",
         "test/unit/actions/contract/execute_host_fault.test.js": "044af0ce102bf587",
         "test/unit/actions/contract/execute_slash_ledger_consolidation.test.js": "5cc340e05ad6f3cf",
+        "test/unit/actions/contract/list.test/prototype_item.test.js": "0b6d8ab583c1ec25",
         "test/unit/actions/deploy/chunk_group_consumed_schema.test.js": "446a472ab01f9659",
         "test/unit/actions/deploy/tokenizer_complete_parity.test.js": "31da8df4d41747dc",
         "test/unit/actions/execute.test/guard_async_emission_deny.test.js": "3b9f1cee5508f432",
@@ -26858,6 +26892,7 @@
         "test/unit/actions/quote_request_params.test.js": "57d04e89a493ffe1",
         "test/unit/actions/send/multi_leg_query_count.test.js": "9c2efda7f07a3f09",
         "test/unit/actions/send/required_fields.test.js": "46fcb34bf4ffab3d",
+        "test/unit/actions/send/tick_own_key.test.js": "51980271628130e9",
         "test/unit/actions/send/touched_key_cap.test.js": "933461bb9a9dda0d",
         "test/unit/actions/stake/key_proof.test/develop_equivalence.test.js": "09cb96bf77a3abbd",
         "test/unit/actions/stake/key_proof.test/key_claims.test.js": "79869fa30976b1d7",
@@ -27564,8 +27599,8 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 1430,
-      "titleCount": 14046,
+      "fileCount": 1433,
+      "titleCount": 14067,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -27792,6 +27827,7 @@
         "test/unit/actions/contract/list.test/list_rename_no_head.test.js": "2eb700fe5f2cbcf6",
         "test/unit/actions/contract/list.test/memo.test.js": "0d6d46561dd1ed75",
         "test/unit/actions/contract/list.test/part_seams.test.js": "4164cd6128483bd6",
+        "test/unit/actions/contract/list.test/prototype_item.test.js": "0b6d8ab583c1ec25",
         "test/unit/actions/contract/list.test/shared_list_fees.test.js": "3504b9c89af4189f",
         "test/unit/actions/contract/list.test/unarmed_no_rematch.test.js": "6c0d603662abddb2",
         "test/unit/actions/contract/message.test.js": "d7dd66c300ddeafd",
@@ -27911,6 +27947,7 @@
         "test/unit/actions/rollcall/rollcall_canonical_vectors.test.js": "8070a2ba28b917ea",
         "test/unit/actions/send/multi_leg_query_count.test.js": "9c2efda7f07a3f09",
         "test/unit/actions/send/required_fields.test.js": "46fcb34bf4ffab3d",
+        "test/unit/actions/send/tick_own_key.test.js": "51980271628130e9",
         "test/unit/actions/send/touched_key_cap.test.js": "933461bb9a9dda0d",
         "test/unit/actions/stake/collect.test.js": "6ea9b4fd29f9e873",
         "test/unit/actions/stake/delegate.test.js": "dbb6f593f551838f",
@@ -27994,6 +28031,7 @@
         "test/unit/actions/token/batch.test/cost_budget.test.js": "4bff0fee163d2611",
         "test/unit/actions/token/batch.test/deploy_mint_caps.test.js": "abd77958f2e4b61e",
         "test/unit/actions/token/batch.test/issuance_limits.test.js": "d73f1514348d69e0",
+        "test/unit/actions/token/batch.test/issue_prototype_tick.test.js": "1578864921f5e334",
         "test/unit/actions/token/batch.test/limit_composition.test.js": "58140c764617368e",
         "test/unit/actions/token/batch.test/limit_precedence.test.js": "52c65c431929e0c6",
         "test/unit/actions/token/batch.test/send_leg_tally.test.js": "b36fcebd4740e11f",

@@ -22,6 +22,7 @@
 
 const gateRegistry = require('../../consensus/gate_registry');
 const { indexIdCreationSuppressed } = require('../../db/index_tables/resolve_only.js');
+const { tickMemo } = require('./tick_own_key.js');
 
 const TICK_CACHE_GATE = 'tick_cache_null_prototype_activation.TICK_CACHE_NULL_PROTOTYPE_ACTIVATION';
 const MALFORMED_SEND_BULK_GATE = 'malformed_send_bulk_activation.MALFORMED_SEND_BULK_ACTIVATION';
@@ -291,7 +292,7 @@ module.exports = {
         // is active the lookup is keyed by the name the id resolves to; the result stays
         // stored under the spelling the leg carries, which is what the later phases read.
         let caretKeyed = gateRegistry.activeAt('send_caret_pack_key_activation.SEND_CARET_PACK_KEY_ACTIVATION', this.config['NETWORK'], null, null, data['BLOCK_TIME']);
-        let gatedPacks = {};
+        let gatedPacks = tickMemo(this.config, data['BLOCK_INDEX']);
         for(let send of sends){
             let tick = send[0];
             if(gatedPacks[tick] !== undefined) continue;
@@ -463,7 +464,7 @@ module.exports = {
         // Memoize the TICK sleeping-state check per distinct tick. The check depends only on
         // (TICK, BLOCK_INDEX); BLOCK_INDEX is fixed for the tx, so a repeated tick reuses the
         // first result. A multi-send of the same tick to N recipients now costs one query, not N.
-        let tickActionAllowed = {};
+        let tickActionAllowed = tickMemo(this.config, data['BLOCK_INDEX']);
 
         // Memoize the SOURCE-side allow/block-list check per distinct tick, same motive.
         // It depends only on (SOURCE, TICK): SOURCE is fixed for the whole action (send is
@@ -471,7 +472,7 @@ module.exports = {
         // call passes no block_index, so the answer cannot change across legs of one tick.
         // Each miss costs a getTokenInfo plus up to two getList reads, so a Multi-Send
         // (Brief) to N recipients was paying up to 3N round-trips for one answer.
-        let sourceTickAllowed = {};
+        let sourceTickAllowed = tickMemo(this.config, data['BLOCK_INDEX']);
 
         // A SEND cannot edit token policy or list membership, so all destinations for
         // one tick can share the policy read while retaining their own membership checks.

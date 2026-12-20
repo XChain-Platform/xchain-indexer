@@ -27,6 +27,8 @@
 const { rethrowIfInfraFault } = require('../../consensus/fault_guard.js');
 // Also a leaf module, for the same reason.
 const { runResolveOnly } = require('../../db/index_tables/resolve_only.js');
+// Requires only the gate registry, which loads no action module, so it cannot form the cycle either.
+const { tickMemo } = require('../send/tick_own_key.js');
 
 // What priceSubCommand answers when a sub-command carries no positive price evidence; the
 // gas pre-check then answers false for the whole batch. A Symbol, so no fee value a helper
@@ -308,7 +310,7 @@ async function isGasProvablyUnaffordable(commands, data, normalize, weightsActiv
 
     let gasTick  = String(this.config['GAS']).toUpperCase();
     let memo     = {
-        priced:  {},   // TICK -> nominal fee, memoized so a repeated TICK costs one read
+        priced:  tickMemo(this.config, data['BLOCK_INDEX']),   // TICK -> nominal fee, one read per TICK
         // EXECUTE's floor is the same number for every sub-command in the batch, and computing
         // it costs one GAS-token probe. `undefined` means not computed yet; `null` means
         // computed and NOT positively known. Memoized here rather than in the constructor
