@@ -13,8 +13,9 @@
  **********************************************************************
  *
  * Own-key TICK memo tables. SEND keeps its per-tick sleeping, SOURCE
- * authorization and gated-pack answers, and BATCH its per-tick issuance
- * price, in tables keyed by the wire TICK. From the activation those tables
+ * authorization and gated-pack answers, BATCH its per-tick issuance price,
+ * and LIST its per-item edit and invalid status, in tables keyed by the wire
+ * TICK or item. From the activation those tables
  * are null-prototype objects, so a TICK spelled like an Object.prototype
  * member (constructor, __proto__, hasOwnProperty) reads as not yet looked up
  * instead of returning the inherited member. Below it they are plain objects

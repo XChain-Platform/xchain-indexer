@@ -61,6 +61,7 @@ const sharePart      = require('./list/share.js');
 const storePart      = require('./list/store.js');
 const transferPart   = require('./list/transfer.js');
 const unionPart      = require('./list/union.js');
+const { tickMemo }   = require('./send/tick_own_key.js');
 
 const { getLogger } = require('../observability/index.js');
 const { logField } = require('../util/log_field.js');
@@ -172,8 +173,11 @@ class List {
     }
 
     async applyListChanges(data, format, params, list, error){
-        let edit = {};
-        let invalid = {};
+        // Keyed by the wire item, which a TICK list spells as a TICK. From the own-key
+        // activation an item named like an Object.prototype member (__proto__) is recorded
+        // like any other; below it the plain tables keep dropping it, as replay expects.
+        let edit = tickMemo(this.config, data['BLOCK_INDEX']);
+        let invalid = tickMemo(this.config, data['BLOCK_INDEX']);
         let changes = 0;
         if(!error && (this.isCreateFormat(format) || this.isEditFormat(format))){
             await this.collectEditItems(data, format, params, edit);
