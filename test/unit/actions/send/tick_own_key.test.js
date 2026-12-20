@@ -140,10 +140,14 @@ describe('SEND per-tick memo tables @regression @tier1', function () {
     });
 
     it('reads the gated packs of such a token from the activation', async function () {
-        const gated = THROW_TICKS.concat(HONEST);
+        const gated = BYPASS_TICKS.concat(THROW_TICKS, HONEST);
         indexer.indexerDb.getGatedPackThresholds.callsFake(async (tick) =>
             gated.includes(tick) ? [{ threshold: null }] : []);
 
+        for (const tick of BYPASS_TICKS) {
+            assert.strictEqual(await send(tick, HEIGHT - 1), 'valid', tick + ' replayed below the activation');
+            assert.strictEqual(await send(tick, HEIGHT), HANDOFF, tick);
+        }
         for (const tick of THROW_TICKS) {
             await assert.rejects(send(tick, HEIGHT - 1), /packs is not iterable/, tick + ' replayed below the activation');
             assert.strictEqual(await send(tick, HEIGHT), HANDOFF, tick);
