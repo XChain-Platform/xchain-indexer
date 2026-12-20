@@ -292,14 +292,16 @@ module.exports = {
         // is active the lookup is keyed by the name the id resolves to; the result stays
         // stored under the spelling the leg carries, which is what the later phases read.
         let caretKeyed = gateRegistry.activeAt('send_caret_pack_key_activation.SEND_CARET_PACK_KEY_ACTIVATION', this.config['NETWORK'], null, null, data['BLOCK_TIME']);
-        // Own-keyed at every height. Below the activation an inherited member name keeps the
-        // empty list its member stood for, and one whose member threw is looked up (tick_own_key.js).
+        // Own-keyed, except that an emission below the activation keeps the plain table. Below
+        // the activation the own-keyed table gives a no-packs member name the answer the plain
+        // table gave it and looks up every other member name (tick_own_key.js).
         let ownKeyed = tickOwnKeyActive(this.config, data['BLOCK_INDEX']);
-        let gatedPacks = Object.create(null);
+        let plainTable = !ownKeyed && !!data['IS_EMISSION'];
+        let gatedPacks = plainTable ? {} : Object.create(null);
         for(let send of sends){
             let tick = send[0];
             if(gatedPacks[tick] !== undefined) continue;
-            if(!ownKeyed && inheritedPackListSkipped(tick)){
+            if(!ownKeyed && !plainTable && inheritedPackListSkipped(tick)){
                 gatedPacks[tick] = [];
                 continue;
             }

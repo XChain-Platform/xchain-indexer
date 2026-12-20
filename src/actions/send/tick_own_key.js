@@ -18,9 +18,10 @@
  * are null-prototype objects, so a TICK spelled like an Object.prototype
  * member (constructor, __proto__, hasOwnProperty) reads as not yet looked up
  * instead of returning the inherited member. Below it they are plain objects
- * as before, so replayed verdicts stay the same. The gated-pack table is the
- * exception: it is own-keyed at every height, and below the activation it
- * reproduces each inherited answer except the ones that threw.
+ * as before, so replayed verdicts stay the same. The gated-pack table of a
+ * SEND that is not an emission is own-keyed at every height; below the
+ * activation it gives each inherited name the answer the plain table gave,
+ * except a name whose member cannot be iterated as a pack list.
  *
  ********************************************************************/
 
@@ -45,18 +46,20 @@ function tickMemo(config, blockIndex){
     return tickOwnKeyActive(config, blockIndex) ? Object.create(null) : {};
 }
 
-// SEND's gated-pack table below the activation. As a plain object it answered a TICK
-// spelled like an Object.prototype member with that member, which then stood in for the
-// tick's pack list. A member with no positive length (toString, valueOf, __proto__) read
-// as an empty list, so the handoff rule was skipped and the leg committed; that is kept.
-// A callable with a positive length (constructor, hasOwnProperty) reached the pack loop
-// and threw "packs is not iterable", so the block rolled back and retried forever and no
-// verdict was ever recorded for it; such a tick is looked up like any other instead.
+// Below the activation a plain gated-pack table answers a TICK spelled like an
+// Object.prototype member with that member, used as the pack list. These members have no
+// positive length, so they read as no packs and the handoff rule is skipped; the
+// own-keyed table keeps that answer for them. Every other member (constructor,
+// hasOwnProperty and the rest) is a callable with a positive length that the pack loop
+// cannot iterate. A top-level or BATCH SEND that reaches the loop with one throws, and
+// its block rolls back and retries without end, so outside an emission such a TICK is
+// looked up like any other. An emitted SEND keeps the plain table, because the emission
+// catch records that throw as the execution's verdict.
+const NO_PACK_MEMBERS = Object.freeze(new Set(['__proto__', 'toString', 'valueOf', 'toLocaleString']));
+
+// True when the own-keyed table below the activation answers tick with no packs and no read.
 function inheritedPackListSkipped(tick){
-    let inherited = ({})[tick];
-    if(inherited === undefined) return false;
-    let throws = (inherited || []).length > 0 && typeof inherited[Symbol.iterator] !== 'function';
-    return !throws;
+    return NO_PACK_MEMBERS.has(tick);
 }
 
-module.exports = { TICK_OWN_KEY_ACTIVATION, tickOwnKeyActive, tickMemo, inheritedPackListSkipped };
+module.exports = { TICK_OWN_KEY_ACTIVATION, NO_PACK_MEMBERS, tickOwnKeyActive, tickMemo, inheritedPackListSkipped };
