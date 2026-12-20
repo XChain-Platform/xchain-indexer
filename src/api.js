@@ -179,6 +179,7 @@ const FEDERATION_READ_METHODS = new Set([
     'getlatestanchor',
     'getrollcallsigners',
     'getarchiveanchor',
+    'getarchiveanchorbyroot',
     'getreorghistory',
     'getpendingcrosschaincalls',
     'getcrosschaincall',

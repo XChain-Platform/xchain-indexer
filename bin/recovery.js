@@ -45,6 +45,12 @@
  * recovered as retracted.
  *
  *   node bin/recovery.js [--dry-run] [--skip-stake-verification [--i-understand-unverified]]
+ *                        [--row-source <rows-route-url>]...
+ *
+ * A form-2 anchor commits only a row root and count, so its rows come from a row
+ * source: the hub rows route (<hub>/anchor/rows) or the explorer's equivalent, named
+ * once per source and tried in order. A batch no source can supply in full, with a
+ * root and count that match the chain, is reported FAILED, never skipped.
  *
  * Reads INDEXER_DB_* from the service environment (.env). Point it at the
  * DOGE indexer DB. The default stake cross-check requires BTC_INDEXER_DB_NAME

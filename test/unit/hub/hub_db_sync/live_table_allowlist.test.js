@@ -89,7 +89,6 @@ describe('HubDbSync live table allowlist @regression @tier1', function () {
         const registered = [
             ...Object.keys(tables.RETRACTION_COLUMNS), ...tables.CHAIN_ID_FENCED_TABLES,
             ...tables.CROSS_CHAIN_TABLES, ...tables.HUB_STATE_TABLES,
-            ...tables.ROOT_ARCHIVE_TABLES,
         ];
         for (const table of registered)
             assert.ok(tables.MIRRORED_TABLES.includes(table), table + ' is absent from MIRRORED_TABLES');

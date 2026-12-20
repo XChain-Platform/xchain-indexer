@@ -21,7 +21,6 @@ const assert = require('assert');
 const sinon = require('sinon');
 
 const HubDbSync = require('../../../../src/hub/hub_db_sync.js');
-const { MIRRORED_TABLES } = require('../../../../src/hub/hub_db_sync/mirror_tables.js');
 
 function makeSync() {
     const doQuery = sinon.stub().resolves([{ h: 0 }]);
@@ -47,8 +46,7 @@ describe('HubDbSync poll-mode watermark fail-closed (ITEM 2476) @regression @tie
             warn.restore();
         }
         // (a) rows still mirrored: every mirrored table was bootstrapped.
-        assert.strictEqual(bootstrapTable.callCount, MIRRORED_TABLES.length,
-            'every mirrored table still bootstraps in poll mode');
+        assert.strictEqual(bootstrapTable.callCount, 12, 'all twelve mirrored tables still bootstrap in poll mode');
         assert.strictEqual(sync._bootstrapDrained, true, 'a clean drain still marks the mirror drained');
         // (b) watermark must NOT advance in poll mode.
         assert.strictEqual(sync.streamWatermark, 0, 'poll mode must NOT advance the stream watermark');
@@ -68,7 +66,6 @@ describe('HubDbSync poll-mode watermark fail-closed (ITEM 2476) @regression @tie
             anchor_reward_attestations: 925, attestation_responses: 930,
             bridge_transfers: 935, policy_snapshots: 940, list_snapshots: 945,
             remote_token_snapshots: 950,
-            anchor_root_batches: 955, anchor_root_rows: 960,
         };
         sinon.stub(sync, 'bootstrapTable').callsFake(async (table) => marks[table]);
         await sync.bootstrapAll();

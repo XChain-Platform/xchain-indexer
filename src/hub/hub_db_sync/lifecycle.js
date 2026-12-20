@@ -29,7 +29,7 @@
 // shim is installed. The explorer's vendored copy reaches the same path because it
 // carries the hub-canonical observability shim at src/observability/.
 const { getLogger } = require('../../observability/index.js');
-const { CROSS_CHAIN_TABLES, HUB_STATE_TABLES, ROOT_ARCHIVE_TABLES, HEIGHT_MIRROR_TABLES,
+const { CROSS_CHAIN_TABLES, HUB_STATE_TABLES, HEIGHT_MIRROR_TABLES,
         AUTO_INCREMENT_ID_TABLES } = require('./mirror_tables.js');
 const { WebSocket } = require('./transport.js');
 const failover = require('./failover/triggers.js');
@@ -185,7 +185,6 @@ module.exports = {
         let connectionEpoch = this._wsEpoch;
         let selectorRevision = this._selectorRevision;
         for (let table of ['oracle_prices'].concat(CROSS_CHAIN_TABLES, HUB_STATE_TABLES,
-                                                   ROOT_ARCHIVE_TABLES,
                                                    HEIGHT_MIRROR_TABLES, ['price_snapshots'])) {
             if(connectionEpoch !== this._wsEpoch || selectorRevision !== this._selectorRevision){
                 undrained.push('the hub connection changed');

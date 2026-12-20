@@ -8,8 +8,10 @@
 const assert = require('assert');
 const sinon = require('sinon');
 const HubDbSync = require('../../../../src/hub/hub_db_sync.js');
-const { REPAGE_PER_CONNECTION_TABLES } = require(
-    '../../../../src/hub/hub_db_sync/mirror_tables.js');
+const { REPAGE_PER_CONNECTION_TABLES, AUTO_INCREMENT_ID_TABLES, ROOT_ARCHIVE_TABLES,
+        MIRRORED_TABLES } = require('../../../../src/hub/hub_db_sync/mirror_tables.js');
+const fs = require('fs');
+const path = require('path');
 
 function makeSync(rows){
     const doQuery = sinon.stub().resolves(rows || []);
@@ -42,12 +44,30 @@ describe('HubDbSync anchored archive root mirror @regression @tier1', function (
         assert.match(present.doQuery.firstCall.args[0], /status = 'anchored'/);
     });
 
-    it('owes leaf rows a re-page when an anchored batch lands', async function () {
-        assert(REPAGE_PER_CONNECTION_TABLES.includes('anchor_root_batches'));
-        const { sync } = makeSync();
-        await sync.noteAnchoredRootBatch('anchor_root_batches', { status: 'anchored' });
-        assert.deepStrictEqual(sync.repageOwedTables(), ['anchor_root_rows']);
-        await sync.noteAnchoredRootBatch('anchor_root_batches', { status: 'signed' });
-        assert.deepStrictEqual(sync.repageOwedTables(), ['anchor_root_rows']);
+    it('keeps both tables out of the mirror set until the hub serves them', function () {
+        for(const table of ROOT_ARCHIVE_TABLES){
+            assert(!MIRRORED_TABLES.includes(table));
+            assert(!AUTO_INCREMENT_ID_TABLES.includes(table));
+            assert(!REPAGE_PER_CONNECTION_TABLES.includes(table));
+        }
+        const lifecycle = fs.readFileSync(path.join(__dirname,
+            '../../../../src/hub/hub_db_sync/lifecycle.js'), 'utf8');
+        assert(!/ROOT_ARCHIVE_TABLES/.test(lifecycle));
+    });
+
+    it('declares both tables with the hub row store columns and keys', function () {
+        const sql = name => fs.readFileSync(path.join(__dirname,
+            '../../../../src/sql', name), 'utf8');
+        const batches = sql('anchor_root_batches.sql');
+        const rows = sql('anchor_root_rows.sql');
+        assert(!/\bid\b/.test(batches) && !/\bid\b/.test(rows));
+        assert.match(batches, /PRIMARY KEY \(network, row_root\)/);
+        assert.match(batches, /author\s+CHAR\(64\)\s+CHARACTER SET ascii COLLATE ascii_bin NOT NULL/);
+        assert.match(batches, /KEY idx_anchor_root_status \(network, status, updated_at\)/);
+        assert.match(batches, /KEY idx_anchor_root_author_batch \(network, author, batch_seq\)/);
+        assert.match(rows, /PRIMARY KEY \(network, row_root, leaf_index\)/);
+        assert.match(rows, /row_key\s+VARCHAR\(512\)/);
+        assert(!/FOREIGN KEY/.test(rows), 'the mirror enforces batch-first admission in code');
+        assert.match(rows, /KEY idx_anchor_root_row_key \(network, kind, row_key\)/);
     });
 });

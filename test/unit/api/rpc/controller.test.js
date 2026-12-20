@@ -37,7 +37,7 @@ const EXPECTED = [
     'gettokenpolicy', 'getappliedpolicy', 'getlistat', 'getsharedlists', 'getsharedlist',
     'getpendingcrosschaincalls', 'getcrosschaincallresult',
     'getpricebatches', 'getpricebatchpayload', 'getattestbatches', 'getactionconfirmations', 'getanchoraction', 'getrollcallsigners',
-    'getanchorconfirmations', 'getlatestanchor', 'getarchiveanchor', 'getreorghistory', 'getstakesourcebypubkey',
+    'getanchorconfirmations', 'getlatestanchor', 'getarchiveanchor', 'getarchiveanchorbyroot', 'getreorghistory', 'getstakesourcebypubkey',
     'getrollcalls', 'getrollcallabsences', 'getcapabilitystakeproof'
 ];
 

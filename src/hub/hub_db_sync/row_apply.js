@@ -161,8 +161,6 @@ module.exports = {
         let placeholders = cols.map(() => '?').join(', ');
         let args = cols.map(c => coerceMirrorValue(row[c], this.cachedColumnType(table, c)));
         let written = await applyMirrorWrite(this.hubDb, mirrorUpsertSql(table, cols, placeholders, this.network, row.snapshot_block), args);
-        if (typeof this.noteAnchoredRootBatch === 'function')
-            await this.noteAnchoredRootBatch(table, row);
         // Every distinct copy of an anchor reward tuple is kept beside the first-wins row.
         if (table === 'anchor_reward_attestations') await recordAttestationCopy(this, row);
         // The batch link is carried onto the local ATTEST v1 row when the row arrives linked,

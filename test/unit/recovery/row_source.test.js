@@ -8,27 +8,12 @@
 const assert = require('assert');
 const zlib = require('zlib');
 const AnchorRecovery = require('../../../bin/recovery.js');
-const { ArchiveRowSource, ARCHIVE_KINDS, rowSourceArgs } =
+const { ArchiveRowSource, rowSourceArgs } =
     require('../../../bin/recovery/row_source.js');
 const M = require('../../../src/consensus/merkle.js');
 const { buildBatch, rawMatch, makeKeypair, CP } =
     require('../../fixtures/anchor-archive.js');
 const { memDb, util } = require('../../helpers/recovery_stubs.js');
-
-function rowMerkle(){
-    return {
-        toHex: M.toHex,
-        archiveRowRoot(body){
-            const leaves = [];
-            for(const kind of ARCHIVE_KINDS){
-                for(const row of (body[kind] || []))
-                    leaves.push(M.leafHash(M.joinFields(
-                        ['XCAROW', '1', kind, JSON.stringify(row)])));
-            }
-            return M.toHex(M.fixedMerkleRoot(leaves));
-        }
-    };
-}
 
 function form2Fixture(){
     const oracle = [makeKeypair(), makeKeypair(), makeKeypair(), makeKeypair()];
@@ -37,27 +22,34 @@ function form2Fixture(){
     const json = zlib.gunzipSync(Buffer.from(built.v1.archive_b64, 'base64url')).toString('utf8');
     const body = JSON.parse(json);
     const records = [];
-    for(const kind of ARCHIVE_KINDS){
+    for(const kind of M.ARCHIVE_ROW_KINDS){
         for(const row of (body[kind] || [])) records.push({
-            kind, leaf_index: records.length, row_json: JSON.stringify(row)
+            kind, leaf_index: records.length, row_key: JSON.stringify([String(records.length)]),
+            leaf_hash: '0'.repeat(64), row_json: JSON.stringify(row)
         });
     }
-    const merkle = rowMerkle();
     const head = Object.assign({}, built.v1, {
         version: 3, chain: null, row_count: records.length,
-        row_root: merkle.archiveRowRoot(body)
+        row_root: M.archiveRowRoot(body)
     });
     const wrapper = Object.assign({}, CP, {
         version: 3, section_index: 0,
         validator_signatures: head.validator_signatures
     });
-    return { head, wrapper, records, merkle };
+    return { head, wrapper, records };
+}
+
+// The hub rows route reply: the batch identity beside one page of rows and the
+// leaf index to resume after, or null on the last page.
+function hubReply(fixture, records, next){
+    return { network: fixture.head.network, row_root: fixture.head.row_root,
+        row_count: fixture.head.row_count, match_count: fixture.head.match_count,
+        status: 'anchored', rows: records, next_after: next };
 }
 
 async function verifyWith(records, fixture){
     const source = new ArchiveRowSource(['http://rows.test/anchor/rows'], {
-        merkle: fixture.merkle,
-        fetchJson: async () => ({ rows: records })
+        fetchJson: async () => hubReply(fixture, records, null)
     });
     const recovery = new AnchorRecovery(memDb([], []), {
         rowSource: source, log: () => {}, util
@@ -89,7 +81,7 @@ describe('AnchorRecovery form-2 row source @regression @tier1', function () {
 
     it('fails loudly without a source and parses repeated source flags in order', async function () {
         const fixture = form2Fixture();
-        const source = new ArchiveRowSource([], { merkle: fixture.merkle });
+        const source = new ArchiveRowSource([]);
         await assert.rejects(source.fetchBody(fixture.head),
             /rows unavailable: no --row-source configured/);
         const report = await new AnchorRecovery(memDb([fixture.head], []), {
@@ -109,15 +101,48 @@ describe('AnchorRecovery form-2 row source @regression @tier1', function () {
         const source = new ArchiveRowSource([
             'http://first.test/anchor/rows', 'http://second.test/anchor/rows'
         ], {
-            merkle: fixture.merkle,
             fetchJson: async url => {
                 tried.push(url.hostname);
                 if(url.hostname === 'first.test') throw new Error('unavailable');
-                return { rows: fixture.records };
+                return hubReply(fixture, fixture.records, null);
             }
         });
         const fetched = await source.fetchBody(fixture.head);
         assert.strictEqual(fetched.body.matches.length, 1);
         assert.deepStrictEqual(tried, ['first.test', 'second.test']);
+    });
+
+    it('pages a body larger than one reply with after and next_after', async function () {
+        const fixture = form2Fixture();
+        const urls = [];
+        const source = new ArchiveRowSource(['http://rows.test/anchor/rows'], {
+            fetchJson: async url => {
+                urls.push(url);
+                const after = url.searchParams.has('after') ? Number(url.searchParams.get('after')) : -1;
+                const page = fixture.records.filter(row => row.leaf_index > after).slice(0, 1);
+                const last = page[page.length - 1].leaf_index;
+                return hubReply(fixture, page, last < fixture.records.length - 1 ? last : null);
+            }
+        });
+        const fetched = await source.fetchBody(fixture.head);
+        assert.strictEqual(M.archiveRowRoot(fetched.body), fixture.head.row_root);
+        assert.strictEqual(urls.length, fixture.records.length);
+        assert.strictEqual(urls[0].searchParams.has('after'), false);
+        assert.strictEqual(urls[1].searchParams.get('after'), '0');
+        assert.strictEqual(urls[0].pathname,
+            '/anchor/rows/' + fixture.head.network + '/' + fixture.head.row_root);
+    });
+
+    it('refuses a reply for another batch and a cursor that does not advance', async function () {
+        const fixture = form2Fixture();
+        const other = new ArchiveRowSource(['http://rows.test/anchor/rows'], {
+            fetchJson: async () => Object.assign(hubReply(fixture, fixture.records, null),
+                { row_root: 'ab'.repeat(32) })
+        });
+        await assert.rejects(other.fetchBody(fixture.head), /another row root/);
+        const stuck = new ArchiveRowSource(['http://rows.test/anchor/rows'], {
+            fetchJson: async () => hubReply(fixture, fixture.records.slice(0, 1), 0)
+        });
+        await assert.rejects(stuck.fetchBody(fixture.head), /does not advance/);
     });
 });

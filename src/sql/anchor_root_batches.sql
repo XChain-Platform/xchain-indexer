@@ -8,19 +8,19 @@
 --********************************************************************
 
 CREATE TABLE anchor_root_batches (
-    id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
-    network     VARCHAR(20) NOT NULL,
-    row_root    CHAR(64) NOT NULL,
-    author      VARCHAR(128) NOT NULL,
-    batch_seq   BIGINT UNSIGNED NOT NULL,
-    row_count   INT UNSIGNED NOT NULL,
-    match_count INT UNSIGNED NOT NULL,
-    body_json   LONGTEXT NOT NULL,
-    status      ENUM('proposed','signed','anchored','abandoned') NOT NULL,
-    anchor_txid CHAR(64) DEFAULT NULL,
-    doge_block  BIGINT UNSIGNED DEFAULT NULL,
-    created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    UNIQUE KEY uq_anchor_root_batch (network, row_root),
-    KEY idx_anchor_root_status (network, status, doge_block)
+    network      VARCHAR(20)      NOT NULL,
+    row_root     CHAR(64)         CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    author       CHAR(64)         CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    batch_seq    BIGINT UNSIGNED  NOT NULL,
+    row_count    INT UNSIGNED     NOT NULL,
+    match_count  INT UNSIGNED     NOT NULL,
+    body_json    LONGTEXT         NOT NULL,
+    status       ENUM('proposed', 'signed', 'anchored', 'abandoned') NOT NULL,
+    anchor_txid  CHAR(64)         CHARACTER SET ascii COLLATE ascii_bin NULL,
+    doge_block   BIGINT UNSIGNED  NULL,
+    created_at   DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at   DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (network, row_root),
+    KEY idx_anchor_root_status (network, status, updated_at),
+    KEY idx_anchor_root_author_batch (network, author, batch_seq)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_general_ci;
