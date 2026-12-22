@@ -32,6 +32,14 @@ addGate('capability_coverage_fail_closed_activation.CAPABILITY_COVERAGE_FAIL_CLO
 addGate('swap_positive_balance_amounts_activation.SWAP_POSITIVE_BALANCE_AMOUNTS_ACTIVATION', 'height', {
     mainnet: UNARMED, 'BTC:mainnet': UNARMED, 'LTC:mainnet': UNARMED, 'DOGE:mainnet': UNARMED, testnet: UNARMED, 'BTC:testnet': UNARMED, 'LTC:testnet': UNARMED, 'DOGE:testnet': UNARMED, regtest: 0 });
 
+// Refuse a VOTE v0 poll that sets DECIDE_THRESHOLD and ends more than MAX_DECIDE_POLL_BLOCKS
+// after its creation block. Read at the create's own block, so a poll already open keeps running.
+addGate('vote_decide_horizon_activation.VOTE_DECIDE_HORIZON_ACTIVATION', 'height', {
+    mainnet: UNARMED, 'BTC:mainnet': UNARMED, 'LTC:mainnet': UNARMED, 'DOGE:mainnet': UNARMED,
+    testnet: UNARMED, 'BTC:testnet': UNARMED, 'LTC:testnet': UNARMED, 'DOGE:testnet': UNARMED,
+    regtest: 0,
+});
+
 // Expose the VM's chain-aware native payment-address validator to contracts. The
 // processing chain and network select the address parameters. Live networks stay
 // unarmed until an operator names coordinated activation heights.

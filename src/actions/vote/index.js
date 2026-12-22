@@ -102,6 +102,7 @@ class Vote {
         error = await validate.validateCreateSource.call(this, data, error);
         error = validate.validateCreatePollRules.call(this, data, error);
         error = validate.validateCreateThresholds.call(this, data, error);
+        error = validate.validateCreateDecideHorizon.call(this, data, error);
 
         let depositCheck = await validate.validateCreateDeposit.call(this, data, error);
         error = depositCheck.error;

@@ -18822,6 +18822,34 @@
       "Database.getMarketInfo() open-book ranking matches the separate bid and ask rankings on a native/token book",
       "Database.getMarketInfo() open-book ranking matches the separate bid and ask rankings on a token/token book"
     ],
+    "c7ff0184b6aba80b": [
+      "VOTE v0 early-close horizon, both sides of the gate @regression @tier1 BTC mainnet is unarmed and writes the far poll as given",
+      "VOTE v0 early-close horizon, both sides of the gate @regression @tier1 BTC testnet is unarmed and writes the far poll as given",
+      "VOTE v0 early-close horizon, both sides of the gate @regression @tier1 DOGE mainnet is unarmed and writes the far poll as given",
+      "VOTE v0 early-close horizon, both sides of the gate @regression @tier1 DOGE testnet is unarmed and writes the far poll as given",
+      "VOTE v0 early-close horizon, both sides of the gate @regression @tier1 LTC mainnet is unarmed and writes the far poll as given",
+      "VOTE v0 early-close horizon, both sides of the gate @regression @tier1 LTC testnet is unarmed and writes the far poll as given",
+      "VOTE v0 early-close horizon, both sides of the gate @regression @tier1 judges the create at its own block: open one block below the gate, limited at it",
+      "VOTE v0 early-close horizon, every creation route @regression @tier1 limits a poll a contract emits, whose endBlock arrives as a number",
+      "VOTE v0 early-close horizon, every creation route @regression @tier1 limits a poll created inside a BATCH and leaves its neighbours alone",
+      "VOTE v0 early-close horizon, per chain @regression @tier1 BTC accepts an END_BLOCK exactly the maximum ahead",
+      "VOTE v0 early-close horizon, per chain @regression @tier1 BTC leaves a poll with no DECIDE_THRESHOLD unlimited",
+      "VOTE v0 early-close horizon, per chain @regression @tier1 BTC refuses an END_BLOCK one block past the maximum and stores an inert poll",
+      "VOTE v0 early-close horizon, per chain @regression @tier1 DOGE accepts an END_BLOCK exactly the maximum ahead",
+      "VOTE v0 early-close horizon, per chain @regression @tier1 DOGE leaves a poll with no DECIDE_THRESHOLD unlimited",
+      "VOTE v0 early-close horizon, per chain @regression @tier1 DOGE refuses an END_BLOCK one block past the maximum and stores an inert poll",
+      "VOTE v0 early-close horizon, per chain @regression @tier1 LTC accepts an END_BLOCK exactly the maximum ahead",
+      "VOTE v0 early-close horizon, per chain @regression @tier1 LTC leaves a poll with no DECIDE_THRESHOLD unlimited",
+      "VOTE v0 early-close horizon, per chain @regression @tier1 LTC refuses an END_BLOCK one block past the maximum and stores an inert poll",
+      "VOTE v0 early-close horizon, value and precedence @regression @tier1 a bad DECIDE_THRESHOLD keeps its verdict",
+      "VOTE v0 early-close horizon, value and precedence @regression @tier1 a fraction the column rounds down to the maximum",
+      "VOTE v0 early-close horizon, value and precedence @regression @tier1 a fraction the column rounds up past the maximum",
+      "VOTE v0 early-close horizon, value and precedence @regression @tier1 a hexadecimal END_BLOCK keeps its format verdict",
+      "VOTE v0 early-close horizon, value and precedence @regression @tier1 a past END_BLOCK keeps its verdict",
+      "VOTE v0 early-close horizon, value and precedence @regression @tier1 an earlier OPTIONS refusal keeps its verdict",
+      "VOTE v0 early-close horizon, value and precedence @regression @tier1 an exponent spelling parseInt reads as 2, which is not a future block",
+      "VOTE v0 early-close horizon, value and precedence @regression @tier1 throws rather than reading a chain with no limit as unlimited"
+    ],
     "c8071ebba1ac2646": [
       "Anchor (ANCHOR) @regression @tier3 a v0 mined BELOW ANCHOR_ACTIVATION is invalid whatever it decodes to",
       "Anchor (ANCHOR) @regression @tier3 keeps v4 through v7 retired while v3 is fold-gated",
@@ -21522,6 +21550,9 @@
       "HubClient setAddressSource() routes reorg pushes through the current address with the reorg key",
       "HubClient setAddressSource() uses the constructor address when no source is set"
     ],
+    "e5df37e0bca5198a": [
+      "vote decide horizon gate row @regression @tier1 is active from genesis on regtest and unarmed on every live chain"
+    ],
     "e61d439e6f2e1f69": [
       "Dispenser supplementary GET_ADDRESS @regression @tier1 records the intended invalid verdict without issuing an utf8mb3 lookup"
     ],
@@ -23681,8 +23712,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1918,
-      "titleCount": 18329,
+      "fileCount": 1920,
+      "titleCount": 18356,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -24204,6 +24235,7 @@
         "test/unit/actions/token/uncapped_max_supply.test/issue_registration.test.js": "8568f9d421e1eb21",
         "test/unit/actions/token/unknown.test.js": "d7e6a9770d7f8d68",
         "test/unit/actions/vm_runtime_dependencies.test.js": "1430f668b647634f",
+        "test/unit/actions/vote/decide_horizon.test.js": "c7ff0184b6aba80b",
         "test/unit/actions/vote/tick_existence_gate.test.js": "28a9a8d6a22b4de5",
         "test/unit/actions/vote_binding_dry_run_refusal.test.js": "872ca5742d2027ab",
         "test/unit/actions/wire_text_before_validation.test.js": "cdc4a664450cc334",
@@ -25313,6 +25345,7 @@
         "test/unit/protocol_changes/indexer_rows/touched_key_cap_boundary_row.test.js": "f0215b5ec183b088",
         "test/unit/protocol_changes/indexer_rows/transaction_payment_boundary_row.test.js": "a442fe0453b9d0b6",
         "test/unit/protocol_changes/indexer_rows/transaction_payment_gate_boot.test.js": "7673fec19c7f4994",
+        "test/unit/protocol_changes/indexer_rows/vote_decide_horizon_row.test.js": "e5df37e0bca5198a",
         "test/unit/protocol_changes/order_get_address_coin_row.test.js": "048c86dc7fb809f1",
         "test/unit/protocol_changes/owner_withdraw_opt_in_row.test.js": "360e7a6cbfdb6372",
         "test/unit/protocol_changes/predicate_parity.test.js": "93331423446faa5c",
@@ -26008,8 +26041,8 @@
       }
     },
     "test:regression": {
-      "fileCount": 1465,
-      "titleCount": 14346,
+      "fileCount": 1467,
+      "titleCount": 14373,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -26509,6 +26542,7 @@
         "test/unit/actions/token/uncapped_max_supply.test.js": "40d8afc9cd271bab",
         "test/unit/actions/token/uncapped_max_supply.test/issue_registration.test.js": "8568f9d421e1eb21",
         "test/unit/actions/token/unknown.test.js": "d7e6a9770d7f8d68",
+        "test/unit/actions/vote/decide_horizon.test.js": "c7ff0184b6aba80b",
         "test/unit/actions/vote/tick_existence_gate.test.js": "28a9a8d6a22b4de5",
         "test/unit/actions/wire_text_before_validation.test.js": "cdc4a664450cc334",
         "test/unit/actions/xcall.test.js": "cdaf976c3205a143",
@@ -27257,6 +27291,7 @@
         "test/unit/protocol_changes/indexer_rows/touched_key_cap_boundary_row.test.js": "f0215b5ec183b088",
         "test/unit/protocol_changes/indexer_rows/transaction_payment_boundary_row.test.js": "a442fe0453b9d0b6",
         "test/unit/protocol_changes/indexer_rows/transaction_payment_gate_boot.test.js": "7673fec19c7f4994",
+        "test/unit/protocol_changes/indexer_rows/vote_decide_horizon_row.test.js": "e5df37e0bca5198a",
         "test/unit/protocol_changes/order_get_address_coin_row.test.js": "048c86dc7fb809f1",
         "test/unit/protocol_changes/owner_withdraw_opt_in_row.test.js": "360e7a6cbfdb6372",
         "test/unit/protocol_changes/predicate_parity.test.js": "93331423446faa5c",
@@ -27479,8 +27514,8 @@
       }
     },
     "test:regression:fast": {
-      "fileCount": 831,
-      "titleCount": 8264,
+      "fileCount": 833,
+      "titleCount": 8291,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -27663,6 +27698,7 @@
         "test/unit/actions/token/token_supply_bound.test.js": "2588cba01d88cddf",
         "test/unit/actions/token/uncapped_max_supply.test.js": "40d8afc9cd271bab",
         "test/unit/actions/token/uncapped_max_supply.test/issue_registration.test.js": "8568f9d421e1eb21",
+        "test/unit/actions/vote/decide_horizon.test.js": "c7ff0184b6aba80b",
         "test/unit/actions/vote/tick_existence_gate.test.js": "28a9a8d6a22b4de5",
         "test/unit/actions/wire_text_before_validation.test.js": "cdc4a664450cc334",
         "test/unit/activations/list/empty_allow_list_denies_activation.test.js": "801f8e1ef26c797e",
@@ -28174,6 +28210,7 @@
         "test/unit/protocol_changes/indexer_rows/touched_key_cap_boundary_row.test.js": "f0215b5ec183b088",
         "test/unit/protocol_changes/indexer_rows/transaction_payment_boundary_row.test.js": "a442fe0453b9d0b6",
         "test/unit/protocol_changes/indexer_rows/transaction_payment_gate_boot.test.js": "7673fec19c7f4994",
+        "test/unit/protocol_changes/indexer_rows/vote_decide_horizon_row.test.js": "e5df37e0bca5198a",
         "test/unit/protocol_changes/order_get_address_coin_row.test.js": "048c86dc7fb809f1",
         "test/unit/protocol_changes/owner_withdraw_opt_in_row.test.js": "360e7a6cbfdb6372",
         "test/unit/protocol_changes/predicate_parity.test.js": "93331423446faa5c",
@@ -28316,8 +28353,8 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 1465,
-      "titleCount": 14346,
+      "fileCount": 1467,
+      "titleCount": 14373,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -28817,6 +28854,7 @@
         "test/unit/actions/token/uncapped_max_supply.test.js": "40d8afc9cd271bab",
         "test/unit/actions/token/uncapped_max_supply.test/issue_registration.test.js": "8568f9d421e1eb21",
         "test/unit/actions/token/unknown.test.js": "d7e6a9770d7f8d68",
+        "test/unit/actions/vote/decide_horizon.test.js": "c7ff0184b6aba80b",
         "test/unit/actions/vote/tick_existence_gate.test.js": "28a9a8d6a22b4de5",
         "test/unit/actions/wire_text_before_validation.test.js": "cdc4a664450cc334",
         "test/unit/actions/xcall.test.js": "cdaf976c3205a143",
@@ -29565,6 +29603,7 @@
         "test/unit/protocol_changes/indexer_rows/touched_key_cap_boundary_row.test.js": "f0215b5ec183b088",
         "test/unit/protocol_changes/indexer_rows/transaction_payment_boundary_row.test.js": "a442fe0453b9d0b6",
         "test/unit/protocol_changes/indexer_rows/transaction_payment_gate_boot.test.js": "7673fec19c7f4994",
+        "test/unit/protocol_changes/indexer_rows/vote_decide_horizon_row.test.js": "e5df37e0bca5198a",
         "test/unit/protocol_changes/order_get_address_coin_row.test.js": "048c86dc7fb809f1",
         "test/unit/protocol_changes/owner_withdraw_opt_in_row.test.js": "360e7a6cbfdb6372",
         "test/unit/protocol_changes/predicate_parity.test.js": "93331423446faa5c",

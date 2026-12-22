@@ -38,6 +38,7 @@ const CASES = [
         MAX_MESSAGE_LENGTH:     1048576,
         MAX_MESSAGE_KEY_LENGTH: 1048576,
         POLL_DEPOSIT_MIN:       '0',
+        MAX_DECIDE_POLL_BLOCKS: { BTC: 12960, LTC: 51840, DOGE: 129600 },
     }],
 ];
 
