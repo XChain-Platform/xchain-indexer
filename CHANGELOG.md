@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.10] - 2026-12-22
+
+### Changed
+
+- Move the mainnet anchor row-root activation heights earlier so single-transaction anchors switch on sooner.
+
+## [1.0.9] - 2026-12-21
+
+### Added
+
+- Indexers accept row-root anchor archives and recover anchored archive row roots.
+- Indexers mirror the anchored row store as optional hub feed tables and re-derive each batch before mirroring.
+
+### Changed
+
+- Set the anchor row-root activation heights for the 1.0.9 roll.
+- SEND, BATCH and LIST tables are keyed by own key from the row-root activation.
+- Mainnet hub sync seeds on each validator's published port, and mirrored capability rows are proven in batches.
+
+### Fixed
+
+- Mirrored anchored leaves whose row key the row does not derive are refused.
+- Recovery price tombstones are guarded against keys no earlier batch carried.
+
 ## [1.0.6] - 2026-12-19
 
 ### Changed

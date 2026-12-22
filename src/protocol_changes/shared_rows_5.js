@@ -207,7 +207,7 @@ addGate('dispenser_refill_policy_activation.DISPENSER_REFILL_POLICY_ACTIVATION',
 // anchor_fold_activation
 addGate('anchor_fold_activation.ANCHOR_FOLD_ACTIVATION', 'height', { mainnet: 0, 'BTC:testnet': 155001, 'LTC:testnet': 4906040, 'DOGE:testnet': 67962387, testnet: UNARMED, regtest: UNPINNED });
 // anchor_row_root_activation: regtest arms through XC_ANCHOR_ROW_ROOT_REGTEST_ACTIVATION.
-addGate('anchor_row_root_activation.ANCHOR_ROW_ROOT_ACTIVATION', 'height', { 'BTC:mainnet': 981406, 'LTC:mainnet': 3235009, 'DOGE:mainnet': 6510118, mainnet: UNARMED, 'BTC:testnet': 167982, 'LTC:testnet': 5205393, 'DOGE:testnet': 68206700, testnet: UNARMED, regtest: UNPINNED });
+addGate('anchor_row_root_activation.ANCHOR_ROW_ROOT_ACTIVATION', 'height', { 'BTC:mainnet': 981280, 'LTC:mainnet': 3234805, 'DOGE:mainnet': 6509936, mainnet: UNARMED, 'BTC:testnet': 167982, 'LTC:testnet': 5205393, 'DOGE:testnet': 68206700, testnet: UNARMED, regtest: UNPINNED });
 // archive_rollcall_presence_activation: the height on the BTC snapshot_block at/above
 // which the archive leg is judged against the archive_publish set, the stake-weighted
 // oracle_publish set minus every source the latest rolled roll-call epoch (close_block at

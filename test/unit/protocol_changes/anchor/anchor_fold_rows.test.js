@@ -44,7 +44,7 @@ describe('protocol_changes anchor fold rows', function () {
         try {
             delete process.env[ROW_ROOT_ENV];
             assert.deepStrictEqual(ProtocolChanges.get(ROW_ROOT_KEY), {
-                'BTC:mainnet': 981406, 'LTC:mainnet': 3235009, 'DOGE:mainnet': 6510118,
+                'BTC:mainnet': 981280, 'LTC:mainnet': 3234805, 'DOGE:mainnet': 6509936,
                 mainnet: 9999999999, 'BTC:testnet': 167982, 'LTC:testnet': 5205393,
                 'DOGE:testnet': 68206700, testnet: 9999999999, regtest: null,
             });
