@@ -261,6 +261,7 @@ const REGISTRY_ONLY_STEMS = Object.freeze([
     'vote_decide_horizon_activation',
     'contract_delegation_slot_bound_activation',
     'vm_payable_address_heights',
+    'vm_allocation_meter_activation',
     'vm_math_exact_arith_activation',
     'wallet_chunk_reveal_policy',
     'wallet_cpfp_descriptor_parity',

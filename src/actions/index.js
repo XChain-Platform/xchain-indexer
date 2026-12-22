@@ -225,6 +225,7 @@ function vmOptions(config){
             // constant so this indexer's ungated/legacy-replay path behaves the same
             // as its gated one; changing it moves neither.
             maxCpuTimeMs:      30000,
+            // Where the VM charges for allocations it replaces this with its own fixed limit.
             maxMemory:         8,
             maxEmissions:      50,
             maxStateKeys:      10000,

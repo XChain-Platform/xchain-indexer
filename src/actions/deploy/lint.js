@@ -120,7 +120,11 @@ async function resolveLintFlags(deploy, data){
     // the chain already accepted. Below the flag day the rule is dropped and the
     // historical verdict replays byte-identically.
     let enforceBannedRest = await deploy.actions.protocolChanges.isEnabled('REST_PATTERN_METER', data['BLOCK_INDEX']);
-    return { enforceBannedAsync, enforceLintHardening, enforceBannedGenerator, enforceBannedWasm, enforceLintGlobalAlias, enforceLintOptionalChain, enforceBannedWith, enforceLintNestingDepth, enforceLintDestructure, enforceBannedRest, enforceLintSyntaxDepth, enforceLintRegexGroupDepth, enforceLintTokenizerComplete };
+    // Where the VM charges contracts for memory it meters only the syntax its closed table
+    // names, so the deploy refuses every other form with one fixed verdict. The VM reads the
+    // flag only when it is exactly true; below the gate the historical verdict replays.
+    let enforceAllocationSyntax = gateRegistry.activeAt('vm_allocation_meter_activation.VM_ALLOCATION_METER_ACTIVATION', deploy.config['NETWORK'], deploy.config['COIN'], data['BLOCK_INDEX'], null) === true;
+    return { enforceBannedAsync, enforceLintHardening, enforceBannedGenerator, enforceBannedWasm, enforceLintGlobalAlias, enforceLintOptionalChain, enforceBannedWith, enforceLintNestingDepth, enforceLintDestructure, enforceBannedRest, enforceLintSyntaxDepth, enforceLintRegexGroupDepth, enforceLintTokenizerComplete, enforceAllocationSyntax };
 }
 
 /**

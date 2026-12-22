@@ -3809,6 +3809,12 @@
       "Execute (EXECUTE) @regression @tier2 processEmission throws when emission handler sets STATUS to invalid",
       "Execute (EXECUTE) @regression @tier2 processEmission throws when the host-derived hop count exceeds the cross-chain cap"
     ],
+    "283c9b490ff0c431": [
+      "protocol changes VM allocation-meter twin ends stored code outside the table as a failed run with a fixed charge only where armed",
+      "protocol changes VM allocation-meter twin mirrors every VM slot and arms only regtest",
+      "protocol changes VM allocation-meter twin refuses syntax outside the meter table at deploy only when the flag is exactly true",
+      "protocol changes VM allocation-meter twin runs past the configured memory limit only where the meter is armed"
+    ],
     "287c437af927e36f": [
       "Database._destructiveAutoStatement() foreign key and CHECK constraints @regression @tier1 allows dropping a constraint and keywords inside literals or quoted identifiers",
       "Database._destructiveAutoStatement() foreign key and CHECK constraints @regression @tier1 flags every FOREIGN KEY, REFERENCES and CHECK constraint definition"
@@ -19684,26 +19690,6 @@
       "HubDbSync price bootstrap throughput and progress @regression @tier2 still stops the page at the first unappliable row",
       "HubDbSync price bootstrap throughput and progress @regression @tier2 uses the fail-loud write seam for the atomic page statement"
     ],
-    "d1f52454777b1207": [
-      "Deploy (DEPLOY) @regression @tier2 LINT_REGEX_GROUP_DEPTH deploy-lint gate threading passes the resolved off state before activation",
-      "Deploy (DEPLOY) @regression @tier2 LINT_REGEX_GROUP_DEPTH deploy-lint gate threading passes the resolved on state at activation",
-      "Deploy (DEPLOY) @regression @tier2 LINT_TOKENIZER_COMPLETE deploy-lint gate threading passes the resolved off state before activation",
-      "Deploy (DEPLOY) @regression @tier2 LINT_TOKENIZER_COMPLETE deploy-lint gate threading passes the resolved on state at activation",
-      "Deploy (DEPLOY) @regression @tier2 Pkg 3 deploy-lint gate threading (banned-generator + banned-wasm) LTC and DOGE flip ON at their own ratified heights",
-      "Deploy (DEPLOY) @regression @tier2 Pkg 3 deploy-lint gate threading (banned-generator + banned-wasm) at the BTC mainnet height (961000): both flags ON",
-      "Deploy (DEPLOY) @regression @tier2 Pkg 3 deploy-lint gate threading (banned-generator + banned-wasm) below the BTC mainnet height (960999): both flags OFF, contract still accepted",
-      "Deploy (DEPLOY) @regression @tier2 Pkg 3 deploy-lint gate threading (banned-generator + banned-wasm) does NOT track the Pkg 3 gate (a separate epoch, resolved separately)",
-      "Deploy (DEPLOY) @regression @tier2 Pkg 3 deploy-lint gate threading (banned-generator + banned-wasm) is ON on mainnet at every height, genesis included (armed by the 2026-09-09 ruling)",
-      "Deploy (DEPLOY) @regression @tier2 Pkg 3 deploy-lint gate threading (banned-generator + banned-wasm) is per-coin: LTC and DOGE mainnet at the BTC height stay OFF",
-      "Deploy (DEPLOY) @regression @tier2 Pkg 3 deploy-lint gate threading (banned-generator + banned-wasm) regtest is genesis-armed (both flags ON from height 0)",
-      "Deploy (DEPLOY) @regression @tier2 Pkg 3 deploy-lint gate threading (banned-generator + banned-wasm) threads enforceLintGlobalAlias as its own flag",
-      "Deploy (DEPLOY) @regression @tier2 Pkg 3 deploy-lint gate threading (banned-generator + banned-wasm) threads the new flags ALONGSIDE the existing async / lint-hardening flags (no regression)",
-      "Deploy (DEPLOY) @regression @tier2 REST_PATTERN_METER deploy-lint gate threading (banned-rest) at the flag day: enforceBannedRest ON",
-      "Deploy (DEPLOY) @regression @tier2 REST_PATTERN_METER deploy-lint gate threading (banned-rest) below the flag day: enforceBannedRest OFF, contract still accepted",
-      "Deploy (DEPLOY) @regression @tier2 REST_PATTERN_METER deploy-lint gate threading (banned-rest) threads enforceBannedWith from its own height row",
-      "Deploy (DEPLOY) @regression @tier2 REST_PATTERN_METER deploy-lint gate threading (banned-rest) threads enforceLintDestructure from its own height row",
-      "Deploy (DEPLOY) @regression @tier2 REST_PATTERN_METER deploy-lint gate threading (banned-rest) threads exactly the thirteen enforce* flags validateSyntax reads"
-    ],
     "d20fc266679397b0": [
       "multipart file database rows @regression @tier1 installs the multipart mixin on Database instances",
       "multipart file database rows @regression @tier1 purges an orphaned part and its completion while retaining the earlier manifest",
@@ -21431,6 +21417,29 @@
       "Attest (ATTEST) @regression @tier3 ATTEST v5/v6 response batch: a republish after a failed head a second chunk for a high slot of the republish is still a duplicate",
       "Attest (ATTEST) @regression @tier3 ATTEST v5/v6 response batch: a republish after a failed head a third encoding absorbs after two failed ones, so no fixed bound is involved",
       "Attest (ATTEST) @regression @tier3 ATTEST v5/v6 response batch: a republish after a failed head with no valid head, a slot the failed encoding holds still refuses another encoding's chunk"
+    ],
+    "e4e25b2c21816822": [
+      "Deploy (DEPLOY) @regression @tier2 LINT_REGEX_GROUP_DEPTH deploy-lint gate threading passes the resolved off state before activation",
+      "Deploy (DEPLOY) @regression @tier2 LINT_REGEX_GROUP_DEPTH deploy-lint gate threading passes the resolved on state at activation",
+      "Deploy (DEPLOY) @regression @tier2 LINT_TOKENIZER_COMPLETE deploy-lint gate threading passes the resolved off state before activation",
+      "Deploy (DEPLOY) @regression @tier2 LINT_TOKENIZER_COMPLETE deploy-lint gate threading passes the resolved on state at activation",
+      "Deploy (DEPLOY) @regression @tier2 Pkg 3 deploy-lint gate threading (banned-generator + banned-wasm) LTC and DOGE flip ON at their own ratified heights",
+      "Deploy (DEPLOY) @regression @tier2 Pkg 3 deploy-lint gate threading (banned-generator + banned-wasm) at the BTC mainnet height (961000): both flags ON",
+      "Deploy (DEPLOY) @regression @tier2 Pkg 3 deploy-lint gate threading (banned-generator + banned-wasm) below the BTC mainnet height (960999): both flags OFF, contract still accepted",
+      "Deploy (DEPLOY) @regression @tier2 Pkg 3 deploy-lint gate threading (banned-generator + banned-wasm) does NOT track the Pkg 3 gate (a separate epoch, resolved separately)",
+      "Deploy (DEPLOY) @regression @tier2 Pkg 3 deploy-lint gate threading (banned-generator + banned-wasm) is ON on mainnet at every height, genesis included (armed by the 2026-09-09 ruling)",
+      "Deploy (DEPLOY) @regression @tier2 Pkg 3 deploy-lint gate threading (banned-generator + banned-wasm) is per-coin: LTC and DOGE mainnet at the BTC height stay OFF",
+      "Deploy (DEPLOY) @regression @tier2 Pkg 3 deploy-lint gate threading (banned-generator + banned-wasm) regtest is genesis-armed (both flags ON from height 0)",
+      "Deploy (DEPLOY) @regression @tier2 Pkg 3 deploy-lint gate threading (banned-generator + banned-wasm) threads enforceLintGlobalAlias as its own flag",
+      "Deploy (DEPLOY) @regression @tier2 Pkg 3 deploy-lint gate threading (banned-generator + banned-wasm) threads the new flags ALONGSIDE the existing async / lint-hardening flags (no regression)",
+      "Deploy (DEPLOY) @regression @tier2 REST_PATTERN_METER deploy-lint gate threading (banned-rest) at the flag day: enforceBannedRest ON",
+      "Deploy (DEPLOY) @regression @tier2 REST_PATTERN_METER deploy-lint gate threading (banned-rest) below the flag day: enforceBannedRest OFF, contract still accepted",
+      "Deploy (DEPLOY) @regression @tier2 REST_PATTERN_METER deploy-lint gate threading (banned-rest) threads enforceBannedWith from its own height row",
+      "Deploy (DEPLOY) @regression @tier2 REST_PATTERN_METER deploy-lint gate threading (banned-rest) threads enforceLintDestructure from its own height row",
+      "Deploy (DEPLOY) @regression @tier2 REST_PATTERN_METER deploy-lint gate threading (banned-rest) threads exactly the fourteen enforce* flags validateSyntax reads",
+      "Deploy (DEPLOY) @regression @tier2 VM allocation meter deploy-lint gate threading is OFF on mainnet and testnet at every height, the verdict unchanged",
+      "Deploy (DEPLOY) @regression @tier2 VM allocation meter deploy-lint gate threading is ON on regtest from genesis for every coin",
+      "Deploy (DEPLOY) @regression @tier2 VM allocation meter deploy-lint gate threading writes the VM refusal as the stable CODE_ENCODING verdict"
     ],
     "e4fbe8672ccbd0ae": [
       "savepoint cache activation boundary @regression @tier1 demonstrates why invalidation needs a gate for historical roots",
@@ -23712,8 +23721,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1920,
-      "titleCount": 18356,
+      "fileCount": 1921,
+      "titleCount": 18363,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -23898,7 +23907,7 @@
         "test/unit/actions/contract/deploy.test/code_encoding.test.js": "367a4c78df954f22",
         "test/unit/actions/contract/deploy.test/constructor_effects.test.js": "e210414f76e3a5c4",
         "test/unit/actions/contract/deploy.test/constructor_run.test.js": "1dba21dcae74ba83",
-        "test/unit/actions/contract/deploy.test/lint_gates.test.js": "d1f52454777b1207",
+        "test/unit/actions/contract/deploy.test/lint_gates.test.js": "e4e25b2c21816822",
         "test/unit/actions/contract/deploy.test/lint_nesting_depth_flag.test.js": "ab34cd8eb7de34ce",
         "test/unit/actions/contract/deploy.test/lint_optional_chain_gate.test.js": "bbd68a0083195dfe",
         "test/unit/actions/contract/deploy.test/lint_syntax_depth_flag.test.js": "0ac6b8f516829fe7",
@@ -25365,6 +25374,7 @@
         "test/unit/protocol_changes/vm_lint/vm_lint_nesting_depth_row.test.js": "a26f4b957eb3af11",
         "test/unit/protocol_changes/vm_lint/vm_lint_optional_chain_row.test.js": "6c280e38163c0aa4",
         "test/unit/protocol_changes/vm_lint/vm_lint_syntax_depth_row.test.js": "c9dbd193d97c2b14",
+        "test/unit/protocol_changes/vm_twin/allocation_meter_matches_vm.test.js": "283c9b490ff0c431",
         "test/unit/protocol_changes/vm_twin/gas_ceiling_exhausted_matches_vm.test.js": "a6abafeb24201686",
         "test/unit/protocol_changes/vm_twin/gas_ceiling_exhausted_row.test.js": "b003007aa9d7fd63",
         "test/unit/protocol_changes/vm_twin/host_call_bounds_matches_vm.test.js": "8f064bc1b816cfad",
@@ -26042,7 +26052,7 @@
     },
     "test:regression": {
       "fileCount": 1467,
-      "titleCount": 14373,
+      "titleCount": 14376,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -26243,7 +26253,7 @@
         "test/unit/actions/contract/deploy.test/code_encoding.test.js": "367a4c78df954f22",
         "test/unit/actions/contract/deploy.test/constructor_effects.test.js": "e210414f76e3a5c4",
         "test/unit/actions/contract/deploy.test/constructor_run.test.js": "1dba21dcae74ba83",
-        "test/unit/actions/contract/deploy.test/lint_gates.test.js": "d1f52454777b1207",
+        "test/unit/actions/contract/deploy.test/lint_gates.test.js": "e4e25b2c21816822",
         "test/unit/actions/contract/deploy.test/lint_nesting_depth_flag.test.js": "ab34cd8eb7de34ce",
         "test/unit/actions/contract/deploy.test/lint_optional_chain_gate.test.js": "bbd68a0083195dfe",
         "test/unit/actions/contract/deploy.test/lint_syntax_depth_flag.test.js": "0ac6b8f516829fe7",
@@ -28354,7 +28364,7 @@
     },
     "test:regression:full": {
       "fileCount": 1467,
-      "titleCount": 14373,
+      "titleCount": 14376,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -28555,7 +28565,7 @@
         "test/unit/actions/contract/deploy.test/code_encoding.test.js": "367a4c78df954f22",
         "test/unit/actions/contract/deploy.test/constructor_effects.test.js": "e210414f76e3a5c4",
         "test/unit/actions/contract/deploy.test/constructor_run.test.js": "1dba21dcae74ba83",
-        "test/unit/actions/contract/deploy.test/lint_gates.test.js": "d1f52454777b1207",
+        "test/unit/actions/contract/deploy.test/lint_gates.test.js": "e4e25b2c21816822",
         "test/unit/actions/contract/deploy.test/lint_nesting_depth_flag.test.js": "ab34cd8eb7de34ce",
         "test/unit/actions/contract/deploy.test/lint_optional_chain_gate.test.js": "bbd68a0083195dfe",
         "test/unit/actions/contract/deploy.test/lint_syntax_depth_flag.test.js": "0ac6b8f516829fe7",

@@ -68,6 +68,22 @@ addGate('ownership_escrow_holder_activation.OWNERSHIP_ESCROW_HOLDER_ACTIVATION',
     regtest: 0,
 });
 
+// Charge a contract for the memory its values take before they are made, so a run spends its
+// gas before it can exhaust the isolate. The VM may only be armed on a chain where every
+// function a contract can reach there has a price. Live networks stay unarmed until an
+// operator names coordinated activation heights. MUST equal xchain-vm ALLOCATION_METER_ACTIVATION.
+addGate('vm_allocation_meter_activation.VM_ALLOCATION_METER_ACTIVATION', 'height', {
+    mainnet: UNARMED,
+    'BTC:mainnet': UNARMED,
+    'LTC:mainnet': UNARMED,
+    'DOGE:mainnet': UNARMED,
+    testnet: UNARMED,
+    'BTC:testnet': UNARMED,
+    'LTC:testnet': UNARMED,
+    'DOGE:testnet': UNARMED,
+    regtest: 0,
+});
+
 // VM exact-arithmetic height map. Live networks are not yet pinned; the VM
 // resolver activates it from regtest genesis.
 addGate('vm_math_exact_arith_activation.VM_MATH_EXACT_ARITH_ACTIVATION', 'height', {
