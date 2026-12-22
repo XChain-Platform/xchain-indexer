@@ -53,9 +53,11 @@ module.exports = {
             this._repageOwed.delete(drain.table);
     },
 
-    // The tables still owed a re-page, in no particular order.
+    // The tables still owed a re-page, in no particular order. An optional table this hub
+    // does not offer is never drained, so a debt it carries cannot hold the gate.
     repageOwedTables() {
-        return (this._repageOwed instanceof Map) ? Array.from(this._repageOwed.keys()) : [];
+        let owed = (this._repageOwed instanceof Map) ? Array.from(this._repageOwed.keys()) : [];
+        return typeof this.mirrorTableActive === 'function' ? owed.filter(t => this.mirrorTableActive(t)) : owed;
     },
 
     // Record fresh price debt and, on a certified idle mirror, serialize its drains.

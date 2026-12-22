@@ -53,6 +53,8 @@ function makeSync(judge, persistent = persistentMirror()) {
     sinon.stub(sync, 'localColumns').resolves(
         new Set(['id', 'snapshot_block', 'capability', 'signing_pubkey', 'amount', 'source']));
     sinon.stub(sync, 'httpGet').resolves({ proof: 'ok' });
+    // These cases pin the single-block route; the batch route has its own suite.
+    sync._capabilityProofBatchUnsupported = { hubUrl: sync.hubUrl, until: Infinity };
     return { sync, inserted: persistent.inserted, authoritativeDb, persistent };
 }
 

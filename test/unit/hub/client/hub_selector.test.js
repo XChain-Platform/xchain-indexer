@@ -19,7 +19,7 @@ const { makeDynamicSync, certify, openListHub } = require('./hub_selector_helper
 const WebSocketServer = ws.WebSocketServer || ws.Server;
 
 const MAINNET_DEFAULTS = Array.from({ length: 5 }, (_, i) =>
-    'http://validator' + String(i + 1).padStart(2, '0') + '.xchain.io:10001');
+    'http://validator' + String(i + 1).padStart(2, '0') + '.xchain.io:' + (10021 + i));
 const TESTNET_DEFAULTS = Array.from({ length: 5 }, (_, i) =>
     'http://validator' + String(i + 1).padStart(2, '0') + '.xchain.io:10002');
 

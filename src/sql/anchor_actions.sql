@@ -64,6 +64,8 @@ CREATE TABLE anchor_actions (
     block_merkle_version TINYINT UNSIGNED,                -- merkle.js BLOCK_MERKLE_VERSION (root-bearing rows only)
     match_batch_seq      BIGINT UNSIGNED,                 -- archive batch id (v1/v2)
     match_count          INT UNSIGNED,                    -- match records in the batch (v1)
+    row_root             CHAR(64) DEFAULT NULL,           -- form-2 Merkle root over off-chain archive rows
+    row_count            INT UNSIGNED DEFAULT NULL,       -- form-2 leaf count committed by row_root
     batch_crc32          VARCHAR(8),                      -- CRC32 of the UNCOMPRESSED archive JSON (v1)
     total_chunks         INT UNSIGNED,                    -- chunks in the batch (v1/v2)
     chunk_index          INT UNSIGNED,                    -- 1-based continuation index (v2 only; v1 carries chunk 0)

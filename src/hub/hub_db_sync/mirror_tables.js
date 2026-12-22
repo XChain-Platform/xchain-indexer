@@ -104,7 +104,7 @@ const VALIDITY_READ_TABLES = ['remote_token_snapshots', 'list_snapshots', 'polic
 const MIRRORED_TABLES = ['price_snapshots', 'oracle_prices', 'cross_chain_matches', 'cross_chain_calls',
                          'capability_snapshots', 'bridge_transfers', 'policy_snapshots', 'list_snapshots',
                          'remote_token_snapshots', 'state_checkpoints', 'anchor_reward_attestations',
-                         'attestation_responses'];
+                         'attestation_responses', 'anchor_root_batches', 'anchor_root_rows'];
 
 // Return the exact local table constant a wire value names. Never coerce or normalize:
 // every guard and every SQL builder must see the same canonical string.
@@ -119,7 +119,8 @@ function canonicalMirrorTable(value) {
 // hand-built schema would fail every insert after startup.
 const AUTO_INCREMENT_ID_TABLES = ['price_snapshots', 'oracle_prices', 'cross_chain_matches', 'cross_chain_calls',
                                   'bridge_transfers', 'policy_snapshots', 'list_snapshots',
-                                  'remote_token_snapshots', 'state_checkpoints', 'anchor_reward_attestations'];
+                                  'remote_token_snapshots', 'state_checkpoints', 'anchor_reward_attestations',
+                                  'anchor_root_batches', 'anchor_root_rows'];
 
 // Tables whose validity barrier is certified by the hub's per-chain height watermark.
 // They still participate in every complete bootstrap drain, but mirrorStatus reports
@@ -167,6 +168,31 @@ const HEIGHT_MIRROR_TABLES = ['remote_token_snapshots'];
 // by the per-chain height watermark (waitForListShareSync), has no honest seconds value.
 const HUB_STATE_TABLES = ['state_checkpoints', 'anchor_reward_attestations', 'attestation_responses'];
 
+// Content-addressed form-2 archive bodies. Only anchored batches and their rows
+// enter a mirror; proposed and signed bodies are hub-local coordination state. The
+// hub serves both id-paged for anchored batches only and issues a batch's ids when it
+// becomes anchored, so a since_id cursor never passes a batch that anchors later and
+// neither table needs a re-page per connection. Batches drain before their leaves,
+// because a leaf is admitted only once its anchored batch is held.
+const ROOT_ARCHIVE_TABLES = ['anchor_root_batches', 'anchor_root_rows'];
+
+// Tables a hub serves only to a consumer that names them on its subscribe URL, at an
+// unchanged hub schema version. The hub lists the ones it serves in the ready frame's
+// optional_tables; only those join this connection's drain and stream gate. A hub built
+// before them lists nothing, so the mirror certifies every other table against it, and an
+// older consumer that never names them receives neither their rows nor their ceilings.
+const OPTIONAL_MIRROR_TABLES = ROOT_ARCHIVE_TABLES;
+
+// Rows per snapshot page where PAGE_LIMIT would be too heavy. An anchor_root_batches row
+// carries its whole archive body, up to ANCHOR_ROOT_MAX_ROWS rows of JSON, so a page of
+// ten stays a few megabytes. A drain compares each page with the limit it asked for, so
+// a short page still means drained unless the hub marked it capped.
+const SNAPSHOT_PAGE_LIMITS = Object.freeze({ anchor_root_batches: 10 });
+
+function snapshotPageLimit(table, fallback) {
+    return Object.prototype.hasOwnProperty.call(SNAPSHOT_PAGE_LIMITS, table) ? SNAPSHOT_PAGE_LIMITS[table] : fallback;
+}
+
 // The tables whose hub rows change under an id the mirror has already paged past, or
 // vanish by a deletion the hub never replays: price_snapshots (the batch_block_time stamp,
 // skipped to finalized, the unsigned retraction DELETE), oracle_prices (a generation
@@ -204,7 +230,9 @@ const REFUSED_ROW_NAMED_CAP = 10000;
 
 module.exports = {
     RETRACTION_COLUMNS, RETRACTION_CHAIN_COLUMNS,
-    CROSS_CHAIN_TABLES, CHAIN_ID_FENCED_TABLES, HUB_STATE_TABLES, HEIGHT_MIRROR_TABLES,
+    CROSS_CHAIN_TABLES, CHAIN_ID_FENCED_TABLES, HUB_STATE_TABLES, ROOT_ARCHIVE_TABLES,
+    OPTIONAL_MIRROR_TABLES, snapshotPageLimit,
+    HEIGHT_MIRROR_TABLES,
     VALIDITY_READ_TABLES, QUORUM_CLASS_TABLES,
     MIRRORED_TABLES, canonicalMirrorTable, AUTO_INCREMENT_ID_TABLES,
     REPAGE_PER_CONNECTION_TABLES,

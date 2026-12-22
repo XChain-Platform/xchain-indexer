@@ -27,6 +27,7 @@
 const { getLogger } = require('../../../observability/index.js');
 const { createHeldRetrySummary } = require('../../../consensus/capability_snapshot_proof/held_log.js');
 const { CAPABILITY_SNAPSHOT_KEY_CAP, capabilitySnapshotKey } = require('../mirror_bounds.js');
+const proofBatch = require('./capability_proof_batch.js');
 
 const CAPABILITY_PROOF_RETRY_MS = 15000;
 const CAPABILITY_PROOF_REQUEST_INTERVAL_MS = 110;
@@ -94,12 +95,18 @@ function proofRequestPath(snapshotBlock, capability, pubkeys) {
 }
 
 function chunkProofPubkeys(snapshotBlock, capability, pubkeys) {
+    return chunkPubkeysForPath(pubkeys,
+        candidate => proofRequestPath(snapshotBlock, capability, candidate));
+}
+
+// Pubkey chunks within the key cap whose request path, from pathFor(chunk), fits the budget.
+function chunkPubkeysForPath(pubkeys, pathFor) {
     const chunks = [];
     let chunk = [];
     for (const value of pubkeys) {
         const candidate = chunk.concat(String(value));
         if (chunk.length > 0 && (candidate.length > CAPABILITY_PROOF_PUBKEY_CAP ||
-            Buffer.byteLength(proofRequestPath(snapshotBlock, capability, candidate)) >
+            Buffer.byteLength(pathFor(candidate)) >
                 CAPABILITY_PROOF_PATH_BUDGET)) {
             chunks.push(chunk);
             chunk = [String(value)];
@@ -113,27 +120,32 @@ function chunkProofPubkeys(snapshotBlock, capability, pubkeys) {
 
 module.exports = {
 
-    // During one bootstrap flush, rows sharing a snapshot and capability can use one
-    // proof response within both the request-path budget and the transport's key cap.
-    // Entries are lazy so an intact local mirror still skips every proof GET after its
-    // natural-key reads.
+    // During one bootstrap flush, rows of one proof capability share proof requests:
+    // the hub's batch route proves many snapshot blocks per request (one budget slot),
+    // and the single-block route serves a hub without it. Pubkeys are chunked within the
+    // request-path budget and the transport's key cap. Entries are lazy so an intact local
+    // mirror still skips every proof GET after its natural-key read.
     beginCapabilityProofBatch(table, rows, drain) {
         if (table !== 'capability_snapshots' || !Array.isArray(rows)) return null;
 
-        const groups = new Map();
+        const capabilities = new Map();
+        const mirroredBlocks = new Map();
         for (const row of rows) {
-            if (!row || !CAPABILITY_PUBKEY.test(String(row.signing_pubkey))) continue;
-            const group = proofGroupKey(row.snapshot_block, row.capability);
-            if (!groups.has(group)) groups.set(group, {
-                snapshotBlock: row.snapshot_block,
-                capability: row.capability,
-                pubkeys: new Map(),
-            });
+            if (!row) continue;
+            mirroredBlocks.set(String(row.snapshot_block), row.snapshot_block);
+            if (!CAPABILITY_PUBKEY.test(String(row.signing_pubkey))) continue;
+            const capability = proofBatch.proofCapability(row.capability);
+            if (!capabilities.has(capability)) capabilities.set(capability, { blocks: new Map(), pubkeys: new Map() });
+            const group = capabilities.get(capability);
+            const block = String(row.snapshot_block);
+            if (!group.blocks.has(block)) group.blocks.set(block, { snapshotBlock: row.snapshot_block, pubkeys: new Set() });
             const pubkey = String(row.signing_pubkey);
-            groups.get(group).pubkeys.set(pubkey.toLowerCase(), pubkey);
+            group.blocks.get(block).pubkeys.add(pubkey.toLowerCase());
+            group.pubkeys.set(pubkey.toLowerCase(), pubkey);
         }
 
         const batch = new Map();
+        batch.mirrored = { blocks: mirroredBlocks, promise: null };
         // Carry each capability's first unavailable snapshot through every flush of
         // this table drain. Availability of one capability says nothing about another.
         batch.unavailableSnapshotBlocks = drain &&
@@ -141,32 +153,7 @@ module.exports = {
             ? drain.capabilityProofUnavailableSnapshotBlocks : new Map();
         if (drain)
             drain.capabilityProofUnavailableSnapshotBlocks = batch.unavailableSnapshotBlocks;
-        for (const group of groups.values()) {
-            const pubkeys = Array.from(group.pubkeys.values());
-            for (const chunk of chunkProofPubkeys(group.snapshotBlock, group.capability, pubkeys)) {
-                const entry = {
-                    promise: null,
-                    pubkeyCount: chunk.length,
-                    noteUnavailable: error => {
-                        if (!capabilityProofNotYetAvailable(error)) return;
-                        const block = Number(group.snapshotBlock);
-                        const capability = String(group.capability);
-                        const previous = batch.unavailableSnapshotBlocks.get(capability);
-                        if (Number.isSafeInteger(block) &&
-                            (!Number.isSafeInteger(previous) || block < previous))
-                            batch.unavailableSnapshotBlocks.set(capability, block);
-                    },
-                    fetch: () => {
-                        if (entry.promise === null)
-                            entry.promise = this.fetchCapabilitySnapshotProofDirect(
-                                group.snapshotBlock, group.capability, chunk);
-                        return entry.promise;
-                    },
-                };
-                for (const pubkey of chunk)
-                    batch.set(proofMemberKey(group.snapshotBlock, group.capability, pubkey), entry);
-            }
-        }
+        for (const [capability, group] of capabilities) this.addCapabilityProofEntries(batch, capability, group);
         const token = {
             previous: this._capabilityProofBatchOwner || null,
             mine: batch,
@@ -175,6 +162,75 @@ module.exports = {
         this._capabilityProofBatchOwner = token;
         this._capabilityProofBatch = batch;
         return token;
+    },
+
+    // One lazy entry per (block, pubkey chunk) of one proof capability, all fetched
+    // through one loader so a request covers many blocks.
+    addCapabilityProofEntries(batch, capability, group) {
+        const blocks = Array.from(group.blocks.values()).map(entry => entry.snapshotBlock)
+            .sort((left, right) => Number(left) - Number(right));
+        const widest = blocks.slice(-proofBatch.BATCH_BLOCKS);
+        const pubkeys = Array.from(group.pubkeys.values());
+        const chunks = chunkPubkeysForPath(pubkeys,
+            candidate => proofBatch.batchRequestPath(capability, widest, candidate));
+        for (const chunk of chunks) {
+            const load = proofBatch.createProofLoader(this, capability, blocks, chunk);
+            for (const snapshotBlock of blocks) {
+                const named = group.blocks.get(String(snapshotBlock)).pubkeys;
+                const own = chunk.filter(pubkey => named.has(pubkey.toLowerCase()));
+                if (own.length === 0) continue;
+                // The keys the answering request carried: the chunk, or this block's own on
+                // the single route. Read when a failure decides frontier or per-row retry.
+                const setCount = count => {
+                    entry.pubkeyCount = count;
+                    if (entry.promise) entry.promise.capabilityProofPubkeyCount = count;
+                };
+                const entry = {
+                    promise: null,
+                    pubkeyCount: chunk.length,
+                    noteUnavailable: error => {
+                        if (!capabilityProofNotYetAvailable(error)) return;
+                        const block = Number(snapshotBlock);
+                        const previous = batch.unavailableSnapshotBlocks.get(capability);
+                        if (Number.isSafeInteger(block) &&
+                            (!Number.isSafeInteger(previous) || block < previous))
+                            batch.unavailableSnapshotBlocks.set(capability, block);
+                    },
+                    fetch: () => {
+                        if (entry.promise === null) entry.promise = load(snapshotBlock, own, setCount);
+                        return entry.promise;
+                    },
+                };
+                for (const pubkey of own) batch.set(proofMemberKey(snapshotBlock, capability, pubkey), entry);
+            }
+        }
+    },
+
+    // One paced request to the batch route. Resolves outcomes keyed by String(block);
+    // a hub without the route, or whose BTC indexer lacks the method, answers every
+    // block UNSUPPORTED and is remembered for BATCH_RETRY_MS.
+    async fetchCapabilitySnapshotProofsBatch(capability, blocks, pubkeys) {
+        await this.paceCapabilityProofRequest();
+        let body;
+        try {
+            body = await this.httpGet(proofBatch.batchRequestPath(capability, blocks, pubkeys));
+        } catch (error) {
+            const status = Number(error && error.statusCode);
+            if (status !== 404 && status !== 501) {
+                this.deferCapabilityProofRequests(error);
+                throw error;
+            }
+            body = null;
+        }
+        const outcomes = proofBatch.batchOutcomes(capability, blocks, body);
+        if (Array.from(outcomes.values()).some(outcome => outcome === proofBatch.UNSUPPORTED))
+            this._capabilityProofBatchUnsupported = { hubUrl: this.hubUrl, until: Date.now() + proofBatch.BATCH_RETRY_MS };
+        return outcomes;
+    },
+
+    capabilityProofBatchUnsupported() {
+        const mark = this._capabilityProofBatchUnsupported;
+        return !!mark && mark.hubUrl === this.hubUrl && Date.now() < mark.until;
     },
 
     restoreCapabilityProofBatch(token) {
@@ -263,15 +319,34 @@ module.exports = {
         return db.verifyCapabilitySnapshotRow(row, { fetchProof: fetchProof });
     },
 
-    // True only when a local row reads back with this row's own natural key. doQuery
-    // reports a failed read as no rows, so any doubt leaves the row to the judge.
+    // True only when a local row reads back with this row's own natural key. A row of the
+    // installed bootstrap batch shares one read of every key at the batch's snapshot blocks;
+    // any other row reads its own block. doQuery reports a failed read as no rows, so any
+    // doubt leaves the row to the judge.
     async capabilitySnapshotMirrored(row) {
+        let batch = this._capabilityProofBatch;
+        let scope = batch instanceof Map && batch.mirrored &&
+            batch.mirrored.blocks.has(String(row.snapshot_block)) ? batch.mirrored : null;
+        let keys;
+        if (scope === null) keys = await this.mirroredCapabilityKeys([row.snapshot_block]);
+        else {
+            if (scope.promise === null) {
+                let pending = this.mirroredCapabilityKeys(Array.from(scope.blocks.values()));
+                scope.promise = pending;
+                pending.catch(() => { if (scope.promise === pending) scope.promise = null; });
+            }
+            keys = await scope.promise;
+        }
+        return keys.has(capabilitySnapshotKey(row));
+    },
+
+    // The natural keys the local mirror holds at these snapshot blocks, in one read.
+    async mirroredCapabilityKeys(blocks) {
+        if (blocks.length === 0) return new Set();
         let rows = await this.hubDb.doQuery(
             'SELECT snapshot_block, capability, signing_pubkey, source FROM capability_snapshots ' +
-            'WHERE snapshot_block = ? AND capability = ? AND signing_pubkey = ? AND source = ? LIMIT 1',
-            [row.snapshot_block, row.capability, row.signing_pubkey, row.source == null ? '' : row.source]);
-        let key = capabilitySnapshotKey(row);
-        return Array.isArray(rows) && rows.some(local => local && capabilitySnapshotKey(local) === key);
+            'WHERE snapshot_block IN (' + blocks.map(() => '?').join(', ') + ')', blocks);
+        return new Set((Array.isArray(rows) ? rows : []).filter(Boolean).map(capabilitySnapshotKey));
     },
 
     capabilityProofSatisfied() {

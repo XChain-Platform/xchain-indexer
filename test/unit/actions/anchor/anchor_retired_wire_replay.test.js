@@ -81,12 +81,13 @@ const SHAPE = [
     ['block_hash', 64], ['ledger_hash', 64], ['actions_hash', 64], ['contract_hash', 64],
     ['checkpoint_seq', U64], ['snapshot_block', U64], ['state_root', 64], ['state_root_version', U8],
     ['block_merkle_root', 64], ['block_merkle_version', U8], ['match_batch_seq', U64], ['match_count', U32],
+    ['row_root', 64], ['row_count', U32],
     ['batch_crc32', 8], ['total_chunks', U32], ['chunk_index', U32], ['archive_b64', TEXT],
     ['validator_signatures', TEXT], ['publisher', 64], ['publisher_attestations', TEXT],
     ['status_id', U64], ['block_index_doge', U64], ['body_sha256', 64], ['action_index', U64]
 ];
 const INT_COLS = new Set(['section_index', 'version', 'block_index', 'checkpoint_seq', 'snapshot_block',
-    'state_root_version', 'block_merkle_version', 'match_batch_seq', 'match_count', 'total_chunks',
+    'state_root_version', 'block_merkle_version', 'match_batch_seq', 'match_count', 'row_count', 'total_chunks',
     'chunk_index', 'status_id', 'block_index_doge', 'action_index']);
 function assertSqlSafe(args) {
     assert.strictEqual(args.length, SHAPE.length, 'one bound value per column');
@@ -201,8 +202,8 @@ describe('ANCHOR retired wires on a from-genesis replay @regression', function (
         const written = indexer.indexerDb.createAnchorAction.lastCall.args[0];
         const args = await runCreate(makeDb(), written);
         assertSqlSafe(args);
-        assert.strictEqual(args[17], null, 'a 64-char crc does not fit VARCHAR(8): NULL, never truncated');
-        assert.strictEqual(args[22], null, 'a 130-char publisher does not fit VARCHAR(64)');
+        assert.strictEqual(args[19], null, 'a 64-char crc does not fit VARCHAR(8): NULL, never truncated');
+        assert.strictEqual(args[24], null, 'a 130-char publisher does not fit VARCHAR(64)');
     });
 
     it('the writer maps every non-numeric numeric-slot value to NULL and keeps real numbers', async function () {
@@ -216,7 +217,7 @@ describe('ANCHOR retired wires on a from-genesis replay @regression', function (
         assertSqlSafe(args);
         // Column order: section_index, version, chain, network, block_index, block_hash, ledger_hash,
         // actions_hash, contract_hash, checkpoint_seq, snapshot_block, state_root, state_root_version,
-        // block_merkle_root, block_merkle_version, match_batch_seq, match_count, batch_crc32,
+        // block_merkle_root, block_merkle_version, match_batch_seq, match_count, row_root, row_count, batch_crc32,
         // total_chunks, chunk_index, ...
         assert.strictEqual(args[4], 67856002, 'a numeric string still coerces');
         assert.strictEqual(args[9], null, 'a hash in checkpoint_seq is NULL, not NaN');
@@ -224,7 +225,7 @@ describe('ANCHOR retired wires on a from-genesis replay @regression', function (
         assert.strictEqual(args[14], null, 'junk block_merkle_version is NULL');
         assert.strictEqual(args[15], null, 'a hash in match_batch_seq is NULL');
         assert.strictEqual(args[16], null, 'Infinity is not a storable count');
-        assert.strictEqual(args[18], 1);
-        assert.strictEqual(args[19], null, 'absent stays NULL');
+        assert.strictEqual(args[20], 1);
+        assert.strictEqual(args[21], null, 'absent stays NULL');
     });
 });

@@ -21,6 +21,17 @@ function archiveHeadPickPredicate(alias) {
         alias + '.chain IS NULL AND ' + alias + '.block_index_doge >= ?))';
 }
 
+// Form-2 heads are complete in their own row and never bind to a v2
+// continuation. Readers that join a head to chunk rows must add this predicate;
+// general archive-head readers continue to accept both legacy and root forms.
+function chunkedArchiveHeadPredicate(alias) {
+    return alias + '.row_root IS NULL';
+}
+
+function isRootArchiveHead(row) {
+    return row != null && row.row_root != null;
+}
+
 // `coin` is optional for network-only callers; DOGE-height readers supply DOGE.
 function foldArchiveHeadFloor(network, coin) {
     const table = gateRegistry.get(FOLD_GATE);
@@ -35,4 +46,4 @@ function foldArchiveHeadFloor(network, coin) {
     return (typeof floor === 'number' && Number.isFinite(floor)) ? floor : UNARMED;
 }
 
-module.exports = { archiveHeadPickPredicate, foldArchiveHeadFloor };
+module.exports = { archiveHeadPickPredicate, chunkedArchiveHeadPredicate, foldArchiveHeadFloor, isRootArchiveHead };

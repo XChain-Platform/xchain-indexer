@@ -100,7 +100,9 @@ async function checkFoldArchiveReissue(handler, data, archive, error){
         author: sourceAuthor ? data['SOURCE'] : data['PUBLISHER'],
         batchSeq: Number(archive['MATCH_BATCH_SEQ']),
         batchCrc32: archive['BATCH_CRC32'],
-        matchCount: Number(archive['MATCH_COUNT'])
+        matchCount: Number(archive['MATCH_COUNT']),
+        rowRoot: archive['ROW_ROOT'],
+        rowCount: archive['ROW_COUNT'] == null ? undefined : Number(archive['ROW_COUNT'])
     });
 }
 

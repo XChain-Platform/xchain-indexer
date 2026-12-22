@@ -12,13 +12,25 @@
 const crypto = require('crypto');
 const { readEnvNow } = require('./env.js');
 
-const DEFAULT_HOSTS = Object.freeze([
-    'validator01.xchain.io',
-    'validator02.xchain.io',
-    'validator03.xchain.io',
-    'validator04.xchain.io',
-    'validator05.xchain.io'
-]);
+// One endpoint per validator. Mainnet validators publish their P2P port on 10021 to
+// 10025, one per host, because port 10001 on those hosts answers for a hub that is
+// not a validator; testnet validators listen on 10002 directly.
+const DEFAULT_ENDPOINTS = Object.freeze({
+    mainnet: Object.freeze([
+        'validator01.xchain.io:10021',
+        'validator02.xchain.io:10022',
+        'validator03.xchain.io:10023',
+        'validator04.xchain.io:10024',
+        'validator05.xchain.io:10025'
+    ]),
+    testnet: Object.freeze([
+        'validator01.xchain.io:10002',
+        'validator02.xchain.io:10002',
+        'validator03.xchain.io:10002',
+        'validator04.xchain.io:10002',
+        'validator05.xchain.io:10002'
+    ])
+});
 
 // Bound the gethubs-learned read-failover list: a learned address leaves after this many
 // consecutive hub lists omit it, and at most this many learned addresses are held.
@@ -27,14 +39,11 @@ const MAX_LEARNED_HUBS = 32;
 
 function defaultUrls(network) {
     let normalized = typeof network === 'string' ? network.trim().toLowerCase() : '';
-    let port;
-    if(normalized === 'mainnet') port = 10001;
-    else if(normalized === 'testnet') port = 10002;
-    else {
+    if(!Object.prototype.hasOwnProperty.call(DEFAULT_ENDPOINTS, normalized)){
         let label = normalized || 'unset';
         throw new Error('HUB_SEED_URLS default is unavailable for network "' + label + '"');
     }
-    return DEFAULT_HOSTS.map((host) => 'http://' + host + ':' + port);
+    return DEFAULT_ENDPOINTS[normalized].map((endpoint) => 'http://' + endpoint);
 }
 
 function normalizeUrl(address) {

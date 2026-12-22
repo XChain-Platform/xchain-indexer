@@ -51,6 +51,7 @@ const PARTS = walkJs(path.join(SRC_HUB, 'hub_db_sync'));
 // (constants, initializers, factories and pure helpers). Every part on disk must be in
 // one list or the other, so a new part is classified here before it can be forgotten.
 const METHOD_PARTS = [
+    'anchored_rows.js',
     'barriers/attest.js', 'barriers/bridge_policy.js', 'barriers/capability_proof.js', 'barriers/oracle_match_call.js', 'barriers/price.js',
     'barriers/price_landing.js', 'barriers/remote_token.js', 'barriers/snapshot.js', 'bootstrap/drain.js',
     'bootstrap/flush.js', 'bootstrap/verdict.js', 'bootstrap/repage.js',
@@ -58,7 +59,7 @@ const METHOD_PARTS = [
     'retractions.js', 'row_apply.js', 'transport.js', 'watermarks.js',
 ];
 const HELPER_PARTS = [
-    'apply/attestation_copies.js', 'apply/canonical_height.js', 'barriers/mirror_table_probe.js', 'barriers/relay_margin.js', 'ensure_tables.js', 'env.js', 'failover/move_policy.js',
+    'apply/attestation_copies.js', 'apply/canonical_height.js', 'barriers/capability_proof_batch.js', 'barriers/mirror_table_probe.js', 'barriers/relay_margin.js', 'ensure_tables.js', 'env.js', 'failover/move_policy.js',
     'failover/move_reset.js', 'failover/triggers.js', 'hub_selector.js', 'instance_state.js',
     'mirror_bounds.js', 'mirror_tables.js', 'mirror_write.js', 'row_upserts.js', 'watermark_config.js',
     'schema_version_check.js', 'watermark_state.js',
@@ -114,13 +115,14 @@ describe('HubDbSync parts: the split keeps one class, one export shape and one e
             'resolveWatermarkStallMs', 'watermarkStallVerdict', 'sanitizeHeights', 'heightsAdvanced',
             'PRICE_BATCH_APPLY_ROWS', 'BOOTSTRAP_PROGRESS_INTERVAL_MS', 'priceUpsertSql',
             'PRICE_MIRROR_ROUND_MARGIN', 'PRICE_MIRROR_MIN_PRE_HORIZON_ROUNDS', 'PRICE_MIRROR_LOOKBACK_S',
-            'HUB_STATE_TABLES',
+            'HUB_STATE_TABLES', 'ROOT_ARCHIVE_TABLES',
         ];
         assert.deepStrictEqual(Object.keys(HubDbSync).sort(), attached.slice().sort(),
             'the names attached to the exported class changed; every consumer reads them off require(...)');
         // The frozen copy, not the live registry: mutating what a caller was handed must
         // not change the module's own membership.
         assert.ok(Object.isFrozen(HubDbSync.HUB_STATE_TABLES));
+        assert.ok(Object.isFrozen(HubDbSync.ROOT_ARCHIVE_TABLES));
     });
 
     it('reads process.env in env.js and nowhere else in the client', function () {

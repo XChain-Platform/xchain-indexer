@@ -38,7 +38,7 @@ const {
     ANCHOR_ROW_LIMIT, ANCHOR_ACTIONS_SQL,
     ARCHIVE_HEAD_AUTHOR_SQL, ARCHIVE_CHUNK_SET_SQL, ARCHIVE_CHUNK_SET_BY_AUTHOR_SQL,
     ARCHIVE_HEAD_GATE_SQL,
-    ARCHIVE_ANCHOR_ROW_LIMIT, ARCHIVE_ANCHOR_BY_CONTENT_SQL,
+    ARCHIVE_ANCHOR_ROW_LIMIT, ARCHIVE_ANCHOR_BY_CONTENT_SQL, ARCHIVE_ANCHOR_BY_ROOT_SQL,
     ANCHOR_BY_TXID_COLUMNS, ANCHOR_BY_TXID_SQL, ANCHOR_BY_TXID_AFTER_SQL,
     LATEST_ANCHOR_SQL
 } = require('../../db/anchor_sql.js');
@@ -54,7 +54,8 @@ const { validateAnchorConfirmationsParams,
 const { validateLatestAnchorParams,
         buildLatestAnchorResponse } = require('./anchor_action_query/latest_query.js');
 const { ARCHIVE_CRC_RE, dedupeArchiveChunks, archiveChunkCoverage,
-        validateArchiveAnchorParams, selectArchiveHeadRow, presentChunkIndexes,
+        validateArchiveAnchorParams, validateArchiveRootParams,
+        selectArchiveHeadRow, presentChunkIndexes,
         buildArchiveAnchorResponse } = require('./anchor_action_query/archive_query.js');
 
 module.exports = {
@@ -63,7 +64,8 @@ module.exports = {
     ARCHIVE_HEAD_AUTHOR_SQL, ARCHIVE_CHUNK_SET_SQL, ARCHIVE_CHUNK_SET_BY_AUTHOR_SQL,
     ARCHIVE_HEAD_GATE_SQL, dedupeArchiveChunks, archiveChunkCoverage,
     ARCHIVE_HEAD_VERSIONS, ARCHIVE_CRC_RE, ARCHIVE_ANCHOR_ROW_LIMIT,
-    ARCHIVE_ANCHOR_BY_CONTENT_SQL, validateArchiveAnchorParams, selectArchiveHeadRow,
+    ARCHIVE_ANCHOR_BY_CONTENT_SQL, ARCHIVE_ANCHOR_BY_ROOT_SQL,
+    validateArchiveAnchorParams, validateArchiveRootParams, selectArchiveHeadRow,
     presentChunkIndexes, buildArchiveAnchorResponse,
     validateAnchorActionParams, selectAnchorRow, buildAnchorActionResponse,
     ANCHOR_BY_TXID_SQL, ANCHOR_BY_TXID_AFTER_SQL,

@@ -59,7 +59,7 @@
  *
  ********************************************************************/
 
-const { HUB_STATE_TABLES } = require('./hub_db_sync/mirror_tables.js');
+const { HUB_STATE_TABLES, ROOT_ARCHIVE_TABLES } = require('./hub_db_sync/mirror_tables.js');
 const { HUB_SYNC_WATERMARK_GRACE_S, resolveWatermarkGrace,
         HUB_SYNC_BARRIER_HOLD_CEILING_S, resolveBarrierHoldCeilingMs,
         HUB_SYNC_WATERMARK_STALL_S, HUB_SYNC_WATERMARK_STALL_EXIT_S, WATERMARK_STALL_CHECK_MS,
@@ -91,6 +91,7 @@ const snapshotBarrierMethods = require('./hub_db_sync/barriers/snapshot.js');
 const remoteTokenBarrierMethods = require('./hub_db_sync/barriers/remote_token.js');
 const capabilityProofBarrierMethods = require('./hub_db_sync/barriers/capability_proof.js');
 const rowApplyMethods        = require('./hub_db_sync/row_apply.js');
+const anchoredRowsMethods    = require('./hub_db_sync/anchored_rows.js');
 const retractionMethods      = require('./hub_db_sync/retractions.js');
 const liveEventMethods       = require('./hub_db_sync/live_events.js');
 const { transportMethods }   = require('./hub_db_sync/transport.js');
@@ -126,6 +127,7 @@ Object.assign(HubDbSync.prototype, watermarkMethods, lifecycleMethods,
               priceBarrierMethods, priceLandingBarrierMethods, contentBarrierMethods, bridgePolicyBarrierMethods,
               attestBarrierMethods, snapshotBarrierMethods, remoteTokenBarrierMethods,
               capabilityProofBarrierMethods,
+              anchoredRowsMethods,
               rowApplyMethods, retractionMethods, liveEventMethods, transportMethods);
 
 // ONE export shape: the class. Everything a consumer reaches beside it (ensureTables,
@@ -181,5 +183,6 @@ HubDbSync.PRICE_MIRROR_LOOKBACK_S             = PRICE_MIRROR_LOOKBACK_S;
 // (a guard asserting every member keeps some property) must not be able to
 // mutate the module's own membership by mutating what it was handed.
 HubDbSync.HUB_STATE_TABLES = Object.freeze(HUB_STATE_TABLES.slice());
+HubDbSync.ROOT_ARCHIVE_TABLES = Object.freeze(ROOT_ARCHIVE_TABLES.slice());
 
 module.exports = HubDbSync;

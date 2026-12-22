@@ -128,6 +128,8 @@ module.exports = {
             getLogger().error('HubDbSync: refusing row apply for a non-mirrored table');
             return false;
         }
+        if (typeof this.anchoredRootRowAllowed === 'function' &&
+            !(await this.anchoredRootRowAllowed(table, row))) return false;
         // Chain-identity fence, first and for every path that applies a row (bootstrap
         // per-row, batch fallback, live event, buffered replay). Returns false so the
         // bootstrap's accounting can tell a refused relic from an applied row; the caller

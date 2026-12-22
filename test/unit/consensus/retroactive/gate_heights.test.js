@@ -43,6 +43,7 @@ const LAUNCH_VALIDATOR_SET_ACTIVATION =
     'launch_validator_set.LAUNCH_VALIDATOR_SET_ACTIVATION';
 const LAUNCH_VALIDATOR_SET_LIFT_HEIGHT =
     'launch_validator_set.LAUNCH_VALIDATOR_SET_LIFT_HEIGHT';
+const ANCHOR_ROW_ROOT = 'anchor_row_root_activation.ANCHOR_ROW_ROOT_ACTIVATION';
 
 function moves(recorded, current, overrides = {}){
     return classifyGateMoves({ recorded, current, tip: 100, ...overrides });
@@ -115,6 +116,22 @@ describe('retroactive gate height map @regression @tier1', function(){
             movable: [],
             refused: []
         });
+    });
+
+    it('classifies the first public anchor row root heights without a replay target or refusal', function(){
+        const cases = [
+            ['mainnet', 'BTC', 980850], ['mainnet', 'LTC', 3232911],
+            ['mainnet', 'DOGE', 6505563], ['testnet', 'BTC', 167284],
+            ['testnet', 'LTC', 5158636], ['testnet', 'DOGE', 68198383],
+        ];
+        for(const [network, coin, tip] of cases){
+            const current = gateHeightMap(gateRegistry, network, coin);
+            const result = classifyGateMoves({ recorded: {},
+                current: { [ANCHOR_ROW_ROOT]: current[ANCHOR_ROW_ROOT] }, tip });
+            assert.deepStrictEqual(result, {
+                target: null, historyPreserving: [], movable: [], refused: []
+            });
+        }
     });
 
     it('refuses a non-listed key and ships no movable gates', function(){

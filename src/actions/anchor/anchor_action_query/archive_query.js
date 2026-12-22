@@ -28,6 +28,7 @@
 const gateRegistry = require('../../../consensus/gate_registry.js');
 const rpcParams = require('../../../api/rpc/params.js');
 const { ANCHOR_KEY_MAX_LENGTH } = require('../../../db/anchor_sql.js');
+const { isRootArchiveHead } = require('../../../db/anchors/archive_head_pick.js');
 const { anchorKeyTextOk } = require('./action_query.js');
 
 const ARCHIVE_ORPHAN_GEOMETRY_GATE =
@@ -37,6 +38,7 @@ const ARCHIVE_ORPHAN_GEOMETRY_GATE =
 // validate.js readHeadFields lowercases BATCH_CRC32 before storage. The v3 fold keeps
 // the wire token, which validateHeadShape shape-checks as lowercase.
 const ARCHIVE_CRC_RE = /^[0-9a-f]{8}$/;
+const ARCHIVE_ROOT_RE = /^[0-9a-f]{64}$/;
 
 // Before a head's geometry is available, preserve the earliest row for each
 // (chunk_index, total_chunks) pair. This keeps a later correct-geometry row visible
@@ -140,6 +142,26 @@ function validateArchiveAnchorParams({ chain, network, block_index, checkpoint_s
              batch_crc32: batch_crc32.toLowerCase(), match_count: mc.value, author: wantAuthor };
 }
 
+function validateArchiveRootParams({ chain, network, block_index, checkpoint_seq, row_root, row_count, author }) {
+    if(!anchorKeyTextOk(chain, network))
+        return { ok: false, error: 'chain and network are required strings' };
+    const bi = rpcParams.integer(block_index, { name: 'block_index', min: 0 });
+    const cs = rpcParams.integer(checkpoint_seq, { name: 'checkpoint_seq', min: 0 });
+    const rc = rpcParams.integer(row_count, { name: 'row_count', min: 1 });
+    if(bi.error || cs.error)
+        return { ok: false, error: 'block_index and checkpoint_seq must be non-negative integers' };
+    if(typeof row_root !== 'string' || !ARCHIVE_ROOT_RE.test(row_root))
+        return { ok: false, error: 'row_root must be a 64-character lower-case hex string' };
+    if(rc.error) return { ok: false, error: 'row_count must be a positive integer' };
+    let wantAuthor = null;
+    if(author !== undefined && author !== null && author !== ''){
+        if(!authorTextOk(author)) return { ok: false, error: 'author must be a string address' };
+        wantAuthor = author;
+    }
+    return { ok: true, block_index: bi.value, checkpoint_seq: cs.value,
+        row_root, row_count: rc.value, author: wantAuthor };
+}
+
 function sameStoredSignatures(left, right) {
     return left.validator_signatures != null && right.validator_signatures != null &&
         String(left.validator_signatures) === String(right.validator_signatures);
@@ -187,6 +209,7 @@ function selectArchiveHeadRow(rows, filter) {
 // above a valid head total are not part of the batch and are left out, the same
 // range archiveChunkCoverage counts.
 function presentChunkIndexes(head, chunkRows) {
+    if(isRootArchiveHead(head)) return [];
     let total = Number(head && head.total_chunks);
     let bounded = Number.isInteger(total) && total > 0;
     let present = new Set([0]);
@@ -203,6 +226,7 @@ function presentChunkIndexes(head, chunkRows) {
 // the head's DOGE height, so the RPC and the reassembly paths cannot disagree. A
 // non-integer or non-positive total_chunks (a malformed head) is never complete.
 function archiveBatchComplete(config, head, chunkRows) {
+    if(isRootArchiveHead(head)) return true;
     let total = Number(head.total_chunks);
     if (!Number.isInteger(total) || total < 1) return false;
     if (total === 1) return true;
@@ -253,6 +277,8 @@ function buildArchiveAnchorResponse(config, latest, head, chunkRows) {
         // a batch its own process allocated a different seq for.
         match_batch_seq:    (head.match_batch_seq != null) ? Number(head.match_batch_seq) : null,
         match_count:        (head.match_count != null) ? Number(head.match_count) : null,
+        row_count:          (head.row_count != null) ? Number(head.row_count) : null,
+        row_root:           head.row_root != null ? String(head.row_root).toLowerCase() : null,
         batch_crc32:        head.batch_crc32 != null ? String(head.batch_crc32).toLowerCase() : null,
         total_chunks:       Number.isFinite(total) ? total : null,
         chunks_present:     present,
@@ -264,8 +290,9 @@ function buildArchiveAnchorResponse(config, latest, head, chunkRows) {
 }
 
 module.exports = {
-    ARCHIVE_CRC_RE, ARCHIVE_ORPHAN_GEOMETRY_GATE,
+    ARCHIVE_CRC_RE, ARCHIVE_ROOT_RE, ARCHIVE_ORPHAN_GEOMETRY_GATE,
     dedupeArchiveChunks, archiveOrphanGeometryActive, archiveChunkCoverage,
-    validateArchiveAnchorParams, deriveFoldWrapper, selectArchiveHeadRow, presentChunkIndexes,
+    validateArchiveAnchorParams, validateArchiveRootParams,
+    deriveFoldWrapper, selectArchiveHeadRow, presentChunkIndexes,
     buildArchiveAnchorResponse
 };

@@ -238,6 +238,54 @@ function verifyFixedMerkleProof(rootHex, leafBuf, index, siblings){
     return toHex(node) === toHex(rootHex);
 }
 
+// Archive form 2 commits the exact JSON row strings in this fixed kind order.
+// The row count is signed beside the root, so proof depth is unambiguous even
+// when fixedMerkleRoot pads the final layer with EMPTY[0].
+const ARCHIVE_ROW_KINDS = Object.freeze([
+    'matches', 'calls', 'rewards', 'bridge_transfers', 'policy_snapshots',
+    'state_checkpoints', 'price_snapshots', 'price_tombstones',
+    'list_snapshots', 'capability_snapshots'
+]);
+
+function archiveRowLeaf(kind, rowJson){
+    return leafHash(joinFields(['XCAROW', '1', kind, rowJson]));
+}
+
+function archiveRowLeaves(body){
+    if(!body || typeof body !== 'object' || Array.isArray(body))
+        throw new TypeError('merkle: archive body must be an object');
+    const leaves = [];
+    for(const kind of ARCHIVE_ROW_KINDS){
+        if(body[kind] == null) continue;
+        if(!Array.isArray(body[kind])) throw new TypeError('merkle: archive ' + kind + ' must be an array');
+        for(const row of body[kind]){
+            const rowJson = JSON.stringify(row);
+            if(rowJson === undefined) throw new TypeError('merkle: archive row is not JSON serializable');
+            leaves.push(archiveRowLeaf(kind, rowJson));
+        }
+    }
+    return leaves;
+}
+
+function archiveRowRoot(body){
+    return toHex(fixedMerkleRoot(archiveRowLeaves(body)));
+}
+
+function archiveRowProof(body, index){
+    return fixedMerkleProof(archiveRowLeaves(body), index);
+}
+
+function verifyArchiveRowProof(root, count, kind, rowJson, index, siblings){
+    if(typeof root !== 'string' || !/^[0-9a-f]{64}$/.test(root)) return false;
+    if(!Number.isSafeInteger(count) || count < 1) return false;
+    if(!Number.isSafeInteger(index) || index < 0 || index >= count) return false;
+    if(!ARCHIVE_ROW_KINDS.includes(kind) || typeof rowJson !== 'string') return false;
+    const depth = Math.log2(nextPow2(count));
+    if(!Array.isArray(siblings) || siblings.length !== depth) return false;
+    if(!siblings.every(s => typeof s === 'string' && /^[0-9a-f]{64}$/.test(s))) return false;
+    return verifyFixedMerkleProof(root, archiveRowLeaf(kind, rowJson), index, siblings);
+}
+
 // ---- Top-level state root (§4.1) --------------------------------------------
 // Fixed, ordered list of named sub-tree roots. A named-but-absent/disabled
 // sub-tree uses the empty-SMT root EMPTY[SMT_DEPTH]; structural padding to the
@@ -336,6 +384,7 @@ module.exports = {
     compressSmtProof, decompressSmtProof, verifyCompressedSmtProof,
     // fixed Merkle + state root
     fixedMerkleRoot, fixedMerkleProof, verifyFixedMerkleProof,
+    ARCHIVE_ROW_KINDS, archiveRowLeaves, archiveRowRoot, archiveRowProof, verifyArchiveRowProof,
     stateRoot, stateRootProof,
     // block content
     ledgerLeaf, actionsLeaf, contractLeaf, blockMerkleRoot, blockMerkleLeaves

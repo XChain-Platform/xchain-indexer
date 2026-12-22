@@ -140,6 +140,7 @@ const REGISTRY_ONLY_STEMS = Object.freeze([
     'archive_match_count_activation',
     'anchor_bundle_order_activation',
     'anchor_fold_activation',
+    'anchor_row_root_activation',
     'archive_section_verdict_activation',
     'bridge_policy_detach_activation',
     'bridge_row_fields_terminal_activation',

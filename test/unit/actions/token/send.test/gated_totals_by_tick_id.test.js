@@ -53,8 +53,8 @@ describe('Send handler: gated totals by resolved tick ID @regression @tier1', fu
         const first = handler.gatedTotalsByTickId([], {});
         const second = handler.gatedTotalsByTickId(null, {});
 
-        assert.deepStrictEqual(first, {});
-        assert.deepStrictEqual(second, {});
+        assert.deepStrictEqual(first, Object.create(null));
+        assert.deepStrictEqual(second, Object.create(null));
         assert.notStrictEqual(first, second);
     });
 

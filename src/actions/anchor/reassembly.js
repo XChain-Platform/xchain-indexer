@@ -23,8 +23,8 @@
 const gateRegistry = require('../../consensus/gate_registry');
 const { bodyDigestMatches } = require('./archive/body_digest.js');
 const aaq  = require('./anchor_action_query.js');
-const { archiveOrphanGeometryActive: orphanGeometryActive } =
-    require('./anchor_action_query/archive_query.js');
+const archiveQuery = require('./anchor_action_query/archive_query.js');
+const orphanGeometryActive = archiveQuery.archiveOrphanGeometryActive;
 const { reportArchiveFailure } = require('./archive/archive_verdict.js');
 
 const FOLD_GATE = 'anchor_fold_activation.ANCHOR_FOLD_ACTIVATION';
@@ -59,6 +59,7 @@ function archiveFailureIsSectionScoped(handler, version, height, coin){
 // The unconditional anchor_invalid state-hash class projects invalid_archive, so
 // both arrival paths must apply the same valid-or-unverified admission rule.
 async function reassembleAtHead(handler, data, error, format){
+    if(data['ROW_ROOT'] != null) return;
     if(!error &&
        (data['STATUS'] === 'valid' || data['STATUS'] === 'unverified') &&
        Number(data['TOTAL_CHUNKS']) > 1){
@@ -132,6 +133,7 @@ async function chunkParentStatusAdmitted(handler, data, parent, gateActive){
 // count, so a stray out-of-range orphan can neither pad an incomplete set to
 // length nor block a complete one.
 async function reassembleAtChunk(handler, data, parent, scope, error){
+    if(parent && parent.row_root != null) return;
     let journal = gateRegistry.activeAt(
         CHUNK_PARENT_STATUS_GATE, handler.config['NETWORK'], null,
         Number(data['BLOCK_INDEX']), null);

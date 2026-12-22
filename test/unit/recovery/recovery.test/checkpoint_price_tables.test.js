@@ -72,14 +72,17 @@ function registerArchiveWriterTest(){
         let fullDb = memDb([batch.v1], batch.v2s);
         let report = await new AnchorRecovery(fullDb, quiet).run();
         assert.strictEqual(report.verified, 1);
-        assert.deepStrictEqual([report.checkpoints, report.prices, report.tombstones], [1, 3, 1]);
+        // No earlier batch carried 199/XCP/USD, so its tombstone is kept, not applied.
+        assert.deepStrictEqual([report.checkpoints, report.prices, report.tombstones, report.tombstones_skipped],
+            [1, 3, 0, 1]);
         assert.strictEqual(fullDb.checkpoints.length, 1);
         assert.strictEqual(fullDb.prices.length, 3);
         assert.deepStrictEqual(fullDb.prices.map(row => row.status), ['finalized', 'finalized', 'skipped']);
 
         let dryDb = memDb([batch.v1], batch.v2s);
         let dryReport = await new AnchorRecovery(dryDb, Object.assign({ dryRun: true }, quiet)).run();
-        assert.deepStrictEqual([dryReport.checkpoints, dryReport.prices, dryReport.tombstones], [1, 3, 1]);
+        assert.deepStrictEqual([dryReport.checkpoints, dryReport.prices, dryReport.tombstones,
+            dryReport.tombstones_skipped], [1, 3, 0, 1]);
         assert.strictEqual(dryDb.checkpoints.length, 0);
         assert.strictEqual(dryDb.prices.length, 0);
 

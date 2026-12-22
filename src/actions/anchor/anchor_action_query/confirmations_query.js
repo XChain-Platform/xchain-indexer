@@ -123,6 +123,9 @@ function mapConfirmationRow(row, latestNum) {
         // unattested versions, which is itself the answer for a caller checking one.
         publisher:          row.publisher ? String(row.publisher).toLowerCase() : null,
         match_batch_seq:    (row.match_batch_seq != null) ? Number(row.match_batch_seq) : null,
+        match_count:        (row.match_count != null) ? Number(row.match_count) : null,
+        row_count:          (row.row_count != null) ? Number(row.row_count) : null,
+        row_root:           row.row_root != null ? String(row.row_root).toLowerCase() : null,
         block_index_doge:   Number.isFinite(dogeBlock) ? dogeBlock : null,
         confirmations:      confirmations
     };

@@ -24,7 +24,8 @@
 
 const { archiveHeadPredicate } = require('../../consensus/state_hash.js');
 // The forward parent pick's own predicate and fold floor, so the reset matches every head a chunk can stamp.
-const { archiveHeadPickPredicate, foldArchiveHeadFloor } = require('../anchors/archive_head_pick.js');
+const { archiveHeadPickPredicate, chunkedArchiveHeadPredicate,
+        foldArchiveHeadFloor } = require('../anchors/archive_head_pick.js');
 const { archiveAuthorScopeJoin } = require('../../consensus/gates/archive_rollback_author_scope_gate.js');
 // Wire versions only, for the ATTEST batch-link retraction below: the head and the
 // continuation are what make an `attests` row part of a batch, and naming them from the
@@ -76,6 +77,7 @@ module.exports = {
                         SET p.status_id = COALESCE(p.pre_archive_status_id, us.id),
                             p.pre_archive_status_id = NULL
                         WHERE ${archiveHeadPickPredicate('p')}
+                          AND ${chunkedArchiveHeadPredicate('p')}
                           AND p.action_index < ?
                           AND ${archiveHeadPredicate('p')}
                           AND COALESCE(p.pre_archive_status_id, us.id) IS NOT NULL`;

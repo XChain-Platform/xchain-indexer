@@ -28,7 +28,7 @@
 
 const { getLogger } = require('../../../observability/index.js');
 const { HUB_SCHEMA_VERSION } = require('../../hub_schema_version');
-const { CROSS_CHAIN_TABLES } = require('../mirror_tables.js');
+const { CROSS_CHAIN_TABLES, snapshotPageLimit } = require('../mirror_tables.js');
 const { hasExpectedSchemaVersion, schemaVersionLabel } = require('../schema_version_check.js');
 const { sanitizeHeights } = require('../watermark_config.js');
 
@@ -92,8 +92,8 @@ module.exports = {
         if (drain.connectionEpoch !== this._wsEpoch ||
             drain.selectorRevision !== this._selectorRevision) return null;
 
-        // Fully drained only if the final page wasn't full and everything applied.
-        let fullyDrained = drain.lastPageCount < PAGE_LIMIT && drain.applyErrors === 0;
+        // Fully drained only if the final page wasn't full or capped and everything applied.
+        let fullyDrained = drain.lastPageCount < drain.pageLimit && !drain.lastPageCapped && drain.applyErrors === 0;
         fullyDrained = await this.applyHeldPricePredecessors(drain, fullyDrained);
         if (!this.acceptPriceMirrorBound(drain, fullyDrained)) return null;
         this.notePriceFloorAfterDrain(drain, fullyDrained);
@@ -189,13 +189,14 @@ module.exports = {
         let drain = {
             table: table, scope: scope,
             lastId: cursor.lastId, readyCeiling: cursor.readyCeiling,
+            pageLimit: snapshotPageLimit(table, PAGE_LIMIT),
             connectionEpoch: this._wsEpoch,
             selectorRevision: this._selectorRevision,
             fullTable: cursor.lastId === 0,
             // The owed mark this drain was opened under; only that mark may be settled by it.
             repageSeq: this.repageOwedSeq(table),
             // Continue until a short page; a full page proves more rows may remain.
-            applied: 0, applyErrors: 0, lastPageCount: 0, watermark: null,
+            applied: 0, applyErrors: 0, lastPageCount: 0, lastPageCapped: false, watermark: null,
             // Matches omit retractions from snapshot pages; collect served ids so a
             // complete re-page can mark stale local copies retracted.
             servedMatchIds: (table === 'cross_chain_matches') ? new Set() : null,
@@ -340,14 +341,14 @@ module.exports = {
         // the drain BEGINNING rather than only its result. The counter above then reports
         // every bootstrapProgressMs until it lands.
         let announcedCeiling = this.readyCeilingFor(table);
-        if (Number.isFinite(announcedCeiling) && announcedCeiling > PAGE_LIMIT)
+        if (Number.isFinite(announcedCeiling) && announcedCeiling > drain.pageLimit)
             getLogger().info('HubDbSync: draining ' + table + ' from id ' + drain.lastId +
                 ' (the hub reports ' + announcedCeiling + ' as its highest id)');
 
         for (let page = 0; page < MAX_PAGES; page++) {
             if (drain.connectionEpoch !== this._wsEpoch ||
                 drain.selectorRevision !== this._selectorRevision) return false;
-            let path = '/hub-db/snapshot/' + table + '?since_id=' + drain.lastId + '&limit=' + PAGE_LIMIT;
+            let path = '/hub-db/snapshot/' + table + '?since_id=' + drain.lastId + '&limit=' + drain.pageLimit;
             this._bootstrapPageSince = Date.now();           // page age, see bootstrapPageSpared
             let result = await this.fetchSnapshotPage(drain, path);
             if (result === DRAIN_ABORTED) return false;
@@ -360,6 +361,7 @@ module.exports = {
             if (!(await this.acceptSnapshotPage(table, result))) return false;
 
             drain.pagesFetched++;
+            let pageStartId = drain.lastId;
             this._bootstrapProgressTicks = (Number(this._bootstrapProgressTicks) || 0) + 1;
             this._bootstrapPageSince = Date.now();           // the flush is timed on its own
             for (let row of result.rows) {
@@ -373,6 +375,8 @@ module.exports = {
             // already-cleared buffer is not re-walked and the hole is not stepped over.
             if (drain.applyErrors === 0) await this.flushPendingRows(drain);
             drain.lastPageCount = result.rows.length;
+            // A page the hub's byte bound ended early is short but not the end.
+            drain.lastPageCapped = result.capped === true;
             // The LAST page's watermark is the hub's most recent "complete through ts"
             // statement covering everything fetched so far.
             if (Number.isFinite(Number(result.watermark))) drain.watermark = Number(result.watermark);
@@ -384,7 +388,9 @@ module.exports = {
                 this._pendingBootstrapHeights = pageHeights;
             }
             if (drain.applyErrors > 0) break;                // hole hit: stop paging, retry from it
-            if (result.rows.length < PAGE_LIMIT) break;      // short page = drained
+            // A capped page that moved no cursor would repeat forever, so it ends the drain
+            // uncertified; otherwise a short page = drained.
+            if (drain.lastPageCapped ? drain.lastId <= pageStartId : result.rows.length < drain.pageLimit) break;
         }
         return true;
     },

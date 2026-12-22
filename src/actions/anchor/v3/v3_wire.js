@@ -19,6 +19,9 @@ const ARCHIVE_FIELD_NAMES = [
     'WRAPPER_SECTION_INDEX', 'MATCH_BATCH_SEQ', 'MATCH_COUNT',
     'BATCH_CRC32', 'TOTAL_CHUNKS', 'ARCHIVE_B64'
 ];
+const ROOT_ARCHIVE_FIELD_NAMES = [
+    'WRAPPER_SECTION_INDEX', 'MATCH_BATCH_SEQ', 'ROW_COUNT', 'MATCH_COUNT', 'ROW_ROOT'
+];
 
 function wholeNumber(value){
     if(!/^\d+$/.test(String(value == null ? '' : value))) return null;
@@ -54,8 +57,8 @@ function splitPublisherTail(params, cursor){
     };
 }
 
-function archiveObject(fields){
-    const names = ARCHIVE_FIELD_NAMES.slice();
+function archiveObject(fields, archiveCount){
+    const names = archiveCount === 2 ? ROOT_ARCHIVE_FIELD_NAMES : ARCHIVE_FIELD_NAMES.slice();
     if(fields.length === 7) names.splice(5, 0, 'BODY_SHA256');
     return Object.fromEntries(names.map((name, index) => [name, fields[index]]));
 }
@@ -69,13 +72,14 @@ function splitV3Wire(params){
 
     let cursor = split.cursor;
     const archiveCountToken = params[cursor++];
-    if(!/^(0|1)$/.test(String(archiveCountToken == null ? '' : archiveCountToken)))
+    if(!/^(0|1|2)$/.test(String(archiveCountToken == null ? '' : archiveCountToken)))
         return { error: 'invalid: ARCHIVE_COUNT' };
 
     const archiveCount = Number(archiveCountToken);
-    const archiveWidth = /^[0-9a-f]{64}$/.test(String(params[cursor + 5] || '')) ? 7 : 6;
-    const archiveFields = archiveCount === 1 ? params.slice(cursor, cursor + archiveWidth) : null;
-    if(archiveCount === 1) cursor += archiveWidth;
+    const archiveWidth = archiveCount === 2 ? 5 :
+        (/^[0-9a-f]{64}$/.test(String(params[cursor + 5] || '')) ? 7 : 6);
+    const archiveFields = archiveCount > 0 ? params.slice(cursor, cursor + archiveWidth) : null;
+    if(archiveCount > 0) cursor += archiveWidth;
 
     const tail = splitPublisherTail(params, cursor);
     if(!tail || (archiveFields && archiveFields.length !== archiveWidth))
@@ -93,7 +97,7 @@ function splitV3Wire(params){
         },
         sections: split.sections,
         ARCHIVE_COUNT: archiveCountToken,
-        archive: archiveFields ? archiveObject(archiveFields) : null,
+        archive: archiveFields ? archiveObject(archiveFields, archiveCount) : null,
         PUBLISHER: tail.PUBLISHER,
         attestationTail: tail.attestationTail
     };

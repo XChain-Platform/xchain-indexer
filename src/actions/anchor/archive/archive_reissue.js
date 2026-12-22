@@ -27,10 +27,18 @@
 const ARCHIVE_REISSUE_RETRY_REASON =
     'invalid: MATCH_BATCH_SEQ (retry; this publisher already holds an archive under this seq)';
 
+function archiveIdentity(value){
+    if(!value || value.match_count === undefined) return null;
+    if(value.row_root != null)
+        return 'R|' + String(value.row_root).toLowerCase() + '|' +
+            Number(value.row_count) + '|' + Number(value.match_count);
+    if(value.batch_crc32 == null) return null;
+    return String(value.batch_crc32).toLowerCase() + '|' + Number(value.match_count);
+}
+
 function rowMatches(row, incoming){
-    if(!row || row.batch_crc32 === undefined || row.match_count === undefined) return false;
-    return String(row.batch_crc32).toLowerCase() === String(incoming.batch_crc32).toLowerCase() &&
-           Number(row.match_count) === Number(incoming.match_count);
+    const stored = archiveIdentity(row);
+    return stored !== null && stored === archiveIdentity(incoming);
 }
 
 // No stored rows means the publisher has never anchored under this seq.
@@ -41,4 +49,4 @@ function classifyArchiveReissue(storedRows, incoming){
     return storedRows.some(row => rowMatches(row, incoming)) ? 'duplicate' : 'conflict';
 }
 
-module.exports = { ARCHIVE_REISSUE_RETRY_REASON, classifyArchiveReissue };
+module.exports = { ARCHIVE_REISSUE_RETRY_REASON, archiveIdentity, classifyArchiveReissue };

@@ -59,7 +59,11 @@ function subject(){
         'beginCapabilityProofBatch',
         'restoreCapabilityProofBatch',
         'sharedCapabilityProof',
+        'addCapabilityProofEntries',
+        'capabilityProofBatchUnsupported',
     ]) target[name] = capabilityBarrier[name];
+    // These cases pin the single-block route; the batch route has its own suite.
+    target._capabilityProofBatchUnsupported = { hubUrl: undefined, until: Infinity };
     target.fetchCapabilitySnapshotProof = chainIdentity.fetchCapabilitySnapshotProof;
     target.fetchCapabilitySnapshotProofDirect = chainIdentity.fetchCapabilitySnapshotProofDirect;
     target.httpGet = sinon.stub().callsFake(async path => {

@@ -98,6 +98,8 @@ function anchorActionRow(data, status_id){
         intOrNull(data['BLOCK_MERKLE_VERSION'], U8),
         intOrNull(data['MATCH_BATCH_SEQ'], U64),
         intOrNull(data['MATCH_COUNT'], U32),
+        strOrNull(data['ROW_ROOT'], 64),
+        intOrNull(data['ROW_COUNT'], U32),
         strOrNull(data['BATCH_CRC32'], 8),
         intOrNull(data['TOTAL_CHUNKS'], U32),
         intOrNull(data['CHUNK_INDEX'], U32),

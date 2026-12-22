@@ -13,6 +13,9 @@
 const assert = require('assert');
 
 const Anchor = require('../../../../../src/actions/anchor/index.js');
+const { splitV3Wire } = require('../../../../../src/actions/anchor/v3/v3_wire.js');
+const { ANCHOR_ROOT_MAX_ROWS } = require('../../../../../src/actions/anchor/v3/v3_archive_check.js');
+const rowRootVectors = require('../../../../fixtures/anchor_row_root.json');
 
 function section(){
     return {
@@ -70,5 +73,27 @@ describe('ANCHOR v3 archive equivocation canonical', function () {
         assert.ok(canonical.startsWith('EQUIV|XCHECKPOINT|BTC|regtest|100007|7|5|0||'));
         assert.strictEqual(canonical.split('||', 1)[0],
             'EQUIV|XCHECKPOINT|BTC|regtest|100007|7|5|0');
+    });
+
+    it('reproduces the seam vectors for a row-root wrapper section', function () {
+        const parsed = splitV3Wire(rowRootVectors.full_wire.split('|').slice(1));
+        assert.deepStrictEqual(parsed.archive, {
+            WRAPPER_SECTION_INDEX: '0', MATCH_BATCH_SEQ: '42', ROW_COUNT: '8',
+            MATCH_COUNT: '2', ROW_ROOT: rowRootVectors.roots['8']
+        });
+        const root = section();
+        root.NETWORK = 'regtest';
+        root.BLOCK_INDEX_CHECKPOINTED = '100';
+        root.SNAPSHOT_BLOCK = '100';
+        root.FOLD_ARCHIVE = parsed.archive;
+
+        const canonical = Anchor.prototype.canonical.call({}, root);
+        assert.ok(canonical.endsWith(rowRootVectors.root_suffix));
+        assert.strictEqual(canonical.split('||', 1)[0],
+            'EQUIV|XCHECKPOINT|' + rowRootVectors.equivocation_round_id + '|0');
+    });
+
+    it('bounds the row count at the value the hub publishes', function () {
+        assert.strictEqual(ANCHOR_ROOT_MAX_ROWS, 10000);
     });
 });

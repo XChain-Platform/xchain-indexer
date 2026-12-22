@@ -19,6 +19,32 @@ const validate = require('../validate.js');
 const { bodyDigestGateReason, bodyDigestMatches } = require('../archive/body_digest.js');
 
 const ZERO_HASH = '0'.repeat(64);
+const ROW_ROOT_GATE = 'anchor_row_root_activation.ANCHOR_ROW_ROOT_ACTIVATION';
+const ANCHOR_ROOT_MAX_ROWS = 10000;
+
+function wholeNumber(value){
+    if(!/^\d+$/.test(String(value == null ? '' : value))) return null;
+    const number = Number(value);
+    return Number.isSafeInteger(number) ? number : null;
+}
+
+function rootArchiveReason(handler, archive, data){
+    const rowCount = wholeNumber(archive.ROW_COUNT);
+    const matchCount = wholeNumber(archive.MATCH_COUNT);
+    const batchSeq = wholeNumber(archive.MATCH_BATCH_SEQ);
+    if(batchSeq === null || rowCount === null || rowCount < 1 ||
+       rowCount > ANCHOR_ROOT_MAX_ROWS || matchCount === null || matchCount > rowCount ||
+       !/^[0-9a-f]{64}$/.test(String(archive.ROW_ROOT || '')))
+        return 'invalid: ARCHIVE_COUNT';
+
+    const dogeActive = gateRegistry.activeAt(
+        ROW_ROOT_GATE, handler.config.NETWORK, handler.config.COIN,
+        Number(data.BLOCK_INDEX), null);
+    const btcActive = gateRegistry.activeAt(
+        ROW_ROOT_GATE, handler.config.NETWORK, 'BTC',
+        Number(data.SNAPSHOT_BLOCK), null);
+    return dogeActive && btcActive ? null : 'invalid: ARCHIVE_COUNT';
+}
 
 function archiveShapeReason(handler, archive){
     const head = Object.assign({
@@ -37,6 +63,7 @@ function archiveShapeReason(handler, archive){
 
 function foldArchiveReason(handler, archive, data, wrapper = data){
     if(archive === null) return null;
+    if(archive.ROW_ROOT !== undefined) return rootArchiveReason(handler, archive, data);
 
     const shapeReason = archiveShapeReason(handler, archive);
     if(shapeReason) return shapeReason;
@@ -58,4 +85,4 @@ function foldArchiveReason(handler, archive, data, wrapper = data){
     return null;
 }
 
-module.exports = { foldArchiveReason };
+module.exports = { ANCHOR_ROOT_MAX_ROWS, ROW_ROOT_GATE, foldArchiveReason };

@@ -228,6 +228,10 @@ function verifyPrices(rows, ctx){
     return quarantined;
 }
 
+// Price keys a verified archive carried, quarantined rows included: the hub stamped them as
+// archived, so a later tombstone may name them even though recovery could not write them.
+const CARRIED_PRICE_KEYS = Symbol('carriedPriceKeys');
+
 function verifyArchive(archive, ctx){
     let checkpoints = archive.state_checkpoints || [];
     let prices = archive.price_snapshots || [];
@@ -237,6 +241,7 @@ function verifyArchive(archive, ctx){
     verifyCheckpoints(checkpoints, ctx);
     let quarantined = verifyPrices(prices, ctx);
     for(let row of tombstones) validateTombstone(row);
+    archive[CARRIED_PRICE_KEYS] = new Set(prices.map(priceKey));
     if(quarantined.length === 0) return [];
     let dropped = new Set();
     for(let group of quarantined) for(let row of group.rows) dropped.add(row);
@@ -322,7 +327,46 @@ async function writePrice(db, row){
         [Number(row.round_number), row.coin_pair].concat(priceValues(row)));
 }
 
-async function writeArchive(db, archive, report){
+function carriedPriceKeys(archive){
+    return archive[CARRIED_PRICE_KEYS] || new Set((archive.price_snapshots || []).map(priceKey));
+}
+
+// Run-wide record of the latest batch seq that carried each price key, plus the seqs that
+// failed. Record a batch only once it is accepted, so a rolled-back batch carries nothing.
+function createPriceLedger(){
+    return { lastCarrier: new Map(), failedSeqs: [] };
+}
+
+function recordAcceptedBatch(ledger, batchSeq, archive){
+    for(let key of carriedPriceKeys(archive)) ledger.lastCarrier.set(key, batchSeq);
+}
+
+function recordFailedBatch(ledger, batchSeq){
+    ledger.failedSeqs.push(batchSeq);
+}
+
+// Splits a verified archive's tombstones into the deletes recovery may apply and the ones it
+// keeps. An honest tombstone names a key an earlier archive stamped, and the hub draws the
+// tombstone's own seq above that stamp, so the key's latest carrier in this run must sit at a
+// strictly lower seq. A key carried at this seq (this archive or an earlier equal-seq head)
+// holds a row newer than any retraction the tombstone can record, so it is kept.
+function planTombstones(ledger, batchSeq, archive){
+    let own = carriedPriceKeys(archive);
+    let plan = { apply: [], skipped: [] };
+    for(let row of (archive.price_tombstones || [])){
+        let key = priceKey(row);
+        let carrier = own.has(key) ? batchSeq : ledger.lastCarrier.get(key);
+        if(carrier !== undefined && carrier < batchSeq) plan.apply.push(row);
+        else if(carrier !== undefined) plan.skipped.push({ key, reason: 'carried at the same seq' });
+        else if(ledger.failedSeqs.some(seq => seq < batchSeq))
+            plan.skipped.push({ key, reason: 'no carrier verified; an earlier batch failed' });
+        else plan.skipped.push({ key, reason: 'no earlier batch carried it' });
+    }
+    return plan;
+}
+
+// Deletes only the tombstones planTombstones cleared; the archive's own list is never applied.
+async function writeArchive(db, archive, report, tombstones = []){
     for(let row of (archive.state_checkpoints || [])){
         await writeCheckpoint(db, row);
         report.checkpoints++;
@@ -331,11 +375,12 @@ async function writeArchive(db, archive, report){
         await writePrice(db, row);
         report.prices++;
     }
-    for(let row of (archive.price_tombstones || [])){
+    for(let row of tombstones){
         await db.doQuery('DELETE FROM price_snapshots WHERE round_number = ? AND coin_pair = ?',
                          [Number(row.round_number), row.coin_pair]);
         report.tombstones++;
     }
 }
 
-module.exports = { verifyArchive, writeArchive, UNSIGNED_PRICE_DEFAULTS };
+module.exports = { verifyArchive, writeArchive, createPriceLedger, recordAcceptedBatch,
+                   recordFailedBatch, planTombstones, UNSIGNED_PRICE_DEFAULTS };

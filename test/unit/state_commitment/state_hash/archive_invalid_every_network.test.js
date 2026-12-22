@@ -21,6 +21,7 @@ const {
     archiveHeadPredicate,
     ARCHIVE_HEAD_VERSIONS_SQL,
 } = require('../../../../src/consensus/state_hash/activation');
+const { chunkedArchiveHeadPredicate } = require('../../../../src/db/anchors/archive_head_pick');
 
 const NETWORKS = ['mainnet', 'testnet', 'regtest'];
 const COINS = ['BTC', 'LTC', 'DOGE'];
@@ -28,8 +29,8 @@ const BLOCKS = [7, 900000];
 
 describe('archive invalid collection on every configured network @regression', () => {
     it('selects the widened archive-head class for every coin, network and sampled block', async function(){
-        const expectedPredicate = archiveHeadPredicate('p') +
-            ' AND p.version ' + ARCHIVE_HEAD_VERSIONS_SQL;
+        const expectedPredicate = archiveHeadPredicate('p') + ' AND ' +
+            chunkedArchiveHeadPredicate('p') + ' AND p.version ' + ARCHIVE_HEAD_VERSIONS_SQL;
 
         for(const network of NETWORKS){
             for(const coin of COINS){

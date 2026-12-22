@@ -288,6 +288,28 @@ const ARCHIVE_ANCHOR_BY_CONTENT_SQL =
      ORDER BY a.action_index ASC
      LIMIT ${ARCHIVE_ANCHOR_ROW_LIMIT}`;
 
+// Form-2 content lookup. The wrapper checkpoint identity prevents a root copied
+// onto an unrelated checkpoint from answering the publisher's existence check.
+// Params: [chain, network, block_index, checkpoint_seq, row_root, row_count].
+const ARCHIVE_ANCHOR_BY_ROOT_SQL =
+    `SELECT a.action_index, a.version, k.chain, k.network, k.block_index,
+            k.checkpoint_seq, k.snapshot_block, a.match_batch_seq, a.match_count,
+            a.row_root, a.row_count, a.block_index_doge, s.status,
+            adr.address AS source, it.hash AS txid
+     FROM anchor_actions k
+     JOIN anchor_actions a ON a.action_index = k.action_index
+      AND k.version = 3 AND a.version = 3 AND a.chain IS NULL
+     JOIN index_statuses s ON s.id = a.status_id
+     LEFT JOIN actions            act ON act.action_index = a.action_index
+     LEFT JOIN index_addresses    adr ON adr.id           = act.source_id
+     LEFT JOIN transactions       t   ON t.tx_index       = act.tx_index
+     LEFT JOIN index_transactions it  ON it.id            = t.tx_hash_id
+     WHERE ${archiveHeadPredicate('a')}
+       AND k.chain = ? AND k.network = ? AND k.block_index = ? AND k.checkpoint_seq = ?
+       AND k.row_root = ? AND k.row_count = ?
+     ORDER BY a.action_index ASC
+     LIMIT ${ARCHIVE_ANCHOR_ROW_LIMIT}`;
+
 // The getanchorconfirmations read, its page-resumed twin, and the column list both
 // share. The design rationale for the cap, the page probe and the exclusive
 // action_index cursor lives above buildAnchorConfirmationsResponse in
@@ -298,6 +320,7 @@ const ARCHIVE_ANCHOR_BY_CONTENT_SQL =
 const ANCHOR_BY_TXID_COLUMNS =
     `SELECT a.action_index, a.section_index, a.version, a.chain, a.network, a.block_index,
             a.checkpoint_seq, a.snapshot_block, a.publisher, a.match_batch_seq,
+            a.match_count, a.row_count, a.row_root,
             a.block_index_doge, s.status, it.hash AS txid
      FROM index_transactions it
      JOIN transactions t   ON t.tx_hash_id  = it.id
@@ -341,7 +364,7 @@ module.exports = {
     ANCHOR_KEY_MAX_LENGTH, ANCHOR_ROW_LIMIT, ANCHOR_ACTIONS_SQL,
     ARCHIVE_HEAD_AUTHOR_SQL, ARCHIVE_CHUNK_SET_SQL, ARCHIVE_CHUNK_SET_BY_AUTHOR_SQL,
     ARCHIVE_HEAD_GATE_SQL,
-    ARCHIVE_ANCHOR_ROW_LIMIT, ARCHIVE_ANCHOR_BY_CONTENT_SQL,
+    ARCHIVE_ANCHOR_ROW_LIMIT, ARCHIVE_ANCHOR_BY_CONTENT_SQL, ARCHIVE_ANCHOR_BY_ROOT_SQL,
     ANCHOR_BY_TXID_COLUMNS, ANCHOR_BY_TXID_SQL, ANCHOR_BY_TXID_AFTER_SQL,
     LATEST_ANCHOR_SQL
 };

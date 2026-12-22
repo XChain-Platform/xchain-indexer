@@ -30,9 +30,10 @@
 // it the mirrored selects bind rows by their signed admission height instead of by the clock.
 const { isMirrorAdmissionConsumerActive } = require('../../consensus/gates/mirror_admission_gate.js');
 const { ARCHIVE_CHUNK_SET_SQL, ARCHIVE_CHUNK_SET_BY_AUTHOR_SQL, ARCHIVE_ANCHOR_BY_CONTENT_SQL,
+        ARCHIVE_ANCHOR_BY_ROOT_SQL,
         selectArchiveHeadRow, dedupeArchiveChunks } = require('../../actions/anchor/anchor_action_query');
-const { archiveOrphanGeometryActive } =
-    require('../../actions/anchor/anchor_action_query/archive_query.js');
+const archiveQuery = require('../../actions/anchor/anchor_action_query/archive_query.js');
+const { archiveOrphanGeometryActive } = archiveQuery;
 const { archiveHeadPickPredicate, foldArchiveHeadFloor } = require('../anchors/archive_head_pick.js');
 const { fitsUtf8mb3 } = require('../utf8mb3.js');
 
@@ -180,6 +181,17 @@ module.exports = {
         return { head, chunks };
     },
 
+    async getArchiveAnchorByRoot(chain, network, block_index, checkpoint_seq, rowRoot, rowCount, author){
+        if(!fitsUtf8mb3(chain) || !fitsUtf8mb3(network)) return { head: null, chunks: [] };
+        const rows = await this.doQuery(ARCHIVE_ANCHOR_BY_ROOT_SQL,
+            [chain, network, Number(block_index), Number(checkpoint_seq),
+             String(rowRoot), Number(rowCount)]);
+        const head = selectArchiveHeadRow(rows, {
+            author: author != null && author !== '' ? author : null
+        });
+        return { head, chunks: [] };
+    },
+
     // Return the highest archive batch sequence this publisher has spent, at any status.
     // Chunk parent resolution (getAnchorV1ByBatchSeq) picks the author's earliest head
     // for a seq whatever its status, so a seq held only by an invalid head is still taken.
@@ -216,7 +228,7 @@ module.exports = {
         // block transaction. It cannot name a stored BIGINT row, so answer absent instead.
         if(!Number.isFinite(seq)) return [];
         let rows = await this.doQuery(
-            `SELECT a.batch_crc32, a.match_count, s.status
+            `SELECT a.batch_crc32, a.match_count, a.row_root, a.row_count, s.status
              FROM anchor_actions a
              JOIN index_statuses s  ON s.id = a.status_id
              JOIN actions act       ON act.action_index = a.action_index

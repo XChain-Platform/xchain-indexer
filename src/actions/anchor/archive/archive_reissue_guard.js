@@ -19,7 +19,9 @@ async function archiveReissueRefusal(db, incoming) {
     const rows = await db.getArchiveHeadsByAuthorAndSeq(incoming.author, incoming.batchSeq);
     const classification = classifyArchiveReissue(rows, {
         batch_crc32: incoming.batchCrc32,
-        match_count: incoming.matchCount
+        match_count: incoming.matchCount,
+        row_root: incoming.rowRoot,
+        row_count: incoming.rowCount
     });
     return classification === 'conflict' ? ARCHIVE_REISSUE_RETRY_REASON : null;
 }

@@ -22,6 +22,7 @@
 
 const gateRegistry = require('../../consensus/gate_registry');
 const { indexIdCreationSuppressed } = require('../../db/index_tables/resolve_only.js');
+const { tickMemo, tickOwnKeyActive, inheritedPackListSkipped } = require('./tick_own_key.js');
 
 const TICK_CACHE_GATE = 'tick_cache_null_prototype_activation.TICK_CACHE_NULL_PROTOTYPE_ACTIVATION';
 const MALFORMED_SEND_BULK_GATE = 'malformed_send_bulk_activation.MALFORMED_SEND_BULK_ACTIVATION';
@@ -253,12 +254,15 @@ function sameScope(value, expected){
     return String(value) === String(expected);
 }
 
-function createTickCache(handler, data){
+function tickCacheOwnKeyed(handler, data){
     let config = handler.config;
-    let active = config && typeof config['NETWORK'] === 'string' && typeof config['COIN'] === 'string' &&
+    return !!config && typeof config['NETWORK'] === 'string' && typeof config['COIN'] === 'string' &&
         gateRegistry.activeAt(TICK_CACHE_GATE, config['NETWORK'], config['COIN'],
             Number(data['BLOCK_INDEX']), null);
-    return active ? Object.create(null) : {};
+}
+
+function createTickCache(handler, data){
+    return tickCacheOwnKeyed(handler, data) ? Object.create(null) : {};
 }
 
 // Installed onto Send.prototype by index.js; each method runs with `this` bound to the
@@ -291,10 +295,20 @@ module.exports = {
         // is active the lookup is keyed by the name the id resolves to; the result stays
         // stored under the spelling the leg carries, which is what the later phases read.
         let caretKeyed = gateRegistry.activeAt('send_caret_pack_key_activation.SEND_CARET_PACK_KEY_ACTIVATION', this.config['NETWORK'], null, null, data['BLOCK_TIME']);
-        let gatedPacks = {};
+        // Below the activation the table stays plain for an emission and wherever the TICK
+        // cache above is plain. Otherwise it is own-keyed; below the activation it gives a
+        // no-packs member name the answer the plain table gave it and looks up every other
+        // member name (tick_own_key.js).
+        let ownKeyed = tickOwnKeyActive(this.config, data['BLOCK_INDEX']);
+        let plainTable = !ownKeyed && (!!data['IS_EMISSION'] || !tickCacheOwnKeyed(this, data));
+        let gatedPacks = plainTable ? {} : Object.create(null);
         for(let send of sends){
             let tick = send[0];
             if(gatedPacks[tick] !== undefined) continue;
+            if(!ownKeyed && !plainTable && inheritedPackListSkipped(tick)){
+                gatedPacks[tick] = [];
+                continue;
+            }
             let packTick = tick;
             if(caretKeyed && String(tick).substring(0,1) === '^'){
                 let info = ticks[tick];
@@ -463,7 +477,7 @@ module.exports = {
         // Memoize the TICK sleeping-state check per distinct tick. The check depends only on
         // (TICK, BLOCK_INDEX); BLOCK_INDEX is fixed for the tx, so a repeated tick reuses the
         // first result. A multi-send of the same tick to N recipients now costs one query, not N.
-        let tickActionAllowed = {};
+        let tickActionAllowed = tickMemo(this.config, data['BLOCK_INDEX']);
 
         // Memoize the SOURCE-side allow/block-list check per distinct tick, same motive.
         // It depends only on (SOURCE, TICK): SOURCE is fixed for the whole action (send is
@@ -471,7 +485,7 @@ module.exports = {
         // call passes no block_index, so the answer cannot change across legs of one tick.
         // Each miss costs a getTokenInfo plus up to two getList reads, so a Multi-Send
         // (Brief) to N recipients was paying up to 3N round-trips for one answer.
-        let sourceTickAllowed = {};
+        let sourceTickAllowed = tickMemo(this.config, data['BLOCK_INDEX']);
 
         // A SEND cannot edit token policy or list membership, so all destinations for
         // one tick can share the policy read while retaining their own membership checks.

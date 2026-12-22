@@ -52,6 +52,8 @@ function addGate(key, unit, table) { queued.push([key, unit, table]); }
 
 // key -> { env, label, armedHeight, keys }: the regtest entries a venue arms.
 const REGTEST_ARMING = {
+    'anchor_row_root_activation.ANCHOR_ROW_ROOT_ACTIVATION':
+        { env: 'XC_ANCHOR_ROW_ROOT_REGTEST_ACTIVATION', label: 'ANCHOR ROW ROOT', armedHeight: 0, keys: ['regtest'] },
     'anchor_fold_activation.ANCHOR_FOLD_ACTIVATION':
         { env: 'XC_ANCHOR_FOLD_REGTEST_ACTIVATION', label: 'ANCHOR FOLD', armedHeight: 0, keys: ['regtest'] },
     'archive_section_verdict_activation.ARCHIVE_SECTION_VERDICT_STATE_HASH_ACTIVATION':
@@ -162,6 +164,7 @@ const REGTEST_ARMING = {
 // (kept for the warning text) selects a reader instead of indexing the object.
 // A rule naming a variable with no reader here is a defect, not an inert row.
 const ENV_READERS = {
+    XC_ANCHOR_ROW_ROOT_REGTEST_ACTIVATION: (env) => env.XC_ANCHOR_ROW_ROOT_REGTEST_ACTIVATION,
     XC_ANCHOR_FOLD_REGTEST_ACTIVATION:    (env) => env.XC_ANCHOR_FOLD_REGTEST_ACTIVATION,
     XC_ANCHOR_STAKE_REGTEST_ACTIVATION:   (env) => env.XC_ANCHOR_STAKE_REGTEST_ACTIVATION,
     XC_ANCHOR_SLASH_REGTEST_ACTIVATION:   (env) => env.XC_ANCHOR_SLASH_REGTEST_ACTIVATION,
