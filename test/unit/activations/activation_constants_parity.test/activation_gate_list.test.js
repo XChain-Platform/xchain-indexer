@@ -46,6 +46,8 @@ const NO_CANONICAL_MAP = new Set([
     'dispenser_send_amount_compare_activation',
     'ledger_amount_precision_activation',
     'oracle_preload_causality_activation',
+    'order_complete_residual_refund_activation',
+    'ownership_escrow_holder_activation',
     'price_scale_activation',
     'slash_grid_activation',
     'stake_weight_collation_activation',

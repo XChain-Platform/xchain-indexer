@@ -75,6 +75,7 @@ async function settle(network, coin, blockIndex, result){
     let run = buildRun(coin, blockIndex);
     await constructorRun.executeConstructor(deploy, run);
     assert.strictEqual(calls.length, 1, 'the constructor ran once');
+    assert.strictEqual(run.vmRan, true, 'the run records that the VM call was reached');
     assert.strictEqual(calls[0].gasCeiling, GAS_CEILING);
     return run;
 }

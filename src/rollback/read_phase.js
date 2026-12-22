@@ -28,8 +28,11 @@
 // the two collectors disagree about which markets a reorg must recompute.
 const Database  = require('../db');
 const readSql   = require('../db/rollback/read_phase.js');
+const gateRegistry = require('../consensus/gate_registry.js');
 const { retractedLandingClocks } = require('./landing_clock.js');
 const { handsBatchToHub } = require('../actions/price/batch_admission.js');
+
+const ISSUE_NO_TX_REPLAY_GATE = 'issue_no_tx_replay_activation.ISSUE_NO_TX_REPLAY_ACTIVATION';
 
 module.exports = {
 
@@ -82,7 +85,7 @@ module.exports = {
     // The addresses/tickers lists belong to the rollback-local utility view installed by
     // the constructor, so fee-quote dispatch cannot reset or refill them between table reads.
     // Return those private lists with the market list collected by this method.
-    async collectAffectedEntities(firstActionIndex){
+    async collectAffectedEntities(firstActionIndex, block_index){
         let query, args;
         // Placeholder for market pairs
         let markets = [];
@@ -101,7 +104,7 @@ module.exports = {
             for(let table of this.dataTables){
 
                 // Build out the correct SQL to pull address and ticker data from the various tables
-                query = entityQueryForTable.call(this, table);
+                query = entityQueryForTable.call(this, table, block_index);
                 args  = [firstActionIndex];
 
                 // Run the query and populate the addresses, tickers, and markets arrays.
@@ -219,9 +222,11 @@ module.exports = {
 // The read-phase query for one rolled-back table, or false when the table names no
 // address, ticker or market pair. Grouped by the join each family needs, which is
 // the only thing that differs between them.
-function entityQueryForTable(table){
+function entityQueryForTable(table, block_index){
+    let includeNoTx = gateRegistry.activeAt(ISSUE_NO_TX_REPLAY_GATE,
+        this.config['NETWORK'], this.config['COIN'], Number(block_index), null);
     return readSql.entityQueryForLedgerTables(table)
-        || readSql.entityQueryForTransferTables(table)
+        || readSql.entityQueryForTransferTables(table, includeNoTx)
         || readSql.entityQueryForDexTables(table)
         || readSql.entityQueryForCoinpayTables(table);
 }

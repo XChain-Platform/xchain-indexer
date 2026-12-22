@@ -399,7 +399,8 @@ module.exports = {
         if(ctx === undefined || ctx.consensus !== true) return;
         const ix = this.indexer;
         if(!ix || !ix.capabilityProofBarrierSkipped) return;
-        if(!capabilityReadHeld(ix.hubDbSync, capability, snapshotBlock)) return;
+        if(!capabilityReadHeld(ix.hubDbSync, capability, snapshotBlock,
+            ix.capabilityProofBarrierBlock)) return;
         ix.capabilityProofHeldRead = {
             block: ix.capabilityProofBarrierBlock,
             capability: String(capability),

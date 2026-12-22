@@ -28,7 +28,6 @@
  * selection, its idempotency, its determinism under competing delegations, the revoke revert,
  * and the fact that the three read surfaces then agree.
  */
-
 'use strict';
 
 process.env.INDEXER_COIN    = 'BTC';
@@ -169,15 +168,16 @@ describe('Database.materializeContractDelegations() @regression @tier1', functio
         assert.ok(gov, 'governing-delegation select ran');
         assert.doesNotMatch(gov.sql, /NOT EXISTS/i, 'latest-row selection must not probe the slot per outer row');
         assert.match(gov.sql, /ROW_NUMBER\(\) OVER/i, 'latest-row selection ranks the filtered set once');
-        assert.match(gov.sql, /ORDER BY d\.activation_block DESC,\s*d\.action_index DESC/,
+        assert.match(gov.sql, /ORDER BY eligible\.activation_block DESC,\s*eligible\.action_index DESC/,
             'activation block and action index select the latest row');
         assert.match(gov.sql, /WHERE d\.slot_rank=1/, 'only the latest active row governs each slot');
+        assert.match(gov.sql, /UNION ALL/, 'open and future-deactivation ranges stay separate');
+        assert.strictEqual((gov.sql.match(/FORCE INDEX \(delegation_active_window\)/g) || []).length, 2, 'both active-window ranges use the bounded composite index');
         assert.ok(!/ORDER BY[\s\S]*\bid\b/i.test(gov.sql), 'never ordered on the AUTO_INCREMENT id');
         // Matured + not-yet-revoked, evaluated at the swept block.
-        assert.deepStrictEqual(gov.args, [VALID, 306, 306]);
+        assert.deepStrictEqual(gov.args, [VALID, 306, VALID, 306, 306]);
     });
 });
-
 describe('Database.materializeContractDelegations() @regression @tier1', function () {
     it('includes pending-activation stake rows, so a top-up cannot resurface under the old key', async function () {
         const db = makeDb();
@@ -267,9 +267,11 @@ describe('Database.materializeContractDelegations() @regression @tier1', functio
 
         const sel = writes.find(w => /FROM contract_delegation_rotations r\b/i.test(w.sql));
         assert.ok(sel, 'revert select ran');
-        assert.ok(/e\.block_index < r\.block_index/.test(sel.sql), 'earliest by block_index');
-        assert.ok(/e\.delegation_action_index < r\.delegation_action_index/.test(sel.sql), 'replay-stable tiebreak');
-        assert.ok(!/\be\.id\b|\br\.id\b/.test(sel.sql), 'never keyed on the AUTO_INCREMENT id');
+        assert.ok(/ORDER BY r\.block_index ASC LIMIT 1/.test(sel.sql), 'earliest by block_index');
+        assert.ok(/f\.block_index=\(SELECT r\.block_index/.test(sel.sql), 'joined at the first journal block');
+        assert.ok(/e\.block_index = f\.block_index\s+AND e\.delegation_action_index < f\.delegation_action_index/
+            .test(sel.sql), 'replay-stable tiebreak');
+        assert.ok(!/\b[ref]\.id\b/.test(sel.sql), 'never keyed on the AUTO_INCREMENT id');
     });
 
     it('does nothing when the valid status id cannot be resolved', async function () {

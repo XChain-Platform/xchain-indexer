@@ -36,7 +36,45 @@ async function loadGasContext(data){
     let gasBalances = await this.indexerDb.getAddressBalances(data['SOURCE'], gasInfo ? gasInfo['TICK_ID'] : null, data['BLOCK_INDEX'], data['ACTION_INDEX']);
     const singleView = gateRegistry.activeAt('guard_gas_single_view_activation.GUARD_GAS_SINGLE_VIEW_ACTIVATION',
         this.config['NETWORK'], this.config['COIN'], Number(data['BLOCK_INDEX']), null);
-    return { gasTick, gasInfo, gasBalances, singleView };
+    let gasHeld     = heldGas.call(this, gasBalances, gasInfo);
+    return { gasTick, gasInfo, gasBalances, singleView, gasHeld };
+}
+
+// The GAS amount one balances view holds, '0' when it carries none.
+function heldGas(balances, gasInfo){
+    let held = (balances && gasInfo) ? balances[gasInfo['TICK_ID']] : null;
+    return this.util.isNull(held) ? '0' : String(held);
+}
+
+// The GAS left after every earlier leg. ctx.balances carries the burned amounts and
+// gas.gasBalances the billed guard gas, so what each view has lost since the action began
+// comes off the opening balance together, whichever view a fee was taken from.
+function remainingGas(gas, ctx){
+    let burnedView = heldGas.call(this, ctx.balances, gas.gasInfo);
+    let billedView = heldGas.call(this, gas.gasBalances, gas.gasInfo);
+    return this.util.bcsub(this.util.bcadd(burnedView, billedView, 18), gas.gasHeld, 18);
+}
+
+// SOURCE's own `burn` address controller for one leg, from the full-control gate. Returns
+// { error, guardFee } in the shape the token guard returns.
+async function runLegAddressGuard(destroy, tokenInfo, idx, gas, ctx, priorGuardFee){
+    if(!(await this.util.isFullControlActive(this.actions, destroy)))
+        return { error: null, guardFee: 0 };
+    let isGasLeg = !!(gas.gasInfo && String(gas.gasInfo['TICK_ID']) === String(tokenInfo['TICK_ID']));
+    let gasSpend = isGasLeg ? destroy['AMOUNT'] : 0;
+    // The sums below throw on text they cannot parse, so refuse such an amount first.
+    if(!this.util.bcparses(gasSpend))
+        return { error: 'AMOUNT (format)', guardFee: 0 };
+    let remaining = remainingGas.call(this, gas, ctx);
+    // A GAS burn has to fit in what the earlier legs' guard gas left behind.
+    if(isGasLeg && this.util.bcgt(this.util.bcadd(gasSpend, priorGuardFee, 18), remaining))
+        return { error: 'insufficient funds', guardFee: 0 };
+    return await this.util.maybeRunFullControlAddressGuard(this.actions, this.indexerDb, {
+        actionType: 'DESTROY', actionClass: 'burn', tick: destroy['TICK'],
+        from: destroy['SOURCE'], to: '', amount: destroy['AMOUNT'], data: destroy,
+        gasInfo: gas.gasInfo, gasBalances: gas.gasInfo ? { [gas.gasInfo['TICK_ID']]: remaining } : {},
+        gasSpend: gasSpend, priorGuardFee: priorGuardFee, seq: parseInt(idx) || 0
+    });
 }
 
 // Run the `burn`-class controller guard for one leg, when its token is bound. Returns
@@ -48,8 +86,12 @@ async function runLegGuard(destroy, tokenInfo, idx, gas, error, ctx){
     // Controller-bound token: the token's `burn` controller must approve destroying it.
     if(!error && tokenInfo){
         let balances = gas.singleView ? ctx.balances : gas.gasBalances;
-        if(gas.singleView && gas.gasInfo && String(gas.gasInfo['TICK_ID']) === String(tokenInfo['TICK_ID']))
+        if(gas.singleView && gas.gasInfo && String(gas.gasInfo['TICK_ID']) === String(tokenInfo['TICK_ID'])){
+            // The debit throws on text it cannot parse, so refuse such an amount first.
+            if(!this.util.bcparses(destroy['AMOUNT']))
+                return { error: 'invalid: AMOUNT (format)', guardFee: 0 };
             balances = this.util.debitBalances(Object.assign({}, balances), tokenInfo['TICK_ID'], destroy['AMOUNT']);
+        }
         let result = await this.util.maybeRunControllerGuard(this.actions, this.indexerDb, {
             actionType:  'DESTROY',
             tick:        destroy['TICK'],
@@ -63,8 +105,14 @@ async function runLegGuard(destroy, tokenInfo, idx, gas, error, ctx){
         });
         if(result.error)
             error = 'invalid: ' + result.error;
-        else
+        else {
             guardFee = result.guardFee;
+            let address = await runLegAddressGuard.call(this, destroy, tokenInfo, idx, gas, ctx, guardFee);
+            if(address.error)
+                error = 'invalid: ' + address.error;
+            else
+                guardFee = this.util.bcadd(guardFee, address.guardFee, 8);
+        }
     }
 
     return { error, guardFee };

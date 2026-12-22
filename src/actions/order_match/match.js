@@ -1,5 +1,6 @@
 const { getLogger } = require('../../observability/index.js');
 const gateRegistry = require('../../consensus/gate_registry');
+const ownershipEscrow = require('../../consensus/ownership_escrow_gate.js');
 const { tokenPolicyRejects } = require('../../consensus/order_swap_payout_policy/token_policy');
 const { logField } = require('../../util/log_field.js');
 
@@ -129,6 +130,12 @@ module.exports = {
     // amounts and settlement. A failed gate returns with no effect, where the loop body
     // this came from would `continue` to the next candidate.
     async fillMatch(data, orderInfo, matchInfo, order, match, lists){
+
+        if(!await ownershipEscrow.canSettleOffer(this.indexerDb, this.config, data,
+            orderInfo, lists.giveTokenInfo) ||
+           !await ownershipEscrow.canSettleOffer(this.indexerDb, this.config, data,
+            matchInfo, lists.getTokenInfo))
+            return;
 
         // Skip a pre-activation offer whose canonical GIVE and GET token ids are equal.
         if(lists.giveTokenInfo && lists.getTokenInfo &&

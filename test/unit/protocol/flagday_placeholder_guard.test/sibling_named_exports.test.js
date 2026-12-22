@@ -117,13 +117,20 @@ describe('flag-day placeholder guard @regression @tier1', function () {
             const entry = require(path.join(SRC, 'protocol_changes.js'));
             const changes5 = require(path.join(SRC, 'protocol_changes', 'changes_5.js'));
             for (const n of NAMES) {
-                assert.strictEqual(entry[n + '_MAINNET_TIME'], entry.UNCAPPED_MAX_SUPPLY_ZERO_MAINNET_TIME, n + ' mainnet must stay unarmed');
+                assert.strictEqual(entry[n + '_MAINNET_TIME'], entry.UNCAPPED_MAX_SUPPLY_ZERO_MAINNET_TIME);
                 assert.strictEqual(entry[n + '_TESTNET_TIME'], 1791804379, n + ' testnet instant drifted');
                 const row = changes5.find((r) => r[0] === n);
                 assert.ok(row, n + ' row missing');
                 assert.strictEqual(row[2], entry[n + '_MAINNET_TIME']);
                 assert.strictEqual(row[3], entry[n + '_TESTNET_TIME']);
                 assert.strictEqual(entry.get('protocol_changes.' + n + '_TESTNET_TIME'), 1791804379);
+            }
+        });
+
+        it('pins each mainnet time to genesis', function () {
+            const entry = require(path.join(SRC, 'protocol_changes.js'));
+            for (const n of NAMES) {
+                assert.strictEqual(entry[n + '_MAINNET_TIME'], 0, n + ' mainnet must stay genesis-active');
             }
         });
     });

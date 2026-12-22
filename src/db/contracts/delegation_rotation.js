@@ -106,7 +106,7 @@ module.exports = {
             rotateInWindow === true, applied, rejectHeldKey, consistentClaims);
 
         await rotationPasses.revertUngoverned(
-            this, valid_id, unstakeStatusIds, block,
+            this, governing, valid_id, unstakeStatusIds, block,
             rotateInWindow === true, applied, rejectHeldKey, consistentClaims);
         return applied;
     },
@@ -205,28 +205,32 @@ async function governingDelegations(db, valid_id, block, rejectHeldKey, consiste
     let query = `SELECT d.action_index, d.source_id, d.signing_pubkey_id,
                         d.target_contract_index, d.tick_id ${heldSelect}
                  FROM (
-                     SELECT d.*,
+                     SELECT eligible.*,
                             ROW_NUMBER() OVER (
-                                PARTITION BY d.target_contract_index,
-                                             d.source_id, d.tick_id
-                                ORDER BY d.activation_block DESC,
-                                         d.action_index DESC
+                                PARTITION BY eligible.target_contract_index, eligible.source_id, eligible.tick_id
+                                ORDER BY eligible.activation_block DESC, eligible.action_index DESC
                             ) AS slot_rank
-                     FROM contract_delegations d
-                     WHERE d.status_id=? AND d.tick_id IS NOT NULL
-                       AND d.activation_block <= ?
-                       AND (d.deactivation_block IS NULL
-                            OR d.deactivation_block > ?)
+                     FROM (${LIVE_DELEGATIONS}) eligible
                  ) d
                  WHERE d.slot_rank=1
                  ORDER BY d.activation_block ASC, d.action_index ASC`;
     let heldArgs = rejectHeldKey ? [valid_id, valid_id, block] : [];
-    return db.doQuery(query, [...heldArgs, valid_id, block, block]);
+    return db.doQuery(query, [...heldArgs, ...liveDelegationArgs(valid_id, block)]);
 }
+
+// Delegations in force at a block, as two disjoint ranges of delegation_active_window, so
+// rows a slot has already retired are never visited.
+const LIVE_DELEGATIONS = `
+                         SELECT d.* FROM contract_delegations d FORCE INDEX (delegation_active_window)
+                         WHERE d.status_id=? AND d.deactivation_block IS NULL AND d.tick_id IS NOT NULL AND d.activation_block <= ?
+                         UNION ALL
+                         SELECT d.* FROM contract_delegations d FORCE INDEX (delegation_active_window)
+                         WHERE d.status_id=? AND d.deactivation_block > ? AND d.tick_id IS NOT NULL AND d.activation_block <= ?`;
+const liveDelegationArgs = (valid_id, block) => [valid_id, block, valid_id, block, block];
+
 // The two passes of materializeContractDelegations, kept off the exported object so
 // Database.prototype gains no method. Both append every rotation they apply to `applied`.
 const rotationPasses = {
-
     // Step 1, per governing delegation: rotate its slot's stake and cooldown rows onto the
     // delegated key. Prefetch each table once, then preserve the governing and row order.
     async rotateGoverned(db, governing, valid_id, unstakeStatusIds, block,
@@ -251,21 +255,20 @@ const rotationPasses = {
         }
     },
 
-    async revertUngoverned(db, valid_id, unstakeStatusIds, block,
+    async revertUngoverned(db, governing, valid_id, unstakeStatusIds, block,
         rotateInWindow, applied, mergedSlotQuery, consistentClaims){
-        // 2. Revert pass: rows whose slot no longer has a governing delegation but that still
-        //    carry a delegated key. The FIRST journal row per (table, row) carries the
-        //    pre-rotation (original) key in prev_signing_pubkey_id; (block_index,
-        //    delegation_action_index) is the deterministic order (at most one journal row per
-        //    row per block, so the tiebreak is defensive).
+        // 2. Revert pass: rows on a slot with no governing delegation that still carry a
+        //    delegated key go back to the prev_signing_pubkey_id of their FIRST journal row,
+        //    ordered by (block_index, delegation_action_index); that tiebreak is defensive.
+        let governed = new Set(governing.map(slotKey));
         let stakeWindow = rotateInWindow
             ? 'AND (t.deactivation_block IS NULL OR t.deactivation_block > ?)'
             : 'AND t.deactivation_block IS NULL';
         for(let spec of [{ table: 'contract_stakes',   extra: stakeWindow,
                            args: rotateInWindow ? [valid_id, block] : [valid_id] },
                          { table: 'contract_unstakes', extra: '', args: unstakeStatusIds }]){
-            let rotated = await pendingReverts(
-                db, spec, valid_id, block, mergedSlotQuery, consistentClaims);
+            let rotated = (await pendingReverts(db, spec, valid_id, block, mergedSlotQuery,
+                consistentClaims)).filter(row => !governed.has(slotKey(row)));
             for(let i = 0; i < rotated.length; i++){
                 let row = rotated[i];
                 if(String(row.current_pubkey_id) === String(row.original_pubkey_id)) continue;
@@ -280,7 +283,6 @@ const rotationPasses = {
             }
         }
     },
-
 };
 
 async function pendingReverts(db, spec, valid_id, block, mergedSlotQuery, consistentClaims){
@@ -288,46 +290,46 @@ async function pendingReverts(db, spec, valid_id, block, mergedSlotQuery, consis
         ? 't.status_id=?' : `t.status_id IN (${spec.args.map(() => '?').join(',')})`;
     let claimSelect = mergedSlotQuery
         ? `((SELECT COUNT(*) FROM contract_stakes cs
-             WHERE cs.signing_pubkey_id=r.prev_signing_pubkey_id AND cs.status_id=?
+             WHERE cs.signing_pubkey_id=f.prev_signing_pubkey_id AND cs.status_id=?
                ${consistentClaims ? '' : 'AND cs.deactivation_block IS NULL'}
                AND NOT (cs.target_contract_index=t.target_contract_index
                         AND cs.source_id=t.source_id AND cs.tick_id=t.tick_id))
             + (SELECT COUNT(*) FROM contract_delegations cd
-               WHERE cd.signing_pubkey_id=r.prev_signing_pubkey_id AND cd.status_id=?
+               WHERE cd.signing_pubkey_id=f.prev_signing_pubkey_id AND cd.status_id=?
                  AND (cd.deactivation_block IS NULL OR cd.deactivation_block > ?)
                  AND NOT (cd.target_contract_index=t.target_contract_index
                           AND cd.source_id=t.source_id AND cd.tick_id=t.tick_id)))`
         : `((SELECT COUNT(*) FROM contract_stakes cs
-             WHERE cs.signing_pubkey_id=r.prev_signing_pubkey_id AND cs.status_id=?
+             WHERE cs.signing_pubkey_id=f.prev_signing_pubkey_id AND cs.status_id=?
                AND NOT (cs.target_contract_index=t.target_contract_index
                         AND cs.source_id=t.source_id AND cs.tick_id=t.tick_id))
             + (SELECT COUNT(*) FROM contract_delegations cd
-               WHERE cd.signing_pubkey_id=r.prev_signing_pubkey_id AND cd.status_id=?
+               WHERE cd.signing_pubkey_id=f.prev_signing_pubkey_id AND cd.status_id=?
                  AND cd.deactivation_block IS NULL))`;
     let claimArgs = mergedSlotQuery ? [valid_id, valid_id, block] : [valid_id, valid_id];
-    let query = `SELECT r.stake_action_index, r.delegation_action_index,
-                        r.prev_signing_pubkey_id AS original_pubkey_id,
+    // Driven from the table's live rows, each with one ordered stake_row seek for its first
+    // journal block, so a row rotated by many delegations reads no more than one rotation.
+    let query = `SELECT STRAIGHT_JOIN f.stake_action_index, f.delegation_action_index,
+                        f.prev_signing_pubkey_id AS original_pubkey_id,
                         t.signing_pubkey_id AS current_pubkey_id,
                         t.target_contract_index, t.source_id, t.tick_id,
                         ${spec.table === 'contract_stakes' ? 't.deactivation_block' : 'NULL AS deactivation_block'},
                         ${claimSelect} AS foreign_claim_count
-                 FROM contract_delegation_rotations r
-                     JOIN ${spec.table} t ON (t.action_index = r.stake_action_index)
-                 WHERE r.target_table=? AND ${status} ${spec.extra}
-                   AND t.signing_pubkey_id <> r.prev_signing_pubkey_id
-                   AND NOT EXISTS (SELECT 1 FROM contract_delegations gd
-                       WHERE gd.target_contract_index=t.target_contract_index
-                         AND gd.source_id=t.source_id AND gd.tick_id=t.tick_id
-                         AND gd.status_id=? AND gd.activation_block <= ?
-                         AND (gd.deactivation_block IS NULL OR gd.deactivation_block > ?))
+                 FROM ${spec.table} t
+                     JOIN contract_delegation_rotations f
+                       ON f.target_table=? AND f.stake_action_index=t.action_index
+                      AND f.block_index=(SELECT r.block_index FROM contract_delegation_rotations r
+                          WHERE r.target_table=? AND r.stake_action_index=t.action_index
+                          ORDER BY r.block_index ASC LIMIT 1)
+                 WHERE ${status} ${spec.extra}
+                   AND t.signing_pubkey_id <> f.prev_signing_pubkey_id
                    AND NOT EXISTS (SELECT 1 FROM contract_delegation_rotations e
-                       WHERE e.stake_action_index = r.stake_action_index
-                         AND e.target_table = r.target_table
-                         AND (e.block_index < r.block_index OR (e.block_index = r.block_index
-                              AND e.delegation_action_index < r.delegation_action_index)))
+                       WHERE e.target_table = f.target_table
+                         AND e.stake_action_index = f.stake_action_index
+                         AND e.block_index = f.block_index
+                         AND e.delegation_action_index < f.delegation_action_index)
                  ORDER BY t.action_index ASC`;
-    return db.doQuery(query,
-        [...claimArgs, spec.table, ...spec.args, valid_id, block, block]);
+    return db.doQuery(query, [...claimArgs, spec.table, spec.table, ...spec.args]);
 }
 
 async function pendingGovernedRows(db, table, valid_id, unstakeStatusIds, block, rotateInWindow){
@@ -344,18 +346,12 @@ async function pendingGovernedRows(db, table, valid_id, unstakeStatusIds, block,
                         t.action_index, t.signing_pubkey_id,
                         ${isStake ? 't.deactivation_block' : 'NULL AS deactivation_block'}
                  FROM (
-                     SELECT d.*,
+                     SELECT eligible.*,
                             ROW_NUMBER() OVER (
-                                PARTITION BY d.target_contract_index,
-                                             d.source_id, d.tick_id
-                                ORDER BY d.activation_block DESC,
-                                         d.action_index DESC
+                                PARTITION BY eligible.target_contract_index, eligible.source_id, eligible.tick_id
+                                ORDER BY eligible.activation_block DESC, eligible.action_index DESC
                             ) AS slot_rank
-                     FROM contract_delegations d
-                     WHERE d.status_id=? AND d.tick_id IS NOT NULL
-                       AND d.activation_block <= ?
-                       AND (d.deactivation_block IS NULL
-                            OR d.deactivation_block > ?)
+                     FROM (${LIVE_DELEGATIONS}) eligible
                  ) d
                      JOIN ${table} t
                        ON t.target_contract_index=d.target_contract_index
@@ -364,7 +360,7 @@ async function pendingGovernedRows(db, table, valid_id, unstakeStatusIds, block,
                    AND ${status} ${window}
                    AND t.signing_pubkey_id<>d.signing_pubkey_id
                  ORDER BY d.activation_block ASC, d.action_index ASC, t.action_index ASC`;
-    let args = [valid_id, block, block,
+    let args = [...liveDelegationArgs(valid_id, block),
         ...(isStake ? [valid_id, ...(rotateInWindow ? [block] : [])] : unstakeStatusIds)];
     let rows = await db.doQuery(query, args);
     let grouped = new Map();
@@ -384,6 +380,10 @@ function adjustClaimCounts(candidates, changedRow, oldPubkeyId, newPubkeyId, key
         if(String(candidate[keyField]) === String(newPubkeyId))
             candidate.foreign_claim_count = Number(candidate.foreign_claim_count) + 1;
     }
+}
+
+function slotKey(row){
+    return [row.target_contract_index, row.source_id, row.tick_id].map(String).join('|');
 }
 
 function sameSlot(a, b){

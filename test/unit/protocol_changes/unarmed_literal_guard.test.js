@@ -73,4 +73,14 @@ describe('protocol_changes unarmed rows use the named sentinel @regression @tier
         assert.strictEqual(assignment[1].trim(), mainnet === ProtocolChanges.UNARMED ? 'UNARMED' : String(mainnet));
         assert.strictEqual(hasBareSentinel(assignment[0]), false);
     });
+
+    it('pins the supply-zero mainnet time to genesis', function () {
+        const source = stripComments(fs.readFileSync(path.join(SOURCE_DIR, 'flag_times.js'), 'utf8'));
+        const assignment = source.match(/const UNCAPPED_MAX_SUPPLY_ZERO_MAINNET_TIME\s*=\s*([^;]+);/);
+        assert.ok(assignment, 'missing UNCAPPED_MAX_SUPPLY_ZERO_MAINNET_TIME assignment');
+        const mainnet = ProtocolChanges.get('protocol_changes.UNCAPPED_MAX_SUPPLY_ZERO_MAINNET_TIME');
+        assert.strictEqual(assignment[1].trim(), '0');
+        assert.strictEqual(mainnet, 0, 'registry mainnet time must stay genesis-active');
+        assert.strictEqual(hasBareSentinel(assignment[0]), false);
+    });
 });

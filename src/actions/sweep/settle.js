@@ -20,6 +20,7 @@
  ********************************************************************/
 
 const gateRegistry = require('../../consensus/gate_registry');
+const { isSweepTickAllowed } = require('./tick_policy.js');
 
 // Installed onto Sweep.prototype by index.js; each method runs with `this` bound to
 // the handler, exactly as the parse() code it came from.
@@ -60,13 +61,13 @@ module.exports = {
         }
 
         // Close the SOURCE's open offers the flags select, in ORDERS, SWAPS, DISPENSERS order
-        await this.cancelSweptOrders(data, state.orderEscrows, credits, escrows, ownershipsTransferred);
-        await this.cancelSweptSwaps(data, state.swapEscrows, credits, escrows, ownershipsTransferred);
+        await this.cancelSweptOrders(data, state.orderEscrows, credits, escrows, ownershipsTransferred, state.tickPolicyCache);
+        await this.cancelSweptSwaps(data, state.swapEscrows, credits, escrows, ownershipsTransferred, state.tickPolicyCache);
         await this.closeSweptDispensers(data, state);
 
         // Transfer any balances
         if(data['BALANCES']==1)
-            await this.transferSweptBalances(data, balances, credits, debits, state.resolveTicker);
+            await this.transferSweptBalances(data, balances, credits, debits, state.resolveTicker, state.blockedBalanceTickIds);
 
         // Post the ledger, refresh balances and supply, and map the SWEEP
         await this.postSweepLedger(data, credits, debits, escrows);
@@ -84,7 +85,7 @@ module.exports = {
     // which look up db.getOrderSweepDestination() to route residual escrow (or
     // ownership) to this SWEEP's DESTINATION on finalization. Otherwise cancel
     // immediately and route escrow to DESTINATION.
-    async cancelSweptOrders(data, orderEscrows, credits, escrows, ownershipsTransferred){
+    async cancelSweptOrders(data, orderEscrows, credits, escrows, ownershipsTransferred, tickPolicyCache){
         for(let escrow of orderEscrows){
             // Null coin: look up by the (local) escrow action_index. SWEEP cancels the
             // SOURCE's open orders whose give-escrow is locked on THIS chain, including
@@ -103,11 +104,14 @@ module.exports = {
                     await this.util.transferTokenOwnership(this.indexerDb, this.mapper, data, info['GIVE_TICK'], info['SOURCE'], data['DESTINATION']);
                     ownershipsTransferred.add(info['GIVE_TICK']);
                 } else if(!this.util.isNull(info['GIVE_TICK'])){
-                    // Balance order: standard escrow → DESTINATION.
+                    let allowed = await isSweepTickAllowed(this.indexerDb, this.config, data,
+                        info['GIVE_TICK'], info['SOURCE'], data['DESTINATION'], tickPolicyCache);
+                    let destination = allowed ? data['DESTINATION'] : info['SOURCE'];
+                    // Balance order: release escrow to the permitted destination.
                     // BigNumber-space negation, not JS unary minus (float truncation).
                     escrows.push([info['GIVE_TICK'], this.util.bcsub(0, info['GIVE_REMAINING'], 64), info['SOURCE']]);
-                    credits.push([info['GIVE_TICK'],  info['GIVE_REMAINING'], data['DESTINATION']]);
-                    this.util.addAddressTicker(data['DESTINATION'], info['GIVE_TICK']);
+                    credits.push([info['GIVE_TICK'],  info['GIVE_REMAINING'], destination]);
+                    this.util.addAddressTicker(destination, info['GIVE_TICK']);
                 }
                 await this.indexerDb.createOrderStatus(data['ACTION_INDEX'], info['ACTION_INDEX'], 'cancelled');
             }
@@ -115,7 +119,7 @@ module.exports = {
     },
 
     // Cancel open SWAPs and route their escrow to DESTINATION.
-    async cancelSweptSwaps(data, swapEscrows, credits, escrows, ownershipsTransferred){
+    async cancelSweptSwaps(data, swapEscrows, credits, escrows, ownershipsTransferred, tickPolicyCache){
         for(let escrow of swapEscrows){
             // Null coin: look up by the (local) escrow action_index so cross-chain swaps
             // (get_coin = counterparty) are swept too, not skipped by the local-COIN filter.
@@ -126,11 +130,14 @@ module.exports = {
                 await this.util.transferTokenOwnership(this.indexerDb, this.mapper, data, info['GIVE_TICK'], info['SOURCE'], data['DESTINATION']);
                 ownershipsTransferred.add(info['GIVE_TICK']);
             } else {
-                // Balance swap: standard escrow → DESTINATION.
+                let allowed = await isSweepTickAllowed(this.indexerDb, this.config, data,
+                    info['GIVE_TICK'], info['SOURCE'], data['DESTINATION'], tickPolicyCache);
+                let destination = allowed ? data['DESTINATION'] : info['SOURCE'];
+                // Balance swap: release escrow to the permitted destination.
                 // BigNumber-space negation, not JS unary minus (float truncation).
                 escrows.push([info['GIVE_TICK'], this.util.bcsub(0, info['GIVE_AMOUNT'], 64), info['SOURCE']]);
-                credits.push([info['GIVE_TICK'],  info['GIVE_AMOUNT'], data['DESTINATION']]);
-                this.util.addAddressTicker(data['DESTINATION'], info['GIVE_TICK']);
+                credits.push([info['GIVE_TICK'],  info['GIVE_AMOUNT'], destination]);
+                this.util.addAddressTicker(destination, info['GIVE_TICK']);
             }
             await this.indexerDb.createSwapStatus(data['ACTION_INDEX'], info['ACTION_INDEX'], 'cancelled');
         }
@@ -154,7 +161,7 @@ module.exports = {
     },
 
     // Move every swept balance from SOURCE to DESTINATION as a debit and a credit
-    async transferSweptBalances(data, balances, credits, debits, resolveTicker){
+    async transferSweptBalances(data, balances, credits, debits, resolveTicker, blockedBalanceTickIds){
         // Ledger writes follow the SAME consensus-stable order as the controller-guard
         // loop above: byte (binary) order of the RESOLVED tick STRING, never ascending
         // tick_id (a local index_tickers AUTO_INCREMENT surrogate that can diverge across
@@ -183,6 +190,7 @@ module.exports = {
         // legs are written as before, at/above it the tick writes no leg.
         let skipZeroLegs = gateRegistry.activeAt('sweep_zero_leg_activation.SWEEP_ZERO_LEG_ACTIVATION', this.config['NETWORK'], data['COIN'], data['BLOCK_INDEX'], null);
         for(let { tick_id, tick } of settleTicks){
+            if(blockedBalanceTickIds.has(Number(tick_id))) continue;
             let amount = balances[tick_id];
 
             if(skipZeroLegs && (this.util.isNull(amount) || !this.util.bcgt(String(amount), '0'))) continue;

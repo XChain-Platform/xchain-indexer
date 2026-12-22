@@ -95,11 +95,12 @@ function startRun(data, wire, error, options){
     // required)' and a sleeping source's is 'invalid: SOURCE (sleeping)', not a pending row.
     let heldVerdict   = pendingCodeHash !== null ? PENDING_ASSEMBLY_STATUS : deferredError;
     let landedPending = false;
+    let vmRan = false;
 
     return {
         data, code, isChunked, gasLimit, constructorParams, cooldownBlocks, slashDestination,
         skipBaseFee, skipSleeping, assemblerActionIndex, paidFeePaymentMode, pendingDebits,
-        pendingCodeHash, deferredError, chunkGroupMarker, error, heldVerdict, landedPending
+        pendingCodeHash, deferredError, chunkGroupMarker, error, heldVerdict, landedPending, vmRan
     };
 }
 
@@ -122,10 +123,13 @@ class Deploy {
 
         // Per-provider deadline windows injected into the VM gateway so a constructor's
         // attestation.request() rejects an over-limit deadlineBlocks at call time rather
-        // than landing on-chain and being silently rejected by the indexer DEADLINE check.
+        // than reaching the host check and failing the whole constructor run.
         // Built from the CONFIGURED registry, the same construction actions/attest/index.js uses, so the
         // VM cap and the host cap cannot drift under a config.ATTESTATION.PROVIDERS overlay.
         this.providerDeadlineWindows = new ProviderRegistry(this.config).getDeadlineWindows();
+        // Request byte limits use the same configured registry so constructors
+        // see the exact provider envelope the host later validates.
+        this.providerRequestByteLimits = new ProviderRegistry(this.config).getRequestByteLimits();
 
         // Define list of known FORMATS
         this.formats = {};

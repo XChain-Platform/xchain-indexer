@@ -224,7 +224,14 @@ function makeLedgerDouble(config, state, o, counter, mirror){
         createActionIndex: async (data) => { state.actions.push(data); return counter.nextAction++; },
         getTokenInfo: async (tick) => (o.tokens || {})[tick] || null,
         getTickerId: async (tick) => ((o.tokens || {})[tick] ? (o.tokens || {})[tick]['TICK_ID'] : null),
-        getAddressBalances: async () => Object.assign({}, state.balances),
+        getAddressBalances: async () => {
+            state.legacyBalanceReads++;
+            return Object.assign({}, state.balances);
+        },
+        getAddressBalancesAtActionBlock: async () => {
+            state.actionBlockBalanceReads++;
+            return Object.assign({}, state.balances);
+        },
         createDebit:  async (ai, tick, amount, address) => { state.debits.push([tick, amount, address]); },
         createCredit: async (ai, tick, amount, address) => { state.credits.push([tick, amount, address]); },
         createEscrow: async () => {},
@@ -256,6 +263,7 @@ function makeCtx(opts){
     };
     const state = {
         credits: [], debits: [], settlements: [], actions: [], mappings: [],
+        legacyBalanceReads: 0, actionBlockBalanceReads: 0,
         balances: o.balances || {},          // tick_id -> amount, for the escrow address
         settled:  new Set(o.settled || []),
         // The applied SOURCE LEGS, '<src_chain>:<src_action_index>', the second idempotency key

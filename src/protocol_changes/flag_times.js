@@ -41,22 +41,11 @@ const VM_BANNED_ASYNC_MAINNET_TIME = 1786060800;
 // fleet on the first fee-bearing LTC/DOGE action after the earlier timestamp.
 const NATIVE_FEE_PRICE_TIME_GATE_MAINNET_TIME = 1786060800;
 
-// Mainnet arm for UNCAPPED_MAX_SUPPLY_ZERO. 9999999999 (year 2286) is the
-// house UNARMED sentinel, the same one price_pair_activation.js uses: the operator
-// ratified the PRODUCT direction (MAX_SUPPLY=0 stays the uncapped sentinel) on
-// 2026-08-11 but has NOT yet minted the mainnet flag-day the rule switches on, and a
-// loosening cannot be armed at a guessed value. Arming it is a one-line edit of this
-// constant; until then the rule is inert on mainnet and live from genesis on
-// testnet/regtest. Do NOT arm it at the 2026-08-07 contract-era anchor: that date is
-// already past, and a loosening with a retroactive boundary makes a from-genesis
-// replay accept mints the live fleet rejected.
-//
-// This is the ONE gate the 2026-09-09 genesis-arm ruling deliberately keeps on a future
-// instant. Its siblings arm at 0 because the action types they touch have no mainnet
-// history at all; this rule touches MAX_SUPPLY=0, which about 168,000 mainnet ISSUEs
-// carry (124,158 of BTC's 124,160 and all 43,934 of DOGE's, measured 2026-09-09), so a
-// genesis arm would reinterpret every one of them. The instant is T, the mainnet launch
-// instant, and only the operator names it.
+// Mainnet is armed from genesis (0), matching testnet and regtest, under the
+// 2026-11-30 operator ruling that every activation except the launch gate is active.
+// MAX_SUPPLY=0 remains the uncapped sentinel ratified on 2026-08-11. About 168,000
+// historic mainnet ISSUEs carry that value. The mandatory mainnet reindex re-evaluates
+// them under the rule, and any changed verdict goes to the operator for a ruling.
 const UNCAPPED_MAX_SUPPLY_ZERO_MAINNET_TIME = 0;
 
 // Mainnet arm for CROSS_SETTLE_PER_BLOCK_CAP. ARMED AT GENESIS (0) by the operator's
@@ -103,8 +92,8 @@ const BATCH_ROOT_SUB_INDEX_MAINNET_TIME = 0;
 // 43,934 DOGE ISSUEs, no LTC actions, measured read-only on the mainnet replicas
 // 2026-09-09), so no stored mint window has ever opened for an inherited value to fall
 // behind. The from-genesis OLD-vs-ON replay witness per chain is what settles that
-// rather than this reasoning: if it turns up an ISSUE whose verdict moves, this constant
-// goes back to a future instant beside UNCAPPED_MAX_SUPPLY_ZERO.
+// rather than this reasoning; any ISSUE whose verdict moves goes to the operator for
+// a ruling under the genesis-active policy.
 const ISSUE_INHERITED_MINT_WINDOW_MAINNET_TIME = 0;
 
 // Testnet: ARMED (operator remedy ruling 2026-08-22, pre-launch) at 1787961600 =
@@ -282,6 +271,12 @@ const SLASH_ATTEST_MULTIROUND_EXEMPT_TESTNET_TIME = 1791804379;
 // inert, testnet is armed at 2026-10-18T06:00Z (the v0.24.0 cut), and regtest is set on the row.
 const HOST_CALL_BOUNDS_MAINNET_TIME = 0;
 const HOST_CALL_BOUNDS_TESTNET_TIME = 1792303200;
+// Mirrors the VM's regtest-only gateway value hardening gates. Live networks
+// remain unarmed until a coordinated release chooses their activation times.
+const GATEWAY_OWN_KEY_MAINNET_TIME = UNARMED;
+const GATEWAY_OWN_KEY_TESTNET_TIME = UNARMED;
+const ATTEST_REQUEST_BYTES_MAINNET_TIME = UNARMED;
+const ATTEST_REQUEST_BYTES_TESTNET_TIME = UNARMED;
 // Mirrors xchain-vm PER_ELEMENT_METER_ACTIVATION, whose null is UNARMED here: mainnet stays
 // inert, testnet is armed at 2026-10-18T06:00Z (the v0.24.0 cut), and regtest is set on the row.
 const PER_ELEMENT_METER_MAINNET_TIME = 0;
@@ -367,6 +362,10 @@ module.exports = {
     SLASH_ATTEST_MULTIROUND_EXEMPT_TESTNET_TIME,
     HOST_CALL_BOUNDS_MAINNET_TIME,
     HOST_CALL_BOUNDS_TESTNET_TIME,
+    GATEWAY_OWN_KEY_MAINNET_TIME,
+    GATEWAY_OWN_KEY_TESTNET_TIME,
+    ATTEST_REQUEST_BYTES_MAINNET_TIME,
+    ATTEST_REQUEST_BYTES_TESTNET_TIME,
     PER_ELEMENT_METER_MAINNET_TIME,
     PER_ELEMENT_METER_TESTNET_TIME,
     STRING_RESULT_METER_MAINNET_TIME,

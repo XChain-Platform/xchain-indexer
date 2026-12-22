@@ -36,6 +36,18 @@ const gateRegistry = require('../../consensus/gate_registry');
 const { readTickListPolicy, isAddressAllowedByTickPolicy } = require('./tick_list_policy');
 const LIST_EDIT_RESOLUTION_KEY = 'list_edit_resolution_activation.LIST_EDIT_RESOLUTION_ACTIVATION';
 const TOKEN_POLICY_INHERITANCE_KEY = 'token_policy_activation.TOKEN_POLICY_INHERITANCE_ACTIVATION';
+function buildAddressBalances(util, credits, debits){
+    let balances = {};
+    for(let tick_id in credits){
+        let credit = credits[tick_id],
+            debit = (!util.isNull(debits[tick_id])) ? debits[tick_id] : 0,
+            balance = null;
+        try { balance = util.bcsub(credit, debit, 18); }
+        catch(err){ balance = util.bcadd(0, 0, 18); }
+        if(util.isNumeric(balance)) balances[tick_id] = balance;
+    }
+    return balances;
+}
 
 module.exports = {
 
@@ -103,7 +115,6 @@ module.exports = {
             this.getAddressCreditDebit('credits', address_id, null, block_index, action_index, tick_id),
             this.getAddressCreditDebit('debits',  address_id, null, block_index, action_index, tick_id)
         ]);
-        let balances = {}; // Object to store tick_id/balance
         // Build out balances (credits - debits).
         // Compute at full (18-decimal) precision rather than the token's own
         // precision: rounding here per-address causes sum-of-rounded-balances
@@ -113,27 +124,27 @@ module.exports = {
         // DECIMAL(60, decimals) cast rounds the aggregate sum the same way on
         // both sides, so as long as per-address balances stay exact, both
         // paths agree.
-        for(let tick_id in credits){
-            let credit  = credits[tick_id];
-            let debit   = (!this.util.isNull(debits[tick_id])) ? debits[tick_id] : 0;
-            let balance = null;
-            try {
-                balance = this.util.bcsub(credit, debit, 18);
-            } catch(err){
-                balance = this.util.bcadd(0, 0, 18);
-            }
-            // Pass forward any numeric values (including 0 balance)
-            if(this.util.isNumeric(balance))
-                balances[tick_id] = balance;
-        }
-        return balances;
+        return buildAddressBalances(this.util, credits, debits);
+    },
+
+    // Bridge escrow balance through an inclusive actions.block_index bound. Synthetic
+    // settle actions have no transaction row, so the legacy transaction bound omits them.
+    async getAddressBalancesAtActionBlock(address, tick_id, block_index){
+        let type = typeof address, address_id = null;
+        if(type==='number' && this.util.isNumeric(address)) address_id = address;
+        if(type==='string') address_id = await this.createAddress(address);
+        let [credits, debits] = await Promise.all([
+            this.getAddressCreditDebit('credits', address_id, null, block_index, null, tick_id, true),
+            this.getAddressCreditDebit('debits',  address_id, null, block_index, null, tick_id, true)
+        ]);
+        return buildAddressBalances(this.util, credits, debits);
     },
 
     // Handle getting token info (supply, price, etc) and updating the `tokens` table.
     // Forward ISSUE actions write token metadata through createToken and defer supply to
     // the block refresh. Synthetic ownership transfers only write an ISSUE row, so keep
     // that projection current without re-running the full-history supply aggregates.
-    async updateTokenInfo(tick, refreshSupply=true){
+    async updateTokenInfo(tick, refreshSupply=true, replayBlockIndex=null){
         if(!refreshSupply){
             let tick_id = await this.createTicker(tick);
             let rows = await this.doQuery(`SELECT
@@ -159,7 +170,7 @@ module.exports = {
         }
         // createTicker and getTokenInfo are independent; run them concurrently.
         // tick_id is unused here - createToken calls createTicker internally.
-        const [, data] = await Promise.all([this.createTicker(tick), this.getTokenInfo(tick)]);
+        const [, data] = await Promise.all([this.createTicker(tick), this.getTokenInfo(tick, replayBlockIndex)]);
         // Update the record in `tokens` table
         if(data)
             await this.createToken(data);

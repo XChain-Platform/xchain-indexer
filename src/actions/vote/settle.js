@@ -28,7 +28,7 @@ const { logField } = require('../../util/log_field.js');
 
 // VOTE v0 phase - settlement: stamp the status, write the poll row when valid, lock the
 // creator's combined GAS hold and record the action mappings.
-async function settleCreatePoll(data, error, deposit){
+async function settleCreatePoll(data, error, deposit, guardFee){
     let gas = this.config['GAS'];
 
     // Determine final status
@@ -57,6 +57,8 @@ async function settleCreatePoll(data, error, deposit){
         this.util.addAddressTicker(data['SOURCE'], gas);
         let debits  = [[gas, lockTotal, data['SOURCE']]];
         let escrows = [[gas, lockTotal, data['SOURCE']]];
+        if(this.util.bcgt(guardFee || 0, 0))
+            this.util.billGuardGas(debits, gas, guardFee, data['SOURCE'], data);
         await this.util.processTransactionLedgerChanges(this.indexerDb, data, [], debits, escrows);
         let tickers   = this.util.getTickersList(),
             addresses = Object.keys(this.util.getAddressesList());

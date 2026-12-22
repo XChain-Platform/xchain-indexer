@@ -74,6 +74,10 @@ const {
     SLASH_ATTEST_MULTIROUND_EXEMPT_TESTNET_TIME,
     HOST_CALL_BOUNDS_MAINNET_TIME,
     HOST_CALL_BOUNDS_TESTNET_TIME,
+    GATEWAY_OWN_KEY_MAINNET_TIME,
+    GATEWAY_OWN_KEY_TESTNET_TIME,
+    ATTEST_REQUEST_BYTES_MAINNET_TIME,
+    ATTEST_REQUEST_BYTES_TESTNET_TIME,
     PER_ELEMENT_METER_MAINNET_TIME,
     PER_ELEMENT_METER_TESTNET_TIME,
     STRING_RESULT_METER_MAINNET_TIME,
@@ -149,6 +153,10 @@ addGate('protocol_changes.SLASH_ATTEST_MULTIROUND_EXEMPT_MAINNET_TIME', 'constan
 addGate('protocol_changes.SLASH_ATTEST_MULTIROUND_EXEMPT_TESTNET_TIME', 'constant', SLASH_ATTEST_MULTIROUND_EXEMPT_TESTNET_TIME);
 addGate('protocol_changes.HOST_CALL_BOUNDS_MAINNET_TIME', 'constant', HOST_CALL_BOUNDS_MAINNET_TIME);
 addGate('protocol_changes.HOST_CALL_BOUNDS_TESTNET_TIME', 'constant', HOST_CALL_BOUNDS_TESTNET_TIME);
+addGate('protocol_changes.GATEWAY_OWN_KEY_MAINNET_TIME', 'constant', GATEWAY_OWN_KEY_MAINNET_TIME);
+addGate('protocol_changes.GATEWAY_OWN_KEY_TESTNET_TIME', 'constant', GATEWAY_OWN_KEY_TESTNET_TIME);
+addGate('protocol_changes.ATTEST_REQUEST_BYTES_MAINNET_TIME', 'constant', ATTEST_REQUEST_BYTES_MAINNET_TIME);
+addGate('protocol_changes.ATTEST_REQUEST_BYTES_TESTNET_TIME', 'constant', ATTEST_REQUEST_BYTES_TESTNET_TIME);
 addGate('protocol_changes.PER_ELEMENT_METER_MAINNET_TIME', 'constant', PER_ELEMENT_METER_MAINNET_TIME);
 addGate('protocol_changes.PER_ELEMENT_METER_TESTNET_TIME', 'constant', PER_ELEMENT_METER_TESTNET_TIME);
 addGate('protocol_changes.STRING_RESULT_METER_MAINNET_TIME', 'constant', STRING_RESULT_METER_MAINNET_TIME);
@@ -200,5 +208,19 @@ addGate('nested_execute_gas_sum_activation.NESTED_EXECUTE_GAS_SUM_ACTIVATION', '
     'LTC:testnet': 4927400,
     'DOGE:testnet': 68005165,
     testnet: UNARMED,
+    regtest: 0,
+});
+
+// Keep one live contract delegation per (target, source, tick) slot and retire that
+// delegation with the slot's final stake. Public networks stay unarmed until release.
+addGate('contract_delegation_slot_bound_activation.CONTRACT_DELEGATION_SLOT_BOUND_ACTIVATION', 'height', {
+    mainnet: UNARMED,
+    'BTC:mainnet': UNARMED,
+    'LTC:mainnet': UNARMED,
+    'DOGE:mainnet': UNARMED,
+    testnet: UNARMED,
+    'BTC:testnet': UNARMED,
+    'LTC:testnet': UNARMED,
+    'DOGE:testnet': UNARMED,
     regtest: 0,
 });

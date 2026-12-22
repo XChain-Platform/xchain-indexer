@@ -91,6 +91,17 @@ describe('rollback stats refresh @regression @tier1', function(){
         assert.strictEqual(db.suppressIndexIdCreation, false);
     });
 
+    it('passes the rollback height to the affected-entity collector', async function(){
+        const order = [];
+        const { rollback } = makeRollback(order);
+
+        await rollback.rollback(100);
+
+        // The collector reads the ISSUE replay gate at this height; a missing height
+        // reads the gate as inactive and silently keeps the legacy query.
+        assert.deepStrictEqual(rollback.collectAffectedEntities.firstCall.args, [SCOPE.firstActionIndex, 100]);
+    });
+
     it('restores index id creation suppression after a stats apply throws', async function(){
         const order = [];
         const { rollback, db } = makeRollback(order);

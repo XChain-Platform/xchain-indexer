@@ -18,6 +18,7 @@ process.env.INDEXER_NETWORK = 'regtest';
 const assert = require('assert');
 const sinon  = require('sinon');
 const { createBaseData, createTokenInfo } = require('../../../../fixtures/mocks');
+const { stubGate } = require('../../../../helpers/gate_modules.js');
 const {
     BLOCK_TIME, makeOrderInfo, makeMatchInfo, useOrderMatchHarness,
 } = require('./helpers/order_match_harness.js');
@@ -26,6 +27,7 @@ const {
 // the names the test bodies use.
 let indexer, orderMatch;
 const bind = (h) => { ({ indexer, orderMatch } = h); };
+const RESIDUAL_GATE = 'order_complete_residual_refund_activation.ORDER_COMPLETE_RESIDUAL_REFUND_ACTIVATION';
 
 // ─── Full fill ────────────────────────────────────────────────────────
 
@@ -80,6 +82,47 @@ describe('Order_Match action handler @regression @tier2', function () {
         sinon.assert.calledOnce(indexer.indexerDb.createOrderMatch);
         // At least one createOrderStatus call for the match side becoming complete
         sinon.assert.called(indexer.indexerDb.createOrderStatus);
+    });
+});
+
+describe('Order_Match action handler @regression @tier2', function () {
+    useOrderMatchHarness(bind);
+
+    async function settlePriceImprovement(){
+        const orderInfo = makeOrderInfo({
+            GIVE_REMAINING: '100', GET_REMAINING: '100', GIVE_PRICE: '1', GET_PRICE: '1',
+        });
+        const matchInfo = makeMatchInfo({
+            GIVE_REMAINING: '100', GET_REMAINING: '50', GET_PRICE: '0.5',
+        });
+        const order = { GIVE_REMAINING: '100', GET_REMAINING: '100' };
+        const match = { GIVE_REMAINING: '100', GET_REMAINING: '50' };
+        const batches = [];
+        sinon.stub(indexer.util, 'processTransactionLedgerChanges')
+            .callsFake(async (_db, _data, credits, _debits, escrows) => batches.push({ credits, escrows }));
+        const data = createBaseData({ ACTION: 'ORDER_MATCH', BLOCK_INDEX: 200, BLOCK_TIME });
+        await orderMatch.settleFill(data, orderInfo, matchInfo, order, match,
+            { give_amount: '50', get_amount: '100', giveDecimals: 8, getDecimals: 8 });
+        return { orderInfo, batches };
+    }
+
+    it('refunds the unused GIVE escrow when GET exhaustion completes an order', async function () {
+        const { orderInfo, batches } = await settlePriceImprovement();
+        const refundCredit = batches[0].credits.find((row) => row[0] === orderInfo['GIVE_TICK'] &&
+            String(row[1]) === '50' && row[2] === orderInfo['SOURCE']);
+        const refundEscrow = batches[0].escrows.find((row) => row[0] === orderInfo['GIVE_TICK'] &&
+            String(row[1]) === '-50' && row[2] === orderInfo['SOURCE']);
+        assert.ok(refundCredit, 'the residual must return to the order source');
+        assert.ok(refundEscrow, 'the same residual must leave escrow');
+    });
+
+    it('keeps the legacy rows below the residual-refund gate', async function () {
+        stubGate(sinon, RESIDUAL_GATE, false);
+        const { orderInfo, batches } = await settlePriceImprovement();
+        assert.ok(!batches[0].credits.some((row) => row[0] === orderInfo['GIVE_TICK'] &&
+            String(row[1]) === '50' && row[2] === orderInfo['SOURCE']));
+        assert.ok(!batches[0].escrows.some((row) => row[0] === orderInfo['GIVE_TICK'] &&
+            String(row[1]) === '-50' && row[2] === orderInfo['SOURCE']));
     });
 });
 

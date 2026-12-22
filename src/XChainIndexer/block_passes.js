@@ -28,6 +28,7 @@ const anchorRewardDerive = require('../consensus/anchor_reward_derive.js');
 const listShareSettle    = require('../consensus/list_share_settle.js');
 const bridgeSettle       = require('../consensus/bridge_settle.js');
 const rollcallClose      = require('../consensus/rollcall_close.js');
+const ownershipEscrow    = require('../consensus/ownership_escrow_plan.js');
 const gateRegistry       = require('../consensus/gate_registry.js');
 const { prelaunchAdmits } = require('../consensus/gates/mainnet_launch_gate.js');
 const { admittedTransactions } = require('./block_admission.js');
@@ -58,6 +59,10 @@ module.exports = {
         // real transaction, so they take the lowest action indexes in the block.
         // No-op on every other block. See genesis.js.
         await this.genesis.inject(blockToParse, blockTime);
+
+        // Reconcile legacy ownership offers before this block can match or pay one.
+        await ownershipEscrow.reconcileOwnershipEscrowAtActivation(
+            this.actions, this.indexerDb, this.config, blockToParse, blockTime);
 
         // Materialize any DELEGATE v1 signing-key rotation whose activation delay
         // has elapsed onto the contract_stakes rows it governs, BEFORE this

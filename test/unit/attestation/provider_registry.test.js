@@ -63,6 +63,11 @@ describe('ProviderRegistry @regression @tier2', function () {
             assert.deepStrictEqual(r.getDeadlineWindows(), { http_get: 100, llm: 20 });
         });
 
+        it('getRequestByteLimits exposes the per-provider payload ceilings', function () {
+            const r = new ProviderRegistry();
+            assert.deepStrictEqual(r.getRequestByteLimits(), { http_get: 2048, llm: 8192 });
+        });
+
         it('an empty / non-object config resolves to DEFAULTS unchanged', function () {
             for (const cfg of [undefined, null, {}, { ATTESTATION: {} }, { ATTESTATION: { PROVIDERS: null } }, { ATTESTATION: { PROVIDERS: 'x' } }]) {
                 const r = new ProviderRegistry(cfg);
@@ -92,6 +97,7 @@ describe('ProviderRegistry @regression @tier2', function () {
             assert.strictEqual(r.isPayloadSizeAllowed('weather', 512), true);
             assert.strictEqual(r.isPayloadSizeAllowed('weather', 513), false);
             assert.deepStrictEqual(r.getDeadlineWindows().weather, 10);
+            assert.deepStrictEqual(r.getRequestByteLimits().weather, 512);
         });
 
         it('REPLACES a default definition wholesale (no stale field merge)', function () {

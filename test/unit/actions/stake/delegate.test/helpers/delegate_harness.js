@@ -47,7 +47,7 @@ function addDelegateStubs(db) {
     const delegationsMixin = require('../../../../../../src/db/delegations');
     for(const m of ['hasActiveContractStakeForDelegation', 'isSigningPubkeyUsedByContractStake',
                     'isSigningPubkeyUsedByContractDelegation', 'hasActiveContractDelegation',
-                    'deactivateContractDelegation'])
+                    'deactivateContractDelegation', 'retireSupersededContractDelegations'])
         db[m] = delegationsMixin[m].bind(db);
 }
 

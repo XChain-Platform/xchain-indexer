@@ -83,6 +83,8 @@ async function runMint({ destination }) {
         updateTokens:                async () => {},
         getAddressBalances:                  async () => [],
         getTickerId:                         async () => null,
+        // No address here has a controller, so the account guard finds nothing to run.
+        getAddressId:                        async () => null,
         getEffectiveTokenControllerForGuard: async () => null,
         // Mirrors the real db.resolveAddressRef contract: a canonical ^<digits>
         // reference that EXISTS resolves to its canonical address; anything else

@@ -224,6 +224,22 @@ describe('Xexec (XEXEC) @regression @tier3', function () {
         assert.strictEqual(payloadB64, '');
     });
 
+    it('an activated VM oversize flag becomes payload_too_large and keeps target state', async function () {
+        sinon.stub(ed25519, 'verify').returns(true);
+        executeStub.parse.callsFake(async (params, data) => {
+            data['STATUS'] = 'valid';
+            data['VM_RETURN_VALUE'] = null;
+            data['VM_RETURN_OVERSIZE'] = true;
+            data['VM_GAS_BILLED'] = 1;
+        });
+        await handler.parse(null, Object.assign(ctx(), { CALL: makeDispatch() }), null);
+        assert.ok(indexer.indexerDb.releaseSavepoint.calledOnce, 'state changes stand');
+        assert.ok(indexer.indexerDb.rollbackToSavepoint.notCalled, 'successful target is not rolled back');
+        const [, , , status, payloadB64] = indexer.indexerDb.recordCrossChainCallExecution.firstCall.args;
+        assert.strictEqual(status, 'payload_too_large');
+        assert.strictEqual(payloadB64, '');
+    });
+
     it('a garbage-then-valid duplicate for one signer still injects (seen marked AFTER verify; hub/SDK parity)', async function () {
         // Two equal-weight validators: 3*tally > 2*S needs BOTH (3*100 = 300 <= 400).
         // Prepend an INVALID entry for B before its genuine one: marking "seen" on

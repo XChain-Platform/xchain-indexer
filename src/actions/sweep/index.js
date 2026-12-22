@@ -36,6 +36,7 @@ const validatePart        = require('./validate.js');
 const feesPart            = require('./fees.js');
 const controllerGuardPart = require('./controller_guard.js');
 const settlePart          = require('./settle.js');
+const { blockedSweepBalanceTickIds } = require('./tick_policy.js');
 
 const { getLogger } = require('../../observability/index.js');
 const { logField } = require('../../util/log_field.js');
@@ -86,6 +87,10 @@ class Sweep {
         // SOURCE sleep and MEMO checks (sweep/validate.js)
         error = await this.validateSweepGeneral(data, error);
 
+        // At the policy gate, keep disallowed balances at SOURCE while the remaining
+        // balances and selected resources continue through the SWEEP.
+        state.blockedBalanceTickIds = await blockedSweepBalanceTickIds(this, data, state, error);
+
         // Price the FEE, then validate and reserve its payment (sweep/fees.js)
         await this.priceSweepFee(data, state);
 
@@ -94,9 +99,10 @@ class Sweep {
             error = 'invalid: SWEEP (too many legs)';
         error = await this.validateSweepFeePayment(data, state, error);
 
-        // Controller guards on the swept balances, then ownerships (sweep/controller_guard.js)
+        // Controller guards on swept balances, ownerships and selected market escrows
         error = await this.guardSweptBalances(data, state, error);
         error = await this.guardSweptOwnerships(data, state, error);
+        error = await this.guardSweptEscrows(data, state, error);
 
         // Determine final status
         let status = (error) ? error : 'valid';
@@ -150,7 +156,12 @@ class Sweep {
         let gasInfo  = await this.indexerDb.getTokenInfo(gasTick, data['BLOCK_INDEX'], data['ACTION_INDEX']);
         let guardFee = 0;
 
-        return { balances, preferences, ownerships, escrowed, fees, resolveTicker, gasTick, gasInfo, guardFee };
+        let tickPolicyCache = new Map();
+        let blockedBalanceTickIds = new Set();
+        return {
+            balances, preferences, ownerships, escrowed, fees, resolveTicker,
+            gasTick, gasInfo, guardFee, tickPolicyCache, blockedBalanceTickIds
+        };
     }
 }
 

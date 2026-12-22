@@ -15,7 +15,7 @@
 'use strict';
 
 const decimal = require('./decimal.js');
-const { deleteStatsCounts, deleteStatsMembers } = require('./rows.js');
+const { SHARED_BUCKET_OWNERS, deleteStatsCounts, deleteStatsMembers } = require('./rows.js');
 
 function marks(length){
     return new Array(length).fill('?').join(',');
@@ -65,8 +65,16 @@ function combineDeltas(deltas){
     return combined;
 }
 
+function requireOwnedBuckets(scope, buckets){
+    const owners = SHARED_BUCKET_OWNERS[scope];
+    if(!owners) return;
+    for(const bucket of buckets) if(!Object.prototype.hasOwnProperty.call(owners, bucket))
+        throw new Error('Stats bucket ' + scope + '/' + bucket + ' names no owner in SHARED_BUCKET_OWNERS');
+}
+
 async function replaceCounts(db, scope, buckets, rows, block){
     if(buckets.length === 0) return;
+    requireOwnedBuckets(scope, buckets);
     await deleteStatsCounts(db, scope, buckets);
     if(rows.length === 0) return;
     const tuple = '(?,?,?,?,?)';
@@ -197,6 +205,7 @@ async function writeMembers(db, scope, changed, block){
 }
 
 async function applyMembers(db, scope, rows, block){
+    if(SHARED_BUCKET_OWNERS[scope]) throw new Error('Stats members need a scope of their own, not ' + scope);
     const requested = memberRows(rows).map(([id, row]) => [id, normalizeMember(id, row)])
         .sort((a, b) => a[0].localeCompare(b[0], undefined, { numeric: true }));
     const old = await readMembers(db, scope, requested.map(item => item[0]));

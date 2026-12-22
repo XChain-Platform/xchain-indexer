@@ -57,6 +57,16 @@
       "hash": "632a196da8f5e02efd9c66129b84085e3875832b0ac84a16b40475fd2d1ce813",
       "twins": []
     },
+    "consensus/order_residual_refund_gate": {
+      "path": "src/consensus/order_residual_refund_gate.js",
+      "hash": "051ec055758edc461e9a0a002bbcb6726d34aca56c4eb419b66e574619fff9d4",
+      "twins": []
+    },
+    "consensus/ownership_escrow_gate": {
+      "path": "src/consensus/ownership_escrow_gate.js",
+      "hash": "86cf4977d243f2c11a53b9bbd87202ba00767d84c3c8d528df3477e6f340b2d4",
+      "twins": []
+    },
     "consensus_rules_digest": {
       "path": "src/consensus_rules_digest.js",
       "hash": "e0d086863cc2b50f13063b11c576dea54d86a3ee5ab0833774bec33141383dd0",
@@ -132,7 +142,7 @@
     },
     "protocol_changes": {
       "path": "src/protocol_changes.js",
-      "hash": "8c70b216851868da195f0afc4f765acf275785c6489412c8208decaf194f2cae",
+      "hash": "728221cd0f1d7f1b3a1c646bf3a8e53ecc99d6943d261f4d9cfd0486d3949e46",
       "twins": [],
       "note": "ACTION_ADMISSION_DISPATCHED_ONLY coverage: dispatched-only ACTION admission @regression @tier1"
     },
@@ -2331,6 +2341,27 @@
       "to": "e0d086863cc2b50f13063b11c576dea54d86a3ee5ab0833774bec33141383dd0",
       "reason": "append attest chain response activation to the shared rules digest",
       "date": "2026-12-09"
+    },
+    {
+      "id": "protocol_changes",
+      "from": "8c70b216851868da195f0afc4f765acf275785c6489412c8208decaf194f2cae",
+      "to": "728221cd0f1d7f1b3a1c646bf3a8e53ecc99d6943d261f4d9cfd0486d3949e46",
+      "reason": "register the unarmed gates of the eighth part file and their exported flag times",
+      "date": "2026-12-22"
+    },
+    {
+      "id": "consensus/order_residual_refund_gate",
+      "from": null,
+      "to": "051ec055758edc461e9a0a002bbcb6726d34aca56c4eb419b66e574619fff9d4",
+      "reason": "pin the order residual refund gate",
+      "date": "2026-12-22"
+    },
+    {
+      "id": "consensus/ownership_escrow_gate",
+      "from": null,
+      "to": "86cf4977d243f2c11a53b9bbd87202ba00767d84c3c8d528df3477e6f340b2d4",
+      "reason": "pin the ownership escrow holder gate",
+      "date": "2026-12-22"
     }
   ]
 }

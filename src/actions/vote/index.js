@@ -126,7 +126,22 @@ class Vote {
         // The same rule for every other column the poll row and its finalize write, in the same position.
         error = columnFit.validateCreateStorable.call(this, data, error);
 
-        await settle.settleCreatePoll.call(this, data, error, depositCheck.deposit);
+        // The deposit and callback escrow leave the creator's balance; a poll holding neither
+        // gives up nothing and is not asked about.
+        let guardFee = 0;
+        let held = error ? 0 : this.util.bcadd(depositCheck.deposit, data['GAS_ESCROW'], 8);
+        if(!error && this.util.bcgt(held, 0)){
+            let address = await this.util.maybeRunFullControlAddressGuard(this.actions, this.indexerDb, {
+                actionType: 'VOTE', actionClass: 'stake', tick: this.config['GAS'],
+                from: data['SOURCE'], to: '', amount: held, data: data, gasSpend: held
+            });
+            if(address.error)
+                error = 'invalid: ' + address.error;
+            else
+                guardFee = address.guardFee;
+        }
+
+        await settle.settleCreatePoll.call(this, data, error, depositCheck.deposit, guardFee);
     }
 
     // VOTE v1 - cast ballot

@@ -262,6 +262,9 @@ class Unstake {
             await this.sweepContractStake(data, totalAmount, requestedAmount,
                 tickDecimals, activationDelay, sourceId);
 
+        if(status === 'valid')
+            await this.retireUnbackedContractDelegation(data, sourceId, activationDelay);
+
         await this.journalRotatedContractRows(data, status, contractStake, requestedAmount !== null);
 
         // Tickers/addresses tracking (no credits/debits at unstake time; funds are released by block-end sweep)

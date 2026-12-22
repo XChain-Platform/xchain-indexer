@@ -28,17 +28,19 @@
 
 const { canonicalBlockHeight } = require('../../hub/hub_db_sync/apply/canonical_height.js');
 const { getLogger } = require('../../observability/index.js');
+const gateRegistry = require('../gate_registry.js');
 
 const CAPABILITY_PROOF_DEFERRED = 'CAPABILITY_PROOF_DEFERRED';
+const COVERAGE_FAIL_CLOSED_KEY =
+    'capability_coverage_fail_closed_activation.CAPABILITY_COVERAGE_FAIL_CLOSED_ACTIVATION';
 
 // Stake-checked capabilities the hub's coverage watermark covers: an unmirrored row reads as
 // stake 0 and the ATTEST or PRICE verdict is terminal, so an uncovered read waits instead.
 const COVERAGE_CAPABILITIES = new Set(['attestation', 'price']);
 
-// The longest one coverage stall may hold reads before they take the verdict path with an
-// alarm, so a misbehaving hub can never stall this node for good. Node-local, and under the
-// default proof-wait grace (twice the 900 s barrier hold ceiling), so the hold lapses before
-// the stall wedges, since the restart a wedge earns would reset this in-memory clock.
+// The node-local alarm threshold for one coverage stall. Above the fail-closed activation it
+// never releases a read; existing wedge-once and readiness handling own the liveness failure.
+// Below activation it remains the legacy lapse boundary byte for byte.
 const COVERAGE_HOLD_MAX_MS = 15 * 60 * 1000;
 
 // Hold while an advertising hub has not covered the anchor (above its entry, or no entry).
@@ -79,16 +81,43 @@ function coverageHoldWithinBound(sync, anchor, now){
     return false;
 }
 
+// Record one post-activation coverage stall and raise one alarm after the diagnostic bound.
+// Elapsed time can change only the alarm latch, never whether the read stays held.
+function noteFailClosedCoverageHold(sync, anchor, now){
+    let covered = sync.capabilityCoverageHeight();
+    let reached = h => covered !== null && covered >= h;
+    let hold = sync._coverageHold;
+    if(!hold || reached(hold.anchor)) hold = { since: now, anchor: anchor, alarmed: false };
+    hold.anchor = Math.max(hold.anchor, anchor);
+    if(!hold.alarmed && now - hold.since >= COVERAGE_HOLD_MAX_MS){
+        hold.alarmed = true;
+        getLogger().error('HubDbSync: capability coverage hold remains fail-closed after ' +
+            Math.round((now - hold.since) / 1000) + 's, with the hub coverage at ' +
+            (covered === null ? 'none' : covered) + ' below anchor ' + hold.anchor +
+            '. The block keeps deferring until capability coverage reaches the anchor.');
+    }
+    sync._coverageHold = hold;
+}
+
 /**
  * @param {object|null} sync the HubDbSync client, or null when this node mirrors nothing
  * @param {string} capability the capability the read resolves
  * @param {number|string} snapshotBlock the BTC snapshot_block the read keys on
+ * @param {number|string} blockIndex the processing chain block that selects the activation
  * @returns {boolean} true when the read must not run yet
  */
-function capabilityReadHeld(sync, capability, snapshotBlock){
+function capabilityReadHeld(sync, capability, snapshotBlock, blockIndex){
     if(!sync || !sync.enabled) return false;
-    if(capabilityCoverageShort(sync, capability, snapshotBlock)
-       && coverageHoldWithinBound(sync, canonicalBlockHeight(snapshotBlock), Date.now())) return true;
+    if(capabilityCoverageShort(sync, capability, snapshotBlock)){
+        let anchor = canonicalBlockHeight(snapshotBlock);
+        let failClosed = gateRegistry.activeAt(COVERAGE_FAIL_CLOSED_KEY,
+            sync.network, sync.coin, blockIndex == null ? 0 : blockIndex, null);
+        if(failClosed){
+            noteFailClosedCoverageHold(sync, anchor, Date.now());
+            return true;
+        }
+        if(coverageHoldWithinBound(sync, anchor, Date.now())) return true;
+    }
     if(sync._capabilityProofOverflow) return true;
     let holds = sync._capabilityProofHolds;
     if(!(holds instanceof Map) || holds.size === 0) return false;

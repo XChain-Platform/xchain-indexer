@@ -42,7 +42,11 @@
 
 const { BS, makeKey, sign, NETWORK, SNAPSHOT, DEST_ADDR, ESCROW_DOGE_ON_BTC, ESCROW_BTC_ON_DOGE, buildProof, makeTransfer, snapshotSet, makeCtx } = require('./bridge_settle.test/helpers/settle_fixtures.js');
 const assert = require('assert');
+const sinon  = require('sinon');
 const eq     = require('../../../src/consensus/equivocation_header.js');
+const { stubGate } = require('../../helpers/gate_modules.js');
+
+const ESCROW_SCOPE_KEY = 'bridge_escrow_release_scope_activation.BRIDGE_ESCROW_RELEASE_SCOPE_ACTIVATION';
 
 describe('bridge_settle: the XBRIDGE settle pass', function(){
     describe('the signed canonical', function(){
@@ -176,6 +180,7 @@ describe('bridge_settle: the XBRIDGE settle pass', function(){
 
 describe('bridge_settle: the XBRIDGE settle pass', function(){
     describe('the OUT leg (this chain releases escrow)', function(){
+        afterEach(function(){ sinon.restore(); });
 
         it('debits the escrow role address and credits the destination', async function(){
             const keys = [makeKey(), makeKey(), makeKey()];
@@ -191,6 +196,23 @@ describe('bridge_settle: the XBRIDGE settle pass', function(){
             assert.strictEqual(res.applied, true, res.reason || '');
             assert.deepStrictEqual(state.debits,  [['XCHAIN', '10.00000000', ESCROW_DOGE_ON_BTC]]);
             assert.deepStrictEqual(state.credits, [['XCHAIN', '10.00000000', DEST_ADDR]]);
+            assert.strictEqual(state.actionBlockBalanceReads, 1);
+            assert.strictEqual(state.legacyBalanceReads, 0);
+        });
+
+        it('keeps the transaction-bounded escrow read below the activation', async function(){
+            stubGate(sinon, ESCROW_SCOPE_KEY, false);
+            const keys = [makeKey(), makeKey(), makeKey()];
+            const row  = makeTransfer(keys, { src_chain: 'DOGE', dest_chain: 'BTC' });
+            const { ctx, state } = makeCtx({
+                coin: 'BTC', validators: snapshotSet(keys),
+                tokens: { XCHAIN: { TICK_ID: 7, DECIMALS: 8, SUPPLY: '100' } },
+                balances: { 7: '50.00000000' }
+            });
+            const res = await BS.applyBridgeTransfer(row, ctx);
+            assert.strictEqual(res.applied, true, res.reason || '');
+            assert.strictEqual(state.actionBlockBalanceReads, 0);
+            assert.strictEqual(state.legacyBalanceReads, 1);
         });
 
         // GUARD 1 of 4: an escrow that would go negative is a protocol violation.

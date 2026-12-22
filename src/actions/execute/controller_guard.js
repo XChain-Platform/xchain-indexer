@@ -192,7 +192,8 @@ async function runGuardVm(ctx, snapshot){
             // read surface.
             attestationData:   null,
             contractStakeData: snapshot.contractStakeData,
-            providerDeadlines: this.providerDeadlineWindows
+            providerDeadlines: this.providerDeadlineWindows,
+            providerRequestBytes: this.providerRequestByteLimits
         });
     } catch(e){
         // A host fault (e.g. permanently broken subprocess executor) must HALT,
@@ -280,6 +281,8 @@ async function evaluateGuard(ctx){
     // action proceeds; a denied action records no ledger change (see caller).
     if(!ctx.vmResult.success)
         return { allow:false, reason:'controller (' + this.util.vmFailureStatus(ctx.vmResult.error) + ')', gasBilled: ctx.gasBilled };
+    if(ctx.vmResult.returnOversize === true)
+        return { allow:false, reason:'controller (return payload too large)', gasBilled: ctx.gasBilled };
 
     let legs = await parseGuardPayoutLegs.call(this, ctx);
     if(legs.deny) return legs.deny;

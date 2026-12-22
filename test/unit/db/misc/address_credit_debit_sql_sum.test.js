@@ -124,4 +124,27 @@ describe('getAddressCreditDebit SQL sum with JS fold fallback @regression @tier1
         assert.ok(Array.isArray(out));
         assert.strictEqual(out.length, 0);
     });
+
+    it('uses the inclusive action block for both the SQL sum and JS fold paths', async function () {
+        const db = makeDb();
+        const dq = stubReads(db, sumRows('1'));
+        await db.getAddressCreditDebit('debits', 22, null, 500, null, 12, true);
+        sinon.assert.calledTwice(dq);
+        for(const call of dq.getCalls()){
+            assert.ok(call.args[0].includes('a1.block_index <= ?'));
+            assert.ok(!call.args[0].includes('t1.block_index < ?'));
+            assert.deepStrictEqual(call.args[1], [22, 500, 12]);
+        }
+    });
+
+    it('the bridge balance reader opts both ledger sides into action block scope', async function () {
+        const db = makeDb();
+        const read = sinon.stub(db, 'getAddressCreditDebit');
+        read.onFirstCall().resolves(Object.assign([], { 11: '5' }));
+        read.onSecondCall().resolves(Object.assign([], { 11: '2' }));
+        const balances = await db.getAddressBalancesAtActionBlock(22, 11, 500);
+        assert.strictEqual(db.util.bcstr(balances[11]), '3');
+        assert.strictEqual(read.callCount, 2);
+        for(const call of read.getCalls()) assert.strictEqual(call.args[6], true);
+    });
 });

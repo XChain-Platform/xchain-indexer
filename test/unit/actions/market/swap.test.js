@@ -393,6 +393,7 @@ describe('Swap action handler @regression @tier2', function () {
 
             assert.strictEqual(data['STATUS'], 'valid');
             sinon.assert.calledOnce(indexer.indexerDb.clearTokenEscrow);
+            sinon.assert.calledWith(indexer.indexerDb.clearTokenEscrow, 'GIVE', 10);
         });
     });
 });

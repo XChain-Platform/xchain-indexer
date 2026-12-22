@@ -18,7 +18,9 @@ process.env.INDEXER_NETWORK = 'regtest';
 const assert = require('assert');
 const sinon  = require('sinon');
 const { createBaseData } = require('../../../../fixtures/mocks');
+const { stubGate } = require('../../../../helpers/gate_modules.js');
 const { makeDispenserInfo, OWNER_ADDR, BUYER_ADDR, BLOCK_TIME, freshDispenseSuite } = require('./helpers/dispense_suite.js');
+const OWNERSHIP_GATE = 'ownership_escrow_holder_activation.OWNERSHIP_ESCROW_HOLDER_ACTIVATION';
 
 // The suite's fixtures. Every same-title block below runs freshSuite before
 // each test, so each test starts from the same fixtures as the rest of the suite.
@@ -102,6 +104,27 @@ describe('Dispense action handler @regression @tier2', function () {
         sinon.assert.called(indexer.indexerDb.clearTokenEscrow);  // ownership transfer path
         sinon.assert.called(indexer.indexerDb.createIssue);
         sinon.assert.notCalled(indexer.indexerDb.createEscrow);   // no balance escrow move
+    });
+
+    it('records an invalid dispense before settlement when another offer holds the gate', async function () {
+        indexer.indexerDb.getDispenserInfo.resolves(makeDispenserInfo({ GIVE_OWNERSHIP: 1 }));
+        indexer.indexerDb.getTokenEscrow.resolves(99);
+        const data = createBaseData({ ACTION: 'DISPENSE', SOURCE: BUYER_ADDR, COIN_AMOUNT: '0.01', BLOCK_TIME });
+        await dispense.parse([], data, false);
+        assert.strictEqual(indexer.indexerDb.createDispense.firstCall.args[0]['STATUS'],
+            'invalid: ownership escrow holder');
+        sinon.assert.notCalled(indexer.indexerDb.createIssue);
+    });
+
+    it('keeps legacy ownership dispense settlement below the holder activation', async function () {
+        stubGate(sinon, OWNERSHIP_GATE, false);
+        indexer.indexerDb.getDispenserInfo.resolves(makeDispenserInfo({ GIVE_OWNERSHIP: 1 }));
+        indexer.indexerDb.getTokenEscrow.resolves(99);
+        const data = createBaseData({ ACTION: 'DISPENSE', SOURCE: BUYER_ADDR, COIN_AMOUNT: '0.01', BLOCK_TIME });
+        await dispense.parse([], data, false);
+        assert.strictEqual(indexer.indexerDb.createDispense.firstCall.args[0]['STATUS'], 'valid');
+        sinon.assert.notCalled(indexer.indexerDb.getTokenEscrow);
+        sinon.assert.calledOnce(indexer.indexerDb.createIssue);
     });
 });
 

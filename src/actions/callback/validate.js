@@ -26,6 +26,7 @@
 const gateRegistry = require('../../consensus/gate_registry');
 
 const CALLBACK_COMPENSATION_KEY = 'callback_compensation_activation.CALLBACK_COMPENSATES_EVERY_DEBITED_HOLDER';
+const SOURCE_PAYOUT_LIST_POLICY_KEY = 'source_payout_list_policy_activation.SOURCE_PAYOUT_LIST_POLICY_ACTIVATION';
 
 // The TICK, ACTION and FORMAT validations.
 async function validateCallbackToken(data, tokenInfo, callbackTokenInfo, error){
@@ -89,6 +90,12 @@ async function validateCallbackState(data, tokenInfo, error){
     // Verify CALLBACK_TICK is not sleeping
     if(!error && await this.indexerDb.isActionAllowed(null, tokenInfo['CALLBACK_TICK'], data['BLOCK_INDEX']) == false)
         error = 'invalid: CALLBACK_TICK (sleeping)';
+
+    // Apply the payout tick's allow and block lists to the address being debited.
+    if(!error && gateRegistry.activeAt(SOURCE_PAYOUT_LIST_POLICY_KEY,
+        this.config['NETWORK'], this.config['COIN'], data['BLOCK_INDEX'], null) &&
+        await this.indexerDb.isActionAllowed(data['SOURCE'], tokenInfo['CALLBACK_TICK'], data['BLOCK_INDEX']) == false)
+        error = 'invalid: SOURCE (not authorized)';
 
     // Verify CALLBACK_BLOCK is less than or equal to current block index
     if(!error && tokenInfo && !this.util.isNull(tokenInfo['CALLBACK_BLOCK']) && tokenInfo['CALLBACK_BLOCK'] > data['BLOCK_INDEX'])
@@ -163,4 +170,23 @@ async function validateCallbackFunding(data, s, error, totalCallbackTickAmount){
     return error;
 }
 
-module.exports = { validateCallbackToken, validateCallbackState, validateCallbackCompensation, validateCallbackFunding };
+// From the full-control gate SOURCE's own `transfer` address controller approves the
+// CALLBACK_TICK total leaving it, once every other check has passed and with the payout and
+// the fee already off the working balances. A recall that pays nobody is not asked about.
+// Sets s.guardFee to the guard gas settlement bills.
+async function guardCallbackPayout(data, s, error, totalCallbackTickAmount){
+    s.guardFee = 0;
+    if(error || !this.util.bcgt(totalCallbackTickAmount, 0))
+        return error;
+    let result = await this.util.maybeRunFullControlAddressGuard(this.actions, this.indexerDb, {
+        actionType: 'CALLBACK', actionClass: 'transfer', tick: s.tokenInfo['CALLBACK_TICK'],
+        from: data['SOURCE'], to: '', amount: totalCallbackTickAmount, data: data,
+        gasBalances: s.balances
+    });
+    if(result.error)
+        return 'invalid: ' + result.error;
+    s.guardFee = result.guardFee;
+    return error;
+}
+
+module.exports = { validateCallbackToken, validateCallbackState, validateCallbackCompensation, validateCallbackFunding, guardCallbackPayout };

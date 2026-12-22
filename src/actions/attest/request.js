@@ -122,6 +122,9 @@ module.exports = {
 
         error = await this.requestFeeWidthError(data, error);
 
+        let guard = await this.guardRequestFee(data, error, fee.feePresent);
+        error = guard.error;
+
         let status = this.stampRequestStatus(data, error, relayOrigin);
 
         getLogger().info("\t ATTEST v0 : id=" + logField(data['REQUEST_ID'] ? String(data['REQUEST_ID']).substring(0,16) + '...' : '?') +
@@ -135,7 +138,7 @@ module.exports = {
 
         await this.indexerDb.createAttestationRequest(data);
 
-        await this.escrowRequestFee(data, status, fee.feePresent);
+        await this.escrowRequestFee(data, status, fee.feePresent, guard.guardFee);
 
         await this.mapper.createMappings(data);
     },

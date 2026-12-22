@@ -26,6 +26,7 @@ const { toSqlite } = require('../../helpers/sqlMigrationDb.js');
 const Database = require('../../../src/db');
 const Utility = require('../../../src/utility');
 const addressFamily = require('../../../src/stats/families/address.js');
+const { SHARED_BUCKET_OWNERS } = require('../../../src/stats/rows.js');
 
 const SQL_DIR = path.join(__dirname, '..', '..', '..', 'src', 'sql');
 
@@ -1019,6 +1020,34 @@ function assertSnapshotCoverage(venue){
     }
 }
 
+function valueSnapshot(venue){
+    const result = {};
+    for(const [table, rows] of Object.entries(rawDataSnapshot(venue)))
+        result[table] = rows.filter(row => row.scope !== 'meta').map(row => {
+            const value = Object.assign({}, row);
+            delete value.updated_block;
+            if(table === 'stats_counts') delete value.last_index;
+            return value;
+        });
+    return result;
+}
+
+function totals(venue){
+    return venue.sql.rows("SELECT bucket, value FROM stats_counts WHERE scope='total' ORDER BY bucket");
+}
+
+// The acceptance chain has no contract stake or attestation, whose totals need an owner too.
+function seedRemainingTotals(venue, block){
+    addBlock(venue, block);
+    venue.sql.insert('contract_stakes', {
+        action_index: addAction(venue, block, 1, 2, 'STAKE'), source_id: 2, version: 3, signing_pubkey_id: 2,
+        target_contract_index: actionIndex(12, 1), tick_id: 1, amount: '5', status_id: STATUS.valid, block_index: block
+    });
+    venue.sql.insert('attest_validator_stats', {
+        id: 1, validator_pubkey: 'ab', provider_id: 'http_get', fulfilled_count: 1, last_updated_block: block
+    });
+}
+
 describe('stats full-family reorg equivalence @regression @tier1', function(){
     this.timeout(60000);
 
@@ -1074,5 +1103,40 @@ describe('stats full-family reorg equivalence @regression @tier1', function(){
 
     it('keeps one block refresh statement count independent of seeded history', async function(){
         assert.strictEqual(await measuredRefresh(30), await measuredRefresh(3000));
+    });
+});
+
+describe('stats single-family reset @regression @tier1', function(){
+    this.timeout(60000);
+
+    afterEach(function(){
+        delete process.env.XCHAIN_STATS_BACKFILL_BATCH;
+        delete process.env.XCHAIN_STATS_BACKFILL_MS;
+    });
+
+    it('rebuilds each family after its own reset and leaves every other family total in place', async function(){
+        const venue = await buildLive(30);
+        let block = 31;
+        seedRemainingTotals(venue, block);
+        await venue.db.refreshStatsForBlock(block);
+        const owners = SHARED_BUCKET_OWNERS.total;
+        const before = valueSnapshot(venue);
+        const allTotals = totals(venue);
+        assert.deepStrictEqual(allTotals.map(row => row.bucket), Object.keys(owners).sort());
+        process.env.XCHAIN_STATS_BACKFILL_BATCH = '2';
+        process.env.XCHAIN_STATS_BACKFILL_MS = '0';
+        try {
+            for(const name of READY_FAMILIES){
+                await venue.db.restartStatsFamily(name);
+                assert.deepStrictEqual(totals(venue), allTotals.filter(row => owners[row.bucket] !== name), name);
+                block += 1;
+                addBlock(venue, block);
+                await venue.db.refreshStatsForBlock(block);
+                await assertReady(venue, block);
+                assert.deepStrictEqual(valueSnapshot(venue), before, name + ' rebuilt to different values');
+            }
+        } finally {
+            venue.close();
+        }
     });
 });

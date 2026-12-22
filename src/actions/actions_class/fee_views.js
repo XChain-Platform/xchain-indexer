@@ -22,7 +22,7 @@
 
 const { maxPriceAgeSecondsAt } = require('../../utility/price_age/oracle_price_age.js');
 const { isUsableFeeDestination } = require('../../config/fee_destination.js');
-const { normalizeQuoteRequest, batchRequestWire, isIncompleteDryRun,
+const { normalizeQuoteRequest, rawRequestWire, isIncompleteDryRun,
         payloadUnjudgedFields } = require('./quote_answers.js');
 
 // Which database the fee schedule's price read came out of. Resolved exactly the way
@@ -64,13 +64,13 @@ module.exports = {
     // resolved (block hashes cover canonical strings; in-transaction index ids are dense-
     // explicit and roll back), so the gate is about compute, not consensus.
     //
-    // Normalized as dispatch does (normalizeQuoteRequest), so `action` echoes what runs; a BATCH
-    // keeps its literal wire. No action-name refusal: with no deny-list here, a name dispatch
-    // re-splits is exactly what a real broadcast would carry.
+    // Normalized as dispatch does (normalizeQuoteRequest), so `action` echoes what runs; handlers
+    // that inspect raw TX_DATA keep the literal wire. No action-name refusal: with no deny-list
+    // here, a name dispatch re-splits is exactly what a real broadcast would carry.
     async computeFeeQuoteDryRun({ action, params, source, feeOutputs }){
         let rawAction = action, rawParams = params;
         ({ action, params } = normalizeQuoteRequest(this.actionAliases, action, params));
-        let rawData = batchRequestWire(action, rawAction, rawParams);
+        let rawData = rawRequestWire(action, rawAction, rawParams);
 
         let coin           = this.config['COIN'];
         let feeDestination = this.config['ADDRESS'] ? this.config['ADDRESS']['FEE_DESTINATION'] : null;

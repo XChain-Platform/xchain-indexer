@@ -18,9 +18,26 @@
  *
  ********************************************************************/
 
+const gateRegistry = require('../../consensus/gate_registry.js');
+const SLOT_BOUND_GATE =
+    'contract_delegation_slot_bound_activation.CONTRACT_DELEGATION_SLOT_BOUND_ACTIVATION';
+
 // Installed onto Delegate.prototype by index.js; each method runs with `this` bound to
 // the handler, exactly as the class code it came from.
 module.exports = {
+
+    // A replacement takes over only at its activation height. Capping the prior row at
+    // that same height preserves the old signer throughout the activation delay.
+    async retirePreviousContractDelegation(data){
+        if(data['STATUS'] !== 'valid' || !gateRegistry.activeAt(SLOT_BOUND_GATE,
+            this.config['NETWORK'], data['COIN'], data['BLOCK_INDEX'], null)) return;
+        let sourceId = await this.indexerDb.getAddressId(data['SOURCE']);
+        let tickId = await this.indexerDb.getTickerId(data['TICK']);
+        let validId = await this.indexerDb.getStatusId('valid');
+        await this.indexerDb.retireSupersededContractDelegations(
+            data['ACTIVATION_BLOCK'], Number(data['TARGET_CONTRACT_INDEX']), sourceId,
+            tickId, validId, data['ACTION_INDEX']);
+    },
 
     // Mark the contract_delegations row's deactivation_block (BLOCK_INDEX + activation delay)
     async deactivateContractSlot(data){

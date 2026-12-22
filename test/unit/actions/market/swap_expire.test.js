@@ -84,6 +84,15 @@ describe('Swap_Expire action handler @regression @tier2', function () {
         await handler.parse(null, data, null);
         assert.ok(indexer.indexerDb.updateBalances.calledOnce);
     });
+
+    it('releases ownership only for the expiring swap action', async function () {
+        const swapInfo = makeSwapInfo({ GIVE_OWNERSHIP: 1 });
+        indexer.indexerDb.getSwapInfo.resolves(swapInfo);
+        indexer.indexerDb.clearTokenEscrow = sinon.stub().resolves();
+        const data = createBaseData({ ACTION: 'SWAP_EXPIRE', ACTION_INDEX: 10, BLOCK_INDEX: 200 });
+        await handler.parse(null, data, null);
+        sinon.assert.calledWith(indexer.indexerDb.clearTokenEscrow, 'TEST', 10);
+    });
 });
 
 describe('Swap_Expire action handler @regression @tier2', function () {

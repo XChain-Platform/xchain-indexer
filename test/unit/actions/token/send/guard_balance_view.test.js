@@ -24,7 +24,8 @@ function fixture(network = 'regtest'){
     };
     util.addAddressTicker = () => {};
     const handler = Object.assign({
-        util, config: { NETWORK: network, COIN: 'BTC', GAS: 'XCHAIN' }, actions: {},
+        util, config: { NETWORK: network, COIN: 'BTC', GAS: 'XCHAIN' },
+        actions: { protocolChanges: { isEnabled: async () => false } },
         indexerDb: {
             createSend: async () => {}, createDestroy: async () => {},
             getTokenInfo: async () => ({ TICK_ID: 1 }),
@@ -213,6 +214,74 @@ describe('DESTROY guard fee running balance views', function(){
             const charged = debits.filter(row => row[0] === gasTick)
                 .reduce((sum, row) => indexer.util.bcadd(sum, row[1], 8), 0);
             assert.strictEqual(indexer.util.bcstr(charged), '7');
+        }
+    });
+});
+
+describe('DESTROY token and address guards share one GAS balance', function(){
+    // Drives one two-leg DESTROY with the token guard and SOURCE's address guard both bound.
+    async function runBothGuards(network, order){
+        const { indexer, handler } = freshDestroySuite();
+        const { util, indexerDb, config } = indexer;
+        config.NETWORK = network;
+        const seen = [], debits = [];
+        indexerDb.getTokenInfo.callsFake(async tick => createTokenInfo({
+            TICK: tick, TICK_ID: tick === config.GAS ? 1 : 2, DECIMALS: 8
+        }));
+        indexerDb.getAddressBalances.callsFake(async () => ({ 1: '100', 2: '100' }));
+        indexerDb.isActionAllowed.resolves(true);
+        util.isFullControlActive = async () => true;
+        util.maybeRunControllerGuard = async () => ({ guardFee: '1' });
+        util.maybeRunFullControlAddressGuard = async (actions, db, opts) => {
+            seen.push(util.bcstr(util.bcsub(opts.gasBalances[1], util.bcadd(opts.gasSpend, opts.priorGuardFee, 8), 8)));
+            return { error: null, guardFee: '0.25' };
+        };
+        util.processTransactionLedgerChanges = async (db, data, credits, rows) => debits.push(...rows);
+        const params = ['1', ...order.flatMap(id => [id === 1 ? config.GAS : 'OTHER', '5']), ''];
+        const data = createBaseData({ ACTION: 'DESTROY', FORMAT: 1, SOURCE, BLOCK_INDEX: 0 });
+        await handler.parse(params, data, null);
+        assert.strictEqual(data.STATUS, 'valid');
+        const charged = debits.filter(row => row[0] === config.GAS)
+            .reduce((sum, row) => util.bcadd(sum, row[1], 8), 0);
+        return { seen, charged: util.bcstr(charged) };
+    }
+
+    it('shows the address guard the GAS left by earlier legs and bills both guards in either view', async function(){
+        for(const network of ['regtest', 'mainnet']){
+            assert.deepStrictEqual(await runBothGuards(network, [1, 2]), { seen: ['94', '92.75'], charged: '7.5' });
+            assert.deepStrictEqual(await runBothGuards(network, [2, 1]), { seen: ['99', '92.75'], charged: '7.5' });
+        }
+    });
+});
+
+describe('DESTROY guards refuse a GAS amount the raw debit cannot parse', function(){
+    // One GAS leg whose AMOUNT the caller chooses, through the token guard and then
+    // SOURCE's own address guard when fullControl is on.
+    async function runAmount(network, amount, fullControl){
+        const f = fixture(network);
+        f.handler.util.isFullControlActive = async () => fullControl;
+        f.handler.util.maybeRunFullControlAddressGuard = async () => ({ error: null, guardFee: '0.25' });
+        f.data.AMOUNT = amount;
+        const gas = await destroyGuards.loadGasContext.call(f.handler, f.data);
+        const guard = await destroyGuards.runLegGuard.call(f.handler, f.data, { TICK_ID: 1 }, 0, gas, null, f.ctx);
+        return { error: guard.error, fee: f.handler.util.bcstr(guard.guardFee), seen: f.seen };
+    }
+
+    it('returns the AMOUNT format refusal instead of throwing', async function(){
+        for(const amount of ['1.+5', '1 ', 'abc']){
+            assert.deepStrictEqual(await runAmount('regtest', amount, false),
+                { error: 'invalid: AMOUNT (format)', fee: '0', seen: [] });
+            assert.strictEqual((await runAmount('mainnet', amount, true)).error, 'invalid: AMOUNT (format)');
+        }
+    });
+
+    it('keeps the verdict, fee and balance view for amounts that parse', async function(){
+        for(const amount of ['5', '0.00000001', '0x10', null]){
+            const util = new Utility();
+            const left = util.bcstr(util.bcsub('90', amount, 18));
+            assert.deepStrictEqual(await runAmount('regtest', amount, false), { error: null, fee: '1', seen: [left] });
+            assert.deepStrictEqual(await runAmount('regtest', amount, true), { error: null, fee: '1.25', seen: [left] });
+            assert.deepStrictEqual(await runAmount('mainnet', amount, true), { error: null, fee: '1.25', seen: ['100'] });
         }
     });
 });

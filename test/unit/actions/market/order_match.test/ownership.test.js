@@ -16,7 +16,8 @@ process.env.INDEXER_COIN = 'BTC';
 process.env.INDEXER_NETWORK = 'regtest';
 
 const sinon  = require('sinon');
-const { createBaseData } = require('../../../../fixtures/mocks');
+const { createBaseData, createTokenInfo } = require('../../../../fixtures/mocks');
+const { stubGate } = require('../../../../helpers/gate_modules.js');
 const {
     BLOCK_TIME, makeOrderInfo, makeMatchInfo, useOrderMatchHarness,
 } = require('./helpers/order_match_harness.js');
@@ -25,6 +26,7 @@ const {
 // the names the test bodies use.
 let indexer, orderMatch;
 const bind = (h) => { ({ indexer, orderMatch } = h); };
+const OWNERSHIP_GATE = 'ownership_escrow_holder_activation.OWNERSHIP_ESCROW_HOLDER_ACTIVATION';
 
 // ─── Ownership order matching ─────────────────────────────────────────
 
@@ -62,6 +64,7 @@ describe('Order_Match action handler @regression @tier2', function () {
 
         indexer.indexerDb.getOrderInfo.resolves(ownershipOrder);
         indexer.indexerDb.findOrderMatches.resolves([counterMatch]);
+        indexer.indexerDb.getTokenEscrow.resolves(ownershipOrder['ACTION_INDEX']);
 
         const data = createBaseData({ ACTION: 'ORDER_MATCH', BLOCK_TIME, ACTION_INDEX: 1 });
         await orderMatch.parse([], data, false);
@@ -104,11 +107,58 @@ describe('Order_Match action handler @regression @tier2', function () {
 
         indexer.indexerDb.getOrderInfo.resolves(regularOrder);
         indexer.indexerDb.findOrderMatches.resolves([ownershipMatch]);
+        indexer.indexerDb.getTokenEscrow.resolves(ownershipMatch['ACTION_INDEX']);
+        indexer.indexerDb.getTokenInfo.withArgs('RAREPEPE', sinon.match.any, sinon.match.any)
+            .resolves(createTokenInfo({ TICK: 'RAREPEPE', OWNER: ownershipMatch['SOURCE'] }));
 
         const data = createBaseData({ ACTION: 'ORDER_MATCH', BLOCK_TIME, ACTION_INDEX: 1 });
         await orderMatch.parse([], data, false);
 
         sinon.assert.called(transferSpy);
+    });
+});
+
+describe('Order_Match action handler @regression @tier2', function () {
+    useOrderMatchHarness(bind);
+
+    function ownershipPair(){
+        return [
+            makeOrderInfo({ GIVE_OWNERSHIP: 1, GIVE_AMOUNT: '1', GIVE_REMAINING: '1',
+                GIVE_PRICE: '100', GET_AMOUNT: '100', GET_REMAINING: '100', GET_PRICE: '0.01' }),
+            makeMatchInfo({ GET_OWNERSHIP: 1, GIVE_AMOUNT: '100', GIVE_REMAINING: '100',
+                GET_AMOUNT: '1', GET_REMAINING: '1', GET_PRICE: '100' }),
+        ];
+    }
+
+    async function runPair(orderInfo, matchInfo){
+        indexer.indexerDb.getOrderInfo.resolves(orderInfo);
+        indexer.indexerDb.findOrderMatches.resolves([matchInfo]);
+        await orderMatch.parse([], createBaseData({ ACTION: 'ORDER_MATCH', BLOCK_TIME }), false);
+    }
+
+    it('refuses an ownership match before booking when another offer holds the gate', async function () {
+        const [orderInfo, matchInfo] = ownershipPair();
+        indexer.indexerDb.getTokenEscrow.resolves(77);
+        await runPair(orderInfo, matchInfo);
+        sinon.assert.notCalled(indexer.indexerDb.createOrderMatch);
+    });
+
+    it('refuses an ownership match when the offer source no longer owns the token', async function () {
+        const [orderInfo, matchInfo] = ownershipPair();
+        indexer.indexerDb.getTokenEscrow.resolves(orderInfo['ACTION_INDEX']);
+        const token = await indexer.indexerDb.getTokenInfo('RAREPEPE', 0, 0);
+        token['OWNER'] = 'mDifferentOwnerXXXXXXXXXXXXXXXXXXXXXX';
+        await runPair(orderInfo, matchInfo);
+        sinon.assert.notCalled(indexer.indexerDb.createOrderMatch);
+    });
+
+    it('keeps legacy ownership matching below the holder activation', async function () {
+        stubGate(sinon, OWNERSHIP_GATE, false);
+        const [orderInfo, matchInfo] = ownershipPair();
+        indexer.indexerDb.getTokenEscrow.resolves(77);
+        await runPair(orderInfo, matchInfo);
+        sinon.assert.calledOnce(indexer.indexerDb.createOrderMatch);
+        sinon.assert.notCalled(indexer.indexerDb.getTokenEscrow);
     });
 });
 

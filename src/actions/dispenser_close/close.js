@@ -21,6 +21,7 @@
 // The ownership-cancel gate is a registry row read by literal key (W4); the key
 // spelling below is the marker bin/check-flagday-deploy.sh greps this file for.
 const gateRegistry = require('../../consensus/gate_registry');
+const { isSweepTickAllowed } = require('../sweep/tick_policy.js');
 
 // Installed onto Dispenser_Close.prototype by index.js; each method runs with
 // `this` bound to the handler, exactly as the class method it was.
@@ -41,6 +42,12 @@ module.exports = {
         let destination = (!this.util.isNull(sweepDest)) ? sweepDest
                         : (!this.util.isNull(canceller)) ? canceller
                         : dispenser['SOURCE'];
+
+        if(!this.util.isNull(sweepDest) && Number(dispenser['GIVE_OWNERSHIP'] || 0) != 1){
+            let allowed = await isSweepTickAllowed(this.indexerDb, this.config, data,
+                dispenser['GIVE_TICK'], dispenser['SOURCE'], sweepDest);
+            if(!allowed) destination = dispenser['SOURCE'];
+        }
 
         return { sweepDest, destination };
     },

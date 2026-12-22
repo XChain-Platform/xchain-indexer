@@ -88,8 +88,8 @@ async function planConstructor(deploy, run){
  * Run the constructor when the deploy needs one and the VM is available.
  *
  * @param {Deploy} deploy  the DEPLOY handler (actions.vm)
- * @param {object} run     the deployment's run state (mutated: constructorResult, totalGas,
- *                         constructorError, error)
+ * @param {object} run     the deployment's run state (mutated: vmRan, constructorResult,
+ *                         totalGas, constructorError, error)
  */
 async function executeConstructor(deploy, run){
     let data = run.data;
@@ -101,6 +101,7 @@ async function executeConstructor(deploy, run){
             .digest('hex');
 
         let vmLedger = await constructorLedger(deploy, run);
+        run.vmRan = true;
         run.constructorResult = await callConstructor(deploy, run, blockHash, vmLedger);
         let clampEveryPath = gateRegistry.activeAt(GAS_CEILING_EXHAUSTED_GATE,
             deploy.config['NETWORK'], deploy.config['COIN'], data['BLOCK_INDEX'], null);
@@ -193,7 +194,8 @@ async function callConstructor(deploy, run, blockHash, vmLedger){
         crossChainData:   await deploy.indexerDb.getCrossChainDataForVM(data['BLOCK_INDEX']),
         // Expose each poll's electorate TICK in the VM snapshot at/after the flag-day.
         pollData:         await deploy.indexerDb.getPollResultsForVM(data['BLOCK_INDEX'], await deploy.actions.protocolChanges.isEnabled('VOTE_POLL_TICK_VISIBLE', data['BLOCK_INDEX'])),
-        providerDeadlines: deploy.providerDeadlineWindows
+        providerDeadlines: deploy.providerDeadlineWindows,
+        providerRequestBytes: deploy.providerRequestByteLimits
     });
 }
 

@@ -31,7 +31,7 @@ const { isUsableFeeDestination, usableFeeDestination } = require('../../config/f
 const { executeNativeMeteredGasActive } = require('../execute/native_metered_gas.js');
 const { syntheticDryRunTx, sourceFeeBalanceOrNull, quietAbandonedRun, readDryRunVerdict, dryRunOutcome } = dryRunSupport;
 const { launchGateAdmits, rollbackPreservingError, NOT_ADMITTED_BEFORE_LAUNCH } = dryRunSupport;
-const { normalizeQuoteRequest, batchRequestWire, feeQuoteBase, exemptFeeQuote, feeQuoteLockBusy, feeQuoteNoVerdict, isIncompleteDryRun, dryRunVerdictQuote } = quoteAnswers;
+const { normalizeQuoteRequest, rawRequestWire, feeQuoteBase, exemptFeeQuote, feeQuoteLockBusy, feeQuoteNoVerdict, isIncompleteDryRun, dryRunVerdictQuote } = quoteAnswers;
 const { malformedActionAnswer } = quoteAnswers;
 const { resolvePreflightFeeMode, preflightGateAnswer, preflightLockBusy, preflightNoVerdict, preflightResult } = quoteAnswers;
 
@@ -138,7 +138,7 @@ function isTxLockBusy(e){
 // no transaction opened and nothing to unwind.
 //
 // `rawData` (optional) is the caller's literal wire, dry-run in place of the string rebuilt
-// from `action` and `params`; set for a BATCH only (see batchRequestWire).
+// from `action` and `params`; set for handlers that inspect raw TX_DATA (see rawRequestWire).
 //
 // Returns dryRunOutcome's { blockIndex, blockTime, status, error, xchainFee, guardGasFee, sourceFeeBalance,
 // subCommands, legs, oracleFeesOwed, nativeFeeOwed, coinPaymentsOwed, nativeFeeLegs }: xchainFee is the
@@ -324,7 +324,7 @@ async function computeFeeQuote(policy, { action, params, source, feeOutputSats }
     let feeDestination = this.config['ADDRESS'] ? this.config['ADDRESS']['FEE_DESTINATION'] : null;
     let rawAction = action, rawParams = params;
     ({ action, params } = normalizeQuoteRequest(this.actionAliases, action, params));
-    let rawData = batchRequestWire(action, rawAction, rawParams);
+    let rawData = rawRequestWire(action, rawAction, rawParams);
     let base = feeQuoteBase(this, action, feeDestination);
 
     // Native-coin fees are off unless a real FEE_DESTINATION is configured.
@@ -518,10 +518,10 @@ async function computePreflight(policy, { action, params, source, feeMode }){
     let rawAction      = action, rawParams = params;
     // Normalize identically to computeFeeQuote / dispatch (trim, uppercase, de-alias).
     ({ action, params } = normalizeQuoteRequest(this.actionAliases, action, params));
-    // A BATCH is dry-run on the caller's literal wire (see batchRequestWire). The gate below
-    // judges the normalized form; batch/index.js dispatchSubCommands re-checks each name the wire
-    // really dispatches.
-    let rawData = batchRequestWire(action, rawAction, rawParams);
+    // Raw-wire handlers are dry-run on the caller's literal wire (see rawRequestWire). The
+    // BATCH gate below judges the normalized form; batch/index.js dispatchSubCommands re-checks
+    // each name the wire really dispatches.
+    let rawData = rawRequestWire(action, rawAction, rawParams);
     let base = { supported: true, action: action, coin: coin };
 
     // Same classification path as the fee-quote gate (deny-before-exempt).
@@ -532,7 +532,7 @@ async function computePreflight(policy, { action, params, source, feeMode }){
     // Verdict memo keyed on (action, params, source, blockIndex, feeMode). A new tip
     // changes the key; so does the settlement mode, whose verdicts genuinely differ.
     let blockIndex = await this.indexerDb.apiView().getLatestBlockIndex();
-    // Keyed on the literal wire for a BATCH, whose verdict depends on bytes normalization drops
+    // Keyed on the literal wire for raw-wire handlers, whose verdict depends on bytes normalization drops
     let memoKey    = this._preflightMemo.key(action, (rawData === null) ? params : rawData, source, blockIndex, resolvedMode);
     let cached     = this._preflightMemo.get(memoKey);
     if(cached) return Object.assign({}, cached, { cached: true });

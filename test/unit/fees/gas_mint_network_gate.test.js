@@ -68,6 +68,7 @@ function indexerDbFor(tokenInfo, captured) {
         // bound in this gas-mint test → a null tickId short-circuits the guard helper immediately.
         getAddressBalances:                  async () => [],
         getTickerId:                         async () => null,
+        getAddressId:                        async () => null,
         getEffectiveTokenControllerForGuard: async () => null
     };
 }

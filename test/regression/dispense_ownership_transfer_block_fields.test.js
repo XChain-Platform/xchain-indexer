@@ -186,4 +186,15 @@ describe(SUITE, function () {
         assert.deepStrictEqual(s.sql.rows('SELECT block_index, tx_index FROM actions WHERE action_index = ?', [issue['ACTION_INDEX']]),
             [{ block_index: PAY_BLOCK, tx_index: null }]);
     });
+
+    it('a stale escrow holder cannot silently suppress an ownership delivery', async function () {
+        let data = { ACTION: 'COINPAY', BLOCK_INDEX: PAY_BLOCK, BLOCK_TIME, ACTION_INDEX: 1 };
+        s.indexer.indexerDb.getTokenEscrow = sinon.stub().resolves(88);
+
+        await s.indexer.util.transferTokenOwnership(s.indexer.indexerDb,
+            s.indexer.mapper, data, 'JDOG', OWNER_ADDR, BUYER_ADDR, 77);
+
+        sinon.assert.notCalled(s.indexer.indexerDb.getTokenEscrow);
+        sinon.assert.calledOnce(s.indexer.indexerDb.createIssue);
+    });
 });

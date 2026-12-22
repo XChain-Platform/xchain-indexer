@@ -33,12 +33,13 @@ const File = require('../../../src/actions/file.js');
 const { EMPTY_PART_ERROR } = require('../../../src/actions/file_multipart_validate.js');
 const { dryRunOutcome } = require('../../../src/actions/actions_class/dry_run_support.js');
 const { preflightResult, dryRunVerdictQuote } = require('../../../src/actions/actions_class/quote_answers.js');
+const batchProbe = require('../../../src/actions/batch/probe.js');
 const feeViews = require('../../../src/actions/actions_class/fee_views.js');
 
 const SOURCE    = 'mr9be3iRkfcWj9onyGFzyDSpfRwga2WtxH';
 const FILE_HASH = 'a'.repeat(64);
 
-async function partStatus(params, raw){
+async function partStatus(params, raw, fields){
     const built = buildFile();
     built.actionsCtx.protocolChanges.isEnabled = sinon.stub().resolves(true);
     built.indexer.indexerDb.createPart = sinon.stub().resolves();
@@ -46,8 +47,16 @@ async function partStatus(params, raw){
     built.indexer.indexerDb.isActionAllowed.resolves(true);
     const data = createBaseData({ ACTION: 'FILE', FORMAT: 2, SOURCE });
     data['RAW_DATA'] = raw;
+    Object.assign(data, fields || {});
     await new File(built.actionsCtx).parse(params, data, null);
     return { status: data['STATUS'], built };
+}
+
+function probeFileStatus(status, fields){
+    const data = Object.assign({ PROBE_SUB_VERDICTS: [], STATUS: status }, fields);
+    const util = { isGuardInertError: () => false, describeGuardInert: () => null };
+    batchProbe.recordSubVerdict.call({ util }, data, 'FILE', 0, null);
+    return data['PROBE_SUB_VERDICTS'][0];
 }
 
 function runWith(status){
@@ -62,6 +71,14 @@ describe('FILE part quote surfaces without payload bytes @regression @tier1', fu
         assert.strictEqual(status, EMPTY_PART_ERROR);
         const filled = await partStatus(['2', FILE_HASH, '0'], Buffer.from('abc'));
         assert.strictEqual(filled.status, 'valid');
+        const batchFields = { BATCH_POSITION: 0 };
+        const dryBatch = await partStatus(['2', FILE_HASH, '0'], null, batchFields);
+        const chainBatch = await partStatus(['2', FILE_HASH, '0'], Buffer.from('abc'), batchFields);
+        const probeRow = probeFileStatus(dryBatch.status, { VERSION: '2', BATCH_POSITION: 0 });
+        assert.strictEqual(chainBatch.status, 'invalid: VERSION (batch)');
+        assert.strictEqual(probeRow.status, chainBatch.status);
+        assert.strictEqual(probeFileStatus('invalid: FILE_HASH (format)',
+            { VERSION: '2', BATCH_POSITION: 0 }).status, 'invalid: FILE_HASH (format)');
     });
 
     it('pre-flight answers the empty-part status as unjudged, not invalid', async function () {

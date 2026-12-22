@@ -231,6 +231,36 @@ addGate('ledger_key_merge_activation.LEDGER_KEY_MERGE_ACTIVATION', 'height', {
     regtest: 0,
 });
 
+// Replay valid ISSUE rows from their actions record even when no transaction carried the
+// action. This makes synthetic ownership transfers and injected ISSUE actions visible to
+// owner checks and rollback rebuilds. Mainnet and testnet remain unarmed until release.
+addGate('issue_no_tx_replay_activation.ISSUE_NO_TX_REPLAY_ACTIVATION', 'height', {
+    mainnet: UNARMED,
+    'BTC:mainnet': UNARMED,
+    'LTC:mainnet': UNARMED,
+    'DOGE:mainnet': UNARMED,
+    'BTC:testnet': UNARMED,
+    'LTC:testnet': UNARMED,
+    'DOGE:testnet': UNARMED,
+    testnet: UNARMED,
+    regtest: 0,
+});
+
+// Charge a GAS-paying DEPLOY whose constructor reached the VM and then failed. The debit
+// is capped at the source's held GAS; pre-VM rejections and native-fee deployments keep
+// their prior settlement. Read at the processing chain's own block index.
+addGate('deploy_failed_run_fee_activation.DEPLOY_FAILED_RUN_FEE_ACTIVATION', 'height', {
+    mainnet: UNARMED,
+    'BTC:mainnet': UNARMED,
+    'LTC:mainnet': UNARMED,
+    'DOGE:mainnet': UNARMED,
+    'BTC:testnet': UNARMED,
+    'LTC:testnet': UNARMED,
+    'DOGE:testnet': UNARMED,
+    testnet: UNARMED,
+    regtest: 0,
+});
+
 // Refuse a SEND leg, top-level or in a BATCH, with no TICK, AMOUNT or DESTINATION, and a
 // contract-emitted leg with an empty DESTINATION. Read at the chain's own block; mainnet and
 // testnet stay UNARMED until the release names their heights.
@@ -310,6 +340,57 @@ addGate('guard_gas_single_view_activation.GUARD_GAS_SINGLE_VIEW_ACTIVATION', 'he
 // Mainnet and testnet stay unarmed to preserve historical commitment inputs.
 addGate('savepoint_cache_invalidation_activation.SAVEPOINT_CACHE_INVALIDATION_ACTIVATION', 'height', {
     mainnet: UNARMED,
+    testnet: UNARMED,
+    regtest: 0,
+});
+
+// Return a completed order's unused GIVE escrow to its source.
+addGate('order_complete_residual_refund_activation.ORDER_COMPLETE_RESIDUAL_REFUND_ACTIVATION', 'height', {
+    mainnet: UNARMED,
+    'BTC:mainnet': UNARMED,
+    'LTC:mainnet': UNARMED,
+    'DOGE:mainnet': UNARMED,
+    'BTC:testnet': UNARMED,
+    'LTC:testnet': UNARMED,
+    'DOGE:testnet': UNARMED,
+    testnet: UNARMED,
+    regtest: 0,
+});
+// Scope bridge escrow reads through action blocks so synthetic releases are included.
+addGate('bridge_escrow_release_scope_activation.BRIDGE_ESCROW_RELEASE_SCOPE_ACTIVATION', 'height', {
+    mainnet: UNARMED,
+    'BTC:mainnet': UNARMED,
+    'LTC:mainnet': UNARMED,
+    'DOGE:mainnet': UNARMED,
+    'BTC:testnet': UNARMED,
+    'LTC:testnet': UNARMED,
+    'DOGE:testnet': UNARMED,
+    testnet: UNARMED,
+    regtest: 0,
+});
+
+// Keep sleeping or list-restricted balance ticks at their source on every SWEEP route.
+addGate('sweep_list_sleep_activation.SWEEP_LIST_SLEEP_ACTIVATION', 'height', {
+    mainnet: UNARMED,
+    'BTC:mainnet': UNARMED,
+    'LTC:mainnet': UNARMED,
+    'DOGE:mainnet': UNARMED,
+    'BTC:testnet': UNARMED,
+    'LTC:testnet': UNARMED,
+    'DOGE:testnet': UNARMED,
+    testnet: UNARMED,
+    regtest: 0,
+});
+
+// Apply a payout tick's allow and block lists to DIVIDEND and CALLBACK sources.
+addGate('source_payout_list_policy_activation.SOURCE_PAYOUT_LIST_POLICY_ACTIVATION', 'height', {
+    mainnet: UNARMED,
+    'BTC:mainnet': UNARMED,
+    'LTC:mainnet': UNARMED,
+    'DOGE:mainnet': UNARMED,
+    'BTC:testnet': UNARMED,
+    'LTC:testnet': UNARMED,
+    'DOGE:testnet': UNARMED,
     testnet: UNARMED,
     regtest: 0,
 });

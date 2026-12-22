@@ -143,7 +143,7 @@ describe('bin/reachability.js', function () {
             // module, not as a failing action test somewhere else.
             const moved = Object.keys(report.files).filter((f) => /^src\/.+\/[a-z0-9_]+_gate\.js$/.test(f)
                 && f !== 'src/api/auth_gate.js' && f !== 'src/XChainIndexer/train_gate.js');
-            assert.strictEqual(moved.length, 26, 'the moved gate module census, found ' + moved.join(', '));
+            assert.strictEqual(moved.length, 28, 'the moved gate module census, found ' + moved.join(', '));
             for (const f of moved) assert.strictEqual(report.files[f].reachableFromIndexerRuntime, true, f + ' is not on the runtime path');
         });
     });

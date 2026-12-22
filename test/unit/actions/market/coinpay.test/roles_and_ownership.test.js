@@ -19,6 +19,7 @@ process.env.INDEXER_NETWORK = 'regtest';
 const assert = require('assert');
 const sinon = require('sinon');
 const { createBaseData } = require('../../../../fixtures/mocks');
+const ownershipEscrow = require('../../../../../src/consensus/ownership_escrow_gate.js');
 const { PAYEE, SELLER, BUYER, makeOrderInfo, makeCoinOrderInfo, useCoinpayHarness } = require('./helpers/coinpay_harness.js');
 
 // The harness under test. useCoinpayHarness rebuilds it before every test and
@@ -140,6 +141,8 @@ describe('Coinpay (COINPAY) @regression @tier2', function () {
             indexer.indexerDb.getOrderMatchOrders.resolves({ give_action_index: 11, get_action_index: 10 });
             indexer.indexerDb.getOrderInfo.withArgs(sinon.match.any, 11).resolves(coinOrderInfo);
             indexer.indexerDb.getOrderInfo.withArgs(sinon.match.any, 10).resolves(ownershipSeller);
+            indexer.indexerDb.getTokenEscrow.resolves(10);
+            indexer.indexerDb.getTokenInfo.resolves({ TICK: 'TEST', OWNER: SELLER });
 
             // Seller is original order (get_action_index=10 matches sellerOrder.ACTION_INDEX=10)
             // → tokenAmount = matchQuery.give_amount
@@ -157,6 +160,41 @@ describe('Coinpay (COINPAY) @regression @tier2', function () {
             await handler.parse(['0', '42'], data, null);
 
             assert.ok(transferSpy.calledOnce, 'transferTokenOwnership must be called for ownership delivery');
+        });
+
+        it('records a losing already-broadcast ownership payment invalid without delivery', async function () {
+            const transferSpy = sinon.stub(indexer.util, 'transferTokenOwnership').resolves();
+            const ownershipSeller = makeOrderInfo({ ACTION_INDEX: 10, GIVE_TICK: 'TEST', GIVE_OWNERSHIP: 1 });
+            const coinOrderInfo = makeCoinOrderInfo({ ACTION_INDEX: 11, GIVE_TICK: null });
+            indexer.indexerDb.getOrderInfo.withArgs(sinon.match.any, 11).resolves(coinOrderInfo);
+            indexer.indexerDb.getOrderInfo.withArgs(sinon.match.any, 10).resolves(ownershipSeller);
+            indexer.indexerDb.getTokenEscrow.resolves(20);
+            indexer.indexerDb.getTokenInfo.resolves({ TICK: 'TEST', OWNER: SELLER });
+
+            const data = createBaseData({ ACTION: 'COINPAY', FORMAT: 0,
+                COIN_DESTINATION: PAYEE, COIN_AMOUNT: '0.001', BLOCK_TIME: 1000 });
+            await handler.parse(['0', '42'], data, null);
+
+            assert.strictEqual(data['STATUS'], 'invalid: ownership escrow holder');
+            sinon.assert.notCalled(transferSpy);
+            sinon.assert.notCalled(indexer.indexerDb.createCoinpayStatus);
+            assert.strictEqual(indexer.indexerDb.createCoinpay.firstCall.args[0].STATUS,
+                'invalid: ownership escrow holder');
+        });
+
+        it('preserves legacy ownership delivery below the holder gate', async function () {
+            const transferSpy = sinon.stub(indexer.util, 'transferTokenOwnership').resolves();
+            sinon.stub(ownershipEscrow, 'active').returns(false);
+            const ownershipSeller = makeOrderInfo({ ACTION_INDEX: 10, GIVE_TICK: 'TEST', GIVE_OWNERSHIP: 1 });
+            indexer.indexerDb.getOrderInfo.withArgs(sinon.match.any, 11).resolves(makeCoinOrderInfo());
+            indexer.indexerDb.getOrderInfo.withArgs(sinon.match.any, 10).resolves(ownershipSeller);
+
+            const data = createBaseData({ ACTION: 'COINPAY', FORMAT: 0,
+                COIN_DESTINATION: PAYEE, COIN_AMOUNT: '0.001', BLOCK_TIME: 1000 });
+            await handler.parse(['0', '42'], data, null);
+
+            sinon.assert.calledOnce(transferSpy);
+            sinon.assert.notCalled(indexer.indexerDb.getTokenEscrow);
         });
 
     });

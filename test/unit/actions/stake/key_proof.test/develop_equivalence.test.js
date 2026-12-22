@@ -87,7 +87,10 @@ function setupStake(Handler) {
     indexer.indexerDb.getTokenInfo.resolves(gasToken);
     indexer.indexerDb.getAddressBalances.resolves({ 1: '10000.00000000' });
     indexer.util.resetLists();
-    return { indexer, handler: new Handler(makeActionsCtx(indexer)) };
+    const actions = makeActionsCtx(indexer);
+    // The baseline handlers predate the account-controller stake guard, whose gate mainnet leaves unarmed.
+    actions.protocolChanges.isEnabled = sinon.stub().callsFake(async (name) => name !== 'ADDRESS_CONTROLLER_FULL_CONTROL');
+    return { indexer, handler: new Handler(actions) };
 }
 
 function setupDelegate(Handler) {

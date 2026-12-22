@@ -96,8 +96,12 @@ describe('protocol_changes/predicate_parity: every gate predicate against active
 
     it('every replaced row is still a registry row and has no module left in src/ to read it through', function () {
         assert.strictEqual(REPLACED.size, 30, 'the W4 census of 20 predicate-only shims plus the 11 predicate-only twins of W5');
-        assert.strictEqual(REGISTRY_ONLY.size, 137,
-            'the registry-only gate census includes savepoint cache invalidation');
+        assert.strictEqual(REGISTRY_ONLY.size, 151,
+            'the registry-only gate census counts the savepoint cache, capability coverage and later registry-only rows');
+        assert.ok(REGISTRY_ONLY.has('capability_coverage_fail_closed_activation.CAPABILITY_COVERAGE_FAIL_CLOSED_ACTIVATION'),
+            'the capability coverage fail-closed gate is registry-only');
+        assert.ok(REGISTRY_ONLY.has('deploy_failed_run_fee_activation.DEPLOY_FAILED_RUN_FEE_ACTIVATION'),
+            'the DEPLOY failed-run fee gate is registry-only');
         assert.ok(REGISTRY_ONLY.has('price_landed_median_bound_activation.PRICE_LANDED_MEDIAN_BOUND_ACTIVATION'),
             'the PRICE landed median-bound gate is registry-only');
         assert.ok(REGISTRY_ONLY.has('price_batch_admission_activation.PRICE_BATCH_ADMISSION_ACTIVATION'),
@@ -106,6 +110,10 @@ describe('protocol_changes/predicate_parity: every gate predicate against active
             'the ledger key merge gate is registry-only');
         assert.ok(REGISTRY_ONLY.has('send_required_fields_activation.SEND_REQUIRED_FIELDS_ACTIVATION'),
             'the SEND required-fields gate is registry-only');
+        assert.ok(REGISTRY_ONLY.has('sweep_list_sleep_activation.SWEEP_LIST_SLEEP_ACTIVATION'),
+            'the SWEEP list and sleep gate is registry-only');
+        assert.ok(REGISTRY_ONLY.has('source_payout_list_policy_activation.SOURCE_PAYOUT_LIST_POLICY_ACTIVATION'),
+            'the source payout list-policy gate is registry-only');
         assert.ok(REGISTRY_ONLY.has('attest_responsible_pay_activation.ATTEST_RESPONSIBLE_PAY_ACTIVATION'),
             'the ATTEST responsible-pay gate is registry-only');
         assert.ok(REGISTRY_ONLY.has('bridge_revive_admission.BRIDGE_REVIVE_ADMISSION_ACTIVATION'),

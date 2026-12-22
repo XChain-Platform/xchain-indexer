@@ -33,9 +33,7 @@
  ********************************************************************/
 
 'use strict';
-
 const { addGate, UNARMED, UNPINNED } = require('./shared_rows.js');
-
 // SHARED-GATES BEGIN
 // token_policy_activation
 // TOKEN_POLICY_INHERITANCE_ACTIVATION: the height (keyed <COIN>:<network>, bare network as fallback) on the chain being
@@ -75,7 +73,6 @@ addGate('token_policy_activation.TOKEN_POLICY_INHERITANCE_ACTIVATION', 'height',
     testnet: UNARMED,
     regtest: 0,
 });
-
 // train_activation
 // Keyed by platform version, then network, to a BTC block height. Only MAJOR
 // trains and consensus-classified hotfixes get a row; a MINOR or PATCH train adds
@@ -125,7 +122,6 @@ addGate('train_activation.TRAIN_ACTIVATION', 'ruleset', {
     '0.20.0': { mainnet: 0, testnet: 154074, regtest: 0 },
     '0.21.0': { mainnet: 0, testnet: 154566, regtest: 0 },
 });
-
 // xchain_bridge_activation
 // XCHAIN_BRIDGE_ACTIVATION: the height on the chain being parsed at/above which XBRIDGE is
 // legal. Below it a broadcast v0 or v1 is 'invalid: XBRIDGE before activation' (the
@@ -397,4 +393,7 @@ addGate('attest_chain_response_activation.ATTEST_CHAIN_RESPONSE_ACTIVATION', 'he
     testnet: UNARMED,
     regtest: 0,
 });
+addGate('wallet_cpfp_descriptor_parity.CPFP_DESCRIPTOR_PARITY_ACTIVATION', 'height', { mainnet: UNARMED, testnet: UNARMED, regtest: 0 });
+addGate('wallet_chunk_reveal_policy.CHUNK_REVEAL_POLICY_ACTIVATION', 'height', { mainnet: UNARMED, testnet: UNARMED, regtest: 0 });
+addGate('wallet_atomic_fee_rate_policy.ATOMIC_FEE_RATE_POLICY_ACTIVATION', 'height', { mainnet: UNARMED, testnet: UNARMED, regtest: 0 });
 // SHARED-GATES END

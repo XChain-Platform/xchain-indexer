@@ -96,22 +96,26 @@ describe('shared stats decimal and store @regression @tier1', function(){
         assert.strictEqual(decimal.cmp('999999999999999999.9', '999999999999999999.8'), 1);
         assert.strictEqual(decimal.isPositive('-0'), false);
         assert.throws(() => decimal.toFixed18('0.0000000000000000001'), /more than 18 places/);
+        assert.strictEqual(decimal.quantize18('1.123456789012345678'), '1.123456789012345678');
+        assert.strictEqual(decimal.quantize18('0.0000000000000000004999'), '0.000000000000000000');
+        assert.strictEqual(decimal.quantize18('0.0000000000000000005'), '0.000000000000000001');
+        assert.strictEqual(decimal.quantize18('-0.0000000000000000005'), '-0.000000000000000001');
     });
 
     it('moves member counts both ways and sums weighted buckets exactly', async function(){
         const venue = makeStatsDb();
         await store.applyMembers(venue.db, 'members', {
-            1: { state: 'old', buckets: 'total:all\nweighted:x=0.1' },
-            2: { state: 'old', buckets: 'total:all\nweighted:x=0.2' }
+            1: { state: 'old', buckets: 'grouped:all\nweighted:x=0.1' },
+            2: { state: 'old', buckets: 'grouped:all\nweighted:x=0.2' }
         }, 10);
-        assert.deepStrictEqual(countRows(venue, 'total').map(row => [row.bucket, String(row.value)]), [['all', '2']]);
+        assert.deepStrictEqual(countRows(venue, 'grouped').map(row => [row.bucket, String(row.value)]), [['all', '2']]);
         assert.strictEqual(decimal.toFixed18(countRows(venue, 'weighted')[0].value), '0.300000000000000000');
 
         await store.applyMembers(venue.db, 'members', {
-            1: { state: 'new', buckets: 'total:other\nweighted:x=0.4' },
+            1: { state: 'new', buckets: 'grouped:other\nweighted:x=0.4' },
             2: null
         }, 11);
-        assert.deepStrictEqual(countRows(venue, 'total').map(row => [row.bucket, String(row.value)]), [['other', '1']]);
+        assert.deepStrictEqual(countRows(venue, 'grouped').map(row => [row.bucket, String(row.value)]), [['other', '1']]);
         assert.strictEqual(decimal.toFixed18(countRows(venue, 'weighted')[0].value), '0.400000000000000000');
         assert.deepStrictEqual(venue.sql.rows('SELECT entity_id, state FROM stats_members ORDER BY entity_id'),
             [{ entity_id: 1, state: 'new' }]);

@@ -249,8 +249,9 @@ module.exports = {
         getLogger().info('Fresh install: recorded ' + files.length + ' migration(s) in schema_migrations before creating tables.');
     },
 
-    // One line (plus a per-table breakdown when there is one) naming everything live that
-    // no SQL source declares (whole tables included), or declares in a laxer index kind. Printed at the end of verifyTables so the fleet-wide
+    // One line (plus a per-table breakdown when there is one) naming undeclared live shape,
+    // stricter live index kinds, and declared objects deferred to a manual migration.
+    // Printed at the end of verifyTables so the fleet-wide
     // "does every indexer DB carry the same shape?" question is answered by comparing one
     // boot line per DB rather than by a hand schema diff across nine databases.
     schemaShapeSummary(){
@@ -263,18 +264,30 @@ module.exports = {
         let kinds   = 0;
         let ordered = 0;
         let unhealed = 0;
+        let manualColumns = 0;
+        let manualIndexes = 0;
         for(const [table, entry] of store){
             const parts = [];
             const tableKinds = entry.indexKinds || [];
             const tableOrder = entry.columnOrder || [];
             const tableUnhealed = entry.unhealed || [];
+            const tableManualColumns = entry.manualColumns || [];
+            const tableManualIndexes = entry.manualIndexes || [];
             // A whole live table with no src/sql file: a fresh install of this release never has it.
             if((entry.tables || []).length){ tables++; parts.push('undeclared table (no src/sql/' + table + '.sql)'); }
             if(entry.columns.length){ columns += entry.columns.length; parts.push('columns ' + entry.columns.join(', ')); }
             // A declared column held out of source order: present, just not where a fresh install puts it.
             if(tableOrder.length){ ordered += tableOrder.length; parts.push('columns out of source order ' + tableOrder.join(', ')); }
             if(tableUnhealed.length){ unhealed += tableUnhealed.length; parts.push('unhealed columns ' + tableUnhealed.join(', ')); }
+            if(tableManualColumns.length){
+                manualColumns += tableManualColumns.length;
+                parts.push('manual columns ' + tableManualColumns.map(c => c.name + ' (' + c.migration + ')').join(', '));
+            }
             if(entry.indexes.length){ indexes += entry.indexes.length; parts.push('indexes ' + entry.indexes.map(i => i.name).join(', ')); }
+            if(tableManualIndexes.length){
+                manualIndexes += tableManualIndexes.length;
+                parts.push('manual indexes ' + tableManualIndexes.map(i => i.name + ' (' + i.migration + ')').join(', '));
+            }
             // A declared index whose live kind is stricter (UNIQUE or FULLTEXT) is drift too,
             // listed apart because it is declared, just not in the kind a fresh install builds.
             if(tableKinds.length){
@@ -287,7 +300,9 @@ module.exports = {
             ? columns + ' undeclared column(s), ' + indexes + ' undeclared index(es) and ' + kinds + ' index(es) of a stricter kind than declared'
             : columns + ' undeclared column(s) and ' + indexes + ' undeclared index(es)') +
             (ordered ? ', with ' + ordered + ' declared column(s) out of source order' : '') +
-            (unhealed ? ', with ' + unhealed + ' unhealed column drift(s)' : '');
+            (unhealed ? ', with ' + unhealed + ' unhealed column drift(s)' : '') +
+            (manualColumns ? ', with ' + manualColumns + ' manual-owned column deferral(s)' : '') +
+            (manualIndexes ? ', with ' + manualIndexes + ' manual-owned index deferral(s)' : '');
         return 'SCHEMA SHAPE DRIFT: ' + store.size + ' table(s) carry ' + counts +
                '; this DB does not match a fresh install of this release.\n' + lines.join('\n');
     },
@@ -295,8 +310,8 @@ module.exports = {
     // Apply tracked, ordered schema migrations from src/sql/migrations/ - the changes
     // the startup drift reconciler deliberately can't/won't make on its own: data
     // backfills, destructive index/column changes, dedup-then-unique, type changes.
-    // (Additive column/index drift is already auto-reconciled by verifyTables; this is
-    // only for the rest.) Each file is applied at most once and recorded in the
+    // (Additive drift is auto-reconciled except for explicitly manual-owned objects; this
+    // runner handles those and the rest.) Each file is applied at most once and recorded in the
     // `schema_migrations` ledger, so it is safe to call on every startup.
     //
     // A migration opts into unattended application with a header tag on any of its

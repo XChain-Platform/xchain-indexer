@@ -1,5 +1,6 @@
 const { getLogger } = require('../../observability/index.js');
 const { logField } = require('../../util/log_field.js');
+const ownershipEscrow = require('../../consensus/ownership_escrow_gate.js');
 /*********************************************************************
  *
  * Copyright © 2025–2026 Dankest, LLC
@@ -111,6 +112,15 @@ class Coinpay {
         // Validate obligation has not expired
         if(!error && data['BLOCK_TIME'] >= obligationInfo['EXPIRATION'])
             error = 'invalid: COINPAY obligation expired';
+
+        // A pre-activation losing obligation may still be paid after the holder gate arms.
+        // Accept it only when its ownership seller is the selected holder and current owner.
+        if(!error && ownershipEscrow.active(this.config, data)){
+            let roles = await this.resolveTradeRoles(data, obligationInfo);
+            if(roles && !await ownershipEscrow.canSettleOffer(
+                this.indexerDb, this.config, data, roles.sellerOrder))
+                error = 'invalid: ownership escrow holder';
+        }
 
         // Determine final status
         let status = (error) ? error : 'valid';

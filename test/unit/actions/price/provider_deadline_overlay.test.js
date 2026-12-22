@@ -109,6 +109,10 @@ describe('Provider deadline-window overlay parity (VM injection) @regression @ti
         assert.strictEqual(injected.http_get, 7,  'overridden provider window must reach the VM');
         assert.strictEqual(injected.weather,  13, 'config-registered provider must reach the VM');
         assert.strictEqual(injected.llm,      20, 'un-overridden default must survive the overlay');
+        const requestBytes = vm.execute.firstCall.args[0].providerRequestBytes;
+        assert.strictEqual(requestBytes.http_get, 2048);
+        assert.strictEqual(requestBytes.weather, 1024);
+        assert.strictEqual(requestBytes.llm, 8192);
     });
 });
 
@@ -169,6 +173,10 @@ describe('Provider deadline-window overlay parity (VM injection) @regression @ti
         assert.strictEqual(injected.http_get, 7,  'overridden provider window must reach the VM');
         assert.strictEqual(injected.weather,  13, 'config-registered provider must reach the VM');
         assert.strictEqual(injected.llm,      20, 'un-overridden default must survive the overlay');
+        const requestBytes = vm.execute.firstCall.args[0].providerRequestBytes;
+        assert.strictEqual(requestBytes.http_get, 2048);
+        assert.strictEqual(requestBytes.weather, 1024);
+        assert.strictEqual(requestBytes.llm, 8192);
     });
 
 });

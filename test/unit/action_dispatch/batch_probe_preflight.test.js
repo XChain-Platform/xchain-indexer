@@ -243,6 +243,10 @@ describe('BATCH sub-command pre-flight (spec row 46) @regression @tier1', functi
             assert.strictEqual(r.subCommands, undefined);
             assert.strictEqual(r.oracleFeesOwed, undefined);
             assert.strictEqual(calls.lastArgs.rawData, null, 'a non-batch action is dry-run on its normalized form');
+            await ctx.computePreflight({ action: 'DISPENSER', params: ' 0 |BTC|1' });
+            assert.strictEqual(calls.lastArgs.rawData, 'DISPENSER| 0 |BTC|1');
+            await ctx.computePreflight({ action: 'DISPENSER', params: '0|BTC|1' });
+            assert.strictEqual(calls.dryRuns, 3, 'canonical and padded DISPENSER wires have distinct memo entries');
         });
     });
 });

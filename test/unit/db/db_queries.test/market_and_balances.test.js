@@ -210,6 +210,16 @@ describe('Database token escrow methods @regression @tier1', function () {
         assert.match(sql, /UPDATE tokens/i);
         assert.match(sql, /NULL/);
     });
+
+    it('clearTokenEscrow binds the expected holder when one is supplied', async function () {
+        const db   = makeDb();
+        const stub = sinon.stub(db, 'doQuery');
+        stub.onCall(0).resolves([{ id: 3 }]);
+        stub.onCall(1).resolves({ affectedRows: 0 });
+        await db.clearTokenEscrow('PEPE', 55);
+        assert.match(stub.getCall(1).args[0], /escrow_action_index=\?/);
+        assert.deepStrictEqual(stub.getCall(1).args[1], [3, 55]);
+    });
 });
 
 // ---------------------------------------------------------------------------

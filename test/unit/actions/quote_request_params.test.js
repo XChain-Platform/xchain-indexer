@@ -9,7 +9,9 @@
 // contact legal@dankest.llc.
 
 const assert = require('assert');
-const { normalizeQuoteRequest, batchRequestWire } =
+const fs = require('fs');
+const path = require('path');
+const { normalizeQuoteRequest, RAW_WIRE_ACTIONS, rawRequestWire } =
     require('../../../src/actions/actions_class/quote_answers.js');
 const { buildFeesRpc } = require('../../../src/api/rpc/fees.js');
 
@@ -20,6 +22,25 @@ function makeRpc(){
         computeFeeQuoteDryRun: async request => request
     };
     return buildFeesRpc({ indexer: { indexerDb: {}, actions }, ENABLE_DRYRUN: true });
+}
+
+function rawWireReaders(){
+    const root = path.resolve(__dirname, '../../../src/actions');
+    const readers = new Set();
+    function visit(dir){
+        for(const entry of fs.readdirSync(dir, { withFileTypes: true })){
+            const file = path.join(dir, entry.name);
+            if(entry.isDirectory()) visit(file);
+            else if(entry.isFile() && entry.name.endsWith('.js')){
+                const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/);
+                const reads = lines.some(line => /data\[['"]TX_DATA['"]\]/.test(line) &&
+                    !/data\[['"]TX_DATA['"]\]\s*=/.test(line));
+                if(reads) readers.add(path.relative(root, file).split(path.sep)[0].toUpperCase());
+            }
+        }
+    }
+    visit(root);
+    return readers;
 }
 
 describe('quote request params preserve wire fields @regression @tier1', function () {
@@ -35,9 +56,13 @@ describe('quote request params preserve wire fields @regression @tier1', functio
     });
 
     it('builds a literal BATCH wire with empty null fields', function () {
-        assert.strictEqual(batchRequestWire('BATCH', 'BATCH', ['1', null, 'SEND']),
+        assert.strictEqual(rawRequestWire('BATCH', 'BATCH', ['1', null, 'SEND']),
             'BATCH|1||SEND');
-        assert.strictEqual(batchRequestWire('SEND', 'SEND', ['1', null]), null);
+        assert.strictEqual(rawRequestWire('DISPENSER', 'DISPENSER', [' 0 ', 'BTC']),
+            'DISPENSER| 0 |BTC');
+        assert.strictEqual(rawRequestWire('SEND', 'SEND', ['1', null]), null);
+        assert.deepStrictEqual([...rawWireReaders()].sort(), [...RAW_WIRE_ACTIONS].sort(),
+            'every action handler that reads TX_DATA must preserve the literal request wire');
     });
 
     it('refuses object params at every RPC boundary', async function () {

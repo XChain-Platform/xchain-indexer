@@ -84,6 +84,18 @@ const TIEBREAKERS = [
 // entry here is a deliberate, reviewed act.
 const ALLOWLIST = [
     {
+        clause: 'r.block_index ASC',
+        reason: 'delegation rotation first-journal seek: a scalar subquery that selects only ' +
+                'r.block_index and takes the first row, so rows that tie on block_index ' +
+                'return the same value.'
+    },
+    {
+        clause: 'offer_action_index ASC, commitment_index ASC',
+        reason: 'COINPAY_COMMITMENTS_SQL: SELECT DISTINCT rows keyed by the order and the match ' +
+                'that commits it, both aliased action_index primary keys, so the two ordered ' +
+                'columns impose a total order.'
+    },
+    {
         clause: 'ara.reward_type, ara.round_reference, ara.publisher, ara.snapshot_block, ara.chain',
         reason: 'getPendingAnchorRewardAttestations: the query pins network, and ' +
                 'anchor_reward_attestations carries UNIQUE KEY uq_reward_tuple (chain, ' +

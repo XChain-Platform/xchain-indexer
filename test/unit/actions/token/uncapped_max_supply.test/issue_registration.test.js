@@ -107,6 +107,12 @@ function registrationCases() {
         assert.strictEqual(change.mainnet_time, sentinel);
     });
 
+    it('mainnet value is pinned to genesis', function () {
+        const change = pcFor('mainnet').pc.changes['UNCAPPED_MAX_SUPPLY_ZERO'];
+        assert.strictEqual(ProtocolChanges.UNCAPPED_MAX_SUPPLY_ZERO_MAINNET_TIME, 0);
+        assert.strictEqual(change.mainnet_time, 0);
+    });
+
     it('regtest: enabled from genesis', async function () {
         const { pc, indexer } = pcFor('regtest');
         indexer.decoderDb.getBlockTime.resolves(1);
@@ -122,6 +128,12 @@ function registrationCases() {
         }
         indexer.decoderDb.getBlockTime.resolves(gate);
         assert.strictEqual(await pc.isEnabled('UNCAPPED_MAX_SUPPLY_ZERO', 1000000), true);
+    });
+
+    it('mainnet: enabled from genesis', async function () {
+        const { pc, indexer } = pcFor('mainnet');
+        indexer.decoderDb.getBlockTime.resolves(1);
+        assert.strictEqual(await pc.isEnabled('UNCAPPED_MAX_SUPPLY_ZERO', 0), true);
     });
 }
 

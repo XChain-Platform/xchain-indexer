@@ -63,7 +63,7 @@ describe('reorg rollback writes are fenced to their transaction @regression @tie
         const teardown = new Promise(r => { teardownBegan = r; });
         const realRollback = db.rollbackTransaction.bind(db);
         db.rollbackTransaction = function () { teardownBegan(); return realRollback(); };
-        for (const step of ['updateBalances', 'updateTokens', 'sanityCheck']) sinon.stub(db, step).resolves();
+        for (const step of ['updateBalances', 'updateTokens', 'sanityCheckTicks']) sinon.stub(db, step).resolves();
         sinon.stub(db, 'getBlockTime').resolves(1700000000);
         sinon.stub(db, 'getMarketId').callsFake(async (tick1_id) => tick1_id);
         sinon.stub(db, 'withMarketsRefreshedAfter').callsFake(async (markets) => markets);

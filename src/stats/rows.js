@@ -25,6 +25,26 @@ const FULL_TABLE_DELETES = Object.freeze({
     stats_market:    'DELETE FROM stats_market',
 });
 
+// The one scope several families write, with the single family that writes each bucket. A family
+// reset deletes only its own buckets here, and store.js refuses a bucket missing from this list,
+// so a new counter cannot be left behind by a reset.
+const SHARED_BUCKET_OWNERS = Object.freeze({
+    total: Object.freeze({
+        addresses_registered: 'address', addresses_used: 'address',
+        contracts: 'contract', contracts_valid: 'contract', contract_code_hashes: 'contract',
+        contract_deployers: 'contract', contract_stakes: 'contract',
+        dispenses: 'dispense_week', dispenses_valid: 'dispense_week', dispense_buyers: 'dispense_week',
+        dispensers: 'dispenser', dispensers_valid: 'dispenser',
+        executions: 'execution', exec_gas: 'execution', exec_constructor: 'execution', exec_callers: 'execution',
+        markets: 'market', markets_priced: 'market', markets_active: 'market', markets_native_volume_24h: 'market',
+        orders: 'order', order_matches: 'order',
+        rewards: 'reward',
+        attest_validators: 'staking', stake_active_signing_keys: 'staking', stake_signing_keys: 'staking', stakers: 'staking',
+        swaps: 'swap', swap_matches: 'swap',
+        tokens: 'token'
+    })
+});
+
 function marks(n){
     return new Array(n).fill('?').join(',');
 }
@@ -61,6 +81,13 @@ async function deleteStatsCounts(db, scope, buckets){
     return deleteChunks(db, 'DELETE FROM stats_counts WHERE scope=? AND bucket IN (', buckets, [scope]);
 }
 
+async function clearSharedBuckets(db, families){
+    for(const scope of Object.keys(SHARED_BUCKET_OWNERS)){
+        const owners = SHARED_BUCKET_OWNERS[scope];
+        await deleteStatsCounts(db, scope, Object.keys(owners).filter(bucket => families.includes(owners[bucket])).sort());
+    }
+}
+
 async function clearStatsScopes(db, scopes, tables){
     const scopeList = Array.isArray(scopes) ? scopes : [];
     if(scopeList.length > 0){
@@ -75,6 +102,7 @@ async function clearStatsScopes(db, scopes, tables){
 }
 
 module.exports = {
+    SHARED_BUCKET_OWNERS,
     deleteStatsTokens,
     deleteStatsAddresses,
     deleteStatsDispensers,
@@ -82,4 +110,5 @@ module.exports = {
     deleteStatsMembers,
     deleteStatsCounts,
     clearStatsScopes,
+    clearSharedBuckets,
 };

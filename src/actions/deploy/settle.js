@@ -22,7 +22,10 @@
  *
  ********************************************************************/
 
-const gateRegistry = require('../../consensus/gate_registry');
+const gateRegistry = require('../../consensus/gate_registry.js');
+
+const DEPLOY_FAILED_RUN_FEE_GATE =
+    'deploy_failed_run_fee_activation.DEPLOY_FAILED_RUN_FEE_ACTIVATION';
 
 /**
  * Settle the gas charged: refund unused nested reservations, split off a deferred base.
@@ -86,6 +89,28 @@ async function writeExecutionRecord(deploy, run){
     });
 }
 
+// Cap a failed VM run's settled fee at the GAS the source still holds. Same-action
+// pending debits are not visible to the balance read yet, so reserve them first.
+async function failedRunFee(deploy, run){
+    let data = run.data;
+    if(!run.error || !run.vmRan || run.landedPending || !run.tokenInfo ||
+       run.feePaymentMode !== 2 || !deploy.util.bcgt(run.fee, 0))
+        return null;
+    if(!gateRegistry.activeAt(DEPLOY_FAILED_RUN_FEE_GATE, deploy.config['NETWORK'],
+        deploy.config['COIN'], Number(data['BLOCK_INDEX']), null))
+        return null;
+
+    let tickId = run.tokenInfo['TICK_ID'];
+    let held = await deploy.indexerDb.getAddressBalances(data['SOURCE']);
+    let balance = held && Object.prototype.hasOwnProperty.call(held, tickId) &&
+        !deploy.util.isNull(held[tickId]) ? held[tickId] : 0;
+    let pending = run.pendingDebits
+        .filter(d => String(d[0]) === String(run.gas) && d[2] === data['SOURCE'])
+        .reduce((sum, d) => deploy.util.bcadd(sum, d[1], 8), '0');
+    let available = deploy.util.bcsub(balance, pending, 8);
+    return deploy.util.clampGuardFeeToBalance({ [tickId]: available }, tickId, run.fee);
+}
+
 /**
  * The deployment's single ledger write, then balances, token supply and mappings.
  *
@@ -112,16 +137,17 @@ async function writeLedger(deploy, run){
     for(let pendingDebit of run.pendingDebits)
         debits.push(pendingDebit);
 
-    // Debit gas fee from SOURCE. Mirror the in-memory balance debit above
-    // EXACTLY (!error && feePaymentMode === 2). Recording a ledger debit for a
-    // rejected deploy (e.g. one rejected for insufficient GAS funds) burns gas
-    // the source never had: the ledger supply drops but getAddressBalances only
-    // iterates credit ticks, so the debit-only tick is invisible to the balances
-    // projection, leaving balance = ledger + 1 and tripping the supply SanityError.
-    // (a pending landing is the one status other than 'valid' that still pays: it is an
-    // accepted action awaiting its carriers, and it is charged the base fee at A).
+    // Successful deployments and pending landings keep their historical debit. Once the
+    // failed-run fee gate is active, a deployment whose constructor reached the VM also
+    // pays its settled fee, capped at held GAS. Pre-VM rejections stay free because a
+    // debit for GAS the source never had would desynchronize the supply projections.
     if((!run.error || run.landedPending) && run.tokenInfo && run.feePaymentMode === 2)
         debits.push([gas, run.fee, data['SOURCE']]);
+    else {
+        let cappedFee = await failedRunFee(deploy, run);
+        if(cappedFee !== null && deploy.util.bcgt(cappedFee, 0))
+            debits.push([gas, cappedFee, data['SOURCE']]);
+    }
 
     // Dry-run disclosure only: the GAS this action debits its source, carried pending debits
     // included, so the fee quote reports what the ledger write below actually charges.

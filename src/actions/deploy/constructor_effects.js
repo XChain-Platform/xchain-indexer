@@ -62,8 +62,8 @@ async function applyConstructorEffects(deploy, run){
             // constructor outcome: halt so the block rolls back and retries rather than
             // deleting the contract and committing a validator-local 'invalid' deploy.
             rethrowIfInfraFault(e);
-            // Constructor state/emission processing failed. The whole deployment
-            // fails (no refunds; the deployer pays full gas).
+            // Constructor state/emission processing failed. The whole deployment fails;
+            // after the failed-run fee activation its settled VM fee is still charged.
             run.nestedGasUnused = 0;
             run.error = 'invalid: constructor state write failed: ' + e.message;
             run.status = run.error;

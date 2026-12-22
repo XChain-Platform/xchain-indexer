@@ -96,10 +96,13 @@ class Execute {
 
         // Per-provider deadline windows injected into the VM gateway so a contract's
         // attestation.request() rejects an over-limit deadlineBlocks at call time rather
-        // than landing on-chain and being silently rejected here by the DEADLINE check.
+        // than reaching the host check and failing the whole EXECUTE.
         // Built from the CONFIGURED registry, the same construction actions/attest/index.js uses, so the
         // VM cap and the host cap cannot drift under a config.ATTESTATION.PROVIDERS overlay.
         this.providerDeadlineWindows = new ProviderRegistry(this.config).getDeadlineWindows();
+        // Request byte limits use the same configured registry so the VM gate and
+        // the host structural check cannot disagree about a provider envelope.
+        this.providerRequestByteLimits = new ProviderRegistry(this.config).getRequestByteLimits();
 
         // Monotonic per-instance ordinal appended to each controller-guard
         // savepoint name so every guard invocation gets a globally-unique name

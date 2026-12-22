@@ -49,8 +49,20 @@ async function runControllerGuard(ctx){
         });
         if(result.error)
             error = 'invalid: ' + result.error;
-        else
+        else {
             guardFee = result.guardFee;
+            let address = await this.util.maybeRunFullControlAddressGuard(this.actions, this.indexerDb, {
+                actionType: 'MINT', actionClass: 'mint', tick: data['TICK'],
+                from: data['SOURCE'],
+                to: this.util.isNull(data['DESTINATION']) ? data['SOURCE'] : data['DESTINATION'],
+                amount: data['AMOUNT'], data: data, gasInfo: gasInfo,
+                gasBalances: gasBalances, priorGuardFee: guardFee
+            });
+            if(address.error)
+                error = 'invalid: ' + address.error;
+            else
+                guardFee = this.util.bcadd(guardFee, address.guardFee, 8);
+        }
     }
 
     ctx.error = error;

@@ -91,7 +91,34 @@ async function parseCapabilityStake(params, data, error, format){
     data['ACTIVATION_BLOCK'] = parseInt(data['BLOCK_INDEX']) + activationDelay;
     data['VERSION'] = format;
 
-    await settleCapabilityStake.call(this, data, gas, format, error);
+    let guard = await guardCapabilityStake.call(this, data, gas, tokenInfo, balances, error);
+
+    await settleCapabilityStake.call(this, data, gas, format, guard.error, guard.guardFee);
+}
+
+/**
+ * SOURCE's own `stake` address controller, from the full-control gate. The bond is still
+ * in `balances`, so it is reserved along with the guard gas.
+ *
+ * @param {Object}      data      - the action row under construction
+ * @param {string}      gas       - the GAS tick the bond is taken in
+ * @param {Object|null} tokenInfo - the GAS token row
+ * @param {Object}      balances  - SOURCE's balances by tick id
+ * @param {string|null} error     - the verdict every check above reached
+ * @returns {Promise<{error: (string|null), guardFee: (string|number)}>} the verdict after
+ *          the guard, and the guard gas SOURCE owes
+ */
+async function guardCapabilityStake(data, gas, tokenInfo, balances, error){
+    if(error)
+        return { error: error, guardFee: 0 };
+    let address = await this.util.maybeRunFullControlAddressGuard(this.actions, this.indexerDb, {
+        actionType: 'STAKE', actionClass: 'stake', tick: gas, from: data['SOURCE'],
+        to: '', amount: data['AMOUNT'], data: data, gasInfo: tokenInfo,
+        gasBalances: balances, gasSpend: data['AMOUNT']
+    });
+    if(address.error)
+        return { error: 'invalid: ' + address.error, guardFee: 0 };
+    return { error: error, guardFee: address.guardFee };
 }
 
 /**
@@ -221,9 +248,10 @@ async function validateTopUpOwner(data){
  * @param {string}      gas    - the GAS tick the bond is taken in
  * @param {number}      format - the wire VERSION, 1 or 2 (picks the log label)
  * @param {string|null} error  - the verdict every check above reached
+ * @param {string|number} guardFee - the address controller's guard gas the source pays
  * @returns {Promise<void>}
  */
-async function settleCapabilityStake(data, gas, format, error){
+async function settleCapabilityStake(data, gas, format, error, guardFee){
 
     // Determine final status
     let status = (error) ? error : 'valid';
@@ -252,6 +280,8 @@ async function settleCapabilityStake(data, gas, format, error){
         // `ledger = credits - debits + escrows`, so total supply does not move.
         debits.push([gas, data['AMOUNT'], data['SOURCE']]);
         escrows.push([gas, data['AMOUNT'], data['SOURCE']]);
+        if(this.util.bcgt(guardFee, 0))
+            this.util.billGuardGas(debits, gas, guardFee, data['SOURCE'], data);
     }
 
     // Process any transaction ledger changes (credits / debits)

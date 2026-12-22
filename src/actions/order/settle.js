@@ -1,5 +1,6 @@
 const { getLogger } = require('../../observability/index.js');
 const { logField } = require('../../util/log_field.js');
+const ownershipEscrow = require('../../consensus/ownership_escrow_gate.js');
 /*********************************************************************
  *
  * Copyright © 2025–2026 Dankest, LLC
@@ -111,7 +112,8 @@ async function escrowOrRelease(handler, st, credits, debits, escrows){
             // No pending obligations. Cancel immediately.
             if(orderInfo['GIVE_OWNERSHIP']==1){
                 // Release ownership escrow back to the seller (tokens.owner_id is unchanged; only the gate clears)
-                await handler.indexerDb.clearTokenEscrow(orderInfo['GIVE_TICK']);
+                await ownershipEscrow.clearForOffer(handler.indexerDb, handler.config, data,
+                    orderInfo['GIVE_TICK'], orderInfo['ACTION_INDEX']);
             } else if(!handler.util.isNull(orderInfo['GIVE_TICK'])){
                 // Debit token from escrows and credit back to seller. BigNumber-space
                 // negation, not JS unary minus: the float round-trip truncates past

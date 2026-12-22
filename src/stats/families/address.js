@@ -225,7 +225,7 @@ async function backfillBatch(db, cursor, limit){
 module.exports = {
     mode: 'recompute',
     tables: ['actions', 'addresses', 'index_addresses', 'transactions', 'blocks'],
-    scopes: ['address_reg'],
+    scopes: ['address_reg', 'total'],
     statsTables: ['stats_address'],
     collect,
     apply,

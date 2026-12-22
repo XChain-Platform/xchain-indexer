@@ -109,7 +109,7 @@ module.exports = {
         if(!error && String(data['MEMO']).length > this.config['MAX_MEMO_LENGTH'])
             error = 'invalid: MEMO (length)';
 
-        // Not checked here: ALLOW_LIST & BLOCK_LIST for the new address, and SLEEP per TICK
+        // Per-tick sleep and list policy is applied after these action-wide checks.
         return error;
     }
 };

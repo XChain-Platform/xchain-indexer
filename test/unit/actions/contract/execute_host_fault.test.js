@@ -35,7 +35,7 @@ class HostFaultError extends Error {
 
 describe('EXECUTE host-fault propagation: halt, not fabricate @regression @tier1', function () {
 
-    function buildHandler(vmExecute) {
+    function buildHandler(vmExecute, commitSucceeds = false) {
         const config = getTestConfig();
         config['GAS_PRICE'] = '0'; // fee = 0 → skip the fee/balance validation path
         const indexer = createMockIndexer({ config });
@@ -55,8 +55,15 @@ describe('EXECUTE host-fault propagation: halt, not fabricate @regression @tier1
         db.getCrossChainDataForVM  = sinon.stub().resolves({});
         db.getPollResultsForVM     = sinon.stub().resolves({ polls: {} });
         db.getContractStakeDataForVM = sinon.stub().resolves({});
+        db.createSavepoint         = sinon.stub().resolves('sp');
+        db.releaseSavepoint        = sinon.stub().resolves();
+        db.rollbackToSavepoint     = sinon.stub().resolves();
+        db.createContractState     = sinon.stub().resolves();
+        db.createContractEmission  = sinon.stub().resolves();
         // If the handler ever reached commit (it must NOT on a host fault), surface it:
-        db.createContractExecution = sinon.stub().rejects(new Error('reached commit: host fault was swallowed!'));
+        db.createContractExecution = commitSucceeds
+            ? sinon.stub().resolves()
+            : sinon.stub().rejects(new Error('reached commit: host fault was swallowed!'));
 
         indexer.vm    = { execute: vmExecute };
         indexer.hubDb = null;
@@ -90,5 +97,18 @@ describe('EXECUTE host-fault propagation: halt, not fabricate @regression @tier1
             (e) => /reached commit/.test(e.message),
             'a normal VM failure must proceed to commit, not propagate as a host fault'
         );
+    });
+
+    it('surfaces an oversized successful return for the XEXEC caller while keeping state', async function () {
+        const handler = buildHandler(sinon.stub().resolves({
+            success: true, error: null, gasUsed: 10, returnValue: null, returnOversize: true,
+            stateChanges: [{ key: 'kept', value: 'yes' }], stateDeletes: [], emittedActions: [], logs: []
+        }), true);
+        const actionData = data();
+        await handler.parse(params, actionData, null);
+        assert.strictEqual(actionData['STATUS'], 'valid');
+        assert.strictEqual(actionData['VM_RETURN_VALUE'], null);
+        assert.strictEqual(actionData['VM_RETURN_OVERSIZE'], true);
+        assert.strictEqual(handler.indexerDb.createContractState.calledOnce, true);
     });
 });

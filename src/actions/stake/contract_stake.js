@@ -249,8 +249,19 @@ async function runStakeControllerGuard(data, tickTokenInfo, balances, error){
         });
         if(result.error)
             error = 'invalid: ' + result.error;
-        else
+        else {
             guardFee = result.guardFee;
+            let address = await this.util.maybeRunFullControlAddressGuard(this.actions, this.indexerDb, {
+                actionType: 'STAKE', actionClass: 'stake', tick: data['TICK'],
+                from: data['SOURCE'], to: '', amount: data['AMOUNT'], data: data,
+                gasInfo: gasInfo, gasBalances: balances, priorGuardFee: guardFee,
+                gasSpend: (gasInfo && String(gasInfo['TICK_ID']) === String(tickTokenInfo['TICK_ID'])) ? data['AMOUNT'] : 0
+            });
+            if(address.error)
+                error = 'invalid: ' + address.error;
+            else
+                guardFee = this.util.bcadd(guardFee, address.guardFee, 8);
+        }
     }
 
     // Combined GAS debit: when the staked TICK is the GAS token, the stake AMOUNT and the controller

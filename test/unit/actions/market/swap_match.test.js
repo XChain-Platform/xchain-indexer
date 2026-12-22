@@ -62,9 +62,9 @@ function setupSwapMatch() {
     };
     handler = new Swap_Match(actionsCtx);
     indexer.util.resetLists();
-
-    const giveToken = createTokenInfo({ TICK: 'GIVE', TICK_ID: 1, DECIMALS: 0, ALLOW_LIST: null, BLOCK_LIST: null });
-    const getToken  = createTokenInfo({ TICK: 'GET',  TICK_ID: 2, DECIMALS: 0, ALLOW_LIST: null, BLOCK_LIST: null });
+    const giveToken = createTokenInfo({ TICK: 'GIVE', TICK_ID: 1, DECIMALS: 0, OWNER: makeSwapInfo().SOURCE, ALLOW_LIST: null, BLOCK_LIST: null }),
+        getToken = createTokenInfo({ TICK: 'GET', TICK_ID: 2, DECIMALS: 0, OWNER: makeMatchInfo().SOURCE, ALLOW_LIST: null, BLOCK_LIST: null });
+    indexer.indexerDb.getTokenEscrow = sinon.stub().callsFake(async (tick) => tick === 'GIVE' ? 10 : 20);
     indexer.indexerDb.getTokenInfo.callsFake(async (tick) => {
         if (tick === 'GIVE') return giveToken;
         if (tick === 'GET')  return getToken;

@@ -27,6 +27,7 @@ const { remoteTokenAcceptError } = require('../cross_chain_remote_token');
 const MAKER_POLICY_ADMISSION_KEY = 'order_swap_maker_policy_admission.ORDER_SWAP_MAKER_POLICY_ADMISSION';
 const PAYOUT_POLICY_KEY = 'order_swap_payout_policy_activation.ORDER_SWAP_PAYOUT_POLICY_PER_TOKEN';
 const SAME_TOKEN_REFUSAL_KEY = 'same_token_offer_refusal_activation.SAME_TOKEN_OFFER_REFUSAL_ACTIVATION';
+const POSITIVE_BALANCE_AMOUNTS_KEY = 'swap_positive_balance_amounts_activation.SWAP_POSITIVE_BALANCE_AMOUNTS_ACTIVATION';
 
 // Coins and ticks: both COIN networks supported, GIVE on this network, the GIVE tick
 // known, cross-chain enabled, and a local GET tick known.
@@ -69,10 +70,10 @@ function validateTickAndCoin(handler, st){
     st.error = error;
 }
 
-// Formats: GIVE_AMOUNT and GET_AMOUNT against their token decimals, GET_ADDRESS presence
-// and shape on its network, and an EXPIRATION the expiration column can hold.
+// Formats: GIVE_AMOUNT and GET_AMOUNT against their token decimals, a positive local
+// balance ask, GET_ADDRESS presence and shape, and a representable EXPIRATION.
 function validateFormats(handler, st){
-    let { format, data, giveTokenInfo, getTokenInfo } = st;
+    let { format, data, isCrossChain, isOwnershipGet, giveTokenInfo, getTokenInfo } = st;
     let error = st.error;
 
     // Verify GIVE_AMOUNT format
@@ -82,6 +83,14 @@ function validateFormats(handler, st){
     // Verify GET_AMOUNT format
     if(!error && format==0 && !handler.util.isNull(data['GET_AMOUNT']) && getTokenInfo && !handler.util.isValidAmountFormat(getTokenInfo['DECIMALS'], data['GET_AMOUNT'], data['BLOCK_TIME']))
         error = "invalid: GET_AMOUNT (format)";
+
+    // A same-chain balance maker must ask for a positive amount. Ownership GET sides
+    // remain empty, and the hub remains responsible for a cross-chain GET amount.
+    if(!error && format==0 && !isCrossChain && !isOwnershipGet &&
+       gateRegistry.activeAt(POSITIVE_BALANCE_AMOUNTS_KEY, handler.config['NETWORK'],
+           handler.config['COIN'], data['BLOCK_INDEX'], null) &&
+       !handler.util.bcgt(data['GET_AMOUNT'], 0))
+        error = "invalid: GET_AMOUNT (must be positive)";
 
     // Verify GET_ADDRESS is given if COIN network differs from GET_COIN network
     if(!error && format==0 && handler.config['COIN']!=data['GET_COIN'] && handler.util.isNull(data['GET_ADDRESS']))

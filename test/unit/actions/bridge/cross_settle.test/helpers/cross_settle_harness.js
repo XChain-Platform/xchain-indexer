@@ -125,6 +125,7 @@ function createCrossSettleHarness() {
     indexer.indexerDb.hasCapability = sinon.stub().resolves(true);
     indexer.indexerDb.recordCrossChainSettlement = sinon.stub().resolves();
     indexer.indexerDb.clearTokenEscrow = sinon.stub().resolves();
+    indexer.indexerDb.getTokenEscrow = sinon.stub().resolves(42);
 
     // Local offer resolves open by default; the AAA token exists.
     indexer.indexerDb.getSwapInfo.resolves({
@@ -132,7 +133,8 @@ function createCrossSettleHarness() {
         SWAP_STATUS: 'open',
     });
     indexer.indexerDb.getTokenInfo.callsFake(async (tick) =>
-        createTokenInfo({ TICK: tick, TICK_ID: 1, DECIMALS: 0 }));
+        createTokenInfo({ TICK: tick, TICK_ID: 1, DECIMALS: 0,
+            OWNER: 'mr9be3iRkfcWj9onyGFzyDSpfRwga2WtxH' }));
     indexer.indexerDb.createActionIndex.resolves(777);
     return { indexer, actionsCtx, handler, swqStub };
 }

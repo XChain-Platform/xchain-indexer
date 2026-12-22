@@ -18,6 +18,7 @@ const assert = require('assert');
 
 const { makeMigrationDb } = require('../../helpers/sqlMigrationDb');
 const decimal = require('../../../src/stats/decimal.js');
+const engine = require('../../../src/stats/engine.js');
 const family = require('../../../src/stats/families/reward.js');
 
 function makeVenue(){
@@ -172,6 +173,32 @@ describe('reward stats family @regression @tier1', function(){
         assert.deepStrictEqual(counters(rolled), counters(shorter));
         rolled.sql.close();
         shorter.sql.close();
+    });
+
+    it('counts a reward once when it arrives in a block that is still rebuilding', async function(){
+        const venue = makeVenue();
+        const ctx = { families: [Object.assign({ name: 'reward' }, family)], log(message){ throw new Error(message); } };
+        seedBlocks(venue, 6);
+        process.env.XCHAIN_STATS_BACKFILL_MS = '0';
+        try {
+            for(const block of [1, 2, 3]) applyStep(venue, block);
+            await engine.refreshForBlock(venue.db, 3, ctx);
+        } finally {
+            delete process.env.XCHAIN_STATS_BACKFILL_MS;
+        }
+        assert.deepStrictEqual(scope(venue, 'total').map(row => [row.bucket, Number(row.value)]), [['rewards', 4]]);
+        venue.sql.close();
+    });
+
+    it('limits a rebuilding delta to counted rewards and refuses a reconcile it cannot place', async function(){
+        const venue = finalChain(3);
+        assert.deepStrictEqual(await family.collect(venue.db, 1, 3, { cursor: '0' }), []);
+        const partial = await family.collect(venue.db, 1, 3, { cursor: '2' });
+        assert.deepStrictEqual(partial.map(row => [row.type, Number(row.count)]), [['anchor_bundle', 2]]);
+        applyStep(venue, 4);
+        await assert.rejects(family.collect(venue.db, 4, 4, { cursor: '2' }), /partial rebuild/);
+        assert.deepStrictEqual(await family.collect(venue.db, 4, 4, { cursor: '0' }), []);
+        venue.sql.close();
     });
 
     it('per-type totals equal the sum of their day buckets', async function(){

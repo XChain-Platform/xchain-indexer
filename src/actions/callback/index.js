@@ -78,6 +78,7 @@ class Callback {
         }
         error = validate.validateCallbackCompensation.call(this, data, s.holders, s.recipients, error);
         error = await validate.validateCallbackFunding.call(this, data, s, error, totals.totalCallbackTickAmount);
+        error = await validate.guardCallbackPayout.call(this, data, s, error, totals.totalCallbackTickAmount);
         // Determine final status
         let status = (error) ? error : 'valid';
         data['STATUS'] = callback['STATUS'] = status;
@@ -95,6 +96,10 @@ class Callback {
         if(status=='valid'){
 
             let ledger = await this.buildCallbackLedger(data, callback, s.fees, s.holders, totals.totalTickAmount, totals.totalCallbackTickAmount);
+            if(this.util.bcgt(s.guardFee, 0)){
+                this.util.billGuardGas(ledger.debits, this.config['GAS'], s.guardFee, data['SOURCE'], data);
+                this.util.addAddressTicker(data['SOURCE'], this.config['GAS']);
+            }
             await this.applyCallbackLedger(data, callback, s.recipients, ledger.credits, ledger.debits);
         }
 

@@ -65,6 +65,7 @@ function makeUnstakeContext() {
     indexer.indexerDb.createContractUnstake             = sinon.stub().resolves();
     indexer.indexerDb.getActiveContractStakeByPubkey    = sinon.stub().resolves(null);
     indexer.indexerDb.setContractStakeDeactivationByPubkey = sinon.stub().resolves();
+    indexer.indexerDb.retireContractDelegationsIfUnbacked = sinon.stub().resolves();
     indexer.indexerDb.getContract                       = sinon.stub().resolves(null);
     indexer.indexerDb.getAddressId.resolves(42);
     indexer.indexerDb.isActionAllowed.resolves(true);

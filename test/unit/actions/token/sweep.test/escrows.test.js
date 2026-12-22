@@ -102,6 +102,77 @@ describe('Sweep @regression @tier3', function () {
     beforeEach(freshSweep);
     afterEach(() => sinon.restore());
 
+    function forceFlags(flags) {
+        const orig = indexer.util.setActionParams.bind(indexer.util);
+        indexer.util.setActionParams = (d, p, f, v) => Object.assign(orig(d, p, f, v), flags);
+    }
+
+    const escrowRoutes = [
+        ['order', 'ORDERS', 'getOrderInfo', 10, { GIVE_TICK: 'TEST', GIVE_REMAINING: '5' }],
+        ['swap', 'SWAPS', 'getSwapInfo', 20, { GIVE_TICK: 'TEST', GIVE_AMOUNT: '5' }],
+        ['dispenser', 'DISPENSERS', 'getDispenserInfo', 30, { GIVE_TICK: 'TEST', GIVE_REMAINING: '5' }]
+    ];
+
+    for(const [type, flag, method, actionIndex, fields] of escrowRoutes){
+        it(type + ' escrow transfer refuses through the source account guard', async function () {
+            baseSweepStubs();
+            indexer.indexerDb.getAddressEscrows.resolves([{ type, action_index: actionIndex }]);
+            indexer.indexerDb[method].resolves(Object.assign({
+                ACTION_INDEX: actionIndex, SOURCE, GIVE_OWNERSHIP: 0
+            }, fields));
+            forceFlags({ BALANCES: 0, OWNERSHIPS: 0, [flag]: 1 });
+            const guard = sinon.stub(indexer.util, 'maybeRunFullControlAddressGuard').resolves({
+                error: 'source refused', guardFee: 0, payoutLegs: null
+            });
+            const data = createBaseData({ ACTION: 'SWEEP', FORMAT: 0, SOURCE });
+            await handler.parse(['0', DESTINATION], data, null);
+            assert.strictEqual(data['STATUS'], 'invalid: source refused');
+            sinon.assert.calledOnce(guard);
+            assert.strictEqual(guard.firstCall.args[2].actionClass, 'transfer');
+            assert.strictEqual(guard.firstCall.args[2].to, DESTINATION);
+        });
+    }
+
+    it('escrowed ownership refuses through the ownership account guard', async function () {
+        baseSweepStubs();
+        indexer.indexerDb.getAddressEscrows.resolves([{ type: 'order', action_index: 10 }]);
+        indexer.indexerDb.getOrderInfo.resolves({
+            ACTION_INDEX: 10, SOURCE, GIVE_TICK: 'TEST', GIVE_REMAINING: '1', GIVE_OWNERSHIP: 1
+        });
+        forceFlags({ BALANCES: 0, OWNERSHIPS: 0, ORDERS: 1 });
+        const guard = sinon.stub(indexer.util, 'maybeRunFullControlAddressGuard').resolves({
+            error: 'ownership refused', guardFee: 0, payoutLegs: null
+        });
+        const data = createBaseData({ ACTION: 'SWEEP', FORMAT: 0, SOURCE });
+        await handler.parse(['0', DESTINATION], data, null);
+        assert.strictEqual(data['STATUS'], 'invalid: ownership refused');
+        sinon.assert.calledOnce(guard);
+        assert.strictEqual(guard.firstCall.args[2].actionClass, 'ownership');
+        assert.strictEqual(guard.firstCall.args[2].actionType, 'SWEEP_OWNERSHIP');
+    });
+
+    it('does not read or guard selected escrow details below the full-control gate', async function () {
+        baseSweepStubs();
+        indexer.indexerDb.getAddressEscrows.resolves([{ type: 'order', action_index: 10 }]);
+        indexer.indexerDb.getOrderInfo.resolves({
+            ACTION_INDEX: 10, SOURCE, GIVE_TICK: 'TEST', GIVE_REMAINING: '5', GIVE_OWNERSHIP: 0
+        });
+        forceFlags({ BALANCES: 0, OWNERSHIPS: 0, ORDERS: 1 });
+        handler.actions.protocolChanges.isEnabled.callsFake(async name =>
+            name !== 'ADDRESS_CONTROLLER_FULL_CONTROL');
+        const guard = sinon.stub(indexer.util, 'maybeRunFullControlAddressGuard').throws(new Error('guard ran'));
+        const data = createBaseData({ ACTION: 'SWEEP', FORMAT: 0, SOURCE });
+        await handler.parse(['0', DESTINATION], data, null);
+        assert.strictEqual(data['STATUS'], 'valid');
+        sinon.assert.notCalled(guard);
+        sinon.assert.calledOnce(indexer.indexerDb.getOrderInfo);
+    });
+});
+
+describe('Sweep @regression @tier3', function () {
+    beforeEach(freshSweep);
+    afterEach(() => sinon.restore());
+
     describe('ESCROWS=1', function () {
         // Helper: force one or more sweep flags on after param parsing.
         function forceFlags(flags) {
@@ -150,6 +221,7 @@ describe('Sweep @regression @tier3', function () {
             indexer.indexerDb.clearTokenEscrow = sinon.stub().resolves();
             indexer.indexerDb.getAddressEscrows.resolves([{ type: 'swap', action_index: 20 }]);
             indexer.indexerDb.getSwapInfo.resolves({ ACTION_INDEX: 20, SOURCE, GIVE_TICK: 'TEST', GIVE_AMOUNT: '30', GIVE_OWNERSHIP: 1 });
+            indexer.indexerDb.getTokenEscrow.resolves(20);
             forceFlags({ SWAPS: 1 });
             const data = createBaseData({ ACTION: 'SWEEP', FORMAT: 0, SOURCE });
             await handler.parse(['0', DESTINATION], data, null);

@@ -1,5 +1,7 @@
 const { getLogger } = require('../observability/index.js');
 const { logField } = require('../util/log_field.js');
+const ownershipEscrow = require('../consensus/ownership_escrow_gate.js');
+const { isSweepTickAllowed } = require('./sweep/tick_policy.js');
 /*********************************************************************
  *
  * Copyright © 2025–2026 Dankest, LLC
@@ -83,9 +85,13 @@ class Coinpay_Expire {
             debits  = [],
             escrows = [];
 
-        await this.releaseSellerEscrow(data, sellerOrder, sweepDest, releaseAmount, credits, escrows);
+        let holdOwnership = Number(sellerOrder['GIVE_OWNERSHIP']||0) === 1 &&
+            ownershipEscrow.active(this.config, data);
+        if(!holdOwnership)
+            await this.releaseSellerEscrow(data, sellerOrder, sweepDest, releaseAmount, credits, escrows);
 
-        await this.settleExpire(data, obligationInfo, sellerOrder, sweepDest, credits, debits, escrows);
+        await this.settleExpire(data, obligationInfo, sellerOrder, sweepDest,
+            credits, debits, escrows, holdOwnership);
     }
 
     // Mint this COINPAY_EXPIRE's own action row and resolve where residual escrow is routed:
@@ -113,9 +119,14 @@ class Coinpay_Expire {
         // residual escrow / ownership must route to the sweep's DESTINATION rather
         // than back to the seller. Lookup is a no-op (returns null) for non-sweep
         // cancellations and for orders never sweep-cancelled.
-        return (sellerOrder['ORDER_STATUS'] == 'cancelling')
-            ? await this.indexerDb.getOrderSweepDestination(sellerOrder['ACTION_INDEX'])
-            : null;
+        if(sellerOrder['ORDER_STATUS'] != 'cancelling') return null;
+
+        let sweepDest = await this.indexerDb.getOrderSweepDestination(sellerOrder['ACTION_INDEX']);
+        if(!sweepDest || Number(sellerOrder['GIVE_OWNERSHIP'] || 0) == 1) return sweepDest;
+
+        let allowed = await isSweepTickAllowed(this.indexerDb, this.config, data,
+            sellerOrder['GIVE_TICK'], sellerOrder['SOURCE'], sweepDest);
+        return allowed ? sweepDest : null;
     }
 
     // Decide which order is the token seller and which offers native coin, or null when the
@@ -179,7 +190,8 @@ class Coinpay_Expire {
     async releaseSellerEscrow(data, sellerOrder, sweepDest, releaseAmount, credits, escrows){
         if(Number(sellerOrder['GIVE_OWNERSHIP']||0) == 1){
             if(sweepDest){
-                await this.util.transferTokenOwnership(this.indexerDb, this.mapper, data, sellerOrder['GIVE_TICK'], sellerOrder['SOURCE'], sweepDest);
+                await this.util.transferTokenOwnership(this.indexerDb, this.mapper, data,
+                    sellerOrder['GIVE_TICK'], sellerOrder['SOURCE'], sweepDest);
             } else {
                 await this.indexerDb.clearTokenEscrow(sellerOrder['GIVE_TICK']);
             }
@@ -194,7 +206,7 @@ class Coinpay_Expire {
 
     // Record the expiry, move the match and obligation to 'expired', finalize the seller's
     // order when nothing is still pending on it, and apply the resulting ledger changes
-    async settleExpire(data, obligationInfo, sellerOrder, sweepDest, credits, debits, escrows){
+    async settleExpire(data, obligationInfo, sellerOrder, sweepDest, credits, debits, escrows, holdOwnership){
 
         // Create record in the coinpay_expires table
         await this.indexerDb.createCoinpayExpire(data['ACTION_INDEX'], obligationInfo['ACTION_INDEX'], data['STATUS']);
@@ -215,6 +227,17 @@ class Coinpay_Expire {
                 // No more pending obligations. Finalize the seller's order.
                 let finalStatus = (sellerStatus == 'cancelling') ? 'cancelled' : 'expired';
                 await this.indexerDb.createOrderStatus(data['ACTION_INDEX'], sellerOrder['ACTION_INDEX'], finalStatus);
+
+                // Only the offer holding the gate may route or release it.
+                if(holdOwnership && await ownershipEscrow.holdsGate(this.indexerDb, sellerOrder)){
+                    if(sweepDest){
+                        await this.util.transferTokenOwnership(this.indexerDb, this.mapper, data,
+                            sellerOrder['GIVE_TICK'], sellerOrder['SOURCE'], sweepDest);
+                    } else {
+                        await ownershipEscrow.clearForOffer(this.indexerDb, this.config, data,
+                            sellerOrder['GIVE_TICK'], sellerOrder['ACTION_INDEX']);
+                    }
+                }
 
                 // Release any remaining escrowed tokens back to the seller, or to the
                 // sweep DESTINATION when finalizing a SWEEP-triggered cancel. Ownership

@@ -45,7 +45,11 @@ function grouped(groups){
             a.type.localeCompare(b.type));
 }
 
-async function collect(db, from, to){
+async function collect(db, from, to, ctx){
+    // During a rebuild the backfill still counts every reward past the cursor, so a live or
+    // rollback delta covers only the rewards up to it.
+    const cursor = ctx && ctx.cursor != null ? String(ctx.cursor) : null;
+    if(cursor === '0') return [];
     const groups = new Map();
     const rewards = await db.doQueryStrict(
         `SELECT FLOOR(b.block_time / 86400) AS reward_day, vr.reward_type,
@@ -54,9 +58,9 @@ async function collect(db, from, to){
                 MAX(vr.block_index) AS last_index
            FROM validator_rewards vr
            JOIN blocks b ON b.block_index = vr.block_index
-          WHERE vr.block_index BETWEEN ? AND ?
+          WHERE vr.block_index BETWEEN ? AND ?${cursor === null ? '' : ' AND vr.id <= ?'}
           GROUP BY FLOOR(b.block_time / 86400), vr.reward_type
-          ORDER BY reward_day ASC, vr.reward_type ASC`, [from, to]);
+          ORDER BY reward_day ASC, vr.reward_type ASC`, cursor === null ? [from, to] : [from, to, cursor]);
     for(const row of rewards)
         addGroup(groups, row.reward_day, row.reward_type, row.reward_count,
             row.reward_amount, row.last_index);
@@ -66,6 +70,9 @@ async function collect(db, from, to){
            FROM anchor_reward_reconcile_log
           WHERE block_index BETWEEN ? AND ?
           ORDER BY id ASC`, [from, to]);
+    // The log does not record the deleted reward's id, so a partial rebuild cannot tell whether it
+    // had counted that reward. Failing here makes the engine start the rebuild again.
+    if(losers.length > 0 && cursor !== null) throw new Error('reward reconcile during a partial rebuild');
     if(losers.length > 0){
         const blockIndexes = Array.from(new Set(losers.map(row => String(row.reward_block_index))))
             .sort((a, b) => BigInt(a) < BigInt(b) ? -1 : BigInt(a) > BigInt(b) ? 1 : 0);

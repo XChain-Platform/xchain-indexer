@@ -46,6 +46,9 @@ describe('native coin fee quote @regression @tier1', function () {
             assert.strictEqual(calls.dryRunArgs.probeFeeDestination, FEE_DEST);
             assert.strictEqual(calls.dryRunArgs.timeoutMs, 10000);
             assert.deepStrictEqual(calls.dryRunArgs.params, ['0', 'FOO', '1', 'dest'], 'pipe-string params split');
+            assert.strictEqual(calls.dryRunArgs.rawData, null);
+            await ctx.computeFeeQuote.call(ctx, { action: 'DISPENSER', params: ' 0 |BTC|1', source: 'src' });
+            assert.strictEqual(calls.dryRunArgs.rawData, 'DISPENSER| 0 |BTC|1');
         });
 
         it('previously-unsupported actions (SEND) now quote through the handler', async function () {

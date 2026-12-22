@@ -57,15 +57,22 @@ function fixed(value){
     return decimal.toFixed18(value === null || value === undefined || String(value).trim() === '' ? '0' : value);
 }
 
+function sourceFixed(value){
+    const source = value === null || value === undefined || String(value).trim() === '' ? '0' : value;
+    return decimal.quantize18(source);
+}
+
 function absolute(value){
     return decimal.cmp(value, '0') < 0 ? decimal.sub('0', value) : value;
 }
 
 function normalizedRow(row){
-    const price = fixed(row.tick2_price);
-    const volume = fixed(row.tick1_24hr_volume);
-    const otherVolume = fixed(row.tick2_24hr_volume);
-    const change = fixed(row.tick2_24hr_change);
+    // Market sources can carry 64 places while this read model stores 18. Match
+    // the project's half-up decimal convention; sub-half-unit prices become unpriced.
+    const price = sourceFixed(row.tick2_price);
+    const volume = sourceFixed(row.tick1_24hr_volume);
+    const otherVolume = sourceFixed(row.tick2_24hr_volume);
+    const change = sourceFixed(row.tick2_24hr_change);
     let nativeVolume = null;
     if(String(row.tick1_id) === '0') nativeVolume = volume;
     else if(String(row.tick2_id) === '0') nativeVolume = otherVolume;

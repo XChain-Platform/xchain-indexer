@@ -7,25 +7,16 @@
 // General Public License v3.0 or later; see LICENSE.md. A commercial
 // license (without AGPL source-disclosure terms) is available -
 // contact legal@dankest.llc.
-
 const assert = require('assert');
-
 // Utility loads coin config in its constructor from these env vars.
 process.env.INDEXER_COIN    = process.env.INDEXER_COIN    || 'BTC';
 process.env.INDEXER_NETWORK = process.env.INDEXER_NETWORK || 'regtest';
-
 const Utility = require('../../../src/utility.js');
 const Actions = require('../../../src/actions/index.js');
 const { makeIndexerDb } = require('./fee_quote_dry_run.test/helpers/indexer_db.js');
-
 const FEE_DEST = 'feeDestinationAddr111111111111111';
-
-// Build a minimal Actions-like context exposing the real dryRunAction /
-// computeFeeQuoteDryRun prototype methods plus stubbed dependencies. processTransaction is
-// stubbed so the test never touches a real DB or handler chain; the transaction-mutex calls
-// (beginTransaction / rollbackTransaction) and the fee-row read are recorded IN ORDER so we
-// can assert the dry-run opens exactly one transaction, reads the staged fee inside it, and
-// always rolls back.
+// Build an Actions-like context with real dry-run methods and stubbed dependencies. The
+// transaction calls and fee read are recorded in order to prove the run always rolls back.
 function makeCtx({ status = 'valid', actionIndex = 55, feeAmount = '1.00000000',
                    processThrows = false, processHangs = false, prices = {},
                    addressId = 7, tickId = 3, addressBalances = { 3: '19898' },
@@ -66,11 +57,8 @@ function makeCtx({ status = 'valid', actionIndex = 55, feeAmount = '1.00000000',
     ctx.config['BLOCK_PROCESS_TIMEOUT'] = 300000;
     return { ctx, calls };
 }
-
 const BTC_PRICES = { 'XCHAIN/USD': '1.00000000', 'BTC/USD': '50000.00000000' };
-
 describe('_dryRunAction (shared dry-run engine)', () => {
-
     it('valid action: one balanced transaction, fee row read INSIDE it, handler fee extracted', async () => {
         let { ctx, calls } = makeCtx({ status: 'valid' });
         let r = await ctx.dryRunAction.call(ctx, { action: 'ISSUE', params: ['0', 'NEWTOK', '1000'], source: 'src1', timeoutMs: 300000 });
@@ -376,6 +364,8 @@ describe('computeFeeQuoteDryRun (raw regtest surface)', () => {
         // A BATCH keeps the caller's literal wire, as a real broadcast would carry it
         await ctx.computeFeeQuoteDryRun.call(ctx, { action: 'BATCH', params: ' 0|SEND|0|T|1|d', source: 'src1' });
         assert.strictEqual(calls.processed.data, 'BATCH| 0|SEND|0|T|1|d');
+        await ctx.computeFeeQuoteDryRun.call(ctx, { action: 'DISPENSER', params: ' 0 |BTC|1', source: 'src1' });
+        assert.strictEqual(calls.processed.data, 'DISPENSER| 0 |BTC|1');
     });
 
     it('valid run without prices: verdict stands, sizing degrades to feeSupported:false + feeError', async () => {

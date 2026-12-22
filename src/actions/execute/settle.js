@@ -113,6 +113,8 @@ async function recordExecution(ctx){
     // these to the source chain as the cross-chain call result). Consensus-safe:
     // all three are deterministic products of the run.
     data['VM_RETURN_VALUE']  = (status === 'valid') ? ctx.vmReturnValue : null;
+    if(status === 'valid' && ctx.vmReturnOversize)
+        data['VM_RETURN_OVERSIZE'] = true;
     data['VM_ERROR_MESSAGE'] = ctx.error || ctx.vmError || null;
     data['VM_GAS_BILLED']    = ctx.gasBilled;
 

@@ -97,6 +97,17 @@ describe('runControllerGuard: guard returnValue parsing (royalty payoutLegs) @re
         assert.strictEqual(res.payoutLegs, null);
     });
 
+    it('denies an activated oversized guard return before committing effects', async function () {
+        const oversized = Object.assign(vmOk(null), { returnOversize: true });
+        const handler = buildHandler(oversized);
+        const res = await handler.runControllerGuard(opts());
+        assert.strictEqual(res.allow, false);
+        assert.strictEqual(res.reason, 'controller (return payload too large)');
+        assert.strictEqual(handler.indexerDb.createContractState.called, false);
+        assert.strictEqual(handler.indexerDb.createContractEmission.called, false);
+        assert.strictEqual(handler.indexerDb.createContractExecution.called, false);
+    });
+
     it('denies (fail-closed) on a malformed payout leg', async function () {
         const handler = buildHandler(vmOk(JSON.stringify({ payoutLegs: [{ to: 'not-an-address', bps: 250 }] })));
         const res = await handler.runControllerGuard(opts());

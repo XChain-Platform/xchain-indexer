@@ -229,7 +229,34 @@ class XBridge {
             error = charged.error;
         }
 
+        if(!error)
+            error = await this.guardSourceMove(data, ctx, format, fees);
+
         return { fees: fees, error: error };
+    }
+
+    /**
+     * SOURCE's own address controller, from the full-control gate: a lock gives up
+     * spendable custody (`transfer`) and a burn destroys the local copy (`burn`). Runs
+     * last, so a controller's effects never belong to a move the fee would refuse.
+     *
+     * @param {Object} data   - the action row
+     * @param {Object} ctx    - handler context; the amount is already off sourceBalance
+     * @param {number} format - the wire VERSION, 0, 1, 3 or 4
+     * @param {Object} fees   - the priced protocol fee, reserved when it is paid in GAS
+     * @returns {Promise<string|null>} the refusal, or null with ctx.guardFee set
+     */
+    async guardSourceMove(data, ctx, format, fees){
+        let feeInGas = !fees['PAYMENT_MODE'] || fees['PAYMENT_MODE'] === 2;
+        let address  = await this.util.maybeRunFullControlAddressGuard(this.actions, this.indexerDb, {
+            actionType: 'XBRIDGE', actionClass: (format === 0 || format === 3) ? 'transfer' : 'burn',
+            tick: ctx.tick, from: data['SOURCE'], to: ctx.escrow || '', amount: data['AMOUNT'],
+            data: data, gasBalances: ctx.sourceBalance, gasSpend: feeInGas ? fees['AMOUNT'] : 0
+        });
+        if(address.error)
+            return 'invalid: ' + address.error;
+        ctx.guardFee = address.guardFee;
+        return null;
     }
 
     /**
@@ -255,7 +282,8 @@ class XBridge {
             sourceBalance: null,
             escrow:        null,
             credits:       [],
-            debits:        []
+            debits:        [],
+            guardFee:      0
         };
     }
 

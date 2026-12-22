@@ -62,6 +62,7 @@ const DIRECT = {
     'this.runClosingPasses': 'orchestrates the closing registry step',
     'this.finalizeBlock': 'orchestrates final block writes',
     'this.genesis.inject': 'runs only at the configured genesis block',
+    'ownershipEscrow.reconcileOwnershipEscrowAtActivation': 'runs only at the ownership escrow holder activation block',
     'this.actions.processTransaction': 'bounded by source-chain block transactions',
     'listShareSettle.processListSharePass': 'needs a list-share row generator',
     'bridgeSettle.processBridgeSettlePass': 'needs mirrored bridge proofs',

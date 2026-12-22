@@ -113,7 +113,7 @@ module.exports = {
 
     // Tables whose address comes from the transaction that carried the action, reached
     // through actions -> transactions, plus the extra destination/transfer sides.
-    entityQueryForTransferTables(table){
+    entityQueryForTransferTables(table, includeNoTx=false){
         let query = false;
         // MINT / SEND / FEE
         if(['mints','sends','fees'].includes(table)){
@@ -134,6 +134,8 @@ module.exports = {
 
         // ISSUE
         if(table=='issues'){
+            let transactionJoin = includeNoTx ? 'LEFT  JOIN' : 'INNER JOIN';
+            let sourceTable = includeNoTx ? 'a1' : 't1';
             query = `SELECT 
                         t2.tick,
                         a2.address,
@@ -142,9 +144,9 @@ module.exports = {
                     FROM 
                         ` + table + ` m
                         INNER JOIN actions         a1 ON (a1.action_index=m.action_index)
-                        INNER JOIN transactions    t1 ON (t1.tx_index=a1.tx_index)
+                        ${transactionJoin} transactions    t1 ON (t1.tx_index=a1.tx_index)
                         INNER JOIN index_tickers   t2 ON (t2.id=m.tick_id)
-                        INNER JOIN index_addresses a2 ON (a2.id=t1.source_id)
+                        INNER JOIN index_addresses a2 ON (a2.id=${sourceTable}.source_id)
                         LEFT  JOIN index_addresses a3 ON (a3.id=m.transfer_id)
                         LEFT  JOIN index_addresses a4 ON (a4.id=m.transfer_supply_id)
                     WHERE 

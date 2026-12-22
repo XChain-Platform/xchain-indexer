@@ -129,9 +129,23 @@ class Bet {
 
         error = await this.validateFeePayment(data, format, fees, balances, feedTokenInfo, error);
 
+        let guardFee = 0;
+        if(!error && format==2 && feedInfo && feedTokenInfo){
+            let address = await this.util.maybeRunFullControlAddressGuard(this.actions, this.indexerDb, {
+                actionType: 'BET', actionClass: 'stake', tick: feedInfo['TICK'],
+                from: data['SOURCE'], to: '', amount: data['AMOUNT'], data: data,
+                gasBalances: balances,
+                gasSpend: String(feedInfo['TICK']) === String(this.config['GAS']) ? data['AMOUNT'] : 0
+            });
+            if(address.error)
+                error = 'invalid: ' + address.error;
+            else
+                guardFee = address.guardFee;
+        }
+
         let status = await this.storeBetRows(data, format, feedInfo, outcomeLabels, error);
 
-        await this.settleBet(data, format, status, feedInfo, feedTokenInfo, fees);
+        await this.settleBet(data, format, status, feedInfo, feedTokenInfo, fees, guardFee);
     }
 
     // The feed row, the wagered token's info and the source's balances and fee object,

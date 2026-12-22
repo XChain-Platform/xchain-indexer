@@ -99,7 +99,24 @@ module.exports = {
         return error;
     },
 
-    async escrowRequestFee(data, status, feePresent){
+    // From the full-control gate the FEE_PAYER's own `transfer` address controller approves
+    // the request fee, which the emitting contract names and FEE_PAYER's balance funds. The
+    // guard's host data carries FEE_PAYER as SOURCE, so the account that pays is the account
+    // whose controller is asked, is the caller the guard sees, and is billed the guard gas.
+    async guardRequestFee(data, error, feePresent){
+        if(error || !feePresent || this.util.isNull(data['FEE_PAYER']))
+            return { error, guardFee: 0 };
+        let result = await this.util.maybeRunFullControlAddressGuard(this.actions, this.indexerDb, {
+            actionType: 'ATTEST_FEE', actionClass: 'transfer', tick: this.config['GAS'],
+            from: data['FEE_PAYER'], to: '', amount: data['FEE_AMOUNT'],
+            data: Object.assign({}, data, { SOURCE: data['FEE_PAYER'] }), gasSpend: data['FEE_AMOUNT']
+        });
+        if(result.error)
+            return { error: 'invalid: ' + result.error, guardFee: 0 };
+        return { error, guardFee: result.guardFee };
+    },
+
+    async escrowRequestFee(data, status, feePresent, guardFee){
         // Escrow the fee from FEE_PAYER (debit + escrow at this v0 action_index;
         // released to the REWARD pool on fulfillment, refunded on expiry/error).
         // Rollback safety is the generic path: escrows/debits delete by
@@ -109,6 +126,8 @@ module.exports = {
             this.util.addAddressTicker(data['FEE_PAYER'], gas);
             let debits  = [[gas, data['FEE_AMOUNT'], data['FEE_PAYER']]];
             let escrows = [[gas, data['FEE_AMOUNT'], data['FEE_PAYER']]];
+            if(this.util.bcgt(guardFee || 0, 0))
+                this.util.billGuardGas(debits, gas, guardFee, data['FEE_PAYER'], data);
             await this.util.processTransactionLedgerChanges(this.indexerDb, data, [], debits, escrows);
             let tickers   = this.util.getTickersList(),
                 addresses = Object.keys(this.util.getAddressesList());

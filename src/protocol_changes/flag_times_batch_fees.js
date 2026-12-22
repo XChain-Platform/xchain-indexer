@@ -108,8 +108,8 @@ const BATCH_COST_WEIGHTING_MAINNET_TIME = 0;
 // mainnet replicas 2026-09-09). ONE CAVEAT, and the from-genesis OLD-vs-ON replay witness
 // per chain is what settles it rather than this comment: the budget is per TRANSACTION,
 // so it would also bite if the genesis import ever put two top-level ISSUEs in a single
-// transaction. If the witness finds such a transaction, this constant goes back to a
-// future instant beside UNCAPPED_MAX_SUPPLY_ZERO.
+// transaction. Any changed verdict the witness finds goes to the operator for a ruling
+// under the genesis-active policy.
 //
 // WHAT IT GATES. Every ISSUE, whatever emitted it, draws from one per-TRANSACTION budget
 // of ONE top-level (undotted) tick; dotted child ticks stay exempt exactly as batch.js

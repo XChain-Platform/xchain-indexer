@@ -21,6 +21,9 @@ process.env.INDEXER_NETWORK = 'regtest';
 const assert = require('assert');
 const sinon = require('sinon');
 const { PUBKEY, BLOCK, makeData, makeUnstakeContext } = require('./helpers/unstake_context.js');
+const { stubActiveAt } = require('../../../../helpers/gate_modules.js');
+const SLOT_BOUND_GATE =
+    'contract_delegation_slot_bound_activation.CONTRACT_DELEGATION_SLOT_BOUND_ACTIVATION';
 
 let indexer, actionsCtx, handler;
 
@@ -67,6 +70,25 @@ describe('Unstake handler @regression @tier2', function () {
             await handler.parse(params, data, null);
 
             assert.ok(indexer.indexerDb.setContractStakeDeactivationByPubkey.calledOnce);
+        });
+
+        it('retires the delegation at the final stake deactivation height', async function () {
+            const data = makeData({ FORMAT: 1 });
+
+            await handler.parse(['1', PUBKEY, CONTRACT_INDEX, TICK], data, null);
+
+            sinon.assert.calledOnceWithExactly(
+                indexer.indexerDb.retireContractDelegationsIfUnbacked,
+                BLOCK + 6, 5, 42, sinon.match.any, sinon.match.any);
+        });
+
+        it('does not retire a delegation below the slot-bound gate', async function () {
+            stubActiveAt(sinon, SLOT_BOUND_GATE, false);
+
+            await handler.parse(['1', PUBKEY, CONTRACT_INDEX, TICK],
+                makeData({ FORMAT: 1 }), null);
+
+            sinon.assert.notCalled(indexer.indexerDb.retireContractDelegationsIfUnbacked);
         });
 
         it('valid v1 unstake → mapper.createMappings called', async function () {

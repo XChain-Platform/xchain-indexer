@@ -82,7 +82,7 @@ module.exports = {
     },
 
     // Handle getting credits or debits records for a given address
-    async getAddressCreditDebit(table, address, action, block_index, action_index, tick_id){
+    async getAddressCreditDebit(table, address, action, block_index, action_index, tick_id, action_block_scope){
         let data       = [];
         let type       = typeof address;
         let address_id = null;
@@ -96,6 +96,9 @@ module.exports = {
         if(!this.util.isNull(action_index) && this.util.isNumeric(action_index)){
             sql += " AND m.action_index < ?";
             args.push(action_index);
+        } else if(action_block_scope === true && !this.util.isNull(block_index) && this.util.isNumeric(block_index)){
+            sql += " AND a1.block_index <= ?";
+            args.push(block_index);
         } else if(!this.util.isNull(block_index) && this.util.isNumeric(block_index)){
             sql += " AND t1.block_index < ?";
             args.push(block_index);

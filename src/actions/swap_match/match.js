@@ -1,10 +1,12 @@
 const gateRegistry = require('../../consensus/gate_registry');
+const ownershipEscrow = require('../../consensus/ownership_escrow_gate.js');
 const { tokenPolicyRejects } = require('../../consensus/order_swap_payout_policy/token_policy');
 
 const EMPTY_ALLOW_LIST_KEY = 'empty_allow_list_denies_activation.EMPTY_ALLOW_LIST_DENIES';
 const PAYOUT_POLICY_KEY = 'order_swap_payout_policy_activation.ORDER_SWAP_PAYOUT_POLICY_PER_TOKEN';
 const MARKET_LIST_SOURCE_KEY = 'market_list_source_activation.MARKET_LIST_SOURCE_ACTIVATION';
 const SAME_TOKEN_REFUSAL_KEY = 'same_token_offer_refusal_activation.SAME_TOKEN_OFFER_REFUSAL_ACTIVATION';
+const POSITIVE_BALANCE_AMOUNTS_KEY = 'swap_positive_balance_amounts_activation.SWAP_POSITIVE_BALANCE_AMOUNTS_ACTIVATION';
 
 /*********************************************************************
  *
@@ -68,6 +70,16 @@ module.exports = {
                 String(swapInfo['GET_TICK'])  !== String(match['GIVE_TICK']) || String(swapInfo['GET_COIN'])  !== String(match['GIVE_COIN'])));
     },
 
+    // Ownership sides deliberately store NULL amounts. Every other side must carry a
+    // positive amount once the gate is active, including offers opened before activation.
+    swapBalanceAmountsArePositive(offer){
+        let givePositive = Number(offer['GIVE_OWNERSHIP'] || 0) === 1 ||
+            this.util.bcgt(offer['GIVE_AMOUNT'], 0);
+        let getPositive = Number(offer['GET_OWNERSHIP'] || 0) === 1 ||
+            this.util.bcgt(offer['GET_AMOUNT'], 0);
+        return givePositive && getPositive;
+    },
+
     // Whether every allow/block list and payout policy admits this candidate; reads the
     // candidate's own lists. `ctx` carries the pass-level lists, policy flag and source flag.
     async swapCandidateAllowed(data, swapInfo, match, ctx){
@@ -109,6 +121,16 @@ module.exports = {
         let ctx = await this.loadSwapLists(data, swap, swapInfo);
         ctx.perTokenPolicy = gateRegistry.activeAt(PAYOUT_POLICY_KEY, this.config['NETWORK'], this.config['COIN'], data['BLOCK_INDEX'], null);
         ctx.checkCounterpartySource = gateRegistry.activeAt(MARKET_LIST_SOURCE_KEY, this.config['NETWORK'], this.config['COIN'], data['BLOCK_INDEX'], null);
+        let requirePositiveAmounts = gateRegistry.activeAt(POSITIVE_BALANCE_AMOUNTS_KEY,
+            this.config['NETWORK'], this.config['COIN'], data['BLOCK_INDEX'], null);
+
+        // An old origin can be re-matched by an edit or list change after activation.
+        if(requirePositiveAmounts &&
+           !module.exports.swapBalanceAmountsArePositive.call(this, swapInfo))
+            return false;
+        if(!await ownershipEscrow.canSettleOffer(this.indexerDb, this.config, data,
+            swapInfo, ctx.giveTokenInfo))
+            return false;
 
         // Skip a pre-activation offer whose canonical GIVE and GET token ids are equal.
         if(ctx.giveTokenInfo && ctx.getTokenInfo &&
@@ -121,6 +143,12 @@ module.exports = {
 
         // Loop through matches and take the first valid one
         for(let match of matches){
+            if(!await ownershipEscrow.canSettleOffer(this.indexerDb, this.config, data,
+                match, ctx.getTokenInfo))
+                continue;
+            if(requirePositiveAmounts &&
+               !module.exports.swapBalanceAmountsArePositive.call(this, match))
+                continue;
             let reciprocal = module.exports.swapCandidateIsReciprocal.call(this, swapInfo, match);
             let allowed = await module.exports.swapCandidateAllowed.call(this, data, swapInfo, match, ctx);
             if(reciprocal && allowed){

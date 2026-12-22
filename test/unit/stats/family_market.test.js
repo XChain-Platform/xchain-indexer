@@ -131,6 +131,58 @@ describe('market stats family @regression @tier1', function(){
         }
     });
 
+    it('quantizes high-precision market sources once without read-back churn', async function(){
+        const venue = makeVenue();
+        const cases = [
+            ['0.' + '3'.repeat(64), '0.333333333333333333'],
+            ['0.' + '6'.repeat(64), '0.666666666666666667'],
+            ['0.' + '142857'.repeat(10) + '1428', '0.142857142857142857'],
+            ['3.' + '3'.repeat(63) + 'e-11', '0.000000000033333333']
+        ];
+        try {
+            for(let index = 0; index < cases.length; index++){
+                insertMarket(venue, index + 1, {
+                    tick2_price: cases[index][0],
+                    tick1_24hr_volume: '1.0000000000000000004',
+                    tick2_24hr_change: '-2.0000000000000000005'
+                });
+            }
+
+            const ids = cases.map((value, index) => index + 1);
+            assert.deepStrictEqual(await market.apply(venue.db, ids, { asOfBlock: 60 }), { changed: 4 });
+            const write = venue.calls.find(call => /^REPLACE INTO stats_market/.test(call.statement));
+            const written = Array.from({ length: 4 }, (_, index) => write.args.slice(index * 9, index * 9 + 9));
+            assert.deepStrictEqual(written.map(row => row[3]), cases.map(value => value[1]));
+            assert.deepStrictEqual(written.map(row => row[4]), new Array(4).fill('1.000000000000000000'));
+            assert.deepStrictEqual(written.map(row => row[5]), new Array(4).fill('-2.000000000000000001'));
+        } finally {
+            venue.close();
+        }
+    });
+
+    it('does not rewrite a quantized source after exact decimal read-back', async function(){
+        let prior = null;
+        const db = { async doQueryStrict(statement, args){
+            if(/FROM markets m/.test(statement)) return [{
+                market_id: 1, tick1_id: 2, tick2_id: 3,
+                tick1_24hr_volume: '1', tick2_24hr_volume: '0', tick2_24hr_change: '0',
+                tick2_price: '0.' + '6'.repeat(64),
+                prior_market_id: prior && 1, prior_priced: prior && 1, prior_active: prior && 1,
+                prior_price_num: prior && prior.price, prior_volume_num: prior && prior.volume,
+                prior_change_num: prior && prior.change, prior_abs_change_num: prior && prior.absChange,
+                prior_native_volume_num: null
+            }];
+            if(/^REPLACE INTO stats_market/.test(statement)) prior = {
+                price: args[3], volume: args[4], change: args[5], absChange: args[6]
+            };
+            return [];
+        } };
+
+        assert.deepStrictEqual(await market.apply(db, [1], { asOfBlock: 60 }), { changed: 1 });
+        assert.strictEqual(prior.price, '0.666666666666666667');
+        assert.deepStrictEqual(await market.apply(db, [1], { asOfBlock: 61 }), { changed: 0 });
+    });
+
     it('sweeps a deleted market row and subtracts every total exactly', async function(){
         const venue = makeVenue();
         try {

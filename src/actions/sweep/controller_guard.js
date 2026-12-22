@@ -19,6 +19,8 @@
  *
  ********************************************************************/
 
+const { isSweepTickAllowed } = require('./tick_policy.js');
+
 // Fold one guard verdict into the SWEEP, the same way for both guard loops: a deny
 // becomes the error; otherwise any guard gas joins state.guardFee and is reserved out
 // of the swept GAS balance. Returns the error.
@@ -31,6 +33,28 @@ function chargeSweepGuard(result, state, error){
             state.balances = this.util.debitBalances(state.balances, state.gasInfo['TICK_ID'], result.guardFee);
     }
     return error;
+}
+
+// Guard one selected market escrow that SWEEP will route to DESTINATION. Balance
+// escrows that policy keeps at SOURCE do not leave the account and need no guard.
+async function guardEscrowMove(data, state, error, info, seq){
+    if(error || !info || this.util.isNull(info['GIVE_TICK'])) return error;
+    let ownership = Number(info['GIVE_OWNERSHIP'] || 0) === 1;
+    let amount = ownership ? '' : String(info['GIVE_REMAINING'] ?? info['GIVE_AMOUNT']);
+    if(!ownership){
+        if(this.util.isNull(amount) || !this.util.bcgt(amount, 0)) return error;
+        let allowed = await isSweepTickAllowed(this.indexerDb, this.config, data,
+            info['GIVE_TICK'], info['SOURCE'], data['DESTINATION'], state.tickPolicyCache);
+        if(!allowed) return error;
+    }
+    let result = await this.util.maybeRunFullControlAddressGuard(this.actions, this.indexerDb, {
+        actionType: ownership ? 'SWEEP_OWNERSHIP' : 'SWEEP',
+        actionClass: ownership ? 'ownership' : 'transfer',
+        tick: info['GIVE_TICK'], from: info['SOURCE'], to: data['DESTINATION'], amount: amount,
+        data: data, gasInfo: state.gasInfo, gasBalances: state.balances,
+        priorGuardFee: 0, seq: seq
+    });
+    return chargeSweepGuard.call(this, result, state, error);
 }
 
 // Installed onto Sweep.prototype by index.js; each method runs with `this` bound to
@@ -68,6 +92,7 @@ module.exports = {
             sweptTicks.sort((a, b) => Buffer.compare(Buffer.from(a.tick, 'utf8'), Buffer.from(b.tick, 'utf8')));
             for(let { tick_id, tick } of sweptTicks){
                 if(error) break;
+                if(state.blockedBalanceTickIds.has(tick_id)) continue;
                 let amount = state.balances[tick_id];
                 if(this.util.isNull(amount) || !this.util.bcgt(String(amount), '0')) continue;
                 let result = await this.util.maybeRunControllerGuard(this.actions, this.indexerDb, {
@@ -81,6 +106,16 @@ module.exports = {
                     gasBalances: state.balances,
                     seq:         Number(tick_id) || 0
                 });
+                if(!result.error){
+                    let address = await this.util.maybeRunFullControlAddressGuard(this.actions, this.indexerDb, {
+                        actionType: 'SWEEP', actionClass: 'transfer', tick: tick,
+                        from: data['SOURCE'], to: data['DESTINATION'], amount: String(amount),
+                        data: data, gasInfo: state.gasInfo, gasBalances: state.balances,
+                        priorGuardFee: result.guardFee, seq: Number(tick_id) || 0
+                    });
+                    if(address.error) result = address;
+                    else result.guardFee = this.util.bcadd(result.guardFee, address.guardFee, 8);
+                }
                 error = chargeSweepGuard.call(this, result, state, error);
             }
         }
@@ -99,9 +134,9 @@ module.exports = {
     // folded into the same `guardFee` the settlement debit bills and reserved out of `balances` as
     // we go so the swept GAS credited to DESTINATION already excludes it. Guards run in byte order
     // of the tick STRING - the consensus-stable key (see the BALANCES loop for the tick_id-
-    // divergence rationale), never DB/array order. Escrowed-ownership ticks are delivered by the
-    // ORDERS/SWAPS close path (a `trade` concern) and are already excluded from `ownerships`. Only
-    // runs when OWNERSHIPS are swept; a strict no-op before the CONTROLLER_GUARD flag-day.
+    // divergence rationale), never DB/array order. Escrowed-ownership ticks are excluded from
+    // `ownerships`; the separate market-escrow pass applies the source account guard to them.
+    // Only runs when OWNERSHIPS are swept; a strict no-op before the CONTROLLER_GUARD flag-day.
     // Returns the error.
     async guardSweptOwnerships(data, state, error){
         if(!error && data['OWNERSHIPS']==1){
@@ -122,8 +157,40 @@ module.exports = {
                     gasBalances: state.balances,
                     seq:         ownershipSeq++
                 });
+                if(!result.error){
+                    let address = await this.util.maybeRunFullControlAddressGuard(this.actions, this.indexerDb, {
+                        actionType: 'SWEEP_OWNERSHIP', actionClass: 'ownership', tick: tick,
+                        from: data['SOURCE'], to: data['DESTINATION'], amount: '', data: data,
+                        gasInfo: state.gasInfo, gasBalances: state.balances,
+                        priorGuardFee: result.guardFee, seq: ownershipSeq - 1
+                    });
+                    if(address.error) result = address;
+                    else result.guardFee = this.util.bcadd(result.guardFee, address.guardFee, 8);
+                }
                 error = chargeSweepGuard.call(this, result, state, error);
             }
+        }
+        return error;
+    },
+
+    // Selected market escrows move to the SWEEP destination too, including deferred
+    // ORDER and DISPENSER closes. Guard those destination transfers before settlement.
+    async guardSweptEscrows(data, state, error){
+        if(error || !(await this.actions.protocolChanges.isEnabled(
+            'ADDRESS_CONTROLLER_FULL_CONTROL', data['BLOCK_INDEX']))) return error;
+        let seq = 0;
+        for(let escrow of state.orderEscrows){
+            let info = await this.indexerDb.getOrderInfo(null, escrow.action_index);
+            error = await guardEscrowMove.call(this, data, state, error, info, seq++);
+        }
+        for(let escrow of state.swapEscrows){
+            let info = await this.indexerDb.getSwapInfo(null, escrow.action_index);
+            error = await guardEscrowMove.call(this, data, state, error, info, seq++);
+        }
+        for(let escrow of state.dispenserEscrows){
+            let info = await this.indexerDb.getDispenserInfo(this.config['COIN'], escrow.action_index,
+                data['BLOCK_TIME'], data['BLOCK_INDEX']);
+            error = await guardEscrowMove.call(this, data, state, error, info, seq++);
         }
         return error;
     },

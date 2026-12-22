@@ -49,6 +49,8 @@ const TABLE = [
     ['mirror_admission_activation.MIRROR_ADMISSION_ACTIVATION', 'isMirrorAdmissionProducerActive', ['coin', 'network', 'height']],
     ['mirror_admission_activation.MIRROR_ADMISSION_CONSUMER_ACTIVATION', 'isMirrorAdmissionConsumerActive', ['coin', 'network', 'height']],
     ['mirror_admission_margin_activation.ADMIT_CHAIN_MARGIN_ACTIVATION', 'isChainMarginActive', ['coin', 'network', 'height']],
+    ['order_complete_residual_refund_activation.ORDER_COMPLETE_RESIDUAL_REFUND_ACTIVATION', 'isOrderResidualRefundActive', ['height', 'network', 'coin']],
+    ['ownership_escrow_holder_activation.OWNERSHIP_ESCROW_HOLDER_ACTIVATION', 'isOwnershipEscrowHolderActive', ['height', 'network', 'coin']],
     ['price_fee_batch_landed_activation.PRICE_FEE_BATCH_LANDED_ACTIVATION', 'landingActiveAt', ['height']],
     ['price_landed_strict_activation.PRICE_LANDED_STRICT_ACTIVATION', 'strictLandingActiveAt', ['height']],
     ['price_pair_activation.PRICE_PAIR_WIDEN_ACTIVATION', 'isPricePairWideningActive', ['time', 'network']],

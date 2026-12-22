@@ -334,7 +334,7 @@ module.exports = {
         let read = this.capabilityProofHeldRead;
         if(!read || read.block !== blockToParse) return false;
         let deadline = Date.now() + this.priceSyncTimeoutMs;
-        while(capabilityReadHeld(this.hubDbSync, read.capability, read.snapshotBlock)){
+        while(capabilityReadHeld(this.hubDbSync, read.capability, read.snapshotBlock, blockToParse)){
             if(Date.now() >= deadline){
                 getLogger().warn('Deferring block ' + blockToParse + ' (capability proof): ' + read.capability +
                     ' at snapshot_block ' + read.snapshotBlock + ' is still held (checkpoint proof or hub coverage)');

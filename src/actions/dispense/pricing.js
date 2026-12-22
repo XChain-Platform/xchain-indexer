@@ -24,6 +24,7 @@
 'use strict';
 
 const gateRegistry = require('../../consensus/gate_registry');
+const ownershipEscrow = require('../../consensus/ownership_escrow_gate.js');
 const tallyScaleActivation = require('./dispense_payment_tally_scale_gate.js');
 const { readAddressList } = require('../../db/database/tick_list_policy/address_list.js');
 
@@ -215,6 +216,9 @@ module.exports = {
                 // Get information on the tokens involved in the dispense
                 let getTokenInfo  = await this.indexerDb.getTokenInfo(dispenser['GET_TICK'],  data['BLOCK_INDEX'], data['ACTION_INDEX']);
                 let giveTokenInfo = await this.indexerDb.getTokenInfo(dispenser['GIVE_TICK'], data['BLOCK_INDEX'], data['ACTION_INDEX']);
+
+                if(!await ownershipEscrow.canSettleOffer(this.indexerDb, this.config, data,
+                    dispenser, giveTokenInfo)) error = 'invalid: ownership escrow holder';
 
                 // Share one address-id cache across this dispenser's six lists
                 const addressIds = new Map();

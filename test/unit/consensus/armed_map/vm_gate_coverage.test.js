@@ -15,8 +15,13 @@
 'use strict';
 
 const assert = require('assert');
+const path = require('path');
 
-const XChainVM = require('xchain-vm');
+const XChainVM = process.env.XCHAIN_VM_DIR
+    ? require(path.join(process.env.XCHAIN_VM_DIR, 'src/index.js'))
+    : require('xchain-vm');
+if (process.env.XCHAIN_VM_DIR)
+    require.cache[require.resolve('xchain-vm')] = { exports: XChainVM };
 const manifest = require('../../../../src/consensus/armed_map/manifest.js');
 const ProtocolChanges = require('../../../../src/protocol_changes.js');
 const { UNARMED } = require('../../../../src/protocol_changes/shared_rows.js');
@@ -38,7 +43,9 @@ const REGISTRY_TWINS = {
     JSON_STRINGIFY_REENTRY_ACTIVATION: 'json_stringify_reentry_heights.JSON_STRINGIFY_REENTRY_ACTIVATION',
     LINT_SYNTAX_DEPTH_ACTIVATION: 'vm_lint_syntax_depth_heights.VM_LINT_SYNTAX_DEPTH_ACTIVATION',
     NATIVE_STACK_TERMINAL_ACTIVATION: 'native_stack_terminal_heights.NATIVE_STACK_TERMINAL_ACTIVATION',
+    RETURN_OVERSIZE_ACTIVATION: 'return_oversize_heights.RETURN_OVERSIZE_ACTIVATION',
     RESOURCE_FAULT_SIGNAL_ACTIVATION: 'resource_fault_signal_heights.RESOURCE_FAULT_SIGNAL_ACTIVATION',
+    VM_PAYABLE_ADDRESS_ACTIVATION: 'vm_payable_address_heights.VM_PAYABLE_ADDRESS_ACTIVATION',
 };
 
 // A gap is a gate whose indexer twin has not landed yet; the twin moves it out of this map.

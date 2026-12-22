@@ -195,6 +195,38 @@ module.exports = {
             { actionClass: opts.actionClass, subject: 'address ' + String(opts.address) });
     },
 
+    // Whether an address controller gates every outflow of its account at this action's block.
+    async isFullControlActive(actions, data){
+        return await actions.protocolChanges.isEnabled('ADDRESS_CONTROLLER_FULL_CONTROL', data['BLOCK_INDEX']);
+    },
+
+    // Gated source-side spending control used by every outflow outside SEND and custody. It
+    // delegates to the existing address guard path, including cooldown resolution, guard gas
+    // reservation, failure handling and guard-of-guard behavior.
+    //   - gasSpend      : GAS this action takes that gasBalances does not reflect yet
+    //   - priorGuardFee : guard gas this leg already owes
+    // Both come off the view before the reservation, so guard gas never exceeds held gas.
+    // A handler that reads no gas context of its own leaves gasInfo or gasBalances undefined
+    // and it is read here, above the gate only: getTokenInfo can intern a ticker id, so a
+    // read below the gate would change replayed history.
+    async maybeRunFullControlAddressGuard(actions, db, opts){
+        let data = opts.data;
+        if(!(await this.isFullControlActive(actions, data)))
+            return { error: null, guardFee: 0, payoutLegs: null };
+        let gasInfo = opts.gasInfo;
+        if(gasInfo === undefined)
+            gasInfo = await db.getTokenInfo(actions.config['GAS'], data['BLOCK_INDEX'], data['ACTION_INDEX']);
+        let gasBalances = opts.gasBalances;
+        if(gasBalances === undefined)
+            gasBalances = await db.getAddressBalances(data['SOURCE'], null, data['BLOCK_INDEX'], data['ACTION_INDEX']);
+        let committed = this.bcadd(opts.gasSpend || 0, opts.priorGuardFee || 0, 18);
+        if(gasInfo && this.bcgt(committed, 0))
+            gasBalances = this.debitBalances(Object.assign({}, gasBalances), gasInfo['TICK_ID'], committed);
+        return this.maybeRunAddressControllerGuard(actions, db, Object.assign({}, opts, {
+            address: data['SOURCE'], gasInfo: gasInfo, gasBalances: gasBalances
+        }));
+    },
+
     // Run the token guard and SOURCE's transfer-address guard for a custody move after its flag
     // day. The second reservation sees the first guard's fee, while caller-owned balances stay
     // unchanged until the handler settles the allowed move.

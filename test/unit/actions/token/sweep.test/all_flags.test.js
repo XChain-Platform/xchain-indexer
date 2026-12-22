@@ -125,6 +125,7 @@ describe('Sweep @regression @tier3', function () {
             indexer.indexerDb.getAddressEscrows.resolves([{ type: 'swap', action_index: 20 }]);
             indexer.indexerDb.getSwapInfo.resolves({ ACTION_INDEX: 20, SOURCE, GIVE_TICK: 'TEST', GIVE_AMOUNT: '0', GIVE_OWNERSHIP: 1 });
             indexer.indexerDb.clearTokenEscrow = sinon.stub().resolves();
+            indexer.indexerDb.getTokenEscrow.resolves(20);
             indexer.indexerDb.isActionAllowed.resolves(true);
             indexer.indexerDb.getTicker.resolves('GAS');
             indexer.indexerDb.createActionIndex.resolves(99);
