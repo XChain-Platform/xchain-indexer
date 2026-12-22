@@ -29,7 +29,7 @@ const { recordProbeLegVerdict } = require('../send/leg_verdicts.js');
 // One leg's final STATUS, its destroys row and address bookkeeping, and on the valid
 // path its debits: the burned AMOUNT, plus the guard gas, which also comes off the
 // shared in-memory GAS balance so a later controlled leg sees the spend.
-async function recordLeg(data, destroy, error, guardFee, gas, debits){
+async function recordLeg(data, destroy, error, guardFee, gas, debits, ctx){
     // Determine final status
     let status = (error) ? error : 'valid';
     data['STATUS'] = destroy['STATUS'] = status;
@@ -57,7 +57,9 @@ async function recordLeg(data, destroy, error, guardFee, gas, debits){
         if(this.util.bcgt(guardFee, 0)){
             this.util.billGuardGas(debits, gas.gasTick, guardFee, destroy['SOURCE'], data);
             this.util.addAddressTicker(destroy['SOURCE'], gas.gasTick);
-            if(gas.gasInfo)
+            if(gas.gasInfo && gas.singleView)
+                ctx.balances = this.util.debitBalances(ctx.balances, gas.gasInfo['TICK_ID'], guardFee);
+            else if(gas.gasInfo)
                 gas.gasBalances = this.util.debitBalances(gas.gasBalances, gas.gasInfo['TICK_ID'], guardFee);
         }
     }

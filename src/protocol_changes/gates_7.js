@@ -291,3 +291,25 @@ addGate('launch_validator_set.MAINNET_LAUNCH_VALIDATOR_PUBKEYS', 'constant', [
     '7c5bc075de5a401873efc349696d8d448e37430d3d4b0a0b5e0cee4a50d53005',
     '7c0ed53b32fde969a44e03e6538f95994de32c27ecdb69409a287e5e3026ca36',
 ]);
+
+// Cap settled deployment fees at available GAS after constructor and carrier debits.
+addGate('deploy_fee_cap_activation.DEPLOY_FEE_CAP_ACTIVATION', 'height', {
+    mainnet: UNARMED,
+    testnet: UNARMED,
+    regtest: 0,
+});
+
+// Share the running amount and guard-fee balance across SEND and DESTROY legs.
+addGate('guard_gas_single_view_activation.GUARD_GAS_SINGLE_VIEW_ACTIVATION', 'height', {
+    mainnet: UNARMED,
+    testnet: UNARMED,
+    regtest: 0,
+});
+
+// Invalidate transaction memos after a savepoint rollback at the processing height.
+// Mainnet and testnet stay unarmed to preserve historical commitment inputs.
+addGate('savepoint_cache_invalidation_activation.SAVEPOINT_CACHE_INVALIDATION_ACTIVATION', 'height', {
+    mainnet: UNARMED,
+    testnet: UNARMED,
+    regtest: 0,
+});

@@ -22,6 +22,8 @@
 
 'use strict';
 
+const gateRegistry = require('../../consensus/gate_registry');
+
 // Controller-bound token gas context. A DESTROY of a token whose `burn` class is bound to a
 // controller runs that contract's `guard` before the burn settles; the SOURCE pays the
 // (bounded) guard gas. Load the SOURCE's GAS balance once so a multi-destroy debits it
@@ -32,17 +34,22 @@ async function loadGasContext(data){
     let gasTick     = this.config['GAS'];
     let gasInfo     = await this.indexerDb.getTokenInfo(gasTick, data['BLOCK_INDEX'], data['ACTION_INDEX']);
     let gasBalances = await this.indexerDb.getAddressBalances(data['SOURCE'], gasInfo ? gasInfo['TICK_ID'] : null, data['BLOCK_INDEX'], data['ACTION_INDEX']);
-    return { gasTick, gasInfo, gasBalances };
+    const singleView = gateRegistry.activeAt('guard_gas_single_view_activation.GUARD_GAS_SINGLE_VIEW_ACTIVATION',
+        this.config['NETWORK'], this.config['COIN'], Number(data['BLOCK_INDEX']), null);
+    return { gasTick, gasInfo, gasBalances, singleView };
 }
 
 // Run the `burn`-class controller guard for one leg, when its token is bound. Returns
 // the verdict after the guard and the gas it spent (0 for an uncontrolled token).
-async function runLegGuard(destroy, tokenInfo, idx, gas, error){
+async function runLegGuard(destroy, tokenInfo, idx, gas, error, ctx){
     // Guard gas fee billed to SOURCE for this leg (0 = uncontrolled token)
     let guardFee = 0;
 
     // Controller-bound token: the token's `burn` controller must approve destroying it.
     if(!error && tokenInfo){
+        let balances = gas.singleView ? ctx.balances : gas.gasBalances;
+        if(gas.singleView && gas.gasInfo && String(gas.gasInfo['TICK_ID']) === String(tokenInfo['TICK_ID']))
+            balances = this.util.debitBalances(Object.assign({}, balances), tokenInfo['TICK_ID'], destroy['AMOUNT']);
         let result = await this.util.maybeRunControllerGuard(this.actions, this.indexerDb, {
             actionType:  'DESTROY',
             tick:        destroy['TICK'],
@@ -51,7 +58,7 @@ async function runLegGuard(destroy, tokenInfo, idx, gas, error){
             amount:      destroy['AMOUNT'],
             data:        destroy,
             gasInfo:     gas.gasInfo,
-            gasBalances: gas.gasBalances,
+            gasBalances: balances,
             seq:         parseInt(idx) || 0
         });
         if(result.error)

@@ -1,0 +1,218 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+'use strict';
+
+const assert = require('assert');
+const Utility = require('../../../../../src/utility.js');
+const guards = require('../../../../../src/actions/send/controller_guard.js');
+const settlement = require('../../../../../src/actions/send/settle.js');
+const destroyGuards = require('../../../../../src/actions/destroy/controller_guard.js');
+const destroySettlement = require('../../../../../src/actions/destroy/settle.js');
+const registry = require('../../../../../src/consensus/gate_registry');
+const { createBaseData, createTokenInfo } = require('../../../../fixtures/mocks');
+const { SOURCE, freshDestroySuite } = require('../destroy.test/helpers/destroy_suite.js');
+
+function fixture(network = 'regtest'){
+    const util = new Utility();
+    const seen = [];
+    util.maybeRunControllerGuard = async (actions, db, opts) => {
+        seen.push(util.bcstr(opts.gasBalances[1]));
+        return { guardFee: '1' };
+    };
+    util.maybeRunAddressControllerGuard = async (actions, db, opts) => {
+        seen.push(util.bcstr(opts.gasBalances[1]));
+        return { guardFee: '0.25' };
+    };
+    util.addAddressTicker = () => {};
+    const handler = Object.assign({
+        util, config: { NETWORK: network, COIN: 'BTC', GAS: 'XCHAIN' }, actions: {},
+        indexerDb: {
+            createSend: async () => {}, createDestroy: async () => {},
+            getTokenInfo: async () => ({ TICK_ID: 1 }),
+            getAddressBalances: async () => ({ 1: '100' })
+        }
+    }, guards);
+    const ctx = { balances: { 1: '90', 2: '100' }, gasBalances: { 1: '100' },
+        gasInfo: { TICK_ID: 1 }, gasTick: 'XCHAIN', credits: [], debits: [] };
+    const data = { SOURCE: 'payer', DESTINATION: 'recipient', BLOCK_INDEX: 0,
+        ACTION_INDEX: 2, TICK: 'OTHER', AMOUNT: '5', MEMO: '' };
+    return { handler, ctx, data, seen };
+}
+
+async function sendLeg(f, tickId = 2){
+    const token = { TICK_ID: tickId, DECIMALS: 8 };
+    const guard = await f.handler.runSendGuards(0, f.data, token, f.ctx, null);
+    await settlement.settleSendLeg.call(f.handler, f.data, token, f.data, f.ctx, guard.error, guard);
+    return guard;
+}
+
+function reservationFixture(coin, binding){
+    const f = fixture();
+    const config = { NETWORK: 'regtest', COIN: coin, GAS: 'XCHAIN',
+        GAS_PRICE: '0.01', GAS_SCHEDULE: { VM_GUARD_GAS_CEILING: 100 } };
+    const util = new Utility();
+    util.config = config;
+    f.handler.util = util;
+    f.handler.config = config;
+    f.ctx.balances[1] = '0.5';
+    f.calls = 0;
+    f.handler.actions = {
+        protocolChanges: { isEnabled: async () => true },
+        actionExecute: { runControllerGuard: async () => {
+            f.calls++;
+            return { allow: true, gasBilled: 100 };
+        } }
+    };
+    Object.assign(f.handler.indexerDb, {
+        config, getTickerId: async () => 2, getAddressId: async address => address,
+        getEffectiveTokenControllerForGuard: async () => binding === 'token' ? { contract_index: 7 } : null,
+        getEffectiveAddressControllerForGuard: async address => address === binding ? { contract_index: 7 } : null
+    });
+    return f;
+}
+
+describe('Guard reservations use available running funds', function(){
+    it('refuses an underfunded SEND reservation before entering the VM for each controller kind', async function(){
+        for(const binding of ['token', 'payer', 'recipient']){
+            const f = reservationFixture('BTC', binding);
+            const guard = await f.handler.runSendGuards(0, f.data, { TICK_ID: 2 }, f.ctx, null);
+            assert.strictEqual(guard.error, 'invalid: insufficient funds (guard gas)');
+            assert.strictEqual(f.calls, 0);
+            assert.strictEqual(f.ctx.balances[1], '0.5');
+        }
+    });
+
+    it('caps SEND charges to available running funds on chains without reservations', async function(){
+        for(const coin of ['LTC', 'DOGE']){
+            for(const binding of ['token', 'payer', 'recipient']){
+                const f = reservationFixture(coin, binding);
+                const guard = await f.handler.runSendGuards(0, f.data, { TICK_ID: 2 }, f.ctx, null);
+                assert.ok(!guard.error);
+                assert.strictEqual(f.handler.util.bcstr(guard.guardFee), '0.5');
+                assert.strictEqual(f.calls, 1);
+                assert.strictEqual(f.ctx.balances[1], '0.5');
+            }
+        }
+    });
+
+    it('uses available running funds for the real DESTROY reservation and fee clamp', async function(){
+        for(const coin of ['BTC', 'LTC', 'DOGE']){
+            const f = reservationFixture(coin, 'token');
+            const gas = await destroyGuards.loadGasContext.call(f.handler, f.data);
+            const guard = await destroyGuards.runLegGuard.call(f.handler, f.data, { TICK_ID: 2 }, 0, gas, null, f.ctx);
+            if(coin === 'BTC'){
+                assert.strictEqual(guard.error, 'invalid: insufficient funds (guard gas)');
+                assert.strictEqual(f.calls, 0);
+            } else {
+                assert.ok(!guard.error);
+                assert.strictEqual(f.handler.util.bcstr(guard.guardFee), '0.5');
+                assert.strictEqual(f.calls, 1);
+            }
+            assert.strictEqual(f.ctx.balances[1], '0.5');
+        }
+    });
+});
+
+describe('Guard fee running balance views', function(){
+    it('registers public gates as unarmed and regtest at height zero', function(){
+        const key = 'guard_gas_single_view_activation.GUARD_GAS_SINGLE_VIEW_ACTIVATION';
+        for(const coin of ['BTC', 'LTC', 'DOGE']){
+            for(const network of ['mainnet', 'testnet'])
+                assert.strictEqual(registry.activeAt(key, network, coin, 100000000, null), false);
+            assert.strictEqual(registry.activeAt(key, 'regtest', coin, 0, null), true);
+            assert.strictEqual(registry.activeAt(key, 'regtest', coin, -1, null), false);
+        }
+    });
+
+    it('passes the running SEND balance to token and both address guards', async function(){
+        const f = fixture();
+        await sendLeg(f);
+        assert.deepStrictEqual(f.seen, ['90', '89', '88.75']);
+        assert.strictEqual(f.handler.util.bcstr(f.ctx.balances[1]), '88.5');
+        assert.strictEqual(f.ctx.gasBalances[1], '100');
+        assert.strictEqual(f.handler.util.bcstr(f.ctx.balances[2]), '95');
+    });
+
+    it('preserves separate SEND views before activation', async function(){
+        const f = fixture('mainnet');
+        await sendLeg(f);
+        assert.deepStrictEqual(f.seen, ['100', '99', '98.75']);
+        assert.strictEqual(f.ctx.balances[1], '90');
+        assert.strictEqual(f.handler.util.bcstr(f.ctx.gasBalances[1]), '98.5');
+    });
+
+    it('accounts for SEND amounts and guard charges in either funded leg order', async function(){
+        for(const order of [[1, 2], [2, 1]]){
+            const f = fixture();
+            for(const tickId of order){
+                f.data.TICK = tickId === 1 ? 'XCHAIN' : 'OTHER';
+                await sendLeg(f, tickId);
+            }
+            assert.strictEqual(f.handler.util.bcstr(f.ctx.balances[1]), '82');
+            assert.strictEqual(f.handler.util.bcstr(f.ctx.balances[2]), '95');
+        }
+    });
+
+    it('pre-debits a SEND GAS amount in a clone for guard reservations', async function(){
+        const f = fixture();
+        await f.handler.runSendGuards(0, f.data, { TICK_ID: 1 }, f.ctx, null);
+        assert.deepStrictEqual(f.seen, ['85', '84', '83.75']);
+        assert.strictEqual(f.ctx.balances[1], '90');
+    });
+
+});
+
+describe('DESTROY guard fee running balance views', function(){
+    it('uses the DESTROY running balance for reservation and settlement', async function(){
+        const f = fixture();
+        const gas = await destroyGuards.loadGasContext.call(f.handler, f.data);
+        const guard = await destroyGuards.runLegGuard.call(f.handler, f.data, { TICK_ID: 2 }, 0, gas, null, f.ctx);
+        await destroySettlement.recordLeg.call(f.handler, f.data, f.data, guard.error, guard.guardFee, gas, [], f.ctx);
+        assert.deepStrictEqual(f.seen, ['90']);
+        assert.strictEqual(f.handler.util.bcstr(f.ctx.balances[1]), '89');
+        assert.strictEqual(gas.gasBalances[1], '100');
+    });
+
+    it('pre-debits DESTROY GAS amounts only after activation without mutating the amount view', async function(){
+        for(const network of ['regtest', 'mainnet']){
+            const f = fixture(network);
+            const gas = await destroyGuards.loadGasContext.call(f.handler, f.data);
+            await destroyGuards.runLegGuard.call(f.handler, f.data, { TICK_ID: 1 }, 0, gas, null, f.ctx);
+            assert.deepStrictEqual(f.seen, [network === 'regtest' ? '85' : '100']);
+            assert.strictEqual(f.ctx.balances[1], '90');
+        }
+    });
+
+    it('retains legacy DESTROY settlement on unarmed networks', async function(){
+        const f = fixture('testnet');
+        const gas = await destroyGuards.loadGasContext.call(f.handler, f.data);
+        await destroySettlement.recordLeg.call(f.handler, f.data, f.data, null, '1', gas, [], f.ctx);
+        assert.strictEqual(f.ctx.balances[1], '90');
+        assert.strictEqual(f.handler.util.bcstr(gas.gasBalances[1]), '99');
+    });
+
+    it('carries the shared view through the DESTROY handler in either funded leg order', async function(){
+        for(const order of [[1, 2], [2, 1]]){
+            const { indexer, handler } = freshDestroySuite();
+            const gasTick = indexer.config.GAS;
+            const seen = [], debits = [];
+            indexer.indexerDb.getTokenInfo.callsFake(async tick => createTokenInfo({
+                TICK: tick, TICK_ID: tick === gasTick ? 1 : 2, DECIMALS: 8
+            }));
+            indexer.indexerDb.getAddressBalances.callsFake(async () => ({ 1: '100', 2: '100' }));
+            indexer.indexerDb.isActionAllowed.resolves(true);
+            indexer.util.maybeRunControllerGuard = async (actions, db, opts) => {
+                seen.push(indexer.util.bcstr(opts.gasBalances[1]));
+                return { guardFee: '1' };
+            };
+            indexer.util.processTransactionLedgerChanges = async (db, data, credits, rows) => debits.push(...rows);
+            const params = ['1', ...order.flatMap(id => [id === 1 ? gasTick : 'OTHER', '5']), ''];
+            const data = createBaseData({ ACTION: 'DESTROY', FORMAT: 1, SOURCE, BLOCK_INDEX: 0 });
+            await handler.parse(params, data, null);
+            assert.strictEqual(data.STATUS, 'valid');
+            assert.deepStrictEqual(seen, order[0] === 1 ? ['95', '94'] : ['100', '94']);
+            const charged = debits.filter(row => row[0] === gasTick)
+                .reduce((sum, row) => indexer.util.bcadd(sum, row[1], 8), 0);
+            assert.strictEqual(indexer.util.bcstr(charged), '7');
+        }
+    });
+});

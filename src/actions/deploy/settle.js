@@ -22,6 +22,8 @@
  *
  ********************************************************************/
 
+const gateRegistry = require('../../consensus/gate_registry');
+
 /**
  * Settle the gas charged: refund unused nested reservations, split off a deferred base.
  *
@@ -91,6 +93,7 @@ async function writeExecutionRecord(deploy, run){
  * @param {object} run     the deployment's run state
  */
 async function writeLedger(deploy, run){
+    await capDeployFeeToHeldGas(deploy, run);
     let data = run.data;
     let gas = run.gas;
 
@@ -141,6 +144,22 @@ async function writeLedger(deploy, run){
 
     // Create action mappings
     await deploy.mapper.createMappings(data);
+}
+
+// Settle against the ledger after constructor effects, reserving same-write carrier fees.
+async function capDeployFeeToHeldGas(deploy, run){
+    if((run.error && !run.landedPending) || !run.tokenInfo || run.feePaymentMode !== 2 || !deploy.util.bcgt(run.fee, 0))
+        return;
+    if(!gateRegistry.activeAt('deploy_fee_cap_activation.DEPLOY_FEE_CAP_ACTIVATION',
+        deploy.config['NETWORK'], deploy.config['COIN'], Number(run.data['BLOCK_INDEX']), null))
+        return;
+    const held = Object.assign({}, await deploy.indexerDb.getAddressBalances(run.data['SOURCE']));
+    const tickId = run.tokenInfo['TICK_ID'];
+    for(const [tick, amount, address] of run.pendingDebits){
+        if(String(tick) === String(run.gas) && address === run.data['SOURCE'])
+            held[tickId] = deploy.util.bcsub(held[tickId] || 0, amount, 18);
+    }
+    run.fee = deploy.util.clampGuardFeeToBalance(held, tickId, run.fee);
 }
 
 module.exports = { settleGas, writeExecutionRecord, writeLedger };

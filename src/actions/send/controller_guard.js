@@ -19,6 +19,8 @@
  *
  ********************************************************************/
 
+const gateRegistry = require('../../consensus/gate_registry');
+
 // Installed onto Send.prototype by index.js; each method runs with `this` bound to the
 // handler, exactly as the class method it was.
 module.exports = {
@@ -42,14 +44,16 @@ module.exports = {
     // clone of `balances` that is already pre-debited by this leg's AMOUNT, so a
     // single balance must cover AMOUNT + guardFee together.
     //
-    // Returns { error, guardFee, sameTick }: the leg's total guard gas, and whether it is
-    // debited from `balances` (sent tick IS the gas tick) rather than from `gasBalances`.
+    // The single-view gate also shares balances for legs whose token is not GAS.
+    // Returns the verdict, fee and the balance-view flags used by settlement.
     async runSendGuards(idx, send, tokenInfo, ctx, error){
         // Guard gas fee billed to SOURCE for this leg (0 = uncontrolled token)
         let guardFee = 0;
 
         let sameTick = !!(ctx.gasInfo && tokenInfo && String(ctx.gasInfo['TICK_ID']) === String(tokenInfo['TICK_ID']));
-        let baseGasBalances = ctx.gasBalances;
+        const singleView = gateRegistry.activeAt('guard_gas_single_view_activation.GUARD_GAS_SINGLE_VIEW_ACTIVATION',
+            this.config['NETWORK'], this.config['COIN'], Number(send['BLOCK_INDEX']), null);
+        let baseGasBalances = singleView ? ctx.balances : ctx.gasBalances;
         if(sameTick && !error)
             baseGasBalances = this.util.debitBalances(Object.assign({}, ctx.balances), tokenInfo['TICK_ID'], send['AMOUNT']);
 
@@ -73,7 +77,7 @@ module.exports = {
         }
 
         ({ error, guardFee } = await this.runSendAddressGuards(idx, send, ctx, baseGasBalances, error, guardFee));
-        return { error, guardFee, sameTick };
+        return { error, guardFee, sameTick, singleView };
     },
 
     // The SOURCE-side then the recipient-side `transfer` address-controller gate, each one's gas

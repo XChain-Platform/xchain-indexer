@@ -29,6 +29,7 @@
 const gateRegistry = require('../../consensus/gate_registry.js');
 const { UNARMED } = require('../../protocol_changes/core.js');
 const { tickOwnKeyActive } = require('../../actions/send/tick_own_key.js');
+const statusActionCache = require('../index_tables/status_action_cache.js');
 
 const VM_TOKEN_INFO_LEGACY_WINDOW_KEY =
     'vm_token_info_legacy_window.VM_TOKEN_INFO_LEGACY_WINDOW_END';
@@ -154,7 +155,21 @@ module.exports = {
         // rewards; the partial rollback restores those rows while the transaction goes on
         // to commit, so the in-memory countdown must be re-probed.
         if(typeof this.invalidateRecoveryPendingProbe === 'function') this.invalidateRecoveryPendingProbe();
-        await this.transactionConnection.query('ROLLBACK TO SAVEPOINT ' + name);
+        const invalidate = gateRegistry.activeAt(
+            'savepoint_cache_invalidation_activation.SAVEPOINT_CACHE_INVALIDATION_ACTIVATION',
+            this.config && this.config.NETWORK, this.config && this.config.COIN, this.blockIndex, null);
+        try {
+            await this.transactionConnection.query('ROLLBACK TO SAVEPOINT ' + name);
+        } finally {
+            if(invalidate){
+                // Rolled-back ids can be reassigned before this transaction ends.
+                if(typeof this.clearSmtNameCaches === 'function') this.clearSmtNameCaches();
+                if(this._statusActionIdCache) statusActionCache.clearPending(this._statusActionIdCache);
+                // Recompute balances from surviving ledger rows after a partial rollback.
+                if(this._balanceDelta instanceof Map) this._balanceDelta = null;
+                // Extra touched keys remain safe: commitment reads their surviving net.
+            }
+        }
     },
 
     // Build the balance + token-info snapshot the VM gateway exposes through

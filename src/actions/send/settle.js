@@ -269,7 +269,7 @@ module.exports = {
     // Settle one leg: debit its AMOUNT, record its final status, and on a valid leg stage the
     // credit, the debit and any guard gas billed to SOURCE
     async settleSendLeg(send, tokenInfo, data, ctx, error, guard){
-        let { guardFee, sameTick } = guard;
+        let { guardFee, sameTick, singleView } = guard;
 
         // Refuse a wire leg with an empty DESTINATION; an emitted leg waits for the required-fields gate
         if(!error && !data['IS_EMISSION'] && creditsNoHolder(this.util, send, tokenInfo))
@@ -314,11 +314,8 @@ module.exports = {
                 this.util.billGuardGas(ctx.debits, ctx.gasTick, guardFee, send['SOURCE'], data);
                 this.util.addAddressTicker(send['SOURCE'], ctx.gasTick);
                 if(ctx.gasInfo){
-                    // When the sent tick IS the gas tick, debit the guard fee out of the same
-                    // `balances` snapshot that AMOUNT was already debited from above, so
-                    // AMOUNT + guardFee together are enforced against one balance. Otherwise
-                    // (unchanged) debit the independent `gasBalances` snapshot.
-                    if(sameTick)
+                    // Share the amount view for GAS legs and, after activation, every leg.
+                    if(sameTick || singleView)
                         ctx.balances = this.util.debitBalances(ctx.balances, ctx.gasInfo['TICK_ID'], guardFee);
                     else
                         ctx.gasBalances = this.util.debitBalances(ctx.gasBalances, ctx.gasInfo['TICK_ID'], guardFee);

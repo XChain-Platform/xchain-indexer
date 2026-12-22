@@ -20,6 +20,8 @@
  *
  ********************************************************************/
 
+const { checkedDecimals } = require('./decimal_value');
+
 module.exports = {
 
     // Create/Update record in `tokens` table
@@ -66,7 +68,7 @@ const tokenRecord = {
         let callback_amount    = (!db.util.isNull(data['CALLBACK_AMOUNT']) &&      db.util.isNumeric(data['CALLBACK_AMOUNT'])) ? data['CALLBACK_AMOUNT'] : 0;
         let allow_list         = (!db.util.isNull(data['ALLOW_LIST']) &&           db.util.isNumeric(data['ALLOW_LIST'])) ? parseInt(data['ALLOW_LIST']) : null;
         let block_list         = (!db.util.isNull(data['BLOCK_LIST']) &&           db.util.isNumeric(data['BLOCK_LIST'])) ? parseInt(data['BLOCK_LIST']) : null;
-        let decimals           = (!db.util.isNull(data['DECIMALS']) &&             db.util.isNumeric(data['DECIMALS'])) ? parseInt(data['DECIMALS']) : 0;
+        let decimals           = checkedDecimals(db, data);
         // Token-bridge opt-in, PARSED state (the issues row above keeps the raw wire text).
         // The '-' sentinel is the wire spelling of "no destination chains" and lands here as
         // NULL, so this column always reads as the effective destination list: empty means
