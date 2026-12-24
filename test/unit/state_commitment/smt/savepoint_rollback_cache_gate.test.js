@@ -78,13 +78,19 @@ async function rootForTouched(touched){
 describe('savepoint cache activation boundary @regression @tier1', function(){
     afterEach(() => sinon.restore());
 
-    it('leaves live networks unarmed and activates regtest from zero', function(){
+    it('uses the v1.0.13 public heights and activates regtest from zero', function(){
+        const heights = {
+            mainnet: { BTC: 982200, LTC: 3238700, DOGE: 6519700 },
+            testnet: { BTC: 168720, LTC: 5175540, DOGE: 68215100 },
+        };
         assert.strictEqual(registry.get(GATE).mainnet, UNARMED);
         assert.strictEqual(registry.get(GATE).testnet, UNARMED);
         assert.strictEqual(registry.get(GATE).regtest, 0);
         for(const coin of ['BTC', 'LTC', 'DOGE']){
-            for(const network of ['mainnet', 'testnet'])
-                assert.strictEqual(registry.activeAt(GATE, network, coin, UNARMED - 1, null), false);
+            for(const [network, coins] of Object.entries(heights)){
+                assert.strictEqual(registry.activeAt(GATE, network, coin, coins[coin] - 1, null), false);
+                assert.strictEqual(registry.activeAt(GATE, network, coin, coins[coin], null), true);
+            }
             assert.strictEqual(registry.activeAt(GATE, 'regtest', coin, -1, null), false);
             assert.strictEqual(registry.activeAt(GATE, 'regtest', coin, 0, null), true);
         }

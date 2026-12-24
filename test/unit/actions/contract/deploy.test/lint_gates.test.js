@@ -162,14 +162,18 @@ describe('Deploy (DEPLOY) @regression @tier2', function () {
                 assert.strictEqual((await optsFor('regtest', coin, 0)).opts.enforceAllocationSyntax, true, coin);
         });
 
-        it('is OFF on mainnet and testnet at every height, the verdict unchanged', async function () {
-            for (const network of ['mainnet', 'testnet']) {
-                for (const coin of ['BTC', 'LTC', 'DOGE']) {
-                    for (const height of [0, 961000, 999999999]) {
-                        const { data, opts } = await optsFor(network, coin, height);
-                        assert.strictEqual(opts.enforceAllocationSyntax, false, coin + ' ' + network + ' ' + height);
-                        assert.strictEqual(data['STATUS'], 'valid', 'the gate-off deploy verdict must be unchanged');
-                    }
+        it('is OFF below each public v1.0.13 height and ON at it', async function () {
+            const heights = {
+                mainnet: { BTC: 982200, LTC: 3238700, DOGE: 6519700 },
+                testnet: { BTC: 168720, LTC: 5175540, DOGE: 68215100 },
+            };
+            for (const [network, coins] of Object.entries(heights)) {
+                for (const [coin, height] of Object.entries(coins)) {
+                    const below = await optsFor(network, coin, height - 1);
+                    assert.strictEqual(below.opts.enforceAllocationSyntax, false, coin + ' ' + network + ' below');
+                    assert.strictEqual(below.data['STATUS'], 'valid', 'the gate-off deploy verdict must be unchanged');
+                    assert.strictEqual((await optsFor(network, coin, height)).opts.enforceAllocationSyntax,
+                        true, coin + ' ' + network + ' at');
                 }
             }
         });

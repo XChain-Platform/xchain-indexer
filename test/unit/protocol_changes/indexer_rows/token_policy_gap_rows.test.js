@@ -12,7 +12,6 @@
 
 const assert = require('assert');
 const ProtocolChanges = require('../../../../src/protocol_changes.js');
-const { UNARMED } = require('../../../../src/protocol_changes/core.js');
 
 const KEYS = [
     'sweep_list_sleep_activation.SWEEP_LIST_SLEEP_ACTIVATION',
@@ -22,16 +21,16 @@ const COINS = ['BTC', 'LTC', 'DOGE'];
 
 describe('token policy gap gate rows @regression @tier1', function () {
     for(const key of KEYS){
-        it(key + ' is regtest-active and public-network unarmed', function () {
+        it(key + ' is regtest-active and boundary-exact on public networks', function () {
             const row = ProtocolChanges.get(key);
             assert.strictEqual(ProtocolChanges.registry.unitOf(key), 'height');
             assert.strictEqual(row.regtest, 0);
             assert.strictEqual(ProtocolChanges.registry.activeAt(key, 'regtest', 'BTC', 0, null), true);
             for(const network of ['mainnet', 'testnet']){
-                assert.strictEqual(row[network], UNARMED);
                 for(const coin of COINS){
-                    assert.strictEqual(row[coin + ':' + network], UNARMED);
-                    assert.strictEqual(ProtocolChanges.registry.activeAt(key, network, coin, UNARMED - 1, null), false);
+                    const height = row[coin + ':' + network];
+                    assert.strictEqual(ProtocolChanges.registry.activeAt(key, network, coin, height - 1, null), false);
+                    assert.strictEqual(ProtocolChanges.registry.activeAt(key, network, coin, height, null), true);
                 }
             }
         });

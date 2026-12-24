@@ -80,12 +80,19 @@ async function selectMatch(blockIndex, origin, match){
 }
 
 describe('SWAP positive balance amounts gate row @regression @tier1', function () {
-    it('is unarmed on live networks and active from regtest genesis', function () {
+    it('uses the v1.0.13 public heights and is active from regtest genesis', function () {
         const row = ProtocolChanges.get(GATE);
-        for(const network of ['mainnet', 'testnet']){
+        const heights = {
+            mainnet: { BTC: 982200, LTC: 3238700, DOGE: 6519700 },
+            testnet: { BTC: 168720, LTC: 5175540, DOGE: 68215100 },
+        };
+        for(const [network, coins] of Object.entries(heights)){
             assert.strictEqual(row[network], ProtocolChanges.UNARMED);
-            for(const coin of ['BTC', 'LTC', 'DOGE'])
-                assert.strictEqual(row[coin + ':' + network], ProtocolChanges.UNARMED);
+            for(const [coin, height] of Object.entries(coins)){
+                assert.strictEqual(row[coin + ':' + network], height);
+                assert.strictEqual(ProtocolChanges.activeAt(GATE, network, coin, height - 1, null), false);
+                assert.strictEqual(ProtocolChanges.activeAt(GATE, network, coin, height, null), true);
+            }
         }
         assert.strictEqual(row.regtest, 0);
         assert.strictEqual(ProtocolChanges.activeAt(GATE, 'mainnet', 'BTC', 0, null), false);

@@ -20,7 +20,7 @@ const REPLACED_READER = 'module.exports=function(){String.prototype.charCodeAt=f
 const FAULT = 'out_of_stack: maximum call depth exceeded';
 
 describe('protocol changes VM native-depth twin', function () {
-    it('mirrors every VM slot and arms only regtest', function () {
+    it('mirrors every VM slot and is boundary-exact on public networks', function () {
         const row = registry.get(KEY);
         assert.strictEqual(registry.registry.unitOf(KEY), 'height');
         for (const coin of ['BTC', 'LTC', 'DOGE']) {
@@ -28,7 +28,8 @@ describe('protocol changes VM native-depth twin', function () {
                 const key = coin + ':' + network;
                 const vmValue = XChainVM.NATIVE_DEPTH_ACTIVATION[key];
                 assert.strictEqual(row[key], vmValue === null ? UNARMED : vmValue, key);
-                assert.strictEqual(registry.activeAt(KEY, network, coin, 999999999, null), false, key);
+                assert.strictEqual(registry.activeAt(KEY, network, coin, vmValue - 1, null), false, key);
+                assert.strictEqual(registry.activeAt(KEY, network, coin, vmValue, null), true, key);
             }
             assert.strictEqual(registry.activeAt(KEY, 'regtest', coin, 0, null), true, coin);
             assert.strictEqual(XChainVM.isNativeDepthActive('regtest', coin, 0), true, coin);

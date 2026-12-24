@@ -114,11 +114,17 @@ describe('Guard reservations use available running funds', function(){
 });
 
 describe('Guard fee running balance views', function(){
-    it('registers public gates as unarmed and regtest at height zero', function(){
+    it('registers v1.0.13 public boundaries and regtest at height zero', function(){
         const key = 'guard_gas_single_view_activation.GUARD_GAS_SINGLE_VIEW_ACTIVATION';
+        const heights = {
+            mainnet: { BTC: 982200, LTC: 3238700, DOGE: 6519700 },
+            testnet: { BTC: 168720, LTC: 5175540, DOGE: 68215100 },
+        };
         for(const coin of ['BTC', 'LTC', 'DOGE']){
-            for(const network of ['mainnet', 'testnet'])
-                assert.strictEqual(registry.activeAt(key, network, coin, 100000000, null), false);
+            for(const [network, coins] of Object.entries(heights)){
+                assert.strictEqual(registry.activeAt(key, network, coin, coins[coin] - 1, null), false);
+                assert.strictEqual(registry.activeAt(key, network, coin, coins[coin], null), true);
+            }
             assert.strictEqual(registry.activeAt(key, 'regtest', coin, 0, null), true);
             assert.strictEqual(registry.activeAt(key, 'regtest', coin, -1, null), false);
         }
@@ -183,7 +189,7 @@ describe('DESTROY guard fee running balance views', function(){
         }
     });
 
-    it('retains legacy DESTROY settlement on unarmed networks', async function(){
+    it('retains legacy DESTROY settlement below public activation', async function(){
         const f = fixture('testnet');
         const gas = await destroyGuards.loadGasContext.call(f.handler, f.data);
         await destroySettlement.recordLeg.call(f.handler, f.data, f.data, null, '1', gas, [], f.ctx);

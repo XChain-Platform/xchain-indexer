@@ -12,7 +12,6 @@
 
 const assert = require('assert');
 const ProtocolChanges = require('../../../../src/protocol_changes.js');
-const { UNARMED } = require('../../../../src/protocol_changes/core.js');
 const { gateHeightMap, classifyGateMoves } = require('../../../../src/consensus/retroactive/gate_heights.js');
 
 const KEY = 'issue_no_tx_replay_activation.ISSUE_NO_TX_REPLAY_ACTIVATION';
@@ -29,24 +28,30 @@ describe('ISSUE no-transaction replay row', function () {
             assert.strictEqual(active('regtest', coin, 0), true, String(coin));
     });
 
-    it('leaves every public-network key unarmed', function () {
+    it('pins every public-network boundary', function () {
         const table = ProtocolChanges.get(KEY);
+        const expected = {
+            mainnet: { BTC: 982200, LTC: 3238700, DOGE: 6519700 },
+            testnet: { BTC: 168720, LTC: 5175540, DOGE: 68215100 },
+        };
         for(const network of ['mainnet', 'testnet']){
-            assert.strictEqual(table[network], UNARMED, network);
+            assert.strictEqual(table[network], ProtocolChanges.UNARMED, network);
             for(const coin of COINS){
-                assert.strictEqual(table[coin + ':' + network], UNARMED, coin + ' ' + network);
-                assert.strictEqual(active(network, coin, UNARMED - 1), false, coin + ' ' + network);
+                const height = expected[network][coin];
+                assert.strictEqual(table[coin + ':' + network], height, coin + ' ' + network);
+                assert.strictEqual(active(network, coin, height - 1), false, coin + ' ' + network);
+                assert.strictEqual(active(network, coin, height), true, coin + ' ' + network);
             }
         }
     });
 
-    it('moves no public-network gate when an indexer upgrades', function () {
+    it('records no retroactive move below each scheduled public boundary', function () {
         for(const network of ['mainnet', 'testnet']){
             for(const coin of COINS){
                 const current = gateHeightMap(ProtocolChanges, network, coin);
                 const recorded = { ...current };
                 delete recorded[KEY];
-                const moves = classifyGateMoves({ recorded, current, tip: 100000000, blockTimes: [] });
+                const moves = classifyGateMoves({ recorded, current, tip: current[KEY] - 1, blockTimes: [] });
                 assert.deepStrictEqual(moves.refused.map((move) => move.key), [], network + ' ' + coin);
             }
         }

@@ -57,12 +57,16 @@ const DELEGATE = { STATUS: 'valid', COIN: 'BTC', BLOCK_INDEX: 100, ACTIVATION_BL
     SOURCE: 'src', TICK: 'TKN', TARGET_CONTRACT_INDEX: '42', ACTION_INDEX: 900 };
 
 describe('contract delegation slot bound registry row @regression @tier1', function () {
-    it('is unarmed on public networks and active from zero on regtest', function () {
+    it('uses the v1.0.13 public heights and is active from zero on regtest', function () {
         const row = gateRegistry.get(GATE);
         assert.strictEqual(row.mainnet, UNARMED);
         assert.strictEqual(row.testnet, UNARMED);
-        assert.strictEqual(row['BTC:mainnet'], UNARMED);
-        assert.strictEqual(row['BTC:testnet'], UNARMED);
+        assert.strictEqual(row['BTC:mainnet'], 982200);
+        assert.strictEqual(row['LTC:mainnet'], 3238700);
+        assert.strictEqual(row['DOGE:mainnet'], 6519700);
+        assert.strictEqual(row['BTC:testnet'], 168720);
+        assert.strictEqual(row['LTC:testnet'], 5175540);
+        assert.strictEqual(row['DOGE:testnet'], 68215100);
         assert.strictEqual(row.regtest, 0);
     });
 });

@@ -14,11 +14,16 @@ const KEYS = [
 
 describe('escrow integrity activation rows @regression @tier1', function () {
     for(const key of KEYS){
-        it(key + ' stays unarmed on public networks and starts at regtest genesis', function () {
+        it(key + ' is boundary-exact on public networks and starts at regtest genesis', function () {
+            const row = ProtocolChanges.get(key);
             for(const network of ['mainnet', 'testnet']){
-                for(const coin of ['BTC', 'LTC', 'DOGE'])
+                for(const coin of ['BTC', 'LTC', 'DOGE']) {
+                    const height = row[coin + ':' + network];
                     assert.strictEqual(ProtocolChanges.activeAt(key, network, coin,
-                        ProtocolChanges.UNARMED - 1, null), false);
+                        height - 1, null), false);
+                    assert.strictEqual(ProtocolChanges.activeAt(key, network, coin,
+                        height, null), true);
+                }
             }
             assert.strictEqual(ProtocolChanges.activeAt(key, 'regtest', 'BTC', -1, null), false);
             assert.strictEqual(ProtocolChanges.activeAt(key, 'regtest', 'BTC', 0, null), true);

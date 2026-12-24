@@ -69,12 +69,19 @@ async function write(held, over, network){
 }
 
 describe('DEPLOY failed constructor fee gate @regression @tier1', function () {
-    it('is unarmed on mainnet and testnet and active from regtest genesis', function () {
+    it('uses the v1.0.13 public heights and is active from regtest genesis', function () {
         const table = ProtocolChanges.get(GATE);
-        for(const network of ['mainnet', 'testnet']){
+        const heights = {
+            mainnet: { BTC: 982200, LTC: 3238700, DOGE: 6519700 },
+            testnet: { BTC: 168720, LTC: 5175540, DOGE: 68215100 },
+        };
+        for(const [network, coins] of Object.entries(heights)){
             assert.strictEqual(table[network], UNARMED, network);
-            for(const coin of ['BTC', 'LTC', 'DOGE'])
-                assert.strictEqual(table[coin + ':' + network], UNARMED, coin + ':' + network);
+            for(const [coin, height] of Object.entries(coins)){
+                assert.strictEqual(table[coin + ':' + network], height, coin + ':' + network);
+                assert.strictEqual(ProtocolChanges.registry.activeAt(GATE, network, coin, height - 1, null), false);
+                assert.strictEqual(ProtocolChanges.registry.activeAt(GATE, network, coin, height, null), true);
+            }
         }
         assert.strictEqual(ProtocolChanges.registry.activeAt(GATE, 'regtest', 'BTC', 0, null), true);
         const ceiling = ProtocolChanges.get(GAS_CEILING_GATE);
@@ -103,7 +110,7 @@ describe('DEPLOY failed constructor fee gate @regression @tier1', function () {
         assert.strictEqual(run.data.PROBE_SETTLED_GAS_FEE, '3');
     });
 
-    it('keeps pre-VM rejects, native payment and unarmed networks free', async function () {
+    it('keeps pre-VM rejects, native payment and below-gate networks free', async function () {
         for(const item of [
             { over: { vmRan: false }, network: 'regtest' },
             { over: { feePaymentMode: 1 }, network: 'regtest' },
@@ -117,9 +124,9 @@ describe('DEPLOY failed constructor fee gate @regression @tier1', function () {
 
     it('leaves the existing successful-deploy debit unchanged', async function () {
         const success = { error: null, vmRan: true, fee: '2' };
-        const unarmed = await write({ [TICK_ID]: '0.5' }, success, 'mainnet');
-        assert.deepStrictEqual(unarmed.h.debits, [[GAS, '2', SOURCE]]);
-        assert.strictEqual(unarmed.h.reads(), 0);
+        const below = await write({ [TICK_ID]: '0.5' }, success, 'mainnet');
+        assert.deepStrictEqual(below.h.debits, [[GAS, '2', SOURCE]]);
+        assert.strictEqual(below.h.reads(), 0);
         const armed = await write({ [TICK_ID]: '5' }, success);
         assert.deepStrictEqual(armed.h.debits, [[GAS, '2', SOURCE]]);
         assert.strictEqual(armed.h.reads(), 1, 'the successful-deploy fee cap reads the balance once');

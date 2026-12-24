@@ -105,10 +105,11 @@ describe('account full-control gate through the activation table', function () {
         return util.isFullControlActive({ protocolChanges }, { BLOCK_INDEX: 1 });
     }
 
-    it('is off on mainnet and testnet at any real block time and on from regtest genesis', async function () {
-        for(const network of ['mainnet', 'testnet']){
+    it('is boundary-exact at the v1.0.13 instants and on from regtest genesis', async function () {
+        for(const [network, instant] of Object.entries({ mainnet: 1798588800, testnet: 1798372800 })){
             assert.strictEqual(await activeAt(network, 1), false, network + ' at genesis');
-            assert.strictEqual(await activeAt(network, ProtocolChanges.UNARMED - 1), false, network + ' before the sentinel');
+            assert.strictEqual(await activeAt(network, instant - 1), false, network + ' below');
+            assert.strictEqual(await activeAt(network, instant), true, network + ' at');
         }
         assert.strictEqual(await activeAt('regtest', 0), true);
         assert.ok(ProtocolChanges.get('protocol_changes.changes.' + GATE), 'the gate has a registry row');

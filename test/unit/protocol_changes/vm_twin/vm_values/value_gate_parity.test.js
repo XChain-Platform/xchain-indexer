@@ -26,7 +26,10 @@ function assertParity(name, map, predicate, mainnetConstant, testnetConstant) {
     assert.strictEqual(ProtocolChanges[mainnetConstant], expected(map.mainnet));
     assert.strictEqual(ProtocolChanges[testnetConstant], expected(map.testnet));
     assert.strictEqual(predicate('regtest', 0), true);
-    assert.strictEqual(predicate('mainnet', Number.MAX_SAFE_INTEGER), false);
+    for (const network of ['mainnet', 'testnet']) {
+        assert.strictEqual(predicate(network, map[network] - 1), false, network + ' below');
+        assert.strictEqual(predicate(network, map[network]), true, network + ' at');
+    }
     assert.strictEqual(predicate('unknown', 0), false);
 }
 

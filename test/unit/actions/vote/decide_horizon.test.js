@@ -33,6 +33,10 @@ const Vote = require('../../../../src/actions/vote/index.js');
 const KEY    = 'vote_decide_horizon_activation.VOTE_DECIDE_HORIZON_ACTIVATION';
 const BLOCK  = 100;
 const LIMITS = { BTC: 12960, LTC: 51840, DOGE: 129600 };
+const PUBLIC_GATES = {
+    mainnet: { BTC: 982200, LTC: 3238700, DOGE: 6519700 },
+    testnet: { BTC: 168720, LTC: 5175540, DOGE: 68215100 },
+};
 const LAST   = BLOCK + LIMITS.BTC;
 const verdict = (coin) => 'invalid: END_BLOCK (more than ' + LIMITS[coin] + ' blocks ahead with DECIDE_THRESHOLD)';
 
@@ -91,12 +95,15 @@ describe('VOTE v0 early-close horizon, both sides of the gate @regression @tier1
 
     for (const network of ['mainnet', 'testnet']) {
         for (const coin of Object.keys(LIMITS)) {
-            it(coin + ' ' + network + ' is unarmed and writes the far poll as given', async function () {
-                const params = voteParams(90000000 + LIMITS[coin] * 10);
-                const { status, write } = await runCreate(params, { coin, network, block: 80000000 });
-                assert.strictEqual(status, 'valid');
-                assert.strictEqual(write[0].END_BLOCK, params[2]);
-                assert.strictEqual(write[0].DECIDE_THRESHOLD, '0.5');
+            it(coin + ' ' + network + ' accepts below the v1.0.13 gate and refuses at it', async function () {
+                const gate = PUBLIC_GATES[network][coin];
+                const params = voteParams(gate + LIMITS[coin] + 1);
+                const below = await runCreate(params, { coin, network, block: gate - 1 });
+                assert.strictEqual(below.status, 'valid');
+                assert.strictEqual(below.write[0].END_BLOCK, params[2]);
+                assert.strictEqual(below.write[0].DECIDE_THRESHOLD, '0.5');
+                assert.strictEqual((await runCreate(params, { coin, network, block: gate })).status,
+                    verdict(coin));
             });
         }
     }

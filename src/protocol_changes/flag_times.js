@@ -271,12 +271,11 @@ const SLASH_ATTEST_MULTIROUND_EXEMPT_TESTNET_TIME = 1791804379;
 // inert, testnet is armed at 2026-10-18T06:00Z (the v0.24.0 cut), and regtest is set on the row.
 const HOST_CALL_BOUNDS_MAINNET_TIME = 0;
 const HOST_CALL_BOUNDS_TESTNET_TIME = 1792303200;
-// Mirrors the VM's regtest-only gateway value hardening gates. Live networks
-// remain unarmed until a coordinated release chooses their activation times.
-const GATEWAY_OWN_KEY_MAINNET_TIME = UNARMED;
-const GATEWAY_OWN_KEY_TESTNET_TIME = UNARMED;
-const ATTEST_REQUEST_BYTES_MAINNET_TIME = UNARMED;
-const ATTEST_REQUEST_BYTES_TESTNET_TIME = UNARMED;
+// Mirrors the VM gateway value hardening gates at the v1.0.13 release instants.
+const GATEWAY_OWN_KEY_MAINNET_TIME = 1798588800;
+const GATEWAY_OWN_KEY_TESTNET_TIME = 1798372800;
+const ATTEST_REQUEST_BYTES_MAINNET_TIME = 1798588800;
+const ATTEST_REQUEST_BYTES_TESTNET_TIME = 1798372800;
 // Mirrors xchain-vm PER_ELEMENT_METER_ACTIVATION, whose null is UNARMED here: mainnet stays
 // inert, testnet is armed at 2026-10-18T06:00Z (the v0.24.0 cut), and regtest is set on the row.
 const PER_ELEMENT_METER_MAINNET_TIME = 0;

@@ -62,7 +62,7 @@ describe('Sweep list and sleep policy @regression @tier3', function () {
     beforeEach(freshSweep);
     afterEach(() => sinon.restore());
 
-    it('keeps legacy movement below the unarmed public-network gate', async function () {
+    it('keeps legacy movement below the public-network gate', async function () {
         setupBalances('mainnet', (address, tick) => address === null && tick === 'TEST');
         const data = await runSweep('mainnet');
         assert.strictEqual(data['STATUS'], 'valid');

@@ -101,51 +101,40 @@ const {
     UNIFIED_FEES_SWEEP_CALLBACK_TESTNET_TIME,
 } = require('./flag_times_batch_fees.js');
 
-// Keep capability coverage holds fail-closed after the processing-chain flag day. Mainnet
-// and testnet remain unarmed until every indexer can take the same liveness boundary.
+// Keep capability coverage holds fail-closed after the v1.0.13 processing-chain height.
 addGate('capability_coverage_fail_closed_activation.CAPABILITY_COVERAGE_FAIL_CLOSED_ACTIVATION', 'height', {
-    mainnet: UNARMED, 'BTC:mainnet': UNARMED, 'LTC:mainnet': UNARMED, 'DOGE:mainnet': UNARMED,
-    testnet: UNARMED, 'BTC:testnet': UNARMED, 'LTC:testnet': UNARMED, 'DOGE:testnet': UNARMED,
+    mainnet: UNARMED, 'BTC:mainnet': 982200, 'LTC:mainnet': 3238700, 'DOGE:mainnet': 6519700,
+    testnet: UNARMED, 'BTC:testnet': 168720, 'LTC:testnet': 5175540, 'DOGE:testnet': 68215100,
     regtest: 0,
 });
 
 // Refuse non-positive same-chain SWAP balance asks and prevent old non-positive offers from matching.
 addGate('swap_positive_balance_amounts_activation.SWAP_POSITIVE_BALANCE_AMOUNTS_ACTIVATION', 'height', {
-    mainnet: UNARMED, 'BTC:mainnet': UNARMED, 'LTC:mainnet': UNARMED, 'DOGE:mainnet': UNARMED, testnet: UNARMED, 'BTC:testnet': UNARMED, 'LTC:testnet': UNARMED, 'DOGE:testnet': UNARMED, regtest: 0 });
+    mainnet: UNARMED, 'BTC:mainnet': 982200, 'LTC:mainnet': 3238700, 'DOGE:mainnet': 6519700,
+    testnet: UNARMED, 'BTC:testnet': 168720, 'LTC:testnet': 5175540, 'DOGE:testnet': 68215100,
+    regtest: 0,
+});
 
 // Refuse a VOTE v0 poll that sets DECIDE_THRESHOLD and ends more than MAX_DECIDE_POLL_BLOCKS
 // after its creation block. Read at the create's own block, so a poll already open keeps running.
 addGate('vote_decide_horizon_activation.VOTE_DECIDE_HORIZON_ACTIVATION', 'height', {
-    mainnet: UNARMED, 'BTC:mainnet': UNARMED, 'LTC:mainnet': UNARMED, 'DOGE:mainnet': UNARMED,
-    testnet: UNARMED, 'BTC:testnet': UNARMED, 'LTC:testnet': UNARMED, 'DOGE:testnet': UNARMED,
+    mainnet: UNARMED, 'BTC:mainnet': 982200, 'LTC:mainnet': 3238700, 'DOGE:mainnet': 6519700,
+    testnet: UNARMED, 'BTC:testnet': 168720, 'LTC:testnet': 5175540, 'DOGE:testnet': 68215100,
     regtest: 0,
 });
 
 // Expose the VM's chain-aware native payment-address validator to contracts. The
-// processing chain and network select the address parameters. Live networks stay
-// unarmed until an operator names coordinated activation heights.
+// processing chain and network select the address parameters at the v1.0.13 heights.
 addGate('vm_payable_address_heights.VM_PAYABLE_ADDRESS_ACTIVATION', 'height', {
-    mainnet: UNARMED,
-    'BTC:mainnet': UNARMED,
-    'LTC:mainnet': UNARMED,
-    'DOGE:mainnet': UNARMED,
-    testnet: UNARMED,
-    'BTC:testnet': UNARMED,
-    'LTC:testnet': UNARMED,
-    'DOGE:testnet': UNARMED,
+    mainnet: UNARMED, 'BTC:mainnet': 982200, 'LTC:mainnet': 3238700, 'DOGE:mainnet': 6519700,
+    testnet: UNARMED, 'BTC:testnet': 168720, 'LTC:testnet': 5175540, 'DOGE:testnet': 68215100,
     regtest: 0,
 });
 
 // Bind ownership escrow release to the offer that currently holds the gate.
 addGate('ownership_escrow_holder_activation.OWNERSHIP_ESCROW_HOLDER_ACTIVATION', 'height', {
-    mainnet: UNARMED,
-    'BTC:mainnet': UNARMED,
-    'LTC:mainnet': UNARMED,
-    'DOGE:mainnet': UNARMED,
-    'BTC:testnet': UNARMED,
-    'LTC:testnet': UNARMED,
-    'DOGE:testnet': UNARMED,
-    testnet: UNARMED,
+    mainnet: UNARMED, 'BTC:mainnet': 982200, 'LTC:mainnet': 3238700, 'DOGE:mainnet': 6519700,
+    testnet: UNARMED, 'BTC:testnet': 168720, 'LTC:testnet': 5175540, 'DOGE:testnet': 68215100,
     regtest: 0,
 });
 
@@ -161,30 +150,29 @@ addGate('vm_math_exact_arith_activation.VM_MATH_EXACT_ARITH_ACTIVATION', 'height
 // payload_too_large, while controller guards deny and manifest reads fail.
 // MUST equal xchain-vm RETURN_OVERSIZE_ACTIVATION.
 addGate('return_oversize_heights.RETURN_OVERSIZE_ACTIVATION', 'height', {
-    'BTC:mainnet': UNARMED, 'LTC:mainnet': UNARMED, 'DOGE:mainnet': UNARMED,
-    'BTC:testnet': UNARMED, 'LTC:testnet': UNARMED, 'DOGE:testnet': UNARMED,
-    testnet: UNARMED,
+    mainnet: UNARMED, 'BTC:mainnet': 982200, 'LTC:mainnet': 3238700, 'DOGE:mainnet': 6519700,
+    testnet: UNARMED, 'BTC:testnet': 168720, 'LTC:testnet': 5175540, 'DOGE:testnet': 68215100,
     regtest: 0,
 });
 
 // Keep a refused user-broadcast ATTEST request from occupying the single v0 slot.
 addGate('attest_refused_v0_slot_activation.ATTEST_REFUSED_V0_SLOT_ACTIVATION', 'height', {
-    mainnet: UNARMED, 'BTC:mainnet': UNARMED, 'LTC:mainnet': UNARMED, 'DOGE:mainnet': UNARMED,
-    testnet: UNARMED, 'BTC:testnet': UNARMED, 'LTC:testnet': UNARMED, 'DOGE:testnet': UNARMED,
+    mainnet: UNARMED, 'BTC:mainnet': 982200, 'LTC:mainnet': 3238700, 'DOGE:mainnet': 6519700,
+    testnet: UNARMED, 'BTC:testnet': 168720, 'LTC:testnet': 5175540, 'DOGE:testnet': 68215100,
     regtest: 0,
 });
 
 // Match an address-list removal to the deterministic stored address id before format checks.
 addGate('list_remove_by_address_id_activation.LIST_REMOVE_BY_ADDRESS_ID_ACTIVATION', 'height', {
-    mainnet: UNARMED, 'BTC:mainnet': UNARMED, 'LTC:mainnet': UNARMED, 'DOGE:mainnet': UNARMED,
-    testnet: UNARMED, 'BTC:testnet': UNARMED, 'LTC:testnet': UNARMED, 'DOGE:testnet': UNARMED,
+    mainnet: UNARMED, 'BTC:mainnet': 982200, 'LTC:mainnet': 3238700, 'DOGE:mainnet': 6519700,
+    testnet: UNARMED, 'BTC:testnet': 168720, 'LTC:testnet': 5175540, 'DOGE:testnet': 68215100,
     regtest: 0,
 });
 
 // Require mirrored checkpoint supersession markers to establish their own quorum.
 addGate('checkpoint_superseder_quorum_activation.CHECKPOINT_SUPERSEDER_QUORUM_ACTIVATION', 'height', {
-    mainnet: UNARMED, 'BTC:mainnet': UNARMED, 'LTC:mainnet': UNARMED, 'DOGE:mainnet': UNARMED,
-    testnet: UNARMED, 'BTC:testnet': UNARMED, 'LTC:testnet': UNARMED, 'DOGE:testnet': UNARMED,
+    mainnet: UNARMED, 'BTC:mainnet': 982200, 'LTC:mainnet': 3238700, 'DOGE:mainnet': 6519700,
+    testnet: UNARMED, 'BTC:testnet': 168720, 'LTC:testnet': 5175540, 'DOGE:testnet': 68215100,
     regtest: 0,
 });
 
@@ -301,15 +289,9 @@ addGate('nested_execute_gas_sum_activation.NESTED_EXECUTE_GAS_SUM_ACTIVATION', '
 });
 
 // Keep one live contract delegation per (target, source, tick) slot and retire that
-// delegation with the slot's final stake. Public networks stay unarmed until release.
+// delegation with the slot's final stake at the public v1.0.13 heights.
 addGate('contract_delegation_slot_bound_activation.CONTRACT_DELEGATION_SLOT_BOUND_ACTIVATION', 'height', {
-    mainnet: UNARMED,
-    'BTC:mainnet': UNARMED,
-    'LTC:mainnet': UNARMED,
-    'DOGE:mainnet': UNARMED,
-    testnet: UNARMED,
-    'BTC:testnet': UNARMED,
-    'LTC:testnet': UNARMED,
-    'DOGE:testnet': UNARMED,
+    mainnet: UNARMED, 'BTC:mainnet': 982200, 'LTC:mainnet': 3238700, 'DOGE:mainnet': 6519700,
+    testnet: UNARMED, 'BTC:testnet': 168720, 'LTC:testnet': 5175540, 'DOGE:testnet': 68215100,
     regtest: 0,
 });

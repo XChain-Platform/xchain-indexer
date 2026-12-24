@@ -12,21 +12,20 @@
 
 const assert = require('assert');
 const ProtocolChanges = require('../../../../src/protocol_changes.js');
-const { UNARMED } = require('../../../../src/protocol_changes/core.js');
 
 const KEY = 'vote_decide_horizon_activation.VOTE_DECIDE_HORIZON_ACTIVATION';
 
 describe('vote decide horizon gate row @regression @tier1', function () {
-    it('is active from genesis on regtest and unarmed on every live chain', function () {
+    it('is active from genesis on regtest and boundary-exact on every live chain', function () {
         const row = ProtocolChanges.get(KEY);
         assert.strictEqual(ProtocolChanges.registry.unitOf(KEY), 'height');
         assert.strictEqual(row.regtest, 0);
         for (const coin of ['BTC', 'LTC', 'DOGE']) {
             assert.strictEqual(ProtocolChanges.registry.activeAt(KEY, 'regtest', coin, 0, null), true);
             for (const network of ['mainnet', 'testnet']) {
-                assert.strictEqual(row[network], UNARMED);
-                assert.strictEqual(row[coin + ':' + network], UNARMED);
-                assert.strictEqual(ProtocolChanges.registry.activeAt(KEY, network, coin, UNARMED - 1, null), false);
+                const height = row[coin + ':' + network];
+                assert.strictEqual(ProtocolChanges.registry.activeAt(KEY, network, coin, height - 1, null), false);
+                assert.strictEqual(ProtocolChanges.registry.activeAt(KEY, network, coin, height, null), true);
             }
         }
     });

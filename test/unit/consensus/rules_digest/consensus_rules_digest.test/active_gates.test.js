@@ -90,8 +90,8 @@ describe('consensus_rules_digest: knownGateKeys() and activeGatesAt() (D88)', fu
         // Moved again when the v0.23.0 cut armed its testnet flag days, and again when the
         // v0.24.0 cut armed its testnet heights and instant, and again when the v0.27.0 cut
         // armed its eight testnet gates, when the ATTEST chain response moved to BTC testnet
-        // 166300, and when its BTC mainnet activation was unarmed; re-derived with the
-        // command above, equal to the hub suite's value.
+        // 166300, when its BTC mainnet activation was unarmed, and when the v1.0.13 public
+        // gate heights were armed; re-derived with the command above, equal to the hub value.
         // Every gate module still on disk, not just the admission one: the family's arming
         // lever is shared, so the anchor-attest gate resolves from the same variable and a
         // cached copy of it would keep a drill's heights in the digest after the variable
@@ -110,7 +110,7 @@ describe('consensus_rules_digest: knownGateKeys() and activeGatesAt() (D88)', fu
             for (const [p] of saved) delete require.cache[p];
             const fresh = require('../../../../../src/consensus_rules_digest.js');
             assert.strictEqual(fresh.computeConsensusRulesDigest().digest,
-                '6f698c7a06d3109150789c1788d7e76b8ce792d9526bc67f17561406e36e3751',
+                '47c6c6c60d246b84db1e3cdb21a0922b45fe026a5b42889a6a9a60602527550a',
                 'the consensus rules digest moved; a gate was added, removed, reordered or re-armed');
         } finally {
             for (const [p, mod] of saved) { if (mod === undefined) delete require.cache[p]; else require.cache[p] = mod; }

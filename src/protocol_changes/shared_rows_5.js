@@ -386,14 +386,8 @@ addGate('stateHash.ATTEST_BATCH_HEAD_STATE_HASH_ACTIVATION', 'height', {
 // attest_chain_response_activation: ATTEST v7 responses bind from BTC for
 // requests admitted at or above this request-block height. Every reader uses
 // coin BTC because the request row is materialized on BTC even for relays.
-addGate('attest_chain_response_activation.ATTEST_CHAIN_RESPONSE_ACTIVATION', 'height', {
-    'BTC:mainnet': UNARMED,
-    mainnet: UNARMED,
-    'BTC:testnet': 166300,
-    testnet: UNARMED,
-    regtest: 0,
-});
-addGate('wallet_cpfp_descriptor_parity.CPFP_DESCRIPTOR_PARITY_ACTIVATION', 'height', { mainnet: UNARMED, testnet: UNARMED, regtest: 0 });
-addGate('wallet_chunk_reveal_policy.CHUNK_REVEAL_POLICY_ACTIVATION', 'height', { mainnet: UNARMED, testnet: UNARMED, regtest: 0 });
-addGate('wallet_atomic_fee_rate_policy.ATOMIC_FEE_RATE_POLICY_ACTIVATION', 'height', { mainnet: UNARMED, testnet: UNARMED, regtest: 0 });
+addGate('attest_chain_response_activation.ATTEST_CHAIN_RESPONSE_ACTIVATION', 'height', { mainnet: UNARMED, 'BTC:mainnet': 982200, 'LTC:mainnet': 3238700, 'DOGE:mainnet': 6519700, testnet: UNARMED, 'BTC:testnet': 166300, 'LTC:testnet': 5175540, 'DOGE:testnet': 68215100, regtest: 0 });
+addGate('wallet_cpfp_descriptor_parity.CPFP_DESCRIPTOR_PARITY_ACTIVATION', 'height', { mainnet: UNARMED, 'BTC:mainnet': 982200, 'LTC:mainnet': 3238700, 'DOGE:mainnet': 6519700, testnet: UNARMED, 'BTC:testnet': 168720, 'LTC:testnet': 5175540, 'DOGE:testnet': 68215100, regtest: 0 });
+addGate('wallet_chunk_reveal_policy.CHUNK_REVEAL_POLICY_ACTIVATION', 'height', { mainnet: UNARMED, 'BTC:mainnet': 982200, 'LTC:mainnet': 3238700, 'DOGE:mainnet': 6519700, testnet: UNARMED, 'BTC:testnet': 168720, 'LTC:testnet': 5175540, 'DOGE:testnet': 68215100, regtest: 0 });
+addGate('wallet_atomic_fee_rate_policy.ATOMIC_FEE_RATE_POLICY_ACTIVATION', 'height', { mainnet: UNARMED, 'BTC:mainnet': 982200, 'LTC:mainnet': 3238700, 'DOGE:mainnet': 6519700, testnet: UNARMED, 'BTC:testnet': 168720, 'LTC:testnet': 5175540, 'DOGE:testnet': 68215100, regtest: 0 });
 // SHARED-GATES END

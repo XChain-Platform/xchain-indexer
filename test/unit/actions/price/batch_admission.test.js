@@ -53,12 +53,17 @@ describe('price batch admission: read per coin at its block index @regression @t
         }
     });
 
-    it('as committed, mainnet and testnet push from every coin and regtest only from DOGE', function () {
-        for (const network of ['mainnet', 'testnet']) {
+    it('as committed, public chains switch at the v1.0.13 heights and regtest admits only DOGE', function () {
+        const heights = {
+            mainnet: { BTC: 982200, LTC: 3238700, DOGE: 6519700 },
+            testnet: { BTC: 168720, LTC: 5175540, DOGE: 68215100 },
+        };
+        for (const [network, coins] of Object.entries(heights)) {
             for (const coin of COINS) {
-                for (const height of [0, 100000000]) {
-                    assert.strictEqual(handsBatchToHub(network, coin, height), true, network + ' ' + coin + ' ' + height);
-                }
+                assert.strictEqual(handsBatchToHub(network, coin, coins[coin] - 1), true,
+                    network + ' ' + coin + ' below');
+                assert.strictEqual(handsBatchToHub(network, coin, coins[coin]), coin === 'DOGE',
+                    network + ' ' + coin + ' at');
             }
         }
         assert.deepStrictEqual(COINS.map(coin => handsBatchToHub('regtest', coin, 0)), [false, false, true]);

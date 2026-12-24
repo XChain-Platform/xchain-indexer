@@ -169,7 +169,8 @@ describe('mainnet launch validator set @regression @tier1', function(){
         registry.setReadOverlay((key, value) => {
             let read = base(key, value);
             if(key !== 'launch_validator_set.LAUNCH_VALIDATOR_SET_LIFT_HEIGHT') return read;
-            return Object.freeze(Object.assign({}, read, { mainnet: GENESIS + 2 }));
+            return Object.freeze(Object.assign({}, read, { mainnet: GENESIS + 2,
+                'BTC:mainnet': GENESIS + 2 }));
         });
         try {
             const { db } = makeDb('mainnet');

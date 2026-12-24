@@ -21,14 +21,16 @@ const COIN_KEYS = [
 ];
 
 describe('return oversize VM gate parity @regression @tier1', function () {
-    it('keeps every live-network slot unarmed on both sides', function () {
+    it('pins every live-network boundary identically on both sides', function () {
         const row = ProtocolChanges.get(KEY);
         for (const key of COIN_KEYS) {
-            assert.strictEqual(vmGate.RETURN_OVERSIZE_ACTIVATION[key], null, key + ' VM');
-            assert.strictEqual(row[key], ProtocolChanges.UNARMED, key + ' indexer');
+            const height = row[key];
+            assert.strictEqual(vmGate.RETURN_OVERSIZE_ACTIVATION[key], height, key + ' VM');
             const [coin, network] = key.split(':');
-            assert.strictEqual(vmGate.isReturnOversizeActive(network, coin, 1e9), false, key);
-            assert.strictEqual(ProtocolChanges.activeAt(KEY, network, coin, 1e9, null), false, key);
+            assert.strictEqual(vmGate.isReturnOversizeActive(network, coin, height - 1), false, key);
+            assert.strictEqual(ProtocolChanges.activeAt(KEY, network, coin, height - 1, null), false, key);
+            assert.strictEqual(vmGate.isReturnOversizeActive(network, coin, height), true, key);
+            assert.strictEqual(ProtocolChanges.activeAt(KEY, network, coin, height, null), true, key);
         }
     });
 

@@ -45,13 +45,13 @@ describe('protocol changes deploy fee cap and allocation meter start order', fun
         for (const chain of ['mainnet', 'testnet', 'BTC:mainnet', 'LTC:mainnet', 'DOGE:testnet'])
             assert.throws(() => loadWith({ [METER]: { [chain]: 1000 } }), new RegExp('deploy fee cap .* ' + chain + ' '), chain);
         assert.throws(() => loadWith({ [CAP]: { regtest: 1 } }), /deploy fee cap .* regtest /);
-        assert.throws(() => loadWith({ [METER]: { 'BTC:testnet': 1000 }, [CAP]: { testnet: 1001 } }), /BTC:testnet has heights 1001 and 1000/);
-        assert.throws(() => loadWith({ [METER]: { 'BTC:testnet': 1000 }, [CAP]: { testnet: UNPINNED } }), /BTC:testnet /);
+        assert.throws(() => loadWith({ [METER]: { 'BTC:testnet': 1000 }, [CAP]: { 'BTC:testnet': 1001 } }), /BTC:testnet has heights 1001 and 1000/);
+        assert.throws(() => loadWith({ [METER]: { 'BTC:testnet': 1000 }, [CAP]: { 'BTC:testnet': UNPINNED } }), /BTC:testnet /);
     });
 
     it('loads a table where the cap starts with the meter, before it, or alone', function () {
         for (const height of [1000, 999, 0])
-            loadWith({ [METER]: { 'BTC:testnet': 1000 }, [CAP]: { testnet: height } });
+            loadWith({ [METER]: { 'BTC:testnet': 1000 }, [CAP]: { 'BTC:testnet': height } });
         loadWith({ [CAP]: { mainnet: 5 } });
     });
 

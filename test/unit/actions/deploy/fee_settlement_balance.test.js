@@ -43,11 +43,17 @@ async function settled(held, network, overrides){
 }
 
 describe('DEPLOY fee settlement balance accounting', function(){
-    it('registers an unarmed public-network gate and a genesis regtest gate', function(){
+    it('registers boundary-exact v1.0.13 public gates and a genesis regtest gate', function(){
         const key = 'deploy_fee_cap_activation.DEPLOY_FEE_CAP_ACTIVATION';
+        const heights = {
+            mainnet: { BTC: 982200, LTC: 3238700, DOGE: 6519700 },
+            testnet: { BTC: 168720, LTC: 5175540, DOGE: 68215100 },
+        };
         for(const coin of ['BTC', 'LTC', 'DOGE']){
-            for(const network of ['mainnet', 'testnet'])
-                assert.strictEqual(registry.activeAt(key, network, coin, 100000000, null), false);
+            for(const [network, coins] of Object.entries(heights)){
+                assert.strictEqual(registry.activeAt(key, network, coin, coins[coin] - 1, null), false);
+                assert.strictEqual(registry.activeAt(key, network, coin, coins[coin], null), true);
+            }
             assert.strictEqual(registry.activeAt(key, 'regtest', coin, 0, null), true);
             assert.strictEqual(registry.activeAt(key, 'regtest', coin, -1, null), false);
         }

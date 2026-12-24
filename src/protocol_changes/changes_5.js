@@ -105,9 +105,9 @@ const CHANGES = [
     ['CONTROLLER_CUSTODY_GUARD', '0.2.0', CONTROLLER_CUSTODY_GUARD_MAINNET_TIME,
         CONTROLLER_CUSTODY_GUARD_TESTNET_TIME,
         regtestTimeOverride('CONTROLLER_CUSTODY_GUARD_REGTEST_TIME'), 0, 0, 0],
-    // Full source spending control for address bindings. Live networks remain unarmed until
-    // the operator pins an instant; regtest is active from genesis.
-    ['ADDRESS_CONTROLLER_FULL_CONTROL', '0.2.0', UNARMED, UNARMED, 0, 0, 0, 0],
+    // Full source spending control for address bindings. Public networks use the v1.0.13
+    // release instants; regtest is active from genesis.
+    ['ADDRESS_CONTROLLER_FULL_CONTROL', '0.2.0', 1798588800, 1798372800, 0, 0, 0, 0],
 
     // OWNER_WITHDRAW_OPT_IN: a contract deployed at/above the flag day refuses owner
     // WITHDRAW unless its meta declares ownerWithdraw: true (actions/withdraw.js).
@@ -152,11 +152,11 @@ const CHANGES = [
     ['READONLY_ACCESSOR_OWN_KEY', '0.2.0', READONLY_ACCESSOR_OWN_KEY_MAINNET_TIME,
         READONLY_ACCESSOR_OWN_KEY_TESTNET_TIME, 0, 0, 0, 0],
     // GATEWAY_OWN_KEY mirrors the VM gate that excludes inherited members from
-    // getInputParam, getBalance and getTokenInfo. Only regtest is armed.
+    // getInputParam, getBalance and getTokenInfo at the v1.0.13 instants.
     ['GATEWAY_OWN_KEY', '0.2.0', GATEWAY_OWN_KEY_MAINNET_TIME,
         GATEWAY_OWN_KEY_TESTNET_TIME, 0, 0, 0, 0],
     // ATTEST_REQUEST_BYTES mirrors the VM gate that enforces the selected
-    // provider's request-byte ceiling at contract call time. Only regtest is armed.
+    // provider's request-byte ceiling at contract call time from the v1.0.13 instants.
     ['ATTEST_REQUEST_BYTES', '0.2.0', ATTEST_REQUEST_BYTES_MAINNET_TIME,
         ATTEST_REQUEST_BYTES_TESTNET_TIME, 0, 0, 0, 0],
     ['APPLY_LENGTH_METER', '0.2.0', APPLY_LENGTH_METER_MAINNET_TIME,

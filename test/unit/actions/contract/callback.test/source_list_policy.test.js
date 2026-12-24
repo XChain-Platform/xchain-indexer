@@ -58,7 +58,7 @@ describe('Callback source list policy @regression @tier3', function () {
         assert.ok(indexer.indexerDb.createDebit.notCalled);
     });
 
-    it('keeps legacy payout behavior below the unarmed public-network gate', async function () {
+    it('keeps legacy payout behavior below the public-network gate', async function () {
         setup('mainnet', false);
         const data = await runCallback();
         assert.strictEqual(data['STATUS'], 'valid');
