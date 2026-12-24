@@ -245,6 +245,9 @@ const REGISTRY_ONLY_STEMS = Object.freeze([
     'send_required_fields_activation',
     'price_batch_admission_activation',
     'price_landed_median_bound_activation',
+    'wallet_chunk_reveal_policy',
+    'wallet_cpfp_descriptor_parity',
+    'wallet_atomic_fee_rate_policy',
 ]);
 
 const REPLACED = new Set(REPLACED_STEMS.concat(REGISTRY_ONLY_STEMS));
