@@ -24,7 +24,7 @@
 const {
     UNARMED, UNPINNED, RegistryMissError, createRegistry, applyChanges,
 } = require('./protocol_changes/core.js');
-const { registerRows } = require('./protocol_changes/shared_rows.js');
+const { registerRows } = require('./protocol_changes/shared_rows.js'), { assertStartOrder } = require('./protocol/gate_start_order.js');
 const { getLogger } = require('./observability/index.js');
 // The gate rows, in registration order: the SHARED block parts (twinned into
 // hub, sync, explorer and sdk), the indexer-only parts, and the registry's own
@@ -311,7 +311,7 @@ class ProtocolChanges {
 // The venue's regtest arming is read here, at load, so a process that reloads
 // this entry re-reads its environment and every shim that follows sees it.
 const registry = createRegistry();
-registerRows(registry, process.env);
+registerRows(registry, process.env); assertStartOrder(registry);
 applyChanges(registry, CHANGE_PARTS);
 
 module.exports = ProtocolChanges;

@@ -147,7 +147,7 @@
     },
     "protocol_changes": {
       "path": "src/protocol_changes.js",
-      "hash": "728221cd0f1d7f1b3a1c646bf3a8e53ecc99d6943d261f4d9cfd0486d3949e46",
+      "hash": "979653ebcedcf83552afc7ff2b793c07796c2603f74661f91080c8f185e92601",
       "twins": [],
       "note": "ACTION_ADMISSION_DISPATCHED_ONLY coverage: dispatched-only ACTION admission @regression @tier1"
     },
@@ -2373,6 +2373,13 @@
       "from": null,
       "to": "609710b364979b22ac93894ee3f0878c84fdf8410092b17151f945aa32199900",
       "reason": "pin the refused attestation slot gate",
+      "date": "2026-12-24"
+    },
+    {
+      "id": "protocol_changes",
+      "from": "728221cd0f1d7f1b3a1c646bf3a8e53ecc99d6943d261f4d9cfd0486d3949e46",
+      "to": "979653ebcedcf83552afc7ff2b793c07796c2603f74661f91080c8f185e92601",
+      "reason": "refuse to load a gate table where the deploy fee cap starts after the VM allocation meter",
       "date": "2026-12-24"
     }
   ]
