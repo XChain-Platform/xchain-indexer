@@ -315,7 +315,9 @@ addGate('execute_fee_cap_activation.EXECUTE_FEE_CAP_ACTIVATION', 'height', {
     regtest: UNPINNED,   // ARMS by XC_EXECUTE_FEE_CAP_REGTEST_ACTIVATION at read
 });
 
-addGate('execute_native_metered_gas_activation.EXECUTE_NATIVE_METERED_GAS_ACTIVATION', 'height', { mainnet: 0, testnet: UNARMED, regtest: UNPINNED });
+addGate('execute_native_metered_gas_activation.EXECUTE_NATIVE_METERED_GAS_ACTIVATION', 'height', {
+    mainnet: 0, 'BTC:testnet': 168980, 'LTC:testnet': 5176000, 'DOGE:testnet': 68218100,
+    testnet: UNARMED, regtest: UNPINNED });
 
 // vote_v3_tick_existence_activation
 // Height on the chain's own block_index. From it a VOTE v3 delegation names an issued TICK:

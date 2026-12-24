@@ -2085,6 +2085,10 @@
       "SQL schema column parity (definition path vs ledger path) @regression sanity: the migration-created-table composition applies a later MODIFY",
       "SQL schema column parity (definition path vs ledger path) @regression sanity: the parser finds migration-created tables (CREATE TABLE guard is not vacuous)"
     ],
+    "166161fba65eb4ae": [
+      "protocol_changes/EXECUTE_NATIVE_METERED_GAS row @regression @tier1 arms each testnet chain at least 24 hours after allocation metering and accepts the first boot before activation",
+      "protocol_changes/EXECUTE_NATIVE_METERED_GAS row @regression @tier1 arms regtest only from the named environment height"
+    ],
     "167d321a80c55049": [
       "HubDbSync barrier timeout self-heal (ITEM 2492) @regression @tier2 call: stale in-memory scalar + current mirror => waiter resolves at timeout, not rejects",
       "HubDbSync barrier timeout self-heal (ITEM 2492) @regression @tier2 call: still REJECTS on timeout when the mirror genuinely stays behind",
@@ -2794,13 +2798,6 @@
       "bridge_settle: the XBRIDGE settle pass the signed canonical changes when any signed field changes, so a tampered row cannot reuse a signature",
       "bridge_settle: the XBRIDGE settle pass the signed canonical is driven in the legacy arm, and ignores admission columns there",
       "bridge_settle: the XBRIDGE settle pass the signed canonical is the spec field order, byte for byte, wrapped by the EQUIV header"
-    ],
-    "1e4fc89f17abfed5": [
-      "EXECUTE native metered gas gate @regression @tier1 keeps the fee when a native-paid run exhausts its bought budget",
-      "EXECUTE native metered gas gate @regression @tier1 keeps the native base fee and verdict before activation",
-      "EXECUTE native metered gas gate @regression @tier1 leaves ledger-paid base admission and metered settlement unchanged",
-      "EXECUTE native metered gas gate @regression @tier1 lets a base-fee output buy enough budget for a cheap call",
-      "EXECUTE native metered gas gate @regression @tier1 settles when the bought native gas budget covers the run"
     ],
     "1e6961868b37382e": [
       "SQL schema column parity (table tail) @regression every pre-ledger definition keeps its pinned tail unless a dated migration names the move",
@@ -4827,10 +4824,6 @@
     "356a7eb78db84942": [
       "state_hash index-map class (id-determinism P4) @regression armed: an IDENTICAL id map hashes the same (no false halt across the recovery boundary)",
       "state_hash index-map class (id-determinism P4) @regression armed: the id map is folded in, and a divergent id->address pair HALTS (different hash)"
-    ],
-    "357ecea468a80941": [
-      "protocol_changes/EXECUTE_NATIVE_METERED_GAS row @regression @tier1 arms regtest only from the named environment height",
-      "protocol_changes/EXECUTE_NATIVE_METERED_GAS row @regression @tier1 is a height row with registry-defined mainnet and unarmed testnet activation"
     ],
     "359bcfb442706852": [
       "Adversarial ^<id> resolution: dangling / malformed references @adversarial @tier1 a FLOAT ^1.5 is non-canonical -> null (never coerced onto an integer FK)",
@@ -19767,6 +19760,16 @@
       "multipart file database rows @regression @tier1 returns an empty group without table reads when the source is unknown",
       "multipart file database rows @regression @tier1 writes manifest, part, and completion rows under their action indexes"
     ],
+    "d271d3a6fd9fba3f": [
+      "EXECUTE native metered gas gate @regression @tier1 an activated exact quote funds the same small and large calls through the real execution phases",
+      "EXECUTE native metered gas gate @regression @tier1 caps a BATCH EXECUTE at its base-fee share while dispatching every leg on active testnet and mainnet",
+      "EXECUTE native metered gas gate @regression @tier1 keeps the fee when a native-paid run exhausts its bought budget",
+      "EXECUTE native metered gas gate @regression @tier1 keeps the native base fee and verdict before activation",
+      "EXECUTE native metered gas gate @regression @tier1 leaves ledger-paid base admission and metered settlement unchanged",
+      "EXECUTE native metered gas gate @regression @tier1 lets a base-fee output buy enough budget for a cheap call",
+      "EXECUTE native metered gas gate @regression @tier1 rechecks the mining height after quoting: a legacy quote funds a small call but a large call pays and exhausts",
+      "EXECUTE native metered gas gate @regression @tier1 settles when the bought native gas budget covers the run"
+    ],
     "d27a6904c05061c1": [
       "dispense value accounting: SEND-triggered dispenses @regression @tier1 BELOW the flag one SEND behind three dispensers still settles all three",
       "dispense value accounting: SEND-triggered dispenses @regression @tier1 TWO sends in one transaction are two independent values, not one",
@@ -23870,7 +23873,7 @@
   "scripts": {
     "test": {
       "fileCount": 1935,
-      "titleCount": 18451,
+      "titleCount": 18454,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -24116,7 +24119,7 @@
         "test/unit/actions/execute/emission_amount_format_gate.test.js": "2cd234a826e24226",
         "test/unit/actions/execute/fee_capped_at_held_gas.test.js": "a4956b23e870d36b",
         "test/unit/actions/execute/fee_record.test.js": "740346fb9a561bbb",
-        "test/unit/actions/execute/native_metered_gas_gate.test.js": "1e4fc89f17abfed5",
+        "test/unit/actions/execute/native_metered_gas_gate.test.js": "d271d3a6fd9fba3f",
         "test/unit/actions/execute/nested_execute_gas_sum_gate.test.js": "020f507c40c23738",
         "test/unit/actions/execute/slash_target.test.js": "b9bb8dfb73d79738",
         "test/unit/actions/execute/stake_snapshot_decimal_strings_wiring.test.js": "4060371750b7bdc4",
@@ -25492,7 +25495,7 @@
         "test/unit/protocol_changes/cross_chain_offer_list_export_row.test.js": "6ab93146447d8ff5",
         "test/unit/protocol_changes/custody_guard_row.test.js": "188bf50244ae18d9",
         "test/unit/protocol_changes/exact_integer_wire_regtest_switch.test.js": "8ab62ec19ab03a3c",
-        "test/unit/protocol_changes/execute_native_metered_gas_row.test.js": "357ecea468a80941",
+        "test/unit/protocol_changes/execute_native_metered_gas_row.test.js": "166161fba65eb4ae",
         "test/unit/protocol_changes/file_multipart_row.test.js": "17c15f7e4d1ae097",
         "test/unit/protocol_changes/indexer_rows/bridge_policy_detach_row.test.js": "ba06f8c6cd5c48d2",
         "test/unit/protocol_changes/indexer_rows/consensus_bound_indexer_rows.test.js": "6d4320fffe6e67ab",
@@ -26214,7 +26217,7 @@
     },
     "test:regression": {
       "fileCount": 1479,
-      "titleCount": 14453,
+      "titleCount": 14456,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -26470,7 +26473,7 @@
         "test/unit/actions/execute/emission_amount_format_gate.test.js": "2cd234a826e24226",
         "test/unit/actions/execute/fee_capped_at_held_gas.test.js": "a4956b23e870d36b",
         "test/unit/actions/execute/fee_record.test.js": "740346fb9a561bbb",
-        "test/unit/actions/execute/native_metered_gas_gate.test.js": "1e4fc89f17abfed5",
+        "test/unit/actions/execute/native_metered_gas_gate.test.js": "d271d3a6fd9fba3f",
         "test/unit/actions/execute/nested_execute_gas_sum_gate.test.js": "020f507c40c23738",
         "test/unit/actions/execute/stake_snapshot_decimal_strings_wiring.test.js": "4060371750b7bdc4",
         "test/unit/actions/execute/state_value_astral_escape.test.js": "eb8b9afa8687c40b",
@@ -27456,7 +27459,7 @@
         "test/unit/protocol_changes/cross_chain_offer_list_export_row.test.js": "6ab93146447d8ff5",
         "test/unit/protocol_changes/custody_guard_row.test.js": "188bf50244ae18d9",
         "test/unit/protocol_changes/exact_integer_wire_regtest_switch.test.js": "8ab62ec19ab03a3c",
-        "test/unit/protocol_changes/execute_native_metered_gas_row.test.js": "357ecea468a80941",
+        "test/unit/protocol_changes/execute_native_metered_gas_row.test.js": "166161fba65eb4ae",
         "test/unit/protocol_changes/file_multipart_row.test.js": "17c15f7e4d1ae097",
         "test/unit/protocol_changes/indexer_rows/consensus_bound_indexer_rows.test.js": "6d4320fffe6e67ab",
         "test/unit/protocol_changes/indexer_rows/dispenser_canonical_wire_row.test.js": "992c0b00c4e8caca",
@@ -27699,7 +27702,7 @@
     },
     "test:regression:fast": {
       "fileCount": 845,
-      "titleCount": 8364,
+      "titleCount": 8367,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -27786,7 +27789,7 @@
         "test/unit/actions/execute/emission_amount_format_gate.test.js": "2cd234a826e24226",
         "test/unit/actions/execute/fee_capped_at_held_gas.test.js": "a4956b23e870d36b",
         "test/unit/actions/execute/fee_record.test.js": "740346fb9a561bbb",
-        "test/unit/actions/execute/native_metered_gas_gate.test.js": "1e4fc89f17abfed5",
+        "test/unit/actions/execute/native_metered_gas_gate.test.js": "d271d3a6fd9fba3f",
         "test/unit/actions/execute/nested_execute_gas_sum_gate.test.js": "020f507c40c23738",
         "test/unit/actions/execute/stake_snapshot_decimal_strings_wiring.test.js": "4060371750b7bdc4",
         "test/unit/actions/execute/state_value_astral_escape.test.js": "095d5bf80793c514",
@@ -28387,7 +28390,7 @@
         "test/unit/protocol_changes/cross_chain_offer_list_export_row.test.js": "6ab93146447d8ff5",
         "test/unit/protocol_changes/custody_guard_row.test.js": "188bf50244ae18d9",
         "test/unit/protocol_changes/exact_integer_wire_regtest_switch.test.js": "8ab62ec19ab03a3c",
-        "test/unit/protocol_changes/execute_native_metered_gas_row.test.js": "357ecea468a80941",
+        "test/unit/protocol_changes/execute_native_metered_gas_row.test.js": "166161fba65eb4ae",
         "test/unit/protocol_changes/file_multipart_row.test.js": "17c15f7e4d1ae097",
         "test/unit/protocol_changes/indexer_rows/consensus_bound_indexer_rows.test.js": "6d4320fffe6e67ab",
         "test/unit/protocol_changes/indexer_rows/dispenser_canonical_wire_row.test.js": "992c0b00c4e8caca",
@@ -28550,7 +28553,7 @@
     },
     "test:regression:full": {
       "fileCount": 1479,
-      "titleCount": 14453,
+      "titleCount": 14456,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -28806,7 +28809,7 @@
         "test/unit/actions/execute/emission_amount_format_gate.test.js": "2cd234a826e24226",
         "test/unit/actions/execute/fee_capped_at_held_gas.test.js": "a4956b23e870d36b",
         "test/unit/actions/execute/fee_record.test.js": "740346fb9a561bbb",
-        "test/unit/actions/execute/native_metered_gas_gate.test.js": "1e4fc89f17abfed5",
+        "test/unit/actions/execute/native_metered_gas_gate.test.js": "d271d3a6fd9fba3f",
         "test/unit/actions/execute/nested_execute_gas_sum_gate.test.js": "020f507c40c23738",
         "test/unit/actions/execute/stake_snapshot_decimal_strings_wiring.test.js": "4060371750b7bdc4",
         "test/unit/actions/execute/state_value_astral_escape.test.js": "eb8b9afa8687c40b",
@@ -29792,7 +29795,7 @@
         "test/unit/protocol_changes/cross_chain_offer_list_export_row.test.js": "6ab93146447d8ff5",
         "test/unit/protocol_changes/custody_guard_row.test.js": "188bf50244ae18d9",
         "test/unit/protocol_changes/exact_integer_wire_regtest_switch.test.js": "8ab62ec19ab03a3c",
-        "test/unit/protocol_changes/execute_native_metered_gas_row.test.js": "357ecea468a80941",
+        "test/unit/protocol_changes/execute_native_metered_gas_row.test.js": "166161fba65eb4ae",
         "test/unit/protocol_changes/file_multipart_row.test.js": "17c15f7e4d1ae097",
         "test/unit/protocol_changes/indexer_rows/consensus_bound_indexer_rows.test.js": "6d4320fffe6e67ab",
         "test/unit/protocol_changes/indexer_rows/dispenser_canonical_wire_row.test.js": "992c0b00c4e8caca",
