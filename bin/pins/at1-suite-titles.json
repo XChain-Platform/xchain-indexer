@@ -3682,11 +3682,9 @@
       "Execute (EXECUTE) @regression @tier2 processEmission throws when emission handler sets STATUS to invalid",
       "Execute (EXECUTE) @regression @tier2 processEmission throws when the host-derived hop count exceeds the cross-chain cap"
     ],
-    "283c9b490ff0c431": [
-      "protocol changes VM allocation-meter twin ends stored code outside the table as a failed run with a fixed charge only where armed",
-      "protocol changes VM allocation-meter twin mirrors every VM slot and arms only regtest",
-      "protocol changes VM allocation-meter twin refuses syntax outside the meter table at deploy only when the flag is exactly true",
-      "protocol changes VM allocation-meter twin runs past the configured memory limit only where the meter is armed"
+    "2827cb5ea1e4679a": [
+      "protocol changes VM native-depth twin ends a deep parse behind a replaced character reader the same way only where armed",
+      "protocol changes VM native-depth twin mirrors every VM slot and arms only regtest"
     ],
     "287c437af927e36f": [
       "Database._destructiveAutoStatement() foreign key and CHECK constraints @regression @tier1 allows dropping a constraint and keywords inside literals or quoted identifiers",
@@ -3829,6 +3827,10 @@
     "2a534d4fa3e38313": [
       "consensus block-hash conformance twins (static drift-lock) @regression BlockHasher builds the same preimage keys as db.getBlockHashLedgerRows and getBlockHashContractData",
       "consensus block-hash conformance twins (static drift-lock) @regression db.getBlockHashLedgerRows and getBlockHashContractData build the pinned preimage keys, in order, at the hashed block"
+    ],
+    "2ac9219d93c79c62": [
+      "a block on a host short of memory or time @regression @tier1 stops and stores no row for a run that reaches the clock, then stores the usual rows",
+      "a block on a host short of memory or time @regression @tier1 stops and stores no row under 1.6 GB of address space"
     ],
     "2ad1561ef8e230b9": [
       "list snapshot archive rows @regression @tier1 accepts valid full and delta rows",
@@ -5937,6 +5939,9 @@
       "MAX_SUPPLY=0 is the uncapped sentinel @regression @tier1 MINT supply ceiling gate ON: a positive mint on an uncapped (MAX_SUPPLY=0) token is VALID",
       "MAX_SUPPLY=0 is the uncapped sentinel @regression @tier1 MINT supply ceiling gate ON: an uncapped token keeps minting past any finite amount"
     ],
+    "40e4e850f2bd83cc": [
+      "a block with a contract too large to run once metered @regression @tier1 drives both real-handler scenarios in an isolated VM process"
+    ],
     "41010f4cbb9e3aba": [
       "SLASH action handler: equivocation verifier @regression ACCEPTS a genuine DEX equivocation and burns the bond",
       "SLASH action handler: equivocation verifier @regression a DELEGATED offender burns the owning source's bond, resolved at the equivocation height",
@@ -6649,6 +6654,10 @@
       "FEE_PAYMENT_MODE source declarations BTC.js keeps its declaration line byte for byte",
       "FEE_PAYMENT_MODE source declarations DOGE.js keeps its declaration line byte for byte",
       "FEE_PAYMENT_MODE source declarations LTC.js keeps its declaration line byte for byte"
+    ],
+    "48c6406fe3aea475": [
+      "EXECUTE when the contract worker is lost mid-run @regression @tier1 rejects, writes nothing, and the retry writes the undisturbed result: SIGABRT",
+      "EXECUTE when the contract worker is lost mid-run @regression @tier1 rejects, writes nothing, and the retry writes the undisturbed result: SIGKILL"
     ],
     "48e4b9048c476673": [
       "armed_map/manifest: collectRows appends the VM mirror rows with the VM values",
@@ -10809,6 +10818,14 @@
       "LIST union rules unionResultVerdict rejects an empty member list only when creating a union",
       "LIST union rules unionResultVerdict reports verdicts in validation order"
     ],
+    "734ee77d2c284212": [
+      "protocol changes VM allocation meter and native depth rows have the metered size limit row beside them, armed with them and no later",
+      "protocol changes VM allocation meter and native depth rows name the same heights, since the VM arms the two together",
+      "protocol changes VM allocation-meter twin ends stored code outside the table as a failed run with a fixed charge only where armed",
+      "protocol changes VM allocation-meter twin mirrors every VM slot and arms only regtest",
+      "protocol changes VM allocation-meter twin refuses syntax outside the meter table at deploy only when the flag is exactly true",
+      "protocol changes VM allocation-meter twin runs past the configured memory limit only where the meter is armed"
+    ],
     "73697f88e126cd40": [
       "hub mirror drain on a hub-paced page @regression @tier1 a resync over a drain that never progressed still forgets the floor and the instance",
       "hub mirror drain on a hub-paced page @regression @tier1 forces the resync once the page passes its age cap, and keeps the floor of a drain that progressed",
@@ -12920,6 +12937,10 @@
       "ISSUE distributed CALLBACK verdicts rejects a changed CALLBACK_AMOUNT after supply distribution",
       "ISSUE distributed CALLBACK verdicts rejects a changed CALLBACK_BLOCK after supply distribution",
       "ISSUE distributed CALLBACK verdicts rejects a changed CALLBACK_TICK after supply distribution"
+    ],
+    "8d07de9490f3627f": [
+      "metered size limit VM gate parity @regression @tier1 activates from regtest genesis on both sides",
+      "metered size limit VM gate parity @regression @tier1 keeps every live-network slot unarmed on both sides"
     ],
     "8d0e0a1c8092a010": [
       "consensus-primitive conformance: activation predicate vectors @regression every group this repo runs is a non-empty list",
@@ -23778,8 +23799,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1926,
-      "titleCount": 18410,
+      "fileCount": 1931,
+      "titleCount": 18421,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -23983,6 +24004,7 @@
         "test/unit/actions/contract/dispatch_quorum.test.js": "c1734ece09e1fe75",
         "test/unit/actions/contract/exec_context.test.js": "c5325def56415d0d",
         "test/unit/actions/contract/execute_host_fault.test.js": "239dc43f1d8bb94f",
+        "test/unit/actions/contract/execute_lost_worker.test.js": "48c6406fe3aea475",
         "test/unit/actions/contract/execute_slash_ledger_consolidation.test.js": "5cc340e05ad6f3cf",
         "test/unit/actions/contract/file.test.js": "76315680c635cd41",
         "test/unit/actions/contract/file.test/compression.test.js": "cacd28f85b0344c2",
@@ -24005,6 +24027,8 @@
         "test/unit/actions/deploy/chunk_group_consumed_schema.test.js": "446a472ab01f9659",
         "test/unit/actions/deploy/failed_constructor_fee.test.js": "6d80d131f6ce5441",
         "test/unit/actions/deploy/fee_settlement_balance.test.js": "3692e6b6a2cf08b3",
+        "test/unit/actions/deploy/host_limits_block.test.js": "2ac9219d93c79c62",
+        "test/unit/actions/deploy/metered_size_block.test.js": "40e4e850f2bd83cc",
         "test/unit/actions/deploy/nesting_depth_parity.test.js": "321baaba9c5cb966",
         "test/unit/actions/deploy/regex_group_depth_parity.test.js": "8ac05ebd675684df",
         "test/unit/actions/deploy/tokenizer_complete_parity.test.js": "31da8df4d41747dc",
@@ -25436,7 +25460,7 @@
         "test/unit/protocol_changes/vm_lint/vm_lint_nesting_depth_row.test.js": "a26f4b957eb3af11",
         "test/unit/protocol_changes/vm_lint/vm_lint_optional_chain_row.test.js": "6c280e38163c0aa4",
         "test/unit/protocol_changes/vm_lint/vm_lint_syntax_depth_row.test.js": "c9dbd193d97c2b14",
-        "test/unit/protocol_changes/vm_twin/allocation_meter_matches_vm.test.js": "283c9b490ff0c431",
+        "test/unit/protocol_changes/vm_twin/allocation_meter_matches_vm.test.js": "734ee77d2c284212",
         "test/unit/protocol_changes/vm_twin/gas_ceiling_exhausted_matches_vm.test.js": "a6abafeb24201686",
         "test/unit/protocol_changes/vm_twin/gas_ceiling_exhausted_row.test.js": "b003007aa9d7fd63",
         "test/unit/protocol_changes/vm_twin/host_call_bounds_matches_vm.test.js": "8f064bc1b816cfad",
@@ -25456,8 +25480,10 @@
         "test/unit/protocol_changes/vm_twin/string_result_meter_matches_vm.test.js": "675ececccc918603",
         "test/unit/protocol_changes/vm_twin/tokenizer_complete_row.test.js": "8e6451a3654e788d",
         "test/unit/protocol_changes/vm_twin/tostring_size_meter_matches_vm.test.js": "871567d15a6d9b15",
+        "test/unit/protocol_changes/vm_twin/vm_depth/native_depth_matches_vm.test.js": "2827cb5ea1e4679a",
         "test/unit/protocol_changes/vm_twin/vm_lint_syntax_depth_matches_vm.test.js": "39deaa3f8a62287c",
         "test/unit/protocol_changes/vm_twin/vm_resource_math/gate_parity.test.js": "108c2f4f4a2d9b25",
+        "test/unit/protocol_changes/vm_twin/vm_values/metered_size_limit_gate.test.js": "8d07de9490f3627f",
         "test/unit/protocol_changes/vm_twin/vm_values/return_oversize_gate.test.js": "74f2b10e6ae56631",
         "test/unit/protocol_changes/vm_twin/vm_values/value_gate_parity.test.js": "25a677fa56168e89",
         "test/unit/recovery/anchor_recovery_coverage.test.js": "e66b0c886d519c64",
@@ -26113,8 +26139,8 @@
       }
     },
     "test:regression": {
-      "fileCount": 1472,
-      "titleCount": 14421,
+      "fileCount": 1476,
+      "titleCount": 14428,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -26334,6 +26360,7 @@
         "test/unit/actions/contract/dispatch_quorum.test.js": "9f3a8d21f2fb90c3",
         "test/unit/actions/contract/exec_context.test.js": "c5325def56415d0d",
         "test/unit/actions/contract/execute_host_fault.test.js": "239dc43f1d8bb94f",
+        "test/unit/actions/contract/execute_lost_worker.test.js": "48c6406fe3aea475",
         "test/unit/actions/contract/execute_slash_ledger_consolidation.test.js": "5cc340e05ad6f3cf",
         "test/unit/actions/contract/file.test.js": "76315680c635cd41",
         "test/unit/actions/contract/file.test/compression.test.js": "cacd28f85b0344c2",
@@ -26354,6 +26381,8 @@
         "test/unit/actions/cross_chain_remote_token_signatures.test.js": "387988e713715415",
         "test/unit/actions/deploy/chunk_group_consumed_schema.test.js": "446a472ab01f9659",
         "test/unit/actions/deploy/failed_constructor_fee.test.js": "6d80d131f6ce5441",
+        "test/unit/actions/deploy/host_limits_block.test.js": "2ac9219d93c79c62",
+        "test/unit/actions/deploy/metered_size_block.test.js": "40e4e850f2bd83cc",
         "test/unit/actions/deploy/tokenizer_complete_parity.test.js": "31da8df4d41747dc",
         "test/unit/actions/execute.test.js": "7a6b77bff3698035",
         "test/unit/actions/execute.test/cross_contract.test.js": "c1156153bb6a807f",
@@ -27400,6 +27429,7 @@
         "test/unit/protocol_changes/vm_twin/tokenizer_complete_row.test.js": "8e6451a3654e788d",
         "test/unit/protocol_changes/vm_twin/tostring_size_meter_matches_vm.test.js": "871567d15a6d9b15",
         "test/unit/protocol_changes/vm_twin/vm_lint_syntax_depth_matches_vm.test.js": "39deaa3f8a62287c",
+        "test/unit/protocol_changes/vm_twin/vm_values/metered_size_limit_gate.test.js": "8d07de9490f3627f",
         "test/unit/protocol_changes/vm_twin/vm_values/return_oversize_gate.test.js": "74f2b10e6ae56631",
         "test/unit/protocol_changes/vm_twin/vm_values/value_gate_parity.test.js": "25a677fa56168e89",
         "test/unit/recovery/anchor_recovery_coverage.test.js": "e66b0c886d519c64",
@@ -27591,8 +27621,8 @@
       }
     },
     "test:regression:fast": {
-      "fileCount": 838,
-      "titleCount": 8335,
+      "fileCount": 842,
+      "titleCount": 8342,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -27664,10 +27694,13 @@
         "test/unit/actions/contract/deploy_contract_meta.test/precedence.test.js": "59d539b097446621",
         "test/unit/actions/contract/deploy_contract_meta.test/storage.test.js": "ecb7501f02dad476",
         "test/unit/actions/contract/execute_host_fault.test.js": "239dc43f1d8bb94f",
+        "test/unit/actions/contract/execute_lost_worker.test.js": "48c6406fe3aea475",
         "test/unit/actions/contract/execute_slash_ledger_consolidation.test.js": "5cc340e05ad6f3cf",
         "test/unit/actions/contract/list.test/prototype_item.test.js": "0b6d8ab583c1ec25",
         "test/unit/actions/deploy/chunk_group_consumed_schema.test.js": "446a472ab01f9659",
         "test/unit/actions/deploy/failed_constructor_fee.test.js": "6d80d131f6ce5441",
+        "test/unit/actions/deploy/host_limits_block.test.js": "2ac9219d93c79c62",
+        "test/unit/actions/deploy/metered_size_block.test.js": "40e4e850f2bd83cc",
         "test/unit/actions/deploy/tokenizer_complete_parity.test.js": "31da8df4d41747dc",
         "test/unit/actions/execute.test/guard_async_emission_deny.test.js": "3b9f1cee5508f432",
         "test/unit/actions/execute.test/guard_emitted_host_discriminator.test.js": "5a6db7a73fd1307e",
@@ -28324,6 +28357,7 @@
         "test/unit/protocol_changes/vm_twin/tokenizer_complete_row.test.js": "8e6451a3654e788d",
         "test/unit/protocol_changes/vm_twin/tostring_size_meter_matches_vm.test.js": "871567d15a6d9b15",
         "test/unit/protocol_changes/vm_twin/vm_lint_syntax_depth_matches_vm.test.js": "39deaa3f8a62287c",
+        "test/unit/protocol_changes/vm_twin/vm_values/metered_size_limit_gate.test.js": "8d07de9490f3627f",
         "test/unit/protocol_changes/vm_twin/vm_values/return_oversize_gate.test.js": "74f2b10e6ae56631",
         "test/unit/protocol_changes/vm_twin/vm_values/value_gate_parity.test.js": "25a677fa56168e89",
         "test/unit/recovery/anchor_recovery_coverage.test.js": "e66b0c886d519c64",
@@ -28435,8 +28469,8 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 1472,
-      "titleCount": 14421,
+      "fileCount": 1476,
+      "titleCount": 14428,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -28656,6 +28690,7 @@
         "test/unit/actions/contract/dispatch_quorum.test.js": "9f3a8d21f2fb90c3",
         "test/unit/actions/contract/exec_context.test.js": "c5325def56415d0d",
         "test/unit/actions/contract/execute_host_fault.test.js": "239dc43f1d8bb94f",
+        "test/unit/actions/contract/execute_lost_worker.test.js": "48c6406fe3aea475",
         "test/unit/actions/contract/execute_slash_ledger_consolidation.test.js": "5cc340e05ad6f3cf",
         "test/unit/actions/contract/file.test.js": "76315680c635cd41",
         "test/unit/actions/contract/file.test/compression.test.js": "cacd28f85b0344c2",
@@ -28676,6 +28711,8 @@
         "test/unit/actions/cross_chain_remote_token_signatures.test.js": "387988e713715415",
         "test/unit/actions/deploy/chunk_group_consumed_schema.test.js": "446a472ab01f9659",
         "test/unit/actions/deploy/failed_constructor_fee.test.js": "6d80d131f6ce5441",
+        "test/unit/actions/deploy/host_limits_block.test.js": "2ac9219d93c79c62",
+        "test/unit/actions/deploy/metered_size_block.test.js": "40e4e850f2bd83cc",
         "test/unit/actions/deploy/tokenizer_complete_parity.test.js": "31da8df4d41747dc",
         "test/unit/actions/execute.test.js": "7a6b77bff3698035",
         "test/unit/actions/execute.test/cross_contract.test.js": "c1156153bb6a807f",
@@ -29722,6 +29759,7 @@
         "test/unit/protocol_changes/vm_twin/tokenizer_complete_row.test.js": "8e6451a3654e788d",
         "test/unit/protocol_changes/vm_twin/tostring_size_meter_matches_vm.test.js": "871567d15a6d9b15",
         "test/unit/protocol_changes/vm_twin/vm_lint_syntax_depth_matches_vm.test.js": "39deaa3f8a62287c",
+        "test/unit/protocol_changes/vm_twin/vm_values/metered_size_limit_gate.test.js": "8d07de9490f3627f",
         "test/unit/protocol_changes/vm_twin/vm_values/return_oversize_gate.test.js": "74f2b10e6ae56631",
         "test/unit/protocol_changes/vm_twin/vm_values/value_gate_parity.test.js": "25a677fa56168e89",
         "test/unit/recovery/anchor_recovery_coverage.test.js": "e66b0c886d519c64",

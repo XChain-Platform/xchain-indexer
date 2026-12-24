@@ -96,7 +96,7 @@ describe('protocol_changes/predicate_parity: every gate predicate against active
 
     it('every replaced row is still a registry row and has no module left in src/ to read it through', function () {
         assert.strictEqual(REPLACED.size, 30, 'the W4 census of 20 predicate-only shims plus the 11 predicate-only twins of W5');
-        assert.strictEqual(REGISTRY_ONLY.size, 158,
+        assert.strictEqual(REGISTRY_ONLY.size, 160,
             'the registry-only gate census counts the savepoint cache, capability coverage and later registry-only rows');
         assert.ok(REGISTRY_ONLY.has('capability_coverage_fail_closed_activation.CAPABILITY_COVERAGE_FAIL_CLOSED_ACTIVATION'),
             'the capability coverage fail-closed gate is registry-only');

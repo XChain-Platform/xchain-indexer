@@ -12,7 +12,8 @@
  *
  **********************************************************************
  *
- * The SHARED block, part 6 of 6: anchor bundle publication gates
+ * The SHARED block, part 6 of 6: anchor bundle publication gates,
+ * then the contract engine rules that start together
  *
  * This file is a whole-file byte twin copied unchanged into five consumers:
  * xchain-indexer, xchain-sync, xchain-hub, xchain-explorer and xchain-sdk.
@@ -40,5 +41,48 @@ addGate('anchor_supersession_marker_activation.ANCHOR_SUPERSESSION_MARKER_ACTIVA
 // Give the elected leader a stable daily due block before backup ranks unlock.
 addGate('anchor_stable_due_activation.ANCHOR_STABLE_DUE_ACTIVATION', 'height', {
     mainnet: UNARMED, testnet: UNARMED, regtest: UNARMED,
+});
+// Refuse a contract whose metered text is over a fixed limit. Without it one such DEPLOY
+// halts every node of the chain, so arm it no later than the chain's first contract block.
+// The VM refuses to load unless a chain has this row, the allocation meter row and the
+// native depth row or none of them, and this one no later than the other two. MUST equal
+// xchain-vm METERED_SIZE_LIMIT_ACTIVATION.
+addGate('metered_size_limit_heights.METERED_SIZE_LIMIT_ACTIVATION', 'height', {
+    'BTC:mainnet': UNARMED, 'LTC:mainnet': UNARMED, 'DOGE:mainnet': UNARMED,
+    'BTC:testnet': UNARMED, 'LTC:testnet': UNARMED, 'DOGE:testnet': UNARMED,
+    testnet: UNARMED,
+    regtest: 0,
+});
+// Charge a contract for the memory its values take before they are made, so a run spends its
+// gas before it can exhaust the isolate. The VM may only be armed on a chain where every
+// function a contract can reach there has a price. Live networks stay unarmed until an
+// operator names coordinated activation heights. MUST equal xchain-vm ALLOCATION_METER_ACTIVATION.
+addGate('vm_allocation_meter_activation.VM_ALLOCATION_METER_ACTIVATION', 'height', {
+    mainnet: UNARMED,
+    'BTC:mainnet': UNARMED,
+    'LTC:mainnet': UNARMED,
+    'DOGE:mainnet': UNARMED,
+    testnet: UNARMED,
+    'BTC:testnet': UNARMED,
+    'LTC:testnet': UNARMED,
+    'DOGE:testnet': UNARMED,
+    regtest: 0,
+});
+// Keep every harness step on functions a contract cannot replace, and bound nested values and
+// nested builtin calls by one fixed count, so a contract ends the same way on every host. The VM
+// refuses to load unless this row and the allocation meter row name the same heights and the
+// metered size limit row names those or lower ones. Live networks
+// stay unarmed until an operator names coordinated activation heights. MUST equal xchain-vm
+// NATIVE_DEPTH_ACTIVATION.
+addGate('vm_native_depth_activation.VM_NATIVE_DEPTH_ACTIVATION', 'height', {
+    mainnet: UNARMED,
+    'BTC:mainnet': UNARMED,
+    'LTC:mainnet': UNARMED,
+    'DOGE:mainnet': UNARMED,
+    testnet: UNARMED,
+    'BTC:testnet': UNARMED,
+    'LTC:testnet': UNARMED,
+    'DOGE:testnet': UNARMED,
+    regtest: 0,
 });
 // SHARED-GATES END

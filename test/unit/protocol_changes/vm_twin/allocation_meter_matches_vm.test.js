@@ -25,6 +25,20 @@ const HEAVY = 'module.exports=function(){function C(z){if(z===true){' +
 const REFUSED = 'module.exports=function(){var o={m(){super.x=1;return 1}};return o.m()};';
 const REFUSAL = 'unsupported syntax under the allocation meter';
 
+describe('protocol changes VM allocation meter and native depth rows', function () {
+    it('name the same heights, since the VM arms the two together', function () {
+        assert.deepStrictEqual(registry.get('vm_native_depth_activation.VM_NATIVE_DEPTH_ACTIVATION'), registry.get(KEY));
+    });
+
+    it('have the metered size limit row beside them, armed with them and no later', function () {
+        const size = registry.get('metered_size_limit_heights.METERED_SIZE_LIMIT_ACTIVATION'), meter = registry.get(KEY);
+        for (const chain of ['BTC', 'LTC', 'DOGE'].flatMap((coin) => [coin + ':mainnet', coin + ':testnet']).concat('regtest')) {
+            const [a, b] = [size[chain], meter[chain]];
+            if (a === UNARMED || b === UNARMED) assert.strictEqual(a, b, chain); else assert.ok(a <= b, chain);
+        }
+    });
+});
+
 describe('protocol changes VM allocation-meter twin', function () {
     it('mirrors every VM slot and arms only regtest', function () {
         const row = registry.get(KEY);
