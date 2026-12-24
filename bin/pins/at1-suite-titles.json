@@ -1970,6 +1970,38 @@
       "apiView() fallback is a test affordance @regression @tier1 rollback/index.js still names its fallback a test affordance, not a production path",
       "apiView() fallback is a test affordance @regression @tier1 the real Database defines apiView(), so the fallback branch is unreachable in production"
     ],
+    "15bf1e100e34afd0": [
+      "Security: remediated dependency advisories @regression @tier4 ADV-10: the installed mariadb reports a patched runtime version",
+      "Security: remediated dependency advisories @regression @tier4 ADV-1: package.json pins axios at or above 1.18.0",
+      "Security: remediated dependency advisories @regression @tier4 ADV-1: package.json pins brace-expansion at or above 5.0.9",
+      "Security: remediated dependency advisories @regression @tier4 ADV-1: package.json pins diff at or above 8.0.3",
+      "Security: remediated dependency advisories @regression @tier4 ADV-1: package.json pins fast-uri at or above 3.1.5",
+      "Security: remediated dependency advisories @regression @tier4 ADV-1: package.json pins form-data at or above 4.0.6",
+      "Security: remediated dependency advisories @regression @tier4 ADV-1: package.json pins glob at or above 14.0.6",
+      "Security: remediated dependency advisories @regression @tier4 ADV-1: package.json pins ip-address at or above 10.3.1",
+      "Security: remediated dependency advisories @regression @tier4 ADV-1: package.json pins js-yaml at or above 4.3.1",
+      "Security: remediated dependency advisories @regression @tier4 ADV-1: package.json pins mariadb at or above 3.5.3",
+      "Security: remediated dependency advisories @regression @tier4 ADV-1: package.json pins minimatch at or above 11.0.10",
+      "Security: remediated dependency advisories @regression @tier4 ADV-1: package.json pins serialize-javascript at or above 7.0.5",
+      "Security: remediated dependency advisories @regression @tier4 ADV-1: package.json pins shell-quote at or above 1.9.0",
+      "Security: remediated dependency advisories @regression @tier4 ADV-1: package.json pins tmp at or above 0.2.6",
+      "Security: remediated dependency advisories @regression @tier4 ADV-2: every axios entry in package-lock.json is at or above 1.18.0",
+      "Security: remediated dependency advisories @regression @tier4 ADV-2: every brace-expansion entry in package-lock.json is at or above 5.0.9",
+      "Security: remediated dependency advisories @regression @tier4 ADV-2: every diff entry in package-lock.json is at or above 8.0.3",
+      "Security: remediated dependency advisories @regression @tier4 ADV-2: every fast-uri entry in package-lock.json is at or above 3.1.5",
+      "Security: remediated dependency advisories @regression @tier4 ADV-2: every form-data entry in package-lock.json is at or above 4.0.6",
+      "Security: remediated dependency advisories @regression @tier4 ADV-2: every glob entry in package-lock.json is at or above 14.0.6",
+      "Security: remediated dependency advisories @regression @tier4 ADV-2: every ip-address entry in package-lock.json is at or above 10.3.1",
+      "Security: remediated dependency advisories @regression @tier4 ADV-2: every js-yaml entry in package-lock.json is at or above 4.3.1",
+      "Security: remediated dependency advisories @regression @tier4 ADV-2: every mariadb entry in package-lock.json is at or above 3.5.3",
+      "Security: remediated dependency advisories @regression @tier4 ADV-2: every minimatch entry in package-lock.json is at or above 11.0.10",
+      "Security: remediated dependency advisories @regression @tier4 ADV-2: every serialize-javascript entry in package-lock.json is at or above 7.0.5",
+      "Security: remediated dependency advisories @regression @tier4 ADV-2: every shell-quote entry in package-lock.json is at or above 1.9.0",
+      "Security: remediated dependency advisories @regression @tier4 ADV-2: every tmp entry in package-lock.json is at or above 0.2.6",
+      "Security: remediated dependency advisories @regression @tier4 ADV-3: minimatch can still brace-expand through the overridden brace-expansion",
+      "Security: remediated dependency advisories @regression @tier4 ADV-4: brace-expansion survives the CVE-2026-14257 unbounded-length input",
+      "Security: remediated dependency advisories @regression @tier4 ADV-5: the installed axios reports a patched runtime version"
+    ],
     "15ca3c63388ae707": [
       "bridge_settle: the gas tick is recognised case-folded routes a XCHAIN in-leg as the gas leg (FORMAT 2) past the policy barrier",
       "bridge_settle: the gas tick is recognised case-folded routes a XChain in-leg as the gas leg (FORMAT 2) past the policy barrier",
@@ -7516,6 +7548,23 @@
       "protocol_changes STATE_VALUE_ASTRAL_ESCAPE row @regression @tier1 follows the mainnet registry time, activates at the testnet instant, and is active at regtest genesis",
       "protocol_changes STATE_VALUE_ASTRAL_ESCAPE row @regression @tier1 is a part 5 time row with registry mainnet, dated testnet, and genesis regtest activation"
     ],
+    "521dcd9b610f5832": [
+      "VM options are plain data on every path @regression @tier1 deploy passes no function or class instance with every rule on",
+      "VM options are plain data on every path @regression @tier1 deploy passes no function or class instance with stake decimal strings off",
+      "VM options are plain data on every path @regression @tier1 deploy passes no function or class instance with token info and stake decimal strings off",
+      "VM options are plain data on every path @regression @tier1 deploy passes no function or class instance with token info off",
+      "VM options are plain data on every path @regression @tier1 execute passes no function or class instance with every rule on",
+      "VM options are plain data on every path @regression @tier1 execute passes no function or class instance with stake decimal strings off",
+      "VM options are plain data on every path @regression @tier1 execute passes no function or class instance with token info and stake decimal strings off",
+      "VM options are plain data on every path @regression @tier1 execute passes no function or class instance with token info off",
+      "VM options are plain data on every path @regression @tier1 guard passes no function or class instance with every rule on",
+      "VM options are plain data on every path @regression @tier1 guard passes no function or class instance with stake decimal strings off",
+      "VM options are plain data on every path @regression @tier1 guard passes no function or class instance with token info and stake decimal strings off",
+      "VM options are plain data on every path @regression @tier1 guard passes no function or class instance with token info off",
+      "VM options are plain data on every path @regression @tier1 leaves the source value alone and passes an absent one through",
+      "VM options are plain data on every path @regression @tier1 the walked paths are the only callers of the VM",
+      "VM options are plain data on every path @regression @tier1 token info keeps the bytes the VM worker has always received"
+    ],
     "521ffb32e51656bb": [
       "hub_db_sync retraction fence columns declares both per-leg fence columns on cross_chain_matches",
       "hub_db_sync retraction fence columns declares push_generation on every RETRACTION_COLUMNS table and on cross_chain_calls"
@@ -9137,6 +9186,11 @@
       "batch settlement value ledger: oracle fees @regression @tier1 the per-oracle tally holds decimal STRINGS at 8dp, never JS numbers",
       "batch settlement value ledger: oracle fees @regression @tier1 with NO ledger accepts the same output every time, byte-identically",
       "batch settlement value ledger: oracle fees @regression @tier1 with NO ledger still rejects an underpayment with the unchanged error shape"
+    ],
+    "6118acd21b426fd0": [
+      "contract runs for a token holder under the native depth rule @regression @tier1 deploy reads the token and the stakes and settles",
+      "contract runs for a token holder under the native depth rule @regression @tier1 execute reads the token and the stakes and settles",
+      "contract runs for a token holder under the native depth rule @regression @tier1 guard reads the token and the stakes and settles"
     ],
     "6125c439d7bdac50": [
       "Deposit (DEPOSIT) @regression @tier2 contract validations rejects a coercible non-canonical CONTRACT_ACTION_INDEX (2.0) as (format)",
@@ -11281,11 +11335,6 @@
       "Integration: live SLASH equivocation drill + determinism @regression @tier1 records exactly one capability_slash_event + a verbatim stakes debit",
       "Integration: live SLASH equivocation drill + determinism @regression @tier1 the equivocation proof burns the offender's entire capability bond",
       "Integration: live SLASH equivocation drill + determinism @regression @tier1 the offender qualified for cross_chain at the RESOLVED snapshot height before the slash (sanity)"
-    ],
-    "7783d9f60f681ca0": [
-      "a block on a host short of memory or time @regression @tier1 stops and stores no row for a run that reaches the clock, then stores the usual rows",
-      "a block on a host short of memory or time @regression @tier1 stops and stores no row under 1.6 GB of address space",
-      "a block on a host short of memory or time @regression @tier1 stops and stores no row under 1.6 GB of address space"
     ],
     "778d2a6353ea2d16": [
       "Airdrop FEE_PROBE per-leg native fee disclosure @regression @tier1 adds no disclosure to a block AIRDROP, a BATCH leg or an XCHAIN-balance fee",
@@ -23813,8 +23862,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1932,
-      "titleCount": 18429,
+      "fileCount": 1934,
+      "titleCount": 18446,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -24041,7 +24090,7 @@
         "test/unit/actions/deploy/chunk_group_consumed_schema.test.js": "446a472ab01f9659",
         "test/unit/actions/deploy/failed_constructor_fee.test.js": "6d80d131f6ce5441",
         "test/unit/actions/deploy/fee_settlement_balance.test.js": "3692e6b6a2cf08b3",
-        "test/unit/actions/deploy/host_limits_block.test.js": "7783d9f60f681ca0",
+        "test/unit/actions/deploy/host_limits_block.test.js": "2ac9219d93c79c62",
         "test/unit/actions/deploy/metered_size_block.test.js": "40e4e850f2bd83cc",
         "test/unit/actions/deploy/nesting_depth_parity.test.js": "321baaba9c5cb966",
         "test/unit/actions/deploy/regex_group_depth_parity.test.js": "8ac05ebd675684df",
@@ -24833,8 +24882,10 @@
         "test/unit/contracts/vm_failure_status.test.js": "8bc4406923749285",
         "test/unit/contracts/vm_failure_status.test/constructor_gas_ceiling_exhausted.test.js": "3cdde43380ba5754",
         "test/unit/contracts/vm_failure_status.test/family_regex_parity.test.js": "e2bacd7a22184df6",
+        "test/unit/contracts/vm_opts_plain_data.test.js": "521dcd9b610f5832",
         "test/unit/contracts/vm_stake_snapshot_decimal_strings.test.js": "af56bad14283ad0f",
         "test/unit/contracts/vm_stake_snapshot_gate_off_types.test.js": "08a84ab3f12a6cb8",
+        "test/unit/contracts/vm_token_holder_depth_rule.test.js": "6118acd21b426fd0",
         "test/unit/cross_chain/cross_chain_call_id_case_insensitive.test.js": "9be5c1935b63e470",
         "test/unit/cross_chain/cross_chain_mirror_read_metrics.test.js": "3f1a6fa96df28e4c",
         "test/unit/cross_chain/cross_chain_royalty_gate.test.js": "928982f9f1c0aeb4",
@@ -25608,7 +25659,7 @@
         "test/unit/rollcall/rollcall_regtest_parity.test.js": "eb89e21438d117f3",
         "test/unit/security/arithmetic/balance_integrity.test.js": "b62915b19c0b37bc",
         "test/unit/security/configuration/bundled_sibling_snapshot.test.js": "13dfdbaefb6250f2",
-        "test/unit/security/configuration/dependency_advisories.test.js": "189bb5031ce903e4",
+        "test/unit/security/configuration/dependency_advisories.test.js": "15bf1e100e34afd0",
         "test/unit/security/configuration/response_mirror_boot_guard.test.js": "f4990631037844d2",
         "test/unit/security/configuration/response_mirror_boot_guard_networks.test.js": "0854ad12bbb1e5ec",
         "test/unit/security/configuration/startup_validation.test.js": "9b13c5407b7bccf8",
@@ -26154,8 +26205,8 @@
       }
     },
     "test:regression": {
-      "fileCount": 1476,
-      "titleCount": 14432,
+      "fileCount": 1478,
+      "titleCount": 14449,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -26396,7 +26447,7 @@
         "test/unit/actions/cross_chain_remote_token_signatures.test.js": "387988e713715415",
         "test/unit/actions/deploy/chunk_group_consumed_schema.test.js": "446a472ab01f9659",
         "test/unit/actions/deploy/failed_constructor_fee.test.js": "6d80d131f6ce5441",
-        "test/unit/actions/deploy/host_limits_block.test.js": "7783d9f60f681ca0",
+        "test/unit/actions/deploy/host_limits_block.test.js": "2ac9219d93c79c62",
         "test/unit/actions/deploy/metered_size_block.test.js": "40e4e850f2bd83cc",
         "test/unit/actions/deploy/tokenizer_complete_parity.test.js": "31da8df4d41747dc",
         "test/unit/actions/execute.test.js": "7a6b77bff3698035",
@@ -26948,8 +26999,10 @@
         "test/unit/contracts/vm_failure_status.test.js": "8bc4406923749285",
         "test/unit/contracts/vm_failure_status.test/constructor_gas_ceiling_exhausted.test.js": "3cdde43380ba5754",
         "test/unit/contracts/vm_failure_status.test/family_regex_parity.test.js": "e2bacd7a22184df6",
+        "test/unit/contracts/vm_opts_plain_data.test.js": "521dcd9b610f5832",
         "test/unit/contracts/vm_stake_snapshot_decimal_strings.test.js": "af56bad14283ad0f",
         "test/unit/contracts/vm_stake_snapshot_gate_off_types.test.js": "08a84ab3f12a6cb8",
+        "test/unit/contracts/vm_token_holder_depth_rule.test.js": "6118acd21b426fd0",
         "test/unit/cross_chain/cross_chain_royalty_gate.test.js": "928982f9f1c0aeb4",
         "test/unit/cross_chain/cross_chain_settlement_cap_gate.test.js": "85a592dc86f8b36a",
         "test/unit/cross_chain/malformed_signature_columns.test.js": "f21b1e0e7daf22dd",
@@ -27527,7 +27580,7 @@
         "test/unit/rollcall/rollcall_regtest_parity.test.js": "eb89e21438d117f3",
         "test/unit/security/arithmetic/balance_integrity.test.js": "b62915b19c0b37bc",
         "test/unit/security/configuration/bundled_sibling_snapshot.test.js": "13dfdbaefb6250f2",
-        "test/unit/security/configuration/dependency_advisories.test.js": "189bb5031ce903e4",
+        "test/unit/security/configuration/dependency_advisories.test.js": "15bf1e100e34afd0",
         "test/unit/security/configuration/response_mirror_boot_guard.test.js": "f4990631037844d2",
         "test/unit/security/configuration/response_mirror_boot_guard_networks.test.js": "0854ad12bbb1e5ec",
         "test/unit/security/configuration/startup_validation.test.js": "9b13c5407b7bccf8",
@@ -27636,8 +27689,8 @@
       }
     },
     "test:regression:fast": {
-      "fileCount": 842,
-      "titleCount": 8342,
+      "fileCount": 844,
+      "titleCount": 8360,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -27978,8 +28031,10 @@
         "test/unit/contracts/unstake_rotated_key_row_journal.test.js": "5d5f3f474597116f",
         "test/unit/contracts/vm_failure_status.test.js": "8bc4406923749285",
         "test/unit/contracts/vm_failure_status.test/constructor_gas_ceiling_exhausted.test.js": "3cdde43380ba5754",
+        "test/unit/contracts/vm_opts_plain_data.test.js": "521dcd9b610f5832",
         "test/unit/contracts/vm_stake_snapshot_decimal_strings.test.js": "af56bad14283ad0f",
         "test/unit/contracts/vm_stake_snapshot_gate_off_types.test.js": "08a84ab3f12a6cb8",
+        "test/unit/contracts/vm_token_holder_depth_rule.test.js": "6118acd21b426fd0",
         "test/unit/cross_chain/cross_chain_royalty_gate.test.js": "928982f9f1c0aeb4",
         "test/unit/cross_chain/cross_chain_settlement_cap_gate.test.js": "85a592dc86f8b36a",
         "test/unit/cross_chain/malformed_signature_columns.test.js": "f21b1e0e7daf22dd",
@@ -28415,7 +28470,7 @@
         "test/unit/rollcall/rollcall_regtest_parity.test.js": "eb89e21438d117f3",
         "test/unit/security/arithmetic/balance_integrity.test.js": "b62915b19c0b37bc",
         "test/unit/security/configuration/bundled_sibling_snapshot.test.js": "13dfdbaefb6250f2",
-        "test/unit/security/configuration/dependency_advisories.test.js": "189bb5031ce903e4",
+        "test/unit/security/configuration/dependency_advisories.test.js": "15bf1e100e34afd0",
         "test/unit/security/configuration/response_mirror_boot_guard.test.js": "f4990631037844d2",
         "test/unit/security/configuration/response_mirror_boot_guard_networks.test.js": "0854ad12bbb1e5ec",
         "test/unit/security/configuration/startup_validation.test.js": "9b13c5407b7bccf8",
@@ -28484,8 +28539,8 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 1476,
-      "titleCount": 14432,
+      "fileCount": 1478,
+      "titleCount": 14449,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -28726,7 +28781,7 @@
         "test/unit/actions/cross_chain_remote_token_signatures.test.js": "387988e713715415",
         "test/unit/actions/deploy/chunk_group_consumed_schema.test.js": "446a472ab01f9659",
         "test/unit/actions/deploy/failed_constructor_fee.test.js": "6d80d131f6ce5441",
-        "test/unit/actions/deploy/host_limits_block.test.js": "7783d9f60f681ca0",
+        "test/unit/actions/deploy/host_limits_block.test.js": "2ac9219d93c79c62",
         "test/unit/actions/deploy/metered_size_block.test.js": "40e4e850f2bd83cc",
         "test/unit/actions/deploy/tokenizer_complete_parity.test.js": "31da8df4d41747dc",
         "test/unit/actions/execute.test.js": "7a6b77bff3698035",
@@ -29278,8 +29333,10 @@
         "test/unit/contracts/vm_failure_status.test.js": "8bc4406923749285",
         "test/unit/contracts/vm_failure_status.test/constructor_gas_ceiling_exhausted.test.js": "3cdde43380ba5754",
         "test/unit/contracts/vm_failure_status.test/family_regex_parity.test.js": "e2bacd7a22184df6",
+        "test/unit/contracts/vm_opts_plain_data.test.js": "521dcd9b610f5832",
         "test/unit/contracts/vm_stake_snapshot_decimal_strings.test.js": "af56bad14283ad0f",
         "test/unit/contracts/vm_stake_snapshot_gate_off_types.test.js": "08a84ab3f12a6cb8",
+        "test/unit/contracts/vm_token_holder_depth_rule.test.js": "6118acd21b426fd0",
         "test/unit/cross_chain/cross_chain_royalty_gate.test.js": "928982f9f1c0aeb4",
         "test/unit/cross_chain/cross_chain_settlement_cap_gate.test.js": "85a592dc86f8b36a",
         "test/unit/cross_chain/malformed_signature_columns.test.js": "f21b1e0e7daf22dd",
@@ -29857,7 +29914,7 @@
         "test/unit/rollcall/rollcall_regtest_parity.test.js": "eb89e21438d117f3",
         "test/unit/security/arithmetic/balance_integrity.test.js": "b62915b19c0b37bc",
         "test/unit/security/configuration/bundled_sibling_snapshot.test.js": "13dfdbaefb6250f2",
-        "test/unit/security/configuration/dependency_advisories.test.js": "189bb5031ce903e4",
+        "test/unit/security/configuration/dependency_advisories.test.js": "15bf1e100e34afd0",
         "test/unit/security/configuration/response_mirror_boot_guard.test.js": "f4990631037844d2",
         "test/unit/security/configuration/response_mirror_boot_guard_networks.test.js": "0854ad12bbb1e5ec",
         "test/unit/security/configuration/startup_validation.test.js": "9b13c5407b7bccf8",
