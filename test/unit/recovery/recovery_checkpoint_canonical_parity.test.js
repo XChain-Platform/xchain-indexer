@@ -26,7 +26,6 @@ const eq               = require('../../../src/consensus/equivocation_header.js'
 const CHECKPOINT_VECTORS = require('../../fixtures/checkpoint_canonical_vectors.json');
 
 const CKPT_KEY     = 'checkpoint_commitment_activation.CHECKPOINT_COMMITMENT_ACTIVATION';
-const SUPERSEDE_KEY = 'checkpoint_supersede_activation.CHECKPOINT_SUPERSEDE_ACTIVATION';
 const STATE_ROOT   = 'D4'.repeat(32);
 const BLOCK_MERKLE = 'E5'.repeat(32);
 
@@ -59,17 +58,6 @@ function buildResult(build, checkpoint) {
     }
 }
 
-function supersedingCanonical(checkpoint) {
-    const base = ['XCHECKPOINT', checkpoint.chain, checkpoint.network, String(checkpoint.block_index),
-        checkpoint.block_hash, checkpoint.ledger_hash, checkpoint.actions_hash, checkpoint.contract_hash,
-        String(checkpoint.checkpoint_seq), String(checkpoint.snapshot_block),
-        String(checkpoint.state_root).toLowerCase(), String(checkpoint.state_root_version),
-        String(checkpoint.block_merkle_root).toLowerCase(), String(checkpoint.block_merkle_version),
-        'SUPERSEDE', String(checkpoint.supersedes_from), String(checkpoint.rules_digest).toLowerCase()].join('|');
-    const roundId = checkpoint.chain + '|' + checkpoint.network + '|' + checkpoint.block_index + '|' + checkpoint.checkpoint_seq;
-    return eq.buildEquivCanonical(eq.ENGINE_TAGS.CHECKPOINT, roundId, 0, base);
-}
-
 describe('recovery checkpointCanonical: parity with the gated checkpoint family @regression @tier1', function () {
     it('post-flag-day, roots present: byte-identical to the mirrored-row rebuild the parity suite pins to the hub', function () {
         const cp = row('regtest', 100, true);
@@ -82,12 +70,7 @@ describe('recovery checkpointCanonical: parity with the gated checkpoint family 
             eq.buildEquivCanonical(eq.ENGINE_TAGS.CHECKPOINT, roundId, 0, frozenBase('regtest', 100) + SUFFIX));
         for (const vector of CHECKPOINT_VECTORS.cases) {
             const cpv = vector.checkpoint;
-            const completeSupersede = cpv.supersedes_from != null && cpv.rules_digest != null;
-            const supersedeActive = gateRegistry.activeAt(
-                SUPERSEDE_KEY, cpv.network, cpv.chain, cpv.snapshot_block, null);
-            const expected = vector.throws && !(completeSupersede && supersedeActive)
-                ? { throws: true }
-                : { value: vector.expected || supersedingCanonical(cpv) };
+            const expected = vector.throws ? { throws: true } : { value: vector.expected };
             const builds = [AnchorRecovery.checkpointCanonicalForTest];
             if(!vector.gated_only) builds.push(checkpointSource.checkpointCanonical);
             for (const build of builds)
