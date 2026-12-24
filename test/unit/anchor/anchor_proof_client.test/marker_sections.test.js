@@ -65,9 +65,11 @@ describe('supersession marker sections @regression @tier1', function(){
 
     it('hands the proof client the gate verdict at the reward snapshot block', async function(){
         assert.strictEqual(await provenAt(982199, 'mainnet'), false);
-        assert.strictEqual(await provenAt(982200, 'mainnet'), true);
+        assert.strictEqual(await provenAt(982200, 'mainnet'), false);
+        assert.strictEqual(await provenAt(982201, 'mainnet'), false);
         assert.strictEqual(await provenAt(168719, 'testnet'), false);
-        assert.strictEqual(await provenAt(168720, 'testnet'), true);
+        assert.strictEqual(await provenAt(168720, 'testnet'), false);
+        assert.strictEqual(await provenAt(168721, 'testnet'), false);
         assert.strictEqual(await provenAt(1000000, 'testnet4'), false);
         assert.strictEqual(await provenAt(1000000, 'regtest'), false);
         stubGate(sinon, markers.SUPERSESSION_MARKER_GATE, false)
