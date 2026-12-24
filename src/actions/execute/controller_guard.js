@@ -39,6 +39,7 @@ const { resolveRootDiscriminator } = require('../../consensus/batch_root_discrim
 
 const { commitGuardEffects } = require('./guard_effects.js');
 const { meterStakeSnapshot } = require('./stake_snapshot_meter.js');
+const { vmPlainData } = require('../../consensus/vm_plain_data.js');
 const { maxPriceAgeSecondsAt } = require('../../utility/price_age/oracle_price_age.js');
 
 // Reserved method name a controller-bound token's contract must export. The
@@ -125,7 +126,8 @@ async function loadGuardSnapshot(ctx){
         ctx.stakeSnapshotExhausted = true;
         return null;
     }
-    snapshot.contractStakeData = await this.indexerDb.getContractStakeDataForVM(ctx.contractIndex, hostData['BLOCK_INDEX'], slashWindowActive, decimalStringsActive);
+    // Below the decimal-string activation the amounts are bignumbers, so hand over their plain form.
+    snapshot.contractStakeData = vmPlainData(await this.indexerDb.getContractStakeDataForVM(ctx.contractIndex, hostData['BLOCK_INDEX'], slashWindowActive, decimalStringsActive));
     // Gated on the VM_BALANCE_TOKENINFO flag-day (see primary EXECUTE path).
     snapshot.guardLedger = { balances: null, tokenInfo: null };
     if(await this.actions.protocolChanges.isEnabled('VM_BALANCE_TOKENINFO', hostData['BLOCK_INDEX'])){

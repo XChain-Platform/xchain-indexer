@@ -7546,6 +7546,23 @@
       "protocol_changes STATE_VALUE_ASTRAL_ESCAPE row @regression @tier1 follows the mainnet registry time, activates at the testnet instant, and is active at regtest genesis",
       "protocol_changes STATE_VALUE_ASTRAL_ESCAPE row @regression @tier1 is a part 5 time row with registry mainnet, dated testnet, and genesis regtest activation"
     ],
+    "521dcd9b610f5832": [
+      "VM options are plain data on every path @regression @tier1 deploy passes no function or class instance with every rule on",
+      "VM options are plain data on every path @regression @tier1 deploy passes no function or class instance with stake decimal strings off",
+      "VM options are plain data on every path @regression @tier1 deploy passes no function or class instance with token info and stake decimal strings off",
+      "VM options are plain data on every path @regression @tier1 deploy passes no function or class instance with token info off",
+      "VM options are plain data on every path @regression @tier1 execute passes no function or class instance with every rule on",
+      "VM options are plain data on every path @regression @tier1 execute passes no function or class instance with stake decimal strings off",
+      "VM options are plain data on every path @regression @tier1 execute passes no function or class instance with token info and stake decimal strings off",
+      "VM options are plain data on every path @regression @tier1 execute passes no function or class instance with token info off",
+      "VM options are plain data on every path @regression @tier1 guard passes no function or class instance with every rule on",
+      "VM options are plain data on every path @regression @tier1 guard passes no function or class instance with stake decimal strings off",
+      "VM options are plain data on every path @regression @tier1 guard passes no function or class instance with token info and stake decimal strings off",
+      "VM options are plain data on every path @regression @tier1 guard passes no function or class instance with token info off",
+      "VM options are plain data on every path @regression @tier1 leaves the source value alone and passes an absent one through",
+      "VM options are plain data on every path @regression @tier1 the walked paths are the only callers of the VM",
+      "VM options are plain data on every path @regression @tier1 token info keeps the bytes the VM worker has always received"
+    ],
     "521ffb32e51656bb": [
       "hub_db_sync retraction fence columns declares both per-leg fence columns on cross_chain_matches",
       "hub_db_sync retraction fence columns declares push_generation on every RETRACTION_COLUMNS table and on cross_chain_calls"
@@ -9196,6 +9213,11 @@
       "batch settlement value ledger: oracle fees @regression @tier1 the per-oracle tally holds decimal STRINGS at 8dp, never JS numbers",
       "batch settlement value ledger: oracle fees @regression @tier1 with NO ledger accepts the same output every time, byte-identically",
       "batch settlement value ledger: oracle fees @regression @tier1 with NO ledger still rejects an underpayment with the unchanged error shape"
+    ],
+    "6118acd21b426fd0": [
+      "contract runs for a token holder under the native depth rule @regression @tier1 deploy reads the token and the stakes and settles",
+      "contract runs for a token holder under the native depth rule @regression @tier1 execute reads the token and the stakes and settles",
+      "contract runs for a token holder under the native depth rule @regression @tier1 guard reads the token and the stakes and settles"
     ],
     "6125c439d7bdac50": [
       "Deposit (DEPOSIT) @regression @tier2 contract validations rejects a coercible non-canonical CONTRACT_ACTION_INDEX (2.0) as (format)",
@@ -23841,8 +23863,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1932,
-      "titleCount": 18429,
+      "fileCount": 1934,
+      "titleCount": 18447,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -24861,8 +24883,10 @@
         "test/unit/contracts/vm_failure_status.test.js": "8bc4406923749285",
         "test/unit/contracts/vm_failure_status.test/constructor_gas_ceiling_exhausted.test.js": "3cdde43380ba5754",
         "test/unit/contracts/vm_failure_status.test/family_regex_parity.test.js": "e2bacd7a22184df6",
+        "test/unit/contracts/vm_opts_plain_data.test.js": "521dcd9b610f5832",
         "test/unit/contracts/vm_stake_snapshot_decimal_strings.test.js": "af56bad14283ad0f",
         "test/unit/contracts/vm_stake_snapshot_gate_off_types.test.js": "08a84ab3f12a6cb8",
+        "test/unit/contracts/vm_token_holder_depth_rule.test.js": "6118acd21b426fd0",
         "test/unit/cross_chain/cross_chain_call_id_case_insensitive.test.js": "9be5c1935b63e470",
         "test/unit/cross_chain/cross_chain_mirror_read_metrics.test.js": "3f1a6fa96df28e4c",
         "test/unit/cross_chain/cross_chain_royalty_gate.test.js": "928982f9f1c0aeb4",
@@ -26182,8 +26206,8 @@
       }
     },
     "test:regression": {
-      "fileCount": 1476,
-      "titleCount": 14432,
+      "fileCount": 1478,
+      "titleCount": 14450,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -26976,8 +27000,10 @@
         "test/unit/contracts/vm_failure_status.test.js": "8bc4406923749285",
         "test/unit/contracts/vm_failure_status.test/constructor_gas_ceiling_exhausted.test.js": "3cdde43380ba5754",
         "test/unit/contracts/vm_failure_status.test/family_regex_parity.test.js": "e2bacd7a22184df6",
+        "test/unit/contracts/vm_opts_plain_data.test.js": "521dcd9b610f5832",
         "test/unit/contracts/vm_stake_snapshot_decimal_strings.test.js": "af56bad14283ad0f",
         "test/unit/contracts/vm_stake_snapshot_gate_off_types.test.js": "08a84ab3f12a6cb8",
+        "test/unit/contracts/vm_token_holder_depth_rule.test.js": "6118acd21b426fd0",
         "test/unit/cross_chain/cross_chain_royalty_gate.test.js": "928982f9f1c0aeb4",
         "test/unit/cross_chain/cross_chain_settlement_cap_gate.test.js": "85a592dc86f8b36a",
         "test/unit/cross_chain/malformed_signature_columns.test.js": "f21b1e0e7daf22dd",
@@ -27664,8 +27690,8 @@
       }
     },
     "test:regression:fast": {
-      "fileCount": 842,
-      "titleCount": 8343,
+      "fileCount": 844,
+      "titleCount": 8361,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -28006,8 +28032,10 @@
         "test/unit/contracts/unstake_rotated_key_row_journal.test.js": "5d5f3f474597116f",
         "test/unit/contracts/vm_failure_status.test.js": "8bc4406923749285",
         "test/unit/contracts/vm_failure_status.test/constructor_gas_ceiling_exhausted.test.js": "3cdde43380ba5754",
+        "test/unit/contracts/vm_opts_plain_data.test.js": "521dcd9b610f5832",
         "test/unit/contracts/vm_stake_snapshot_decimal_strings.test.js": "af56bad14283ad0f",
         "test/unit/contracts/vm_stake_snapshot_gate_off_types.test.js": "08a84ab3f12a6cb8",
+        "test/unit/contracts/vm_token_holder_depth_rule.test.js": "6118acd21b426fd0",
         "test/unit/cross_chain/cross_chain_royalty_gate.test.js": "928982f9f1c0aeb4",
         "test/unit/cross_chain/cross_chain_settlement_cap_gate.test.js": "85a592dc86f8b36a",
         "test/unit/cross_chain/malformed_signature_columns.test.js": "f21b1e0e7daf22dd",
@@ -28512,8 +28540,8 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 1476,
-      "titleCount": 14432,
+      "fileCount": 1478,
+      "titleCount": 14450,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -29306,8 +29334,10 @@
         "test/unit/contracts/vm_failure_status.test.js": "8bc4406923749285",
         "test/unit/contracts/vm_failure_status.test/constructor_gas_ceiling_exhausted.test.js": "3cdde43380ba5754",
         "test/unit/contracts/vm_failure_status.test/family_regex_parity.test.js": "e2bacd7a22184df6",
+        "test/unit/contracts/vm_opts_plain_data.test.js": "521dcd9b610f5832",
         "test/unit/contracts/vm_stake_snapshot_decimal_strings.test.js": "af56bad14283ad0f",
         "test/unit/contracts/vm_stake_snapshot_gate_off_types.test.js": "08a84ab3f12a6cb8",
+        "test/unit/contracts/vm_token_holder_depth_rule.test.js": "6118acd21b426fd0",
         "test/unit/cross_chain/cross_chain_royalty_gate.test.js": "928982f9f1c0aeb4",
         "test/unit/cross_chain/cross_chain_settlement_cap_gate.test.js": "85a592dc86f8b36a",
         "test/unit/cross_chain/malformed_signature_columns.test.js": "f21b1e0e7daf22dd",

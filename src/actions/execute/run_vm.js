@@ -35,6 +35,7 @@ const { stateValueTexts } = require('./state_value_text.js');
 // ids for the same emission.
 const { resolveRootDiscriminator } = require('../../consensus/batch_root_discriminator.js');
 const { rethrowIfInfraFault } = require('../../consensus/fault_guard.js');
+const { vmPlainData } = require('../../consensus/vm_plain_data.js');
 const { maxPriceAgeSecondsAt } = require('../../utility/price_age/oracle_price_age.js');
 
 const VM_BALANCE_SNAPSHOT_FIXED_NOTATION =
@@ -76,8 +77,9 @@ async function loadContractStakeSnapshot(ctx, snapshot){
         ctx.stakeSnapshotExhausted = true;
         return false;
     }
-    snapshot.contractStakeData = await this.indexerDb.getContractStakeDataForVM(
-        data['CONTRACT_ACTION_INDEX'], data['BLOCK_INDEX'], slashWindowActive, decimalStringsActive);
+    // Below the decimal-string activation the amounts are bignumbers, so hand over their plain form.
+    snapshot.contractStakeData = vmPlainData(await this.indexerDb.getContractStakeDataForVM(
+        data['CONTRACT_ACTION_INDEX'], data['BLOCK_INDEX'], slashWindowActive, decimalStringsActive));
     return true;
 }
 

@@ -29,6 +29,7 @@
 const gateRegistry = require('../../consensus/gate_registry.js');
 const { UNARMED } = require('../../protocol_changes/core.js');
 const { tickOwnKeyActive } = require('../../actions/send/tick_own_key.js');
+const { vmPlainData } = require('../../consensus/vm_plain_data.js');
 const statusActionCache = require('../index_tables/status_action_cache.js');
 
 const VM_TOKEN_INFO_LEGACY_WINDOW_KEY =
@@ -188,6 +189,7 @@ module.exports = {
     // Returns the nested, SYMBOL-keyed shapes the gateway consumes:
     //   balances  = { addressString: { tickSymbol: amount } }
     //   tokenInfo = { tickSymbol: { TICK, TICK_ID, DECIMALS, SUPPLY, OWNER, ... } }
+    // tokenInfo is plain data: SUPPLY is the JSON form of the bignumber getTokenInfo returns.
     async buildVmBalancesAndTokenInfo(addresses, blockIndex, actionIndex){
         let balances  = {};
         let tokenInfo = {};
@@ -236,7 +238,7 @@ module.exports = {
             }
         }
 
-        return { balances, tokenInfo };
+        return { balances, tokenInfo: vmPlainData(tokenInfo) };
     },
 
 };

@@ -50,7 +50,7 @@ describe('STAKE_SNAPSHOT_DECIMAL_STRINGS EXECUTE wiring @regression @tier1', fun
             assert.strictEqual(snapshotArgs[1], 100);
             assert.strictEqual(snapshotArgs[2], true);
             assert.strictEqual(snapshotArgs[3], active);
-            assert.strictEqual(actionsCtx.vm.execute.firstCall.args[0].contractStakeData, contractStakeData);
+            assert.deepStrictEqual(actionsCtx.vm.execute.firstCall.args[0].contractStakeData, contractStakeData);
             assert.strictEqual(data.VM_GAS_BILLED, active ? 500 : 100);
             assert.strictEqual(actionsCtx.vm.execute.firstCall.args[0].gasCeiling, active ? 999600 : 1000000);
             assert.strictEqual(indexer.indexerDb.getContractStakeRowCountForVM.called, active);
