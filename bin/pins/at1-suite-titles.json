@@ -1481,9 +1481,6 @@
       "getbridgeescrowproof: what the stopped-stream release does not release @regression @tier1 keeps answering the error on a minority fork while the stream is live, however far its tip runs",
       "getbridgeescrowproof: what the stopped-stream release does not release @regression @tier1 never reads an empty table as a stopped stream"
     ],
-    "108c2f4f4a2d9b25": [
-      "VM exact-math gate parity mirrors the unarmed per-coin map and regtest genesis resolution"
-    ],
     "1099e7f64ba65c18": [
       "runControllerGuard: a contract-address payout leg is a bad leg everywhere @regression @tier1 DISPENSER_CREATE: a contract-address leg denies with controller (bad payout leg)",
       "runControllerGuard: a contract-address payout leg is a bad leg everywhere @regression @tier1 ORDER_CREATE: a contract-address leg denies with controller (bad payout leg)",
@@ -9551,6 +9548,9 @@
       "capability-snapshot reorg burial @regression @tier1 party 3: archive recovery _verifyCompleteness accepts an honest archive that omits a source activating inside (N-6, N]",
       "capability-snapshot reorg burial @regression @tier1 party 3: archive recovery _verifyStakes accepts an honest archive whose signer deactivates inside (N-6, N]",
       "capability-snapshot reorg burial @regression @tier1 party 3: archive recovery still rejects a genuinely fabricated key (the existence guard is not weakened)"
+    ],
+    "6575b53d27123686": [
+      "VM exact-math gate parity mirrors the armed per-coin map on both sides of every height"
     ],
     "6578016e10366496": [
       "Multi-chain action processing @regression @tier1 ISSUE/MINT/SEND lifecycle produces identical ledger state on BTC, LTC and DOGE",
@@ -25549,7 +25549,7 @@
         "test/unit/protocol_changes/vm_twin/vm_depth/deploy_fee_cap_start_order.test.js": "51a1775472633755",
         "test/unit/protocol_changes/vm_twin/vm_depth/native_depth_matches_vm.test.js": "8155afbf2a98cab9",
         "test/unit/protocol_changes/vm_twin/vm_lint_syntax_depth_matches_vm.test.js": "39deaa3f8a62287c",
-        "test/unit/protocol_changes/vm_twin/vm_resource_math/gate_parity.test.js": "108c2f4f4a2d9b25",
+        "test/unit/protocol_changes/vm_twin/vm_resource_math/gate_parity.test.js": "6575b53d27123686",
         "test/unit/protocol_changes/vm_twin/vm_values/metered_size_limit_gate.test.js": "ec64a52397ef75a6",
         "test/unit/protocol_changes/vm_twin/vm_values/return_oversize_gate.test.js": "ec38d386d542b6b2",
         "test/unit/protocol_changes/vm_twin/vm_values/value_gate_parity.test.js": "25a677fa56168e89",

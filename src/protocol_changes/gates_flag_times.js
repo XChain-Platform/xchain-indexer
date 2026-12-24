@@ -138,11 +138,11 @@ addGate('ownership_escrow_holder_activation.OWNERSHIP_ESCROW_HOLDER_ACTIVATION',
     regtest: 0,
 });
 
-// VM exact-arithmetic height map. Live networks are not yet pinned; the VM
-// resolver activates it from regtest genesis.
+// VM exact-arithmetic height map, armed at the v1.0.13 heights; the VM resolver
+// activates it from regtest genesis. MUST equal xchain-vm MATH_EXACT_ARITH_ACTIVATION.
 addGate('vm_math_exact_arith_activation.VM_MATH_EXACT_ARITH_ACTIVATION', 'height', {
-    'BTC:mainnet': UNPINNED, 'LTC:mainnet': UNPINNED, 'DOGE:mainnet': UNPINNED,
-    'BTC:testnet': UNPINNED, 'LTC:testnet': UNPINNED, 'DOGE:testnet': UNPINNED,
+    'BTC:mainnet': 982200, 'LTC:mainnet': 3238700, 'DOGE:mainnet': 6519700,
+    'BTC:testnet': 168720, 'LTC:testnet': 5175540, 'DOGE:testnet': 68215100,
 });
 
 // Suppress oversized VM returns without rolling back a successful run. The VM
