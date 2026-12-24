@@ -34,11 +34,12 @@ const TABLES = [
     'stake_key_revocations', 'capability_slash_debits', 'capability_slash_events'
 ];
 const CAPABILITY = 'attestation';
+const CAPABILITIES = ['price', 'cross_chain', 'oracle_publish', 'attestation', 'full_node'];
 const GENESIS = 980200;
 const ALLOWED = '61bbd679551e9c61e5a60efb21cb4014b26d4d58f331687c1f436b1604278bb3';
 const OUTSIDER = 'ff'.repeat(32);
 
-function makeDb(network){
+function makeDb(network, fullRoster = false){
     const { DatabaseSync } = require('node:sqlite');
     const sql = new DatabaseSync(':memory:');
     for(const table of TABLES){
@@ -49,18 +50,25 @@ function makeDb(network){
     }
     sql.prepare('INSERT INTO index_statuses (status) VALUES (?)').run('valid');
     sql.prepare('INSERT INTO index_addresses (address) VALUES (?)').run('source-one');
-    for(const pubkey of [ALLOWED, OUTSIDER])
+    const pubkeys = fullRoster ? launchSet.launchValidatorPubkeys().concat(OUTSIDER) : [ALLOWED, OUTSIDER];
+    for(const pubkey of pubkeys)
         sql.prepare('INSERT INTO index_pubkeys (pubkey) VALUES (?)').run(pubkey);
     const stake = sql.prepare(
         'INSERT INTO stakes (action_index, source_id, version, signing_pubkey_id, amount, status_id, block_index, activation_block) VALUES (?, 1, 1, ?, ?, 1, ?, ?)');
-    stake.run(1, 1, '1000', GENESIS, GENESIS);
-    stake.run(2, 2, '5000', GENESIS, GENESIS);
+    if(fullRoster){
+        for(let i = 0; i < pubkeys.length; i++)
+            stake.run(i + 1, i + 1, '10000', GENESIS, GENESIS);
+    } else {
+        stake.run(1, 1, '1000', GENESIS, GENESIS);
+        stake.run(2, 2, '5000', GENESIS, GENESIS);
+    }
 
     const config = getTestConfig();
     config.NETWORK = network;
     config.COIN = 'BTC';
     config.STAKING = Object.assign({}, config.STAKING, {
-        CAPABILITIES: { [CAPABILITY]: { MIN_STAKE: '1000' } }
+        CAPABILITIES: Object.fromEntries((fullRoster ? CAPABILITIES : [CAPABILITY])
+            .map(capability => [capability, { MIN_STAKE: '1000' }]))
     });
     config.VALIDATOR_QUERY_LIMIT = 1000;
     const db = new Database('127.0.0.1', 3306, 'launch_validator_set', 'u', 'p', {
@@ -124,6 +132,21 @@ describe('mainnet launch validator set @regression @tier1', function(){
         assert.strictEqual(result.ownOutsider, null);
         assert.deepStrictEqual(result.activeSet.map(row => row.pubkey), [ALLOWED]);
         assert.deepStrictEqual(result.activeWeights.map(row => [row.pubkey, row.weight]), [[ALLOWED, '1000']]);
+    });
+
+    it('keeps a sixth well-funded validator out at every ruled height for every capability', async function(){
+        const { db } = makeDb('mainnet', true);
+        const launchKeys = launchSet.launchValidatorPubkeys().slice().sort();
+        const heights = [982499, 982499 + 1, 1100000, gateRegistry.UNARMED - 1];
+        for(const height of heights){
+            for(const capability of CAPABILITIES){
+                const selected = await db.getValidatorsByCapability(capability, height);
+                assert.deepStrictEqual(selected.map(row => row.pubkey).sort(), launchKeys,
+                    capability + ' at ' + height + ' must contain only the five launch validators');
+                assert.strictEqual(selected.some(row => row.pubkey === OUTSIDER), false,
+                    capability + ' at ' + height + ' admitted the sixth validator');
+            }
+        }
     });
 
     it('leaves testnet qualification open', async function(){

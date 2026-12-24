@@ -36,15 +36,11 @@ const { addGate, UNARMED, UNPINNED } = require('./shared_rows.js');
 // SHARED-GATES BEGIN
 // Publish quorum-signed checkpoint supersession fields in an on-chain bundle section.
 addGate('anchor_supersession_marker_activation.ANCHOR_SUPERSESSION_MARKER_ACTIVATION', 'height', {
-    mainnet: UNARMED, 'BTC:mainnet': 982200, 'LTC:mainnet': 3238700, 'DOGE:mainnet': 6519700,
-    testnet: UNARMED, 'BTC:testnet': 168720, 'LTC:testnet': 5175540, 'DOGE:testnet': 68215100,
-    regtest: UNARMED,
+    mainnet: UNARMED, testnet: UNARMED, regtest: UNARMED,
 });
 // Give the elected leader a stable daily due block before backup ranks unlock.
 addGate('anchor_stable_due_activation.ANCHOR_STABLE_DUE_ACTIVATION', 'height', {
-    mainnet: UNARMED, 'BTC:mainnet': 982200, 'LTC:mainnet': 3238700, 'DOGE:mainnet': 6519700,
-    testnet: UNARMED, 'BTC:testnet': 168720, 'LTC:testnet': 5175540, 'DOGE:testnet': 68215100,
-    regtest: UNARMED,
+    mainnet: UNARMED, testnet: UNARMED, regtest: UNARMED,
 });
 // Refuse a contract whose metered text is over a fixed limit. Without it one such DEPLOY
 // halts every node of the chain, so arm it no later than the chain's first contract block.

@@ -275,10 +275,10 @@ addGate('launch_validator_set.LAUNCH_VALIDATOR_SET_ACTIVATION', 'height', {
     regtest: UNPINNED,
 });
 
-// Lift the launch restriction at the mainnet launch instant; testnet remains unrestricted.
+// Lift the launch restriction at the height named by a future release.
 addGate('launch_validator_set.LAUNCH_VALIDATOR_SET_LIFT_HEIGHT', 'height', {
-    mainnet: UNARMED, 'BTC:mainnet': 982500, 'LTC:mainnet': 3239840, 'DOGE:mainnet': 6522580,
-    testnet: 0, 'BTC:testnet': 0, 'LTC:testnet': 0, 'DOGE:testnet': 0,
+    mainnet: UNARMED,
+    testnet: 0,
     regtest: 0,
 });
 

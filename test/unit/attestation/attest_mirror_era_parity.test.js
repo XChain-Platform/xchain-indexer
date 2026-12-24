@@ -38,8 +38,8 @@ const CASES = {
     testnet: { mirror: 151324, chain: 166300,
         blocks: [151323, 151324, 166299, 166300, 166301, null] },
     regtest: { mirror: 0, chain: 0, blocks: [0, 1, null] },
-    mainnet: { mirror: gateRegistry.get(RESPONSE_MIRROR_KEY).mainnet, chain: 982200,
-        blocks: [0, 1, 982199, 982200, 982201, null] },
+    mainnet: { mirror: gateRegistry.get(RESPONSE_MIRROR_KEY).mainnet, chain: 9999999999,
+        blocks: [0, 1, 982199, 982200, 1100000, null] },
 };
 
 function requestRow(blockIndex) {
@@ -102,6 +102,17 @@ describe('ATTEST mirror-era seam: selector and handler agree on every network', 
     it('never treats an off-BTC local request height as a BTC era height', function () {
         assert.strictEqual(response.chainEra.call(
             { config: { NETWORK: 'testnet', COIN: 'LTC' } }, requestRow(5000000)), false);
+    });
+
+    it('keeps ruled mainnet requests on the mirror path instead of waiting to expire', function () {
+        for(const blockIndex of [982199, 982200, 1100000]){
+            assert.strictEqual(chainVerdict('mainnet', blockIndex), false,
+                'mainnet request ' + blockIndex + ' must not wait for an on-chain Bitcoin answer');
+            assert.strictEqual(handlerVerdict('mainnet', blockIndex), true,
+                'mainnet request ' + blockIndex + ' must remain mirror-era');
+            assert.strictEqual(selectorVerdict(new Utility(), 'mainnet', blockIndex), true,
+                'mainnet request ' + blockIndex + ' must select its mirrored answer before expiry');
+        }
     });
 
     for (let [network, c] of Object.entries(CASES)) {

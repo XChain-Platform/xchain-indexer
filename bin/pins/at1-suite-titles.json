@@ -1553,14 +1553,6 @@
       "stateCommitment: persistent SMT == in-memory reference @regression matches the reference through updates and deletes (return-to-zero)",
       "stateCommitment: persistent SMT == in-memory reference @regression proofs from the persistent store verify (membership + non-membership)"
     ],
-    "111e86da6214c7ce": [
-      "mainnet launch validator set @regression @tier1 fails closed on an unparseable mainnet height and stays open on test networks",
-      "mainnet launch validator set @regression @tier1 filters mirrored set, count, weight and membership reads",
-      "mainnet launch validator set @regression @tier1 leaves testnet qualification open",
-      "mainnet launch validator set @regression @tier1 opens qualification at a fixture lift height",
-      "mainnet launch validator set @regression @tier1 pins the five launch keys and activates at mainnet BTC genesis only",
-      "mainnet launch validator set @regression @tier1 records an outsider stake but excludes it from sets, weights and divisors"
-    ],
     "112ae99527ed3681": [
       "Database._destructiveAutoStatement() session SETs @regression @tier1 flags every other SET: sql_mode, check flags, GLOBAL, multi-assignment, other zones, SET STATEMENT",
       "Database._destructiveAutoStatement() session SETs @regression @tier1 flags the relax-then-narrow file end to end, and keeps a UTC zone before an additive ALTER auto",
@@ -7199,13 +7191,6 @@
       "Dividend @regression @tier2 allow/block list filtering non-empty ALLOW_LIST admits only listed holders",
       "Dividend @regression @tier2 allow/block list filtering non-empty BLOCK_LIST excludes listed holders from the DEBIT"
     ],
-    "4e144cc7ba35e1d0": [
-      "ATTEST mirror-era seam: selector and handler agree on every network gives the same verdict on mainnet at [0,1,982199,982200,982201,null]",
-      "ATTEST mirror-era seam: selector and handler agree on every network gives the same verdict on regtest at [0,1,null]",
-      "ATTEST mirror-era seam: selector and handler agree on every network gives the same verdict on testnet at [151323,151324,166299,166300,166301,null]",
-      "ATTEST mirror-era seam: selector and handler agree on every network never treats an off-BTC local request height as a BTC era height",
-      "ATTEST mirror-era seam: selector and handler agree on every network reads the activation heights this file was written against"
-    ],
     "4e69a425c6f8c78b": [
       "hub watermark-interval ceiling parity @regression @tier3 adopts no interval above the hub advertised ceiling, and clamps exactly to it",
       "hub watermark-interval ceiling parity @regression @tier3 the hub source still declares the transcribed ceiling"
@@ -12799,6 +12784,15 @@
       "escrow journal writer: block-path wiring @regression the SOURCE calls the writer, full:true exactly at the arming block and the shadow window start",
       "escrow journal writer: block-path wiring @regression the writer never consults family aggregates, status predicates, or a clock"
     ],
+    "8a2bf66cb78bb33e": [
+      "mainnet launch validator set @regression @tier1 fails closed on an unparseable mainnet height and stays open on test networks",
+      "mainnet launch validator set @regression @tier1 filters mirrored set, count, weight and membership reads",
+      "mainnet launch validator set @regression @tier1 keeps a sixth well-funded validator out at every ruled height for every capability",
+      "mainnet launch validator set @regression @tier1 leaves testnet qualification open",
+      "mainnet launch validator set @regression @tier1 opens qualification at a fixture lift height",
+      "mainnet launch validator set @regression @tier1 pins the five launch keys and activates at mainnet BTC genesis only",
+      "mainnet launch validator set @regression @tier1 records an outsider stake but excludes it from sets, weights and divisors"
+    ],
     "8a545ba89ab1419c": [
       "Database.slashContractStake() off-grid conservation guard @regression @tier1 ACTIVE: a 0.5 slash of a decimals=0 stake takes nothing and credits nothing",
       "Database.slashContractStake() off-grid conservation guard @regression @tier1 ACTIVE: a 1.5 slash of a decimals=0 stake takes exactly 1 and credits exactly 1",
@@ -13768,6 +13762,14 @@
       "roll-call unwind schema-gap guard @regression deletes gates, absences and verdicts in that order on a migrated database",
       "roll-call unwind schema-gap guard @regression still unwinds absences and verdicts when rollcall_gates is missing (errno 1146)",
       "roll-call unwind schema-gap guard @regression still unwinds verdicts when rollcall_absences lacks the close_block column (errno 1054)"
+    ],
+    "9498dac547ac5021": [
+      "ATTEST mirror-era seam: selector and handler agree on every network gives the same verdict on mainnet at [0,1,982199,982200,1100000,null]",
+      "ATTEST mirror-era seam: selector and handler agree on every network gives the same verdict on regtest at [0,1,null]",
+      "ATTEST mirror-era seam: selector and handler agree on every network gives the same verdict on testnet at [151323,151324,166299,166300,166301,null]",
+      "ATTEST mirror-era seam: selector and handler agree on every network keeps ruled mainnet requests on the mirror path instead of waiting to expire",
+      "ATTEST mirror-era seam: selector and handler agree on every network never treats an off-BTC local request height as a BTC era height",
+      "ATTEST mirror-era seam: selector and handler agree on every network reads the activation heights this file was written against"
     ],
     "94aa70da9570d3da": [
       "ROLLCALL epoch close (\u00a73.4) leader election parity carries its own domain tag, so the anchor election and this one are independent",
@@ -23864,7 +23866,7 @@
   "scripts": {
     "test": {
       "fileCount": 1934,
-      "titleCount": 18447,
+      "titleCount": 18449,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -24563,7 +24565,7 @@
         "test/unit/api/tip_block_time.test.js": "5fd61225b4760c51",
         "test/unit/attest/attest_mirror_differential.test.js": "0e0f077c9786ceee",
         "test/unit/attestation/attest_broadcast_fee_activation.test.js": "b65ffc6b93616abf",
-        "test/unit/attestation/attest_mirror_era_parity.test.js": "4e144cc7ba35e1d0",
+        "test/unit/attestation/attest_mirror_era_parity.test.js": "9498dac547ac5021",
         "test/unit/attestation/attest_mirror_fallthrough.test.js": "9868adc1e4c7f3d1",
         "test/unit/attestation/attest_request_cap_activation.test.js": "aee3b085c2dff406",
         "test/unit/attestation/attest_response_barrier.test.js": "09ea9cfee44d1731",
@@ -25087,7 +25089,7 @@
         "test/unit/db/stakes/db_weightless_stake_row.test.js": "df8d93eb9e7ece0b",
         "test/unit/db/stakes/delegation_materialization/set_replay.test.js": "0ef864cb538f63c2",
         "test/unit/db/stakes/delegation_materialization/slot_bound.test.js": "9a093c7f05cd6306",
-        "test/unit/db/stakes/launch_validator_set.test.js": "111e86da6214c7ce",
+        "test/unit/db/stakes/launch_validator_set.test.js": "8a2bf66cb78bb33e",
         "test/unit/db/stakes/slash_historical_set.test.js": "099dea0b6c168f49",
         "test/unit/db/stakes/sweepable_stake_order.test.js": "a7f6e2d898a60ee9",
         "test/unit/db/stakes/votes_append_only.test.js": "27e6dea0edfed7ae",
@@ -26207,7 +26209,7 @@
     },
     "test:regression": {
       "fileCount": 1478,
-      "titleCount": 14450,
+      "titleCount": 14451,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -27162,7 +27164,7 @@
         "test/unit/db/stakes/db_weightless_stake_row.test.js": "df8d93eb9e7ece0b",
         "test/unit/db/stakes/delegation_materialization/set_replay.test.js": "0ef864cb538f63c2",
         "test/unit/db/stakes/delegation_materialization/slot_bound.test.js": "9a093c7f05cd6306",
-        "test/unit/db/stakes/launch_validator_set.test.js": "111e86da6214c7ce",
+        "test/unit/db/stakes/launch_validator_set.test.js": "8a2bf66cb78bb33e",
         "test/unit/db/stakes/slash_historical_set.test.js": "099dea0b6c168f49",
         "test/unit/db/stakes/sweepable_stake_order.test.js": "a7f6e2d898a60ee9",
         "test/unit/db/stakes/votes_append_only.test.js": "27e6dea0edfed7ae",
@@ -27691,7 +27693,7 @@
     },
     "test:regression:fast": {
       "fileCount": 844,
-      "titleCount": 8361,
+      "titleCount": 8362,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -28172,7 +28174,7 @@
         "test/unit/db/stakes/db_weightless_stake_row.test.js": "df8d93eb9e7ece0b",
         "test/unit/db/stakes/delegation_materialization/set_replay.test.js": "0ef864cb538f63c2",
         "test/unit/db/stakes/delegation_materialization/slot_bound.test.js": "9a093c7f05cd6306",
-        "test/unit/db/stakes/launch_validator_set.test.js": "111e86da6214c7ce",
+        "test/unit/db/stakes/launch_validator_set.test.js": "8a2bf66cb78bb33e",
         "test/unit/db/stakes/slash_historical_set.test.js": "099dea0b6c168f49",
         "test/unit/db/stakes/sweepable_stake_order.test.js": "a7f6e2d898a60ee9",
         "test/unit/db/stakes/votes_append_only.test.js": "27e6dea0edfed7ae",
@@ -28541,7 +28543,7 @@
     },
     "test:regression:full": {
       "fileCount": 1478,
-      "titleCount": 14450,
+      "titleCount": 14451,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -29496,7 +29498,7 @@
         "test/unit/db/stakes/db_weightless_stake_row.test.js": "df8d93eb9e7ece0b",
         "test/unit/db/stakes/delegation_materialization/set_replay.test.js": "0ef864cb538f63c2",
         "test/unit/db/stakes/delegation_materialization/slot_bound.test.js": "9a093c7f05cd6306",
-        "test/unit/db/stakes/launch_validator_set.test.js": "111e86da6214c7ce",
+        "test/unit/db/stakes/launch_validator_set.test.js": "8a2bf66cb78bb33e",
         "test/unit/db/stakes/slash_historical_set.test.js": "099dea0b6c168f49",
         "test/unit/db/stakes/sweepable_stake_order.test.js": "a7f6e2d898a60ee9",
         "test/unit/db/stakes/votes_append_only.test.js": "27e6dea0edfed7ae",
