@@ -76,6 +76,10 @@ async function planConstructor(deploy, run){
     let initStrict = await deploy.actions.protocolChanges.isEnabled('DEPLOY_INIT_STRICT', data['BLOCK_INDEX']);
     run.runConstructor = initStrict ? (run.hasInitialize || !!run.constructorParams) : !!run.constructorParams;
 
+    // A constructor's run pays for the source itself, so only a deploy without one owes it here.
+    if(!run.runConstructor)
+        run.totalGas += run.sourceGas;
+
     // Per-root discriminator for the constructor's subtree: a DEPLOY inside a BATCH
     // shares the transaction's single TX_VOUT with every sibling subcommand, so it
     // carries the subcommand position to stay distinct from theirs (flag-day gated,

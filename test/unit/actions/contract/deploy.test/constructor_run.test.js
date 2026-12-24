@@ -72,6 +72,42 @@ describe('Deploy (DEPLOY) @regression @tier2', function () {
                 'constructor VM run must carry the explicit 1,000,000 root gas ceiling');
         });
     });
+
+    describe('the price of the source (VM_ALLOCATION_METER)', function () {
+        // The gas recorded for a deploy whose manifest read reports the given price.
+        async function recordedGas(sourceGas, hasInitialize, gasUsed) {
+            const vm = vmWithManifest(hasInitialize, { success: true, gasUsed, stateChanges: [], stateDeletes: [], emittedActions: [] });
+            if(sourceGas !== undefined)
+                vm.readManifest.resolves({ success: true, manifest: manifest(hasInitialize), error: null, sourceGas });
+            actionsCtx.vm = vm;
+            const data = deployData({ FORMAT: 0 });
+            await new Deploy(actionsCtx).parse(['0', VALID_CODE_B64, '100000', ''], data, null);
+            assert.strictEqual(data['STATUS'], 'valid');
+            return indexer.indexerDb.createContractExecution.lastCall.args[0].GAS_USED;
+        }
+
+        it('is billed to a deploy without a constructor', async function () {
+            assert.strictEqual(await recordedGas(272, false, 0) - await recordedGas(undefined, false, 0), 272);
+        });
+
+        it('is debited with the deploy fee, and never past the GAS the source holds', async function () {
+            const util = indexer.util;
+            indexer.config['GAS_PRICE'] = '0.00001';
+            async function debited(sourceGas, held) {
+                indexer.indexerDb.getAddressBalances.callsFake(async () => ({ 1: held }));
+                const ledger = sinon.stub(util, 'processTransactionLedgerChanges').resolves();
+                try { await recordedGas(sourceGas, false, 0); return util.bcstr(ledger.lastCall.args[3][0][1]); } finally { ledger.restore(); }
+            }
+            const base = await debited(undefined, '1000');
+            assert.strictEqual(util.bcstr(util.bcsub(await debited(50000, '1000'), base, 8)), '0.5');
+            const short = util.bcstr(util.bcadd(base, '0.2', 8));
+            assert.strictEqual(await debited(50000, short), short);
+        });
+
+        it('is billed once where a constructor runs, by its run', async function () {
+            assert.strictEqual(await recordedGas(272, true, 900), await recordedGas(undefined, true, 900));
+        });
+    });
 });
 
 describe('Deploy (DEPLOY) @regression @tier2', function () {
