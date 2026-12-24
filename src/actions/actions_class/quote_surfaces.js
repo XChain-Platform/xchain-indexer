@@ -31,7 +31,7 @@ const { isUsableFeeDestination, usableFeeDestination } = require('../../config/f
 const { executeNativeMeteredGasActive } = require('../execute/native_metered_gas.js');
 const { syntheticDryRunTx, sourceFeeBalanceOrNull, quietAbandonedRun, readDryRunVerdict, dryRunOutcome } = dryRunSupport;
 const { launchGateAdmits, rollbackPreservingError, NOT_ADMITTED_BEFORE_LAUNCH } = dryRunSupport;
-const { normalizeQuoteRequest, rawRequestWire, feeQuoteBase, exemptFeeQuote, feeQuoteLockBusy, feeQuoteNoVerdict, isIncompleteDryRun, dryRunVerdictQuote } = quoteAnswers;
+const { normalizeQuoteRequest, nonCanonicalActionAnswer, rawRequestWire, feeQuoteBase, exemptFeeQuote, feeQuoteLockBusy, feeQuoteNoVerdict, isIncompleteDryRun, dryRunVerdictQuote } = quoteAnswers;
 const { malformedActionAnswer } = quoteAnswers;
 const { resolvePreflightFeeMode, preflightGateAnswer, preflightLockBusy, preflightNoVerdict, preflightResult } = quoteAnswers;
 
@@ -326,6 +326,8 @@ async function computeFeeQuote(policy, { action, params, source, feeOutputSats }
     ({ action, params } = normalizeQuoteRequest(this.actionAliases, action, params));
     let rawData = rawRequestWire(action, rawAction, rawParams);
     let base = feeQuoteBase(this, action, feeDestination);
+    let spellingRefusal = nonCanonicalActionAnswer(base, this.actionAliases, rawAction, action);
+    if(spellingRefusal) return spellingRefusal;
 
     // Native-coin fees are off unless a real FEE_DESTINATION is configured.
     if(!isUsableFeeDestination(feeDestination))
@@ -516,13 +518,15 @@ async function computePreflight(policy, { action, params, source, feeMode }){
     let feeTick        = this.config['GAS'];
     let resolvedMode   = resolvePreflightFeeMode(this, feeMode, probeDest);
     let rawAction      = action, rawParams = params;
-    // Normalize identically to computeFeeQuote / dispatch (trim, uppercase, de-alias).
+    // Normalize for classification and routing; exact wire spelling is checked below.
     ({ action, params } = normalizeQuoteRequest(this.actionAliases, action, params));
     // Raw-wire handlers are dry-run on the caller's literal wire (see rawRequestWire). The
     // BATCH gate below judges the normalized form; batch/index.js dispatchSubCommands re-checks
     // each name the wire really dispatches.
     let rawData = rawRequestWire(action, rawAction, rawParams);
     let base = { supported: true, action: action, coin: coin };
+    let spellingRefusal = nonCanonicalActionAnswer(base, this.actionAliases, rawAction, action);
+    if(spellingRefusal) return spellingRefusal;
 
     // Same classification path as the fee-quote gate (deny-before-exempt).
     let feeClass = policy.classifyFeeQuoteAction(action);

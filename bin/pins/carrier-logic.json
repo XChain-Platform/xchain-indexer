@@ -1,6 +1,11 @@
 {
   "version": 1,
   "entries": {
+    "actions/attest/gates/refused_v0_slot_gate": {
+      "path": "src/actions/attest/gates/refused_v0_slot_gate.js",
+      "hash": "609710b364979b22ac93894ee3f0878c84fdf8410092b17151f945aa32199900",
+      "twins": []
+    },
     "amount_representability_activation": {
       "path": "src/utility/validation/amount_representability_gate.js",
       "hash": "8d0a7e4fbd7acbccde550e424dd4bdd5d04619992678e87f44e79eb849747e62",
@@ -2362,6 +2367,13 @@
       "to": "86cf4977d243f2c11a53b9bbd87202ba00767d84c3c8d528df3477e6f340b2d4",
       "reason": "pin the ownership escrow holder gate",
       "date": "2026-12-22"
+    },
+    {
+      "id": "actions/attest/gates/refused_v0_slot_gate",
+      "from": null,
+      "to": "609710b364979b22ac93894ee3f0878c84fdf8410092b17151f945aa32199900",
+      "reason": "pin the refused attestation slot gate",
+      "date": "2026-12-24"
     }
   ]
 }

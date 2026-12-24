@@ -72,6 +72,7 @@ const OPEN_INSTANCES = [
 const INERT_FORMATS = {
     'BATCH v0':    'sub-commands are dispatched as their own actions, which this guard drives directly',
     'VOTE v2':     'system-synthesized only; a wire VOTE v2 is refused whole',
+    'ATTEST v0':   'VM-emitted only; a wire ATTEST v0 is refused whole and stores no row once the refused-slot rule is active',
     'ATTEST v2':   'system-synthesized only; a wire ATTEST v2 is refused whole',
     'XCALL v2':    'system-synthesized only; a wire XCALL v2 is refused whole',
     'ATTEST v4':   'relay response accepted on its origin chain only; the wire form settles nothing here',

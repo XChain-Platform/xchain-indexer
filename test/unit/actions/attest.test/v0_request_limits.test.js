@@ -24,6 +24,9 @@ process.env.INDEXER_NETWORK = 'regtest';
 const assert = require('assert');
 const sinon = require('sinon');
 const { deriveReqId, setUpAttestHandler, v0Data, v0Params } = require('../../../helpers/attest_fixture.js');
+const { stubActiveAt } = require('../../../helpers/gate_modules.js');
+
+const REFUSED_V0_KEY = 'attest_refused_v0_slot_activation.ATTEST_REFUSED_V0_SLOT_ACTIVATION';
 
 // The handler under test and its mocked indexer, rebuilt before every test.
 let indexer, handler;
@@ -156,6 +159,7 @@ describe('Attest (ATTEST) @regression @tier3', function () {
             // sweep, and the v1 response path (all pending-only). An oversize
             // http_get payload must now land as 'rejected' so none of those
             // consumers ever pick it up.
+            stubActiveAt(sinon, REFUSED_V0_KEY, false);
             const data = v0Data();
             const reqId = deriveReqId(data['TX_HASH'], data['ROOT_ACTION_INDEX'], data['EMITTER_PATH'], data['EMITTER'], data['EMITTER_POSITION']);
             const bigPayload = 'x'.repeat(100000); // exceeds the http_get per-provider cap

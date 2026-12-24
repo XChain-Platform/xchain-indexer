@@ -21,6 +21,7 @@
  ********************************************************************/
 
 const anchorActionQuery = require('../../actions/anchor/anchor_action_query');
+const { markerSectionsArmed } = require('../../db/anchors/marker_sections.js');
 const { getLogger } = require('../../observability/index.js');
 
 function buildAnchorRpc(ctx){
@@ -86,7 +87,8 @@ function anchorActionRpc({ indexer }){
                 let latest = await db.getLatestBlockIndex();
                 // An unmatchable key cannot name any utf8mb3 row, so it answers "not
                 // anchored" without the bind that would throw errno 1267.
-                let rows   = v.unmatchable ? [] : await db.doQuery(anchorActionQuery.ANCHOR_ACTIONS_SQL,
+                let rows   = v.unmatchable ? [] : await db.doQuery(markerSectionsArmed(network)
+                    ? anchorActionQuery.ANCHOR_ACTIONS_WITH_MARKERS_SQL : anchorActionQuery.ANCHOR_ACTIONS_SQL,
                     [chain, network, v.block_index, v.checkpoint_seq, ...anchorActionQuery.CHECKPOINT_VERSIONS]);
                 let row    = anchorActionQuery.selectAnchorRow(rows, { txid: v.txid, version: v.version });
                 return anchorActionQuery.buildAnchorActionResponse(indexer.config, latest, row,
@@ -149,7 +151,8 @@ function latestAnchorRpc({ indexer }){
             try {
                 // An unmatchable key cannot occur in the utf8mb3 network column.
                 let rows = v.unmatchable ? []
-                    : await db.doQuery(anchorActionQuery.LATEST_ANCHOR_SQL, [v.network]);
+                    : await db.doQuery(markerSectionsArmed(v.network)
+                        ? anchorActionQuery.LATEST_ANCHOR_WITH_MARKERS_SQL : anchorActionQuery.LATEST_ANCHOR_SQL, [v.network]);
                 return anchorActionQuery.buildLatestAnchorResponse(v.network, rows);
             } catch (err) {
                 getLogger().error('getlatestanchor error:', err);

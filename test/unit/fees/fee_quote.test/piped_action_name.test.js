@@ -71,13 +71,27 @@ describe('public quote surfaces refuse piped action names @regression @security'
         }
     });
 
-    it('a well-formed quotable name still reaches the dry-run on both surfaces', async function () {
+    it('a canonical name or exact alias still reaches the dry-run on both surfaces', async function () {
         let { ctx, calls } = makeCtx(makeUtil('BTC', FEE_DEST), makeDb({ prices: BTC_PRICES }));
-        await ctx.computeFeeQuote.call(ctx, { action: ' send ', params: ['0', 'FOO', '1', 'dest'], source: 'src' });
+        await ctx.computeFeeQuote.call(ctx, { action: 'SEND', params: ['0', 'FOO', '1', 'dest'], source: 'src' });
         assert.strictEqual(calls.dryRuns, 1);
         let pf = preflightCtx();
-        await pf.ctx.computePreflight({ action: 'transfer', params: '0|FOO|1|dest' });
+        await pf.ctx.computePreflight({ action: 'TRANSFER', params: '0|FOO|1|dest' });
         assert.strictEqual(pf.calls.dryRuns, 1);
+    });
+
+    it('non-canonical spellings are refused before both dry-runs', async function () {
+        let { ctx, calls } = makeCtx(makeUtil('BTC', FEE_DEST), makeDb({ prices: BTC_PRICES }));
+        let quote = await ctx.computeFeeQuote.call(ctx,
+            { action: ' send ', params: ['0', 'FOO', '1', 'dest'], source: 'src' });
+        assert.strictEqual(quote.nonCanonicalAction, true);
+        assert.strictEqual(calls.dryRuns, 0);
+
+        let pf = preflightCtx();
+        let preflight = await pf.ctx.computePreflight(
+            { action: 'transfer', params: '0|FOO|1|dest' });
+        assert.strictEqual(preflight.nonCanonicalAction, true);
+        assert.strictEqual(pf.calls.dryRuns, 0);
     });
 
     it('the shared classifier denies a piped or empty name instead of calling it quotable', function () {

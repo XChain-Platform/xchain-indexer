@@ -44,10 +44,9 @@ function payloadUnjudgedFields(action, status){
     return { valid: null, status: null, error: null, payloadUnjudged: true, note: PAYLOAD_UNJUDGED_NOTE };
 }
 
-// Normalize exactly as processTransaction will before dispatch: trim then uppercase,
-// then resolve ACTION aliases. Otherwise a whitespace-padded or aliased name would
-// classify differently here than at dispatch, letting a caller skip the denylist and
-// still reach the real VM-compute pre-flight.
+// Normalize for classification and routing: trim then uppercase, then resolve ACTION
+// aliases. Wire admission is exact, so quote surfaces separately refuse spellings the
+// decoder would never dispatch.
 function normalizeQuoteRequest(aliases, action, params){
     action = String(action || '').trim().toUpperCase();
     for(var alias in aliases){
@@ -57,6 +56,27 @@ function normalizeQuoteRequest(aliases, action, params){
     if(!Array.isArray(params)) params = String(params == null ? '' : params).split('|');
     params = params.map(v => (v == null ? '' : String(v)).trim());
     return { action, params };
+}
+
+// Return the canonical spelling when the decoder would reject the raw action name.
+function nonCanonicalActionSpelling(aliases, rawAction, normalizedAction){
+    let raw = String(rawAction == null ? '' : rawAction);
+    if(raw === normalizedAction || (aliases && aliases[raw] === normalizedAction)) return null;
+    return normalizedAction;
+}
+
+function nonCanonicalActionAnswer(base, aliases, rawAction, normalizedAction){
+    if(!QUOTE_ACTION_NAME.test(normalizedAction)) return null;
+    let canonical = nonCanonicalActionSpelling(aliases, rawAction, normalizedAction);
+    if(canonical === null) return null;
+    return Object.assign(base, {
+        valid: false,
+        nonCanonicalAction: true,
+        canonicalAction: canonical,
+        error: "action must be encoded exactly as '" + canonical +
+            "' (or an exact alias); a transaction whose action is spelled '" +
+            String(rawAction == null ? '' : rawAction) + "' is not admitted on chain and would not run"
+    });
 }
 
 // Handlers that inspect raw TX_DATA must see the caller's literal wire in a dry-run. BATCH
@@ -367,6 +387,8 @@ function preflightResult(actions, base, run, resolvedMode, feeTick){
 
 module.exports = {
     normalizeQuoteRequest,
+    nonCanonicalActionSpelling,
+    nonCanonicalActionAnswer,
     RAW_WIRE_ACTIONS,
     rawRequestWire,
     QUOTE_ACTION_NAME,

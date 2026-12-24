@@ -518,5 +518,13 @@
   "2026-12-19-anchor-root-row-mirror.sql": {
     "residue": "6fa5e2ae325d36c3413b13fe63fc4148ab9de6b511c9f80fcb2158a11a144499",
     "sha256": "347d0975710a0c3ec340b57ae2278bf420edc5fbdd81297d25be50e0de0af415"
+  },
+  "2026-12-23-anchor-actions-supersession-marker.sql": {
+    "residue": "44eb218b586ab1f0f603d8648fd959e560278592a71b0771ea98d125d863fbcf",
+    "sha256": "24476ee1daa4f37f15ba34a574155c6bd913e4ae3608bc79d3eb7289b1f65665"
+  },
+  "2026-12-23-coinpay-statuses-composite-idx.sql": {
+    "residue": "58bf9c37224be9091d4333de2a465bf7a9ca50b60d148d1984b7cf2f83a8b61c",
+    "sha256": "23a640812de09064424e38975f1dbad347580df027a0bbb86af4bc43621a9d64"
   }
 }

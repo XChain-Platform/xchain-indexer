@@ -33,6 +33,7 @@
 // the bundle-section family inside it; both live beside the tables they name, in
 // src/db/anchor_sql.js, and reach every caller through the entry's re-export.
 const { CHECKPOINT_VERSIONS, CHECKPOINT_SECTION_VERSIONS, ANCHOR_KEY_MAX_LENGTH } = require('../../../db/anchor_sql.js');
+const { MARKER_SECTION_VERSION, markerSectionsArmed } = require('../../../db/anchors/marker_sections.js');
 const { fitsUtf8mb3 } = require('../../../db/utf8mb3.js');
 const rpcParams = require('../../../api/rpc/params.js');
 
@@ -76,8 +77,9 @@ function validateAnchorActionParams({ chain, network, block_index, checkpoint_se
     let wantVersion = null;
     if (version !== undefined && version !== null && version !== '') {
         let ver = rpcParams.integer(version, { name: 'version', min: 0 });
-        if (ver.error || !CHECKPOINT_VERSIONS.includes(ver.value))
-            return { ok: false, error: 'version must be one of ' + CHECKPOINT_VERSIONS.join(', ') };
+        let served = markerSectionsArmed(network) ? CHECKPOINT_VERSIONS.concat(MARKER_SECTION_VERSION) : CHECKPOINT_VERSIONS;
+        if (ver.error || !served.includes(ver.value))
+            return { ok: false, error: 'version must be one of ' + served.join(', ') };
         wantVersion = ver.value;
     }
     let v = { ok: true, block_index: bi.value, checkpoint_seq: cs.value, txid: wantTxid, version: wantVersion };
@@ -111,7 +113,8 @@ function selectAnchorRow(rows, filter) {
         candidates = candidates.filter(r => Number(r.version) === Number(f.version));
     if (f.txid)
         candidates = candidates.filter(r => String(r.txid || '').toLowerCase() === String(f.txid).toLowerCase());
-    let sections = candidates.filter(r => CHECKPOINT_SECTION_VERSIONS.includes(Number(r.version)));
+    let sections = candidates.filter(r => Number(r.version) === MARKER_SECTION_VERSION ||
+        CHECKPOINT_SECTION_VERSIONS.includes(Number(r.version)));
     if (sections.length > 0) candidates = sections;
     return candidates.length > 0 ? candidates[0] : null;
 }

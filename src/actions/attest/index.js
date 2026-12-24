@@ -74,6 +74,7 @@ const abw     = require('./attest_batch_wire.js');
 const ProviderRegistry = require('../../attestation/provider_registry.js');
 const { ATTEST_BATCH_COMPLETION_STAMP, ATTEST_MAX_MIRROR_APPLIES_PER_BLOCK,
         REQUEST_ID_PREIMAGE_FIELDS, ATTEST_CHAIN_RESPONSE_VERSION } = require('./constants.js');
+const refusedV0SlotGate = require('./gates/refused_v0_slot_gate.js');
 
 // THE HANDLER'S PARTS. One file per protocol leg or shared concern, each exporting the
 // methods it owns. They are installed onto Attest.prototype below the class, so every call
@@ -206,7 +207,8 @@ class Attest {
         let chainWireActive = true;
         if(format === ATTEST_CHAIN_RESPONSE_VERSION){
             let requestId = params[1] == null ? null : String(params[1]).toLowerCase();
-            let request = requestId ? await this.indexerDb.getAttestationRequestById(requestId) : null;
+            let request = requestId ? await this.indexerDb.getAttestationRequestById(requestId,
+                refusedV0SlotGate.activeAt(this.config, data['BLOCK_INDEX'])) : null;
             chainWireActive = !!request && this.chainEra(request);
         }
         if(!error && (format === null || this.formats[format] === undefined || !chainWireActive))

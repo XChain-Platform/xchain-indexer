@@ -33,9 +33,10 @@ const { CHECKPOINT_VERSIONS: ANCHOR_CHECKPOINT_VERSIONS,
 const arKey = require('../../actions/anchor/anchor_reward_key.js');
 // The column coercion that lets even a rejected ANCHOR wire store its row lives beside
 // this mixin in anchors/, so createAnchorAction reads as the upsert it is.
-const { anchorActionRow } = require('./anchor_action_row.js');
+const { anchorActionRow, anchorMarkerValues } = require('./anchor_action_row.js');
 const { archiveHeadPickPredicate, foldArchiveHeadFloor } = require('./archive_head_pick.js');
 const { writeArchiveStatus } = require('./archive_status_journal.js');
+const { markerSectionsArmed, withMarkerSections } = require('./marker_sections.js');
 const gateRegistry = require('../../consensus/gate_registry.js');
 
 const CHECKPOINT_SEQ_BIND_GATE =
@@ -166,6 +167,10 @@ module.exports = {
         // a rejected wire must still store): args follows the column order of the UPDATE SET
         // and the INSERT below, and section_index is the second half of the row key.
         let { section_index, args } = anchorActionRow(data, status_id);
+        // A network that arms the supersession marker binds its pair as well, on every version
+        // so a rewritten row never keeps an old pair. Unarmed, neither column is named.
+        let markers = markerSectionsArmed(this.config['NETWORK']);
+        if(markers) args = args.concat(anchorMarkerValues(data));
         let exists = (await this.doQuery(
             "SELECT action_index FROM anchor_actions WHERE action_index=? AND section_index=? LIMIT 1",
             [action_index, section_index])).length > 0;
@@ -176,7 +181,7 @@ module.exports = {
                         state_root=?, state_root_version=?, block_merkle_root=?, block_merkle_version=?,
                         match_batch_seq=?, match_count=?, row_root=?, row_count=?, batch_crc32=?, total_chunks=?, chunk_index=?,
                         archive_b64=?, validator_signatures=?, publisher=?, publisher_attestations=?,
-                        status_id=?, block_index_doge=?, body_sha256=?
+                        status_id=?, block_index_doge=?, body_sha256=?${markers ? ', supersedes_from=?, rules_digest=?' : ''}
                  WHERE action_index=? AND section_index=?`, args.concat([action_index, section_index]));
         } else {
             await this.doQuery(
@@ -186,8 +191,8 @@ module.exports = {
                          block_merkle_root, block_merkle_version, match_batch_seq, match_count,
                          row_root, row_count, batch_crc32, total_chunks, chunk_index, archive_b64, validator_signatures,
                          publisher, publisher_attestations,
-                         status_id, block_index_doge, body_sha256, action_index)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, args.concat([action_index]));
+                         status_id, block_index_doge, body_sha256${markers ? ', supersedes_from, rules_digest' : ''}, action_index)
+                 VALUES (${markers ? '?, ?, ' : ''}?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, args.concat([action_index]));
         }
     },
 
@@ -205,7 +210,7 @@ module.exports = {
                      FROM anchor_actions a
                      JOIN index_statuses s ON s.id = a.status_id
                      WHERE a.chain = ? AND a.network = ?
-                       AND a.version IN (${versions.map(() => '?').join(', ')})
+                       AND ${withMarkerSections(`a.version IN (${versions.map(() => '?').join(', ')})`, network)}
                        AND s.status IN (${statuses})`;
         let rows = await this.doQuery(query, [chain, network, ...versions]);
         return (rows.length > 0 && rows[0].max_seq != null) ? Number(rows[0].max_seq) : null;
@@ -235,7 +240,7 @@ module.exports = {
                      FROM anchor_actions a
                      JOIN index_statuses s ON s.id = a.status_id
                      WHERE a.chain = ? AND a.network = ? AND a.block_index = ? AND a.checkpoint_seq = ?
-                       AND a.version IN (${versions.map(() => '?').join(', ')})
+                       AND ${withMarkerSections(`a.version IN (${versions.map(() => '?').join(', ')})`, network)}
                      ORDER BY a.action_index DESC
                      LIMIT 1`;
         let rows = await this.doQuery(query,
@@ -374,7 +379,7 @@ module.exports = {
         // so two valid rows can tie on (block_index, checkpoint_seq), and the first-anchored one wins.
         return await this.doQueryStrict(
             `SELECT a.chain, a.network, a.block_index, a.checkpoint_seq, a.snapshot_block,
-                    a.state_root, a.state_root_version
+                    a.state_root, a.state_root_version, a.supersedes_from, a.rules_digest
              FROM anchor_actions a
              JOIN index_statuses s ON s.id = a.status_id
              WHERE a.version IN (${versions.map(() => '?').join(', ')}) AND a.chain = ? AND a.network = ? AND a.block_index >= ?
@@ -399,15 +404,29 @@ module.exports = {
             [chain, network, atOrAfterBlock]);
     },
 
-    // Every mirrored marker that can supersede this checkpoint. This is deliberately
-    // uncapped and independent of state_root because a marker can sit outside the candidate
-    // page. Strict failure prevents a mirror fault from narrowing the refusal set to empty.
+    // Every mirrored marker that can supersede this checkpoint. Full rows let the caller
+    // establish marker quorum before a marker can refuse a candidate. This is uncapped and
+    // independent of state_root because a marker can sit outside the candidate page.
     async getMirroredCheckpointSuperseders(chain, network, checkpointSeq, blockIndex){
         return await this.mirrorDb().doQueryStrict(
-            `SELECT chain, network, checkpoint_seq, supersedes_from FROM state_checkpoints
+            `SELECT * FROM state_checkpoints
              WHERE chain = ? AND network = ? AND checkpoint_seq > ?
                AND supersedes_from IS NOT NULL AND supersedes_from <= ?`,
             [chain, network, checkpointSeq, blockIndex]);
+    },
+
+    // On-chain marker set visible by this DOGE processing height.
+    async getValidAnchorCheckpointSuperseders(chain, network, processingBlock){
+        return await this.doQueryStrict(
+            `SELECT a.chain, a.network, a.block_index, a.checkpoint_seq, a.snapshot_block,
+                    a.supersedes_from, a.rules_digest
+             FROM anchor_actions a
+             JOIN index_statuses s ON s.id = a.status_id
+             WHERE a.version = 4 AND a.chain = ? AND a.network = ?
+               AND a.block_index_doge <= ? AND a.supersedes_from IS NOT NULL
+               AND a.rules_digest IS NOT NULL AND s.status = 'valid'
+             ORDER BY a.block_index_doge ASC, a.action_index ASC, a.section_index ASC`,
+            [chain, network, processingBlock]);
     },
 
     // The same two reads on the BTC anchor axis, for a DOGE- or LTC-origin escrow checkpoint.

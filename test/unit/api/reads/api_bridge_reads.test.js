@@ -141,7 +141,7 @@ describe('db.getBridgeTransferById @regression @tier1', function(){
     it('reads the mirror row by transfer_id, one row max', async function(){
         const db = newDb();
         const tid = 'b'.repeat(64);
-        sinon.stub(db, 'doQuery').callsFake(async (query, args) => {
+        sinon.stub(db, 'doQueryStrict').callsFake(async (query, args) => {
             assert.match(query, /FROM\s+bridge_transfers/i);
             assert.deepStrictEqual(args, [tid]);
             return [{ transfer_id: tid, tick: 'XCHAIN' }];
@@ -151,9 +151,14 @@ describe('db.getBridgeTransferById @regression @tier1', function(){
     });
     it('returns null when no such transfer exists', async function(){
         const db = newDb();
-        sinon.stub(db, 'doQuery').resolves([]);
+        sinon.stub(db, 'doQueryStrict').resolves([]);
         const row = await db.getBridgeTransferById('c'.repeat(64));
         assert.strictEqual(row, null);
+    });
+    it('propagates a mirror query failure instead of reporting absence', async function(){
+        const db = newDb();
+        sinon.stub(db, 'doQueryStrict').rejects(new Error('mirror unavailable'));
+        await assert.rejects(() => db.getBridgeTransferById('d'.repeat(64)), /mirror unavailable/);
     });
 });
 

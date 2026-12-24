@@ -129,6 +129,62 @@ const OLD_STATEMENTS = {
                          assembler_action_index, fee_payment_mode, action_index)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     },
+    // Copied verbatim from `git show 43604c50c35d328cc1a8fcff48e64077f35e57f1:src/db/coinpays/index.js`.
+    coinpay_statuses: {
+        exists: `SELECT
+                            action_index
+                        FROM
+                            coinpay_statuses
+                        WHERE
+                            action_index=? AND
+                            coinpay_action_index=?`,
+        update: `UPDATE
+                        coinpay_statuses
+                    SET
+                        status_id=?
+                    WHERE
+                        action_index=? AND
+                        coinpay_action_index=?`,
+        insert: `INSERT INTO coinpay_statuses (status_id, action_index, coinpay_action_index) values (?, ?, ?)`,
+        expired: `SELECT
+                        co.action_index,
+                        co.expiration
+                    FROM
+                        coinpay_obligations co
+                        INNER JOIN coinpay_statuses s1 ON (s1.coinpay_action_index=co.action_index)
+                        INNER JOIN index_statuses   s2 ON (s2.id=s1.status_id)
+                    WHERE
+                        s1.action_index = (
+                            SELECT
+                                MAX(s3.action_index)
+                            FROM
+                                coinpay_statuses s3
+                            WHERE
+                                s3.coinpay_action_index=co.action_index
+                        ) AND
+                        s2.status='pending_coinpay' AND
+                        co.expiration < ?
+                    ORDER BY co.action_index ASC`,
+        expiredAt: `SELECT
+                        co.action_index,
+                        co.expiration
+                    FROM
+                        coinpay_obligations co
+                        INNER JOIN coinpay_statuses s1 ON (s1.coinpay_action_index=co.action_index)
+                        INNER JOIN index_statuses   s2 ON (s2.id=s1.status_id)
+                    WHERE
+                        s1.action_index = (
+                            SELECT
+                                MAX(s3.action_index)
+                            FROM
+                                coinpay_statuses s3
+                            WHERE
+                                s3.coinpay_action_index=co.action_index
+                        ) AND
+                        s2.status='pending_coinpay' AND
+                        co.expiration <= ?
+                    ORDER BY co.action_index ASC`,
+    },
     gated_files: {
         insert: 'INSERT INTO gated_files (action_index, gate_ticker, encryption_method, key_hash, status_id, raw_data) values (?, ?, ?, ?, ?, ?)',
         update: 'UPDATE gated_files SET gate_ticker=?, encryption_method=?, key_hash=?, status_id=?, raw_data=? WHERE action_index=?',
@@ -426,6 +482,51 @@ async function exerciseAdmissionMirrorRows(raw, exercisable){
     return notes;
 }
 
+// The COINPay obligation table the old expiry reads join, built at the old ref beside the
+// affected tables.
+const COINPAY_READ_TABLES = ['coinpay_obligations'];
+
+// Seed two obligations BEFORE the migration, each with one pending status row, so the
+// index changes meet existing data. Obligation 11 expires at 100, obligation 12 at 200.
+async function seedCoinpayStatuses(raw, exercisable){
+    if(!exercisable.includes('coinpay_statuses')) return;
+    for(const status of ['pending_coinpay', 'fulfilled'])
+        await raw('INSERT INTO index_statuses (status) VALUES (?)', [status]);
+    const pending = await coinpayStatusId(raw, 'pending_coinpay');
+    for(const [action, expiration] of [[11, 100], [12, 200]]){
+        await raw(`INSERT INTO coinpay_obligations
+                       (action_index, payer_address_id, payee_address_id, coin_id, coin_amount, expiration, block_index)
+                   VALUES (?, 1, 2, 1, '1.00000000', ?, 500)`, [action, expiration]);
+        await raw(OLD_STATEMENTS.coinpay_statuses.insert, [pending, action, action]);
+    }
+}
+
+async function coinpayStatusId(raw, status){
+    return Number((await raw('SELECT id FROM index_statuses WHERE status=?', [status]))[0].id);
+}
+
+// AFTER the migration: the old writer still inserts, finds and rewrites a status row, and
+// both old expiry reads still return exactly the obligations whose LATEST status is pending.
+async function exerciseCoinpayStatuses(raw, exercisable){
+    if(!exercisable.includes('coinpay_statuses')) return [];
+    const S = OLD_STATEMENTS.coinpay_statuses;
+    const due = async (sql, time) => (await raw(sql, [time])).map(r => Number(r.action_index)).join(',');
+    const expect = async (sql, time, want, what) => {
+        const got = await due(sql, time);
+        if(got !== want) throw new Error('coinpay_statuses ' + what + ' returned [' + got + '], expected [' + want + ']');
+    };
+    const pending   = await coinpayStatusId(raw, 'pending_coinpay');
+    const fulfilled = await coinpayStatusId(raw, 'fulfilled');
+    await expect(S.expired,   200, '11',    'expiry read before a later status');
+    await expect(S.expiredAt, 200, '11,12', 'at-expiration read before a later status');
+    await raw(S.insert, [fulfilled, 21, 11]);
+    if((await raw(S.exists, [21, 11])).length !== 1) throw new Error('coinpay_statuses exists-check broke');
+    await expect(S.expiredAt, 200, '12',    'at-expiration read after obligation 11 is fulfilled');
+    await raw(S.update, [pending, 21, 11]);
+    await expect(S.expiredAt, 200, '11,12', 'at-expiration read after the status row is rewritten');
+    return ['coinpay_statuses: old insert, exists, update and both expiry reads all OK'];
+}
+
 // The tables the boot-time `assert*TablesPresent` startup assertions require, read from
 // the assertions themselves (each declares its list as a `const REQUIRED = [...]`), so a
 // table added to an assertion is picked up here without a second list to keep in step.
@@ -601,7 +702,9 @@ async function main(){
     // index_statuses first and always: the status join is how "active" is resolved
     // for several of these tables, so a run without it fails on the join, not on
     // anything the migration did.
-    for(const f of ['index_statuses.sql', ...affected.map(t => t + '.sql'), ...referenced.map(t => t + '.sql')]){
+    const readTables = mustExercise.includes('coinpay_statuses')
+        ? COINPAY_READ_TABLES.filter(t => !affected.includes(t) && !referenced.includes(t)) : [];
+    for(const f of ['index_statuses', ...affected, ...referenced, ...readTables].map(t => t + '.sql')){
         let ddl;
         try { ddl = git('show', OLD_REF + ':src/sql/' + f); }
         catch(e){ console.log('  (no ' + f + ' at ' + OLD_REF + ', skipping)'); continue; }
@@ -660,6 +763,8 @@ async function main(){
     // measured NULL on a row that exists rather than vacuously on an empty table.
     const seededAdmission = await seedAdmissionMirrorRows(raw, mustExercise);
     if(seededAdmission.length) console.log('seeded a legacy row in: ' + seededAdmission.join(', '));
+
+    await seedCoinpayStatuses(raw, mustExercise);
 
     // The tables runMigrations' closing startup assertions require (bridge and shared-list
     // tables): not every one exists at every old ref, and the assertions run after the
@@ -784,6 +889,7 @@ async function main(){
         }
         // The seven mirror-admission tables, driven from one table so none is skipped.
         notes.push(...await exerciseAdmissionMirrorRows(raw, mustExercise));
+        notes.push(...await exerciseCoinpayStatuses(raw, mustExercise));
         return notes.join('; ');
     });
 

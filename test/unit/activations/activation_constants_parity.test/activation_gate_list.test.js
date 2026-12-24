@@ -35,6 +35,7 @@ const NOT_CARRIERS = new Set([
     'api/auth_gate.js',
     'XChainIndexer/train_gate.js',
     'consensus/gates/list_meta_gate.js',
+    'actions/attest/gates/refused_v0_slot_gate.js',
 ]);
 
 // Carrier stems with no map in the canonical constants.js, so no parity row can exist.

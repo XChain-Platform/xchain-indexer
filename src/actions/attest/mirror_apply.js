@@ -32,6 +32,7 @@ const { getLogger } = require('../../observability/index.js');
 const { logField } = require('../../util/log_field.js');
 const { ATTEST_RESPONSE_BODY_MAX_BYTES, MIRROR_TERMINAL_STATUSES } = require('./constants.js');
 const wid     = require('../../consensus/gates/attest_responsible_widening_gate.js');
+const refusedV0SlotGate = require('./gates/refused_v0_slot_gate.js');
 
 // Re-gates rather than trusting the pass that selected this row: the selection
 // and the apply are separated by a synthesized action, and a guard that only
@@ -256,7 +257,10 @@ module.exports = {
         // Terminal by construction: the mirror carries no retryable status, so there is
         // no leave-the-request-pending branch here (the chain path's RETRYABLE_STATUSES).
         let newRequestStatus = (String(data['RESPONSE_STATUS']) === 'ok') ? 'fulfilled' : 'errored';
-        await this.indexerDb.updateAttestationRequestStatus(requestId, newRequestStatus, data['BLOCK_INDEX']);
+        const targetAction = refusedV0SlotGate.activeAt(this.config, data['BLOCK_INDEX'])
+            ? request.action_index : null;
+        await this.indexerDb.updateAttestationRequestStatus(
+            requestId, newRequestStatus, data['BLOCK_INDEX'], targetAction);
 
         // Fee disposition at THIS synthesized action's index, so a reorg of the applying
         // block removes the settle rows generically while the v0 escrow survives.

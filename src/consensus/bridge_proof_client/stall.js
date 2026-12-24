@@ -34,6 +34,7 @@ const PROOF_STALL_REASON = {
     NO_CHECKPOINT: 'no quorum-established checkpoint at or after the transfer snapshot_block is held locally',
     NO_ENDPOINT:   'no origin-chain indexer endpoint is configured for the escrow proof',
     UNREACHABLE:   'the origin-chain indexer served no usable escrow proof',
+    MARKER_ROSTER: 'a checkpoint supersession marker roster is not held locally',
 };
 
 // The {error} text the origin-side getbridgeescrowproof read serves when its own sub-roots at

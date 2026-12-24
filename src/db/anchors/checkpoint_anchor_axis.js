@@ -37,7 +37,7 @@ module.exports = {
         const versions = [].concat(version);
         return await this.doQueryStrict(
             `SELECT a.chain, a.network, a.block_index, a.checkpoint_seq, a.snapshot_block,
-                    a.state_root, a.state_root_version
+                    a.state_root, a.state_root_version, a.supersedes_from, a.rules_digest
              FROM anchor_actions a
              JOIN index_statuses s ON s.id = a.status_id
              WHERE a.version IN (${versions.map(() => '?').join(', ')}) AND a.chain = ? AND a.network = ? AND a.snapshot_block > ?

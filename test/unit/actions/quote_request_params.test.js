@@ -11,7 +11,7 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
-const { normalizeQuoteRequest, RAW_WIRE_ACTIONS, rawRequestWire } =
+const { normalizeQuoteRequest, nonCanonicalActionSpelling, RAW_WIRE_ACTIONS, rawRequestWire } =
     require('../../../src/actions/actions_class/quote_answers.js');
 const { buildFeesRpc } = require('../../../src/api/rpc/fees.js');
 
@@ -44,6 +44,44 @@ function rawWireReaders(){
 }
 
 describe('quote request params preserve wire fields @regression @tier1', function () {
+    it('matches the decoder exact action-name rule', function () {
+        const aliases = { MSG: 'MESSAGE', TRANSFER: 'SEND' };
+        for(const [raw, normalized] of [
+            ['SEND', 'SEND'], ['DISPENSER', 'DISPENSER'], ['BATCH', 'BATCH'],
+            ['MSG', 'MESSAGE'], ['TRANSFER', 'SEND']
+        ])
+            assert.strictEqual(nonCanonicalActionSpelling(aliases, raw, normalized), null);
+
+        for(const [raw, normalized] of [
+            ['send', 'SEND'], [' SEND', 'SEND'], ['SEND ', 'SEND'], ['msg', 'MESSAGE'],
+            ['Msg', 'MESSAGE'], ['dispenser', 'DISPENSER'], ['\tBATCH', 'BATCH']
+        ])
+            assert.strictEqual(nonCanonicalActionSpelling(aliases, raw, normalized), normalized);
+    });
+
+    it('stays conformant with every decoder-admitted manifest spelling', function () {
+        const manifest = JSON.parse(fs.readFileSync(
+            path.resolve(__dirname, '../../fixtures/action-manifest.json'), 'utf8'));
+        const canonical = Object.entries(manifest.actions)
+            .filter(([, details]) => details.wireDecoded === true)
+            .map(([name]) => name);
+        const admitted = new Set(canonical.concat(Object.keys(manifest.aliases)));
+        const corpus = new Set();
+        for(const name of admitted){
+            corpus.add(name);
+            corpus.add(name.toLowerCase());
+            corpus.add(name[0] + name.slice(1).toLowerCase());
+            corpus.add(' ' + name);
+            corpus.add(name + ' ');
+            corpus.add('\t' + name + '\t');
+        }
+        for(const spelling of corpus){
+            const normalized = manifest.aliases[spelling] || spelling.trim().toUpperCase();
+            assert.strictEqual(nonCanonicalActionSpelling(manifest.aliases, spelling, normalized) === null,
+                admitted.has(spelling), spelling);
+        }
+    });
+
     it('normalizes null fields like Array.join while preserving primitive coercion', function () {
         assert.deepStrictEqual(normalizeQuoteRequest({}, 'issue', ['0', null, 'x']).params,
             ['0', '', 'x']);

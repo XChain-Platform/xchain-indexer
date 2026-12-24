@@ -356,9 +356,9 @@ describe('computeFeeQuoteDryRun (raw regtest surface)', () => {
         assert.strictEqual(r.requiredFeeNative, '0.00002000');
         assert.strictEqual(r.requiredFeeSats, 2000);
         assert.deepStrictEqual(calls.processed.tx_outputs, [], 'raw surface never injects a probe output');
-        // Shares the public surfaces' normalization: an alias is echoed as the action it dispatches
+        // Shares the public surfaces' exact-alias handling: an alias is echoed as its canonical action.
         ctx.actionAliases = { TRANSFER: 'SEND' };
-        let aliased = await ctx.computeFeeQuoteDryRun.call(ctx, { action: ' transfer ', params: ['0', 'T', '1', 'd'], source: 'src1' });
+        let aliased = await ctx.computeFeeQuoteDryRun.call(ctx, { action: 'TRANSFER', params: ['0', 'T', '1', 'd'], source: 'src1' });
         assert.strictEqual(aliased.action, 'SEND');
         assert.strictEqual(calls.processed.data, 'SEND|0|T|1|d');
         // A BATCH keeps the caller's literal wire, as a real broadcast would carry it

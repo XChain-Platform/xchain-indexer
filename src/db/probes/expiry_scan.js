@@ -14,7 +14,8 @@
  *
  * XChain Indexer - read-only probe of the per-block expiry scans
  *
- * Runs the shipped getExpiredItems and findCancelledDispensers through a receiver whose
+ * Runs the shipped getExpiredItems, getExpiredCoinpayObligations and
+ * findCancelledDispensers through a receiver whose
  * doQuery / doQueryStrict first EXPLAIN each statement and then time it, so the plan and
  * the wall time are those of the exact SQL the block loop issues. It also reports
  * whether the latest-status probe inside findCancelledDispensers reads the
@@ -102,11 +103,12 @@ async function probeExpiryScan(db, opts){
     const { blockTime, blockIndex } = opts;
     const clock = opts.clock || monotonicMs;
     const expired   = await probeMethod(db, 'getExpiredItems', [blockTime], clock);
+    const coinpays  = await probeMethod(db, 'getExpiredCoinpayObligations', [blockTime], clock);
     const cancelled = await probeMethod(db, 'findCancelledDispensers', [blockTime, blockIndex], clock);
     return {
         blockTime:  Number(blockTime),
         blockIndex: Number(blockIndex),
-        probes:     [expired, cancelled],
+        probes:     [expired, coinpays, cancelled],
         dispenserActionAction: dispenserActionActionUse(cancelled.calls),
     };
 }

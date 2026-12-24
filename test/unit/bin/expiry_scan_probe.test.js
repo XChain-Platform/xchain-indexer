@@ -13,10 +13,10 @@
  ********************************************************************/
 
 // bin/expiry-scan-probe.js prints the plan and wall time of every statement the shipped
-// getExpiredItems and findCancelledDispensers issue, and whether the latest-status probe
-// reads dispenser_action_action. The stub db carries the REAL DB-layer methods over a
-// doQuery that answers EXPLAIN with plan rows and the statement itself with result rows,
-// so the test checks the statements the block loop really runs.
+// getExpiredItems, getExpiredCoinpayObligations and findCancelledDispensers issue, and
+// whether the latest-status probe reads dispenser_action_action. The stub db carries the
+// REAL DB-layer methods over a doQuery that answers EXPLAIN with plan rows and the statement
+// itself with result rows, so the test checks the statements the block loop really runs.
 
 'use strict';
 
@@ -31,6 +31,7 @@ const { getTestConfig } = require('../../fixtures/config');
 const Utility      = require('../../../src/utility');
 const expiredItems = require('../../../src/db/index_tables/expired_items.js');
 const dispensers   = require('../../../src/db/dispensers/index.js');
+const coinpays     = require('../../../src/db/coinpays/index.js');
 const { parseArgs, main } = require('../../../bin/expiry-scan-probe.js');
 
 const BIN = path.resolve(__dirname, '../../../bin/expiry-scan-probe.js');
@@ -55,12 +56,15 @@ function makeDb(dispenserIndexUsed){
         if(/'order' as type/.test(sql))
             return explain ? [planRow('m', null, 40), planRow('s3', 'order_action_action', 1)]
                            : [{ type: 'order', action_index: 7n, expiration: 100 }];
+        if(/coinpay_obligations co/.test(sql))
+            return explain ? [planRow('co', null, 5), planRow('s3', 'coinpay_action_action', 1)]
+                           : [{ action_index: 8n, expiration: 200 }];
         if(/dispenser_statuses s3/.test(sql))
             return explain ? [planRow('m', null, 12), planRow('s3', dispenserIndexUsed ? 'dispenser_action_action' : null, 3)]
                            : [{ action_index: 9n, block_index: 10, block_time: 50 }];
         throw new Error('unexpected statement: ' + sql);
     };
-    const db = Object.assign({}, expiredItems, dispensers, {
+    const db = Object.assign({}, expiredItems, coinpays, dispensers, {
         config: Object.assign({}, getTestConfig(), { NETWORK: 'regtest', COIN: 'BTC', DISPENSER_CLOSE_DELAY: 10 }),
         util: new Utility(getTestConfig()),
         doQuery,
@@ -82,11 +86,13 @@ function registerOutputTests(){
     it('EXPLAINs every statement before running it, through the shipped DB methods', async function(){
         const { statements } = await runProbe([], true);
         const kinds = statements.map(s => (s.sql.startsWith('EXPLAIN ') ? 'explain' : 'run'));
-        assert.deepStrictEqual(kinds, ['explain', 'run', 'explain', 'run']);
+        assert.deepStrictEqual(kinds, ['explain', 'run', 'explain', 'run', 'explain', 'run']);
         assert.strictEqual(statements[0].sql, 'EXPLAIN ' + statements[1].sql, 'the plan is of the exact statement run');
         assert.deepStrictEqual(statements[0].args, statements[1].args);
         assert.deepStrictEqual(statements[1].args, [700, 700, 700], 'getExpiredItems binds the block time per UNION branch');
-        assert.match(statements[3].sql, /FROM dispenser_statuses s3 WHERE s3\.dispenser_action_index=m\.action_index/);
+        assert.deepStrictEqual(statements[3].args, [700], 'getExpiredCoinpayObligations binds the block time');
+        assert.match(statements[3].sql, /FROM coinpay_obligations co INNER JOIN coinpay_statuses s1/);
+        assert.match(statements[5].sql, /FROM dispenser_statuses s3 WHERE s3\.dispenser_action_index=m\.action_index/);
     });
 
     it('prints the plan and wall time of each query, defaulting to the latest block', async function(){
@@ -96,9 +102,11 @@ function registerOutputTests(){
         assert.strictEqual(lines[1], 'getExpiredItems total=6.000ms queries=1 results=1');
         assert.strictEqual(lines[2], '  query 1 wall=2.000ms rows=1');
         assert.strictEqual(lines[3], '    plan {"id":"1","select_type":"PRIMARY","table":"m","type":"ALL","key":null,"rows":"40"}');
+        assert.ok(lines.includes('getExpiredCoinpayObligations total=6.000ms queries=1 results=1'), out);
         assert.ok(lines.includes('findCancelledDispensers total=6.000ms queries=1 results=1'), out);
         assert.strictEqual(lines[lines.length - 1], 'dispenser_action_action lookup in findCancelledDispensers: used by s3');
-        assert.deepStrictEqual(result.probes.map(p => p.method), ['getExpiredItems', 'findCancelledDispensers']);
+        assert.deepStrictEqual(result.probes.map(p => p.method),
+            ['getExpiredItems', 'getExpiredCoinpayObligations', 'findCancelledDispensers']);
     });
 
     it('says so when the latest-status probe does not read dispenser_action_action', async function(){

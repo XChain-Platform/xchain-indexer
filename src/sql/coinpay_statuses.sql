@@ -21,4 +21,6 @@ CREATE TABLE coinpay_statuses (
 
 CREATE        INDEX action_index         ON coinpay_statuses (action_index);
 CREATE        INDEX coinpay_action_index ON coinpay_statuses (coinpay_action_index);
-CREATE        INDEX status_id            ON coinpay_statuses (status_id);
+-- Support the latest-status lookup and keep the pending-status join covering.
+CREATE        INDEX coinpay_action_action ON coinpay_statuses (coinpay_action_index, action_index);
+CREATE        INDEX status_action         ON coinpay_statuses (status_id, action_index);

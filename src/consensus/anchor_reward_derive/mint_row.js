@@ -27,6 +27,8 @@ const gateRegistry = require('../gate_registry.js');
 
 const REPLAY_STATUS_NODE_CLASS =
     'anchor_replay_status_node_class_activation.ANCHOR_REPLAY_STATUS_NODE_CLASS_ACTIVATION';
+const SUPERSESSION_MARKER =
+    'anchor_supersession_marker_activation.ANCHOR_SUPERSESSION_MARKER_ACTIVATION';
 
 // Thrown when a matured reward cannot be PROVEN either way at this block (no DOGE
 // visibility, DOGE unreachable, or the anchor is not yet buried deep enough). The block
@@ -106,7 +108,10 @@ async function proveRow(row, m){
         minConfirmations: m.minConfirmations,
         legacyDropped:   legacyDropped,
         replayNodeClass: gateRegistry.activeAt(REPLAY_STATUS_NODE_CLASS, String(row.network), 'BTC',
-                                               Number(m.blockIndex), null) === true
+                                               Number(m.blockIndex), null) === true,
+        // Judged at the bundle header's BTC snapshot block, the height the DOGE parser reads.
+        markerSections:  gateRegistry.activeAt(SUPERSESSION_MARKER, String(row.network), 'BTC',
+                                               Number(row.snapshot_block), null) === true
     }) : 'unknown');
 }
 

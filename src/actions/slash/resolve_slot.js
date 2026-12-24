@@ -27,6 +27,7 @@
 
 const eq = require('../../consensus/equivocation_header.js');
 const gateRegistry = require('../../consensus/gate_registry');
+const refusedV0SlotGate = require('../attest/gates/refused_v0_slot_gate.js');
 const { REVIVE_DISCRIMINATOR_GATE } = require('../../consensus/cross_chain/revive_discriminator.js');
 const { parseOracleContent, parseBatchContent } = require('./content_parsers.js');
 
@@ -219,7 +220,8 @@ function resolveBatchSlot(engineTag, roundId, contentA, contentB){
 
 // XATTEST: nothing in the canonical carries the block, so it is read back off
 // indexed state. Returns null for any other engine.
-async function resolveAttestSlot(util, indexerDb, engineTag, roundId, contentA, contentB, multiRoundGate){
+async function resolveAttestSlot(util, indexerDb, engineTag, roundId, contentA, contentB, multiRoundGate,
+                                 preferAdmitted){
     // XATTEST: the canonical is delimiter-less and carries no block. Recover it from
     // the mirrored request row keyed by the ROUND_ID (= request_id). Deterministic
     // (the request is indexed state present on every BTC indexer).
@@ -254,7 +256,7 @@ async function resolveAttestSlot(util, indexerDb, engineTag, roundId, contentA, 
         // the relay legs above stay slashable because each round id is hashed per phase.
         if(multiRoundGate)
             return { error: 'invalid: ATTEST multi-round (distinct rounds under one request_id, not equivocation)' };
-        let request = await indexerDb.getAttestationRequestById(String(roundId).toLowerCase());
+        let request = await indexerDb.getAttestationRequestById(String(roundId).toLowerCase(), preferAdmitted);
         if(!request || request.block_index == null)
             return { error: 'invalid: ATTEST request unknown (cannot resolve snapshot_block)' };
         return { snapshotBlock: Number(request.block_index) };
@@ -276,7 +278,8 @@ async function resolveSlot(deps, engineTag, roundId, contentA, contentB, oracleR
         historicalReviveGate, network)
         || resolveOracleSlot(engineTag, roundId, contentA, contentB, oracleRoundGate, admissionTailGate)
         || resolveBatchSlot(engineTag, roundId, contentA, contentB)
-        || await resolveAttestSlot(deps.util, deps.indexerDb, engineTag, roundId, contentA, contentB, multiRoundGate)
+        || await resolveAttestSlot(deps.util, deps.indexerDb, engineTag, roundId, contentA, contentB, multiRoundGate,
+            refusedV0SlotGate.activeAt(deps.config, blockIndex))
         || { error: 'invalid: ENGINE_TAG (no snapshot_block rule)' };
 }
 

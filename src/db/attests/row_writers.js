@@ -108,7 +108,7 @@ async function requestColumns(db, data){
 module.exports = {
 
     // Create/Update an ATTEST v0 (request) row in the consolidated `attests` table
-    async createAttestationRequest(data){
+    async createAttestationRequest(data, options = {}){
         data                 = this.normalizeDataValues(data);
         let { status_id, fee_payer_id, action_index, request_id, contract_index, provider_id, payload,
               callback_method, callback_params, redundancy, deadline_block, gas_escrow, request_status,
@@ -138,8 +138,12 @@ module.exports = {
             // the DB-level guard against a second v0 for one request_id. The request_id preimage
             // is collision-free, so this should never fire, but guard deterministically against
             // an un-threaded emission path: keep the first v0 row canonical and skip the
-            // duplicate rather than splitting one request across two rows.
-            let priorV0 = await this.doQuery("SELECT action_index FROM attests WHERE request_id=? AND version=0 LIMIT 1", [request_id]);
+            // duplicate rather than splitting one request across two rows. Once the caller's
+            // refused-v0-slot activation is on, a historical rejected row consumed no request
+            // and is excluded while an admitted row still holds the exactly-once slot.
+            let priorQuery = "SELECT action_index FROM attests WHERE request_id=? AND version=0" +
+                (options.ignoreRejectedV0 ? " AND request_status <> 'rejected'" : '') + " LIMIT 1";
+            let priorV0 = await this.doQuery(priorQuery, [request_id]);
             if(priorV0.length > 0){
                 getLogger().warn('createAttestationRequest: duplicate v0 for request_id=' + request_id +
                              ' (keeping action_index=' + priorV0[0].action_index + ', skipping ' + action_index + ')');

@@ -25,6 +25,7 @@ const ALLOWED_CHAINS = ['BTC', 'LTC', 'DOGE'];
 
 // A v0 section's fixed slots (CHAIN .. SIG_COUNT), ahead of its signature pairs.
 const SECTION_FIXED_FIELDS = 13;
+const MARKER_SECTION_FIXED_FIELDS = 15;
 
 // ANCHOR v1: the archive head's positional fields onto `data`. Returns the slot
 // the wrapper signature list starts at.
@@ -161,9 +162,9 @@ function validateBundleHeader(config, params, data, error){
 }
 
 // One v0 section's fixed fields, read positionally from `cursor`.
-function readSection(params, cursor, i, network){
+function readSection(params, cursor, i, network, format = 0){
     const section = {
-        FORMAT:                    0,
+        FORMAT:                    format,
         SECTION_INDEX:             i,
         NETWORK:                   network,
         CHAIN:                     String(params[cursor]     || '').toUpperCase(),
@@ -183,19 +184,23 @@ function readSection(params, cursor, i, network){
         BLOCK_MERKLE_ROOT:         String(params[cursor + 10] || '').toLowerCase(),
         BLOCK_MERKLE_VERSION:      params[cursor + 11]
     };
+    if(format === 4){
+        section.SUPERSEDES_FROM = params[cursor + 12];
+        section.RULES_DIGEST = String(params[cursor + 13] || '').toLowerCase();
+    }
     return section;
 }
 
 // One v0 section's signature list, after its fixed fields. The error names the
 // section; sigCount is returned so the walk can step past the pairs.
-function parseSectionSigs(params, cursor, i){
-    let sigCount = parseInt(params[cursor + 12]);
+function parseSectionSigs(params, cursor, i, fixedFields = SECTION_FIXED_FIELDS){
+    let sigCount = parseInt(params[cursor + fixedFields - 1]);
     if(!Number.isFinite(sigCount) || sigCount < 1)
         return { error: 'invalid: SECTION ' + i + ' SIG_COUNT' };
     let sigs = [], sigReason = null;
     for(let k = 0; k < sigCount; k++){
-        let pubkey = params[cursor + SECTION_FIXED_FIELDS + 2 * k];
-        let sig    = params[cursor + SECTION_FIXED_FIELDS + 2 * k + 1];
+        let pubkey = params[cursor + fixedFields + 2 * k];
+        let sig    = params[cursor + fixedFields + 2 * k + 1];
         if(!pubkey || !sig)                   { sigReason = 'missing sig data at index ' + k; break; }
         if(!/^[0-9a-fA-F]{64}$/.test(pubkey)) { sigReason = 'pubkey format at index ' + k;    break; }
         if(!/^[0-9a-fA-F]{128}$/.test(sig))   { sigReason = 'sig format at index ' + k;       break; }
@@ -281,6 +286,14 @@ function sectionShapeReason(s, seenChains){
     if(!/^[0-9]+$/.test(String(s.STATE_ROOT_VERSION)) ||
        !/^[0-9]+$/.test(String(s.BLOCK_MERKLE_VERSION)))
         return 'STATE_ROOT_VERSION / BLOCK_MERKLE_VERSION (format)';
+    if(Number(s.FORMAT) === 4){
+        const hasFrom = s.SUPERSEDES_FROM !== '';
+        const hasDigest = s.RULES_DIGEST !== '';
+        if(hasFrom !== hasDigest) return 'SUPERSEDES_FROM / RULES_DIGEST (pair)';
+        if(hasFrom && (!/^[0-9]+$/.test(String(s.SUPERSEDES_FROM)) ||
+                       !/^[0-9a-f]{64}$/.test(String(s.RULES_DIGEST))))
+            return 'SUPERSEDES_FROM / RULES_DIGEST (format)';
+    }
     return null;
 }
 
@@ -318,7 +331,7 @@ function validateChunkFields(params, data, error){
 }
 
 module.exports = {
-    SECTION_FIXED_FIELDS,
+    SECTION_FIXED_FIELDS, MARKER_SECTION_FIXED_FIELDS,
     readHeadFields, validateHeadShape, parseHeadSigs, parseHeadPublisherTail,
     validateBundleHeader, readSection, parseSectionSigs, parseBundleTail,
     checkpointSeqBindReason, sectionShapeReason, sectionOrderReason, sigOrderReason,

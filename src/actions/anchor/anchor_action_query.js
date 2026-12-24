@@ -40,7 +40,7 @@ const {
     ARCHIVE_HEAD_GATE_SQL,
     ARCHIVE_ANCHOR_ROW_LIMIT, ARCHIVE_ANCHOR_BY_CONTENT_SQL, ARCHIVE_ANCHOR_BY_ROOT_SQL,
     ANCHOR_BY_TXID_COLUMNS, ANCHOR_BY_TXID_SQL, ANCHOR_BY_TXID_AFTER_SQL,
-    LATEST_ANCHOR_SQL
+    LATEST_ANCHOR_SQL, LATEST_ANCHOR_WITH_MARKERS_SQL, ANCHOR_ACTIONS_WITH_MARKERS_SQL
 } = require('../../db/anchor_sql.js');
 
 // The three reads this module serves live in anchor_action_query/, one file per
@@ -70,5 +70,6 @@ module.exports = {
     validateAnchorActionParams, selectAnchorRow, buildAnchorActionResponse,
     ANCHOR_BY_TXID_SQL, ANCHOR_BY_TXID_AFTER_SQL,
     validateAnchorConfirmationsParams, buildAnchorConfirmationsResponse,
-    LATEST_ANCHOR_SQL, validateLatestAnchorParams, buildLatestAnchorResponse
+    LATEST_ANCHOR_SQL, LATEST_ANCHOR_WITH_MARKERS_SQL, ANCHOR_ACTIONS_WITH_MARKERS_SQL,
+    validateLatestAnchorParams, buildLatestAnchorResponse
 };

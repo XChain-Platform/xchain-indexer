@@ -266,6 +266,11 @@ const REGISTRY_ONLY_STEMS = Object.freeze([
     'wallet_chunk_reveal_policy',
     'wallet_cpfp_descriptor_parity',
     'wallet_atomic_fee_rate_policy',
+    'attest_refused_v0_slot_activation',
+    'list_remove_by_address_id_activation',
+    'checkpoint_superseder_quorum_activation',
+    'anchor_supersession_marker_activation',
+    'anchor_stable_due_activation',
 ]);
 
 const REPLACED = new Set(REPLACED_STEMS.concat(REGISTRY_ONLY_STEMS));

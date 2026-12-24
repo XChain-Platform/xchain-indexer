@@ -134,7 +134,12 @@ function makeVenue({ separateMirror }){
         });
     }
 
-    return { db, seedLeg, mirrorTransfer, mirrorHandle, ledger };
+    function retractTransfer(srcActionIndex){
+        mirror.db.prepare("UPDATE bridge_transfers SET status='retracted' WHERE src_chain=? AND src_action_index=?")
+            .run(COIN, srcActionIndex);
+    }
+
+    return { db, seedLeg, mirrorTransfer, retractTransfer, mirrorHandle, ledger };
 }
 
 afterEach(function(){ sinon.restore(); });
@@ -231,6 +236,32 @@ for(const separateMirror of [false, true]){
 }
 
 describe('db.getPendingBridgeTransfers, mirror handle discipline @regression @tier1', function(){
+    it('uses a fixed internal page when the caller asks for one row', async function(){
+        const v = makeVenue({ separateMirror: true });
+        for(let i = 1; i <= 100; i++){
+            v.seedLeg({ action_index: i, block_index: 100 + i });
+            v.mirrorTransfer({ src_action_index: i, status: 'finalized' });
+        }
+        v.seedLeg({ action_index: 101, block_index: 201 });
+
+        const rows = await v.db.getPendingBridgeTransfers(1);
+        assert.deepStrictEqual(rows.map(r => Number(r.action_index)), [101]);
+        assert.strictEqual(v.db.doQuery.callCount, 1);
+        assert.strictEqual(v.mirrorHandle.doQueryStrict.callCount, 1);
+    });
+
+    it('re-serves a finalized leg after its mirror retracts across the 500-row page edge', async function(){
+        const v = makeVenue({ separateMirror: true });
+        for(let i = 1; i <= 501; i++){
+            v.seedLeg({ action_index: i, block_index: 100 + i });
+            if(i <= 500) v.mirrorTransfer({ src_action_index: i, status: 'finalized' });
+        }
+        assert.deepStrictEqual((await v.db.getPendingBridgeTransfers(1)).map(r => Number(r.action_index)), [501]);
+
+        v.retractTransfer(1);
+        assert.deepStrictEqual((await v.db.getPendingBridgeTransfers(1)).map(r => Number(r.action_index)), [1]);
+    });
+
     it('reads the mirror through doQueryStrict on a separate handle, never through the swallowing doQuery', async function(){
         // doQuery collapses a non-transactional query error into [], which here would read
         // as "nothing finalized" and silently feed the whole history again (the exact

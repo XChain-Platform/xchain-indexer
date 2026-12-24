@@ -24,6 +24,7 @@
 // The relay flag day uses the BTC-anchored SNAPSHOT_BLOCK plane. Refused v3 rows
 // are withheld unconditionally so the id they name stays free for the honest relay.
 const gateRegistry = require('../../../consensus/gate_registry');
+const refusedV0SlotGate = require('../gates/refused_v0_slot_gate.js');
 const ATTEST_RELAY_KEY = 'attest_relay_activation.ATTEST_RELAY_ACTIVATION';
 const { getLogger } = require('../../../observability/index.js');
 const { logField } = require('../../../util/log_field.js');
@@ -252,13 +253,16 @@ module.exports = {
 
     async persistRelayRequest(data){
         // Withhold the row of a REFUSED v3, so the id it named stays free. The single-v0
-        // guard in db.createAttestationRequest counts every stored v0 row, and a relay
-        // id rides the wire, so a stored refusal answers that guard for the federation's
-        // real relay and drops it silently and permanently. Same shape as the two other
+        // guard in db.createAttestationRequest historically counted every stored v0 row,
+        // and a relay id rides the wire, so a stored refusal answered that guard for the
+        // federation's real relay and dropped it silently and permanently. The refused-v0
+        // gate makes the writer ignore those historical rows. Same shape as the two other
         // ways a v3 fails to be a relay (wrong chain, below activation): nothing
         // persisted, nothing hashed, the verdict still on the action row.
         let withholdRefusal = data['REQUEST_STATUS'] === 'rejected';
         if(!withholdRefusal)
-            await this.indexerDb.createAttestationRequest(data);
+            await this.indexerDb.createAttestationRequest(data, {
+                ignoreRejectedV0: refusedV0SlotGate.activeAt(this.config, data['BLOCK_INDEX'])
+            });
     }
 };

@@ -180,7 +180,7 @@ class List {
         let invalid = tickMemo(this.config, data['BLOCK_INDEX']);
         let changes = 0;
         if(!error && (this.isCreateFormat(format) || this.isEditFormat(format))){
-            await this.collectEditItems(data, format, params, edit);
+            await this.collectEditItems(data, format, params, edit, list);
             changes = this.applyEditItems(data, format, edit, list, invalid);
         }
         return { edit, invalid, changes };

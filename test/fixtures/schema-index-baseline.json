@@ -681,13 +681,6 @@
           "coinpay_action_index"
         ],
         "unique": false
-      },
-      {
-        "name": "status_id",
-        "columns": [
-          "status_id"
-        ],
-        "unique": false
       }
     ],
     "coinpays": [

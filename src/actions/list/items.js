@@ -10,7 +10,21 @@
 
 'use strict';
 
+const gateRegistry = require('../../consensus/gate_registry');
 const tickCoin = require('./tick_coin.js');
+
+const REMOVE_BY_ID_KEY = 'list_remove_by_address_id_activation.LIST_REMOVE_BY_ADDRESS_ID_ACTIVATION';
+
+async function storedRemovalItem(item, data, format, list){
+    if(data['TYPE']!=2 || data['EDIT']!=2 || !this.isEditFormat(format) ||
+       !gateRegistry.activeAt(REMOVE_BY_ID_KEY, this.config['NETWORK'], this.config['COIN'],
+           data['BLOCK_INDEX'], null))
+        return null;
+    const id = await this.indexerDb.getAddressId(item);
+    if(id === null) return null;
+    const stored = await this.indexerDb.resolveAddressRef('^' + id);
+    return list.includes(stored) ? stored : null;
+}
 
 module.exports = {
     async loadListMembers(data){
@@ -19,17 +33,19 @@ module.exports = {
         return this.indexerDb.getList(data['LIST_ACTION_INDEX'], data['BLOCK_INDEX']);
     },
 
-    async collectEditItems(data, format, params, edit){
+    async collectEditItems(data, format, params, edit, list){
         let firstItemIndex = this.itemStartIndex[format];
         for(let idx in params){
             if(Number(idx) < firstItemIndex) continue;
             let status = 'valid';
             let item = await this.resolveAddressItem(params[idx], data);
+            const stored = await storedRemovalItem.call(this, item, data, format, list);
+            if(stored !== null) item = stored;
             if(data['TYPE']==3)
                 ({ item, status } = await this.checkUnionItem(item, data));
             if(data['TYPE']==1)
                 ({ item, status } = await tickCoin.checkTickItem.call(this, item, data));
-            if(data['TYPE']==2 && !this.indexerDb.isAnyCoinAddress(item, data['BLOCK_INDEX']))
+            if(data['TYPE']==2 && stored === null && !this.indexerDb.isAnyCoinAddress(item, data['BLOCK_INDEX']))
                 status = 'invalid: ADDRESS (format)';
             edit[item] = status;
         }

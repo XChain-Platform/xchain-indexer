@@ -33,6 +33,7 @@
 const { rethrowIfInfraFault } = require('../../consensus/fault_guard.js');
 const { getLogger } = require('../../observability/index.js');
 const { logField } = require('../../util/log_field.js');
+const refusedV0SlotGate = require('./gates/refused_v0_slot_gate.js');
 
 module.exports = {
     // ATTEST v2: Expire (system-synthesized)
@@ -50,7 +51,8 @@ module.exports = {
         // Look up the request to expire. data['REQUEST_ID'] is set by
         // util.processAttestationExpirations from getExpiredAttestationRequests.
         let requestId = String(data['REQUEST_ID'] || '').toLowerCase();
-        let request   = await this.indexerDb.getAttestationRequestById(requestId);
+        let request   = await this.indexerDb.getAttestationRequestById(requestId,
+            refusedV0SlotGate.activeAt(this.config, data['BLOCK_INDEX']));
 
         // Bail if the request no longer exists or has already been resolved (race-protected).
         if(!request || request.request_status !== 'pending')
@@ -74,7 +76,10 @@ module.exports = {
         // Flip request status to 'expired' (resolved_block anchors the flip for the
         // reorg-rollback reset; without it a reorged expiry stayed terminal and
         // replay skipped re-synthesizing the v2 row)
-        await this.indexerDb.updateAttestationRequestStatus(requestId, 'expired', data['BLOCK_INDEX']);
+        const targetAction = refusedV0SlotGate.activeAt(this.config, data['BLOCK_INDEX'])
+            ? request.action_index : null;
+        await this.indexerDb.updateAttestationRequestStatus(
+            requestId, 'expired', data['BLOCK_INDEX'], targetAction);
 
         // Refund the request fee; never reached the responsible set's quorum.
         await this.settleRequestFee(request, data, 'expired');

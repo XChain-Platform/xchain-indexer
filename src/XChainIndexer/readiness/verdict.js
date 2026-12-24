@@ -58,11 +58,11 @@ function blocksBehind(decoderLag, chainLag){
 // Preserve the first observation of one lag episode. A commit newer than the
 // stored observation proves that episode made progress, even if no probe saw lag 0.
 function nextBehindSince(previous, behind, now, lastBlockCommittedAt){
-    if(behind == null) return previous || null;
-    if(behind <= 0) return null;
     let validPrevious = Number.isFinite(previous) && previous > 0;
     let committedAfter = validPrevious && Number.isFinite(lastBlockCommittedAt)
         && lastBlockCommittedAt > previous;
+    if(behind == null) return committedAfter ? null : (previous || null);
+    if(behind <= 0) return null;
     return (!validPrevious || committedAfter) ? now : previous;
 }
 

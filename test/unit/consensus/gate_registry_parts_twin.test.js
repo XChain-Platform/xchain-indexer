@@ -34,7 +34,7 @@ const PART_NAME = /^(regtest_env|shared_rows(_\d+)?)\.js$/;
 // Keep in lockstep with the protocol_changes parts reconcile-twins.sh vendors.
 const PARTS = [
     'regtest_env.js', 'shared_rows.js', 'shared_rows_1.js', 'shared_rows_2.js',
-    'shared_rows_3.js', 'shared_rows_4.js', 'shared_rows_5.js',
+    'shared_rows_3.js', 'shared_rows_4.js', 'shared_rows_5.js', 'shared_rows_6.js',
 ];
 const CONSUMERS = [
     '../../../../xchain-hub/src/consensus/gate_registry',

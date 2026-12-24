@@ -12,7 +12,7 @@
  *
  **********************************************************************
  *
- * The SHARED block, part 5 of 5: token_policy_activation to
+ * The SHARED block, part 5 of 6: token_policy_activation to
  * xchain_bridge_activation, then anchor_fold_activation,
  * archive_rollcall_presence_activation and archive_section_verdict_activation
  *
