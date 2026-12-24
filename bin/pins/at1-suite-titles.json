@@ -16527,6 +16527,10 @@
       "Attest relay fee settlement @regression @tier3 refunds an expired relay without pricing or paying an allowance",
       "Attest relay fee settlement @regression @tier3 uses only signers accepted by relay quorum to select the payee"
     ],
+    "adebaacd71683dc4": [
+      "PRICE landed median bound committed row @regression @tier1 keeps PRICE batch admission armed at every v1.0.13 boundary",
+      "PRICE landed median bound committed row @regression @tier1 keeps the bound off on public networks and on from regtest genesis"
+    ],
     "adebc0c0961d4826": [
       "db.isActionAllowed() token gate sleep scope @regression @tier1 does not read sleep state for an address-plus-token call",
       "db.isActionAllowed() token gate sleep scope @regression @tier1 ignores address sleep when the list block pin is active",
@@ -23865,8 +23869,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1934,
-      "titleCount": 18449,
+      "fileCount": 1935,
+      "titleCount": 18451,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -25512,6 +25516,7 @@
         "test/unit/protocol_changes/order_get_address_coin_row.test.js": "048c86dc7fb809f1",
         "test/unit/protocol_changes/owner_withdraw_opt_in_row.test.js": "360e7a6cbfdb6372",
         "test/unit/protocol_changes/predicate_parity.test.js": "93331423446faa5c",
+        "test/unit/protocol_changes/price_landed_median_bound_row.test.js": "adebaacd71683dc4",
         "test/unit/protocol_changes/price_v1/price_v1_expected_rows.test.js": "91f64187338f148f",
         "test/unit/protocol_changes/price_v1/price_v1_shared_rows.test.js": "5137f155d19696aa",
         "test/unit/protocol_changes/regtest_overlay/amounts_contracts_overlay.test.js": "11f1e52cf591cb04",
@@ -26208,8 +26213,8 @@
       }
     },
     "test:regression": {
-      "fileCount": 1478,
-      "titleCount": 14451,
+      "fileCount": 1479,
+      "titleCount": 14453,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -27472,6 +27477,7 @@
         "test/unit/protocol_changes/order_get_address_coin_row.test.js": "048c86dc7fb809f1",
         "test/unit/protocol_changes/owner_withdraw_opt_in_row.test.js": "360e7a6cbfdb6372",
         "test/unit/protocol_changes/predicate_parity.test.js": "93331423446faa5c",
+        "test/unit/protocol_changes/price_landed_median_bound_row.test.js": "adebaacd71683dc4",
         "test/unit/protocol_changes/price_v1/price_v1_expected_rows.test.js": "91f64187338f148f",
         "test/unit/protocol_changes/price_v1/price_v1_shared_rows.test.js": "5137f155d19696aa",
         "test/unit/protocol_changes/regtest_overlay/amounts_contracts_overlay.test.js": "11f1e52cf591cb04",
@@ -27692,8 +27698,8 @@
       }
     },
     "test:regression:fast": {
-      "fileCount": 844,
-      "titleCount": 8362,
+      "fileCount": 845,
+      "titleCount": 8364,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -28402,6 +28408,7 @@
         "test/unit/protocol_changes/order_get_address_coin_row.test.js": "048c86dc7fb809f1",
         "test/unit/protocol_changes/owner_withdraw_opt_in_row.test.js": "360e7a6cbfdb6372",
         "test/unit/protocol_changes/predicate_parity.test.js": "93331423446faa5c",
+        "test/unit/protocol_changes/price_landed_median_bound_row.test.js": "adebaacd71683dc4",
         "test/unit/protocol_changes/price_v1/price_v1_expected_rows.test.js": "91f64187338f148f",
         "test/unit/protocol_changes/price_v1/price_v1_shared_rows.test.js": "5137f155d19696aa",
         "test/unit/protocol_changes/regtest_overlay/amounts_contracts_overlay.test.js": "11f1e52cf591cb04",
@@ -28542,8 +28549,8 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 1478,
-      "titleCount": 14451,
+      "fileCount": 1479,
+      "titleCount": 14453,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -29806,6 +29813,7 @@
         "test/unit/protocol_changes/order_get_address_coin_row.test.js": "048c86dc7fb809f1",
         "test/unit/protocol_changes/owner_withdraw_opt_in_row.test.js": "360e7a6cbfdb6372",
         "test/unit/protocol_changes/predicate_parity.test.js": "93331423446faa5c",
+        "test/unit/protocol_changes/price_landed_median_bound_row.test.js": "adebaacd71683dc4",
         "test/unit/protocol_changes/price_v1/price_v1_expected_rows.test.js": "91f64187338f148f",
         "test/unit/protocol_changes/price_v1/price_v1_shared_rows.test.js": "5137f155d19696aa",
         "test/unit/protocol_changes/regtest_overlay/amounts_contracts_overlay.test.js": "11f1e52cf591cb04",

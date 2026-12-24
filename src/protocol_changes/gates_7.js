@@ -263,8 +263,8 @@ addGate('price_batch_admission_activation.PRICE_BATCH_ADMISSION_ACTIVATION', 'he
 // below it, kept under the block's clock (db/prices/landed_median_bound.js). Read at the
 // block's own index; a median-time network's clock already meets it.
 addGate('price_landed_median_bound_activation.PRICE_LANDED_MEDIAN_BOUND_ACTIVATION', 'height', {
-    mainnet: UNARMED, 'BTC:mainnet': 982200, 'LTC:mainnet': 3238700, 'DOGE:mainnet': 6519700,
-    testnet: UNARMED, 'BTC:testnet': 168720, 'LTC:testnet': 5175540, 'DOGE:testnet': 68215100,
+    mainnet: UNARMED,
+    testnet: UNARMED,
     regtest: 0,
 });
 
