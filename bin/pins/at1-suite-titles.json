@@ -6690,6 +6690,26 @@
       "armed_map/manifest: the row list carries the registry rows first, in registry order, then the VM mirror rows",
       "armed_map/manifest: the row list never lists a key twice and never enumerates the file system"
     ],
+    "48e858d2c4f74b5b": [
+      "JSON-RPC fee family @regression @tier1 feequote, preflight, feeschedule and feequotedryrun delegate to the actions engine",
+      "JSON-RPC fee family @regression @tier1 reports engine throws generically, except the dry-run which surfaces the message",
+      "JSON-RPC fee family @regression @tier1 unregisters feequotedryrun unless ENABLE_DRYRUN, and warns loudly when it is on",
+      "JSON-RPC fee family @regression @tier1 validates the action name and readiness before touching the engine",
+      "JSON-RPC fee family: oraclefeequote @regression @tier1 oraclefeequote honours a caller-supplied blockTime, relays an invalid quote and the dust note",
+      "JSON-RPC fee family: oraclefeequote @regression @tier1 oraclefeequote keeps the inclusive 24-hour edge and rejects 24h01, a year, no price and a future price",
+      "JSON-RPC fee family: oraclefeequote @regression @tier1 oraclefeequote quotes at the tip time by default, in native and sats, from utility.quoteOracleFee",
+      "JSON-RPC fee family: oraclefeequote @regression @tier1 oraclefeequote refuses missing fields, an unready indexer, a chain with no block, and a throw",
+      "JSON-RPC fee family: oraclefeequote @regression @tier1 oraclefeequote returns the network settlement verdict when its oracle price is stale",
+      "JSON-RPC system family @regression @tier1 health reads the committed height off apiView() and reports liveness as it is NOW",
+      "JSON-RPC system family @regression @tier1 health survives an unreachable database with a null height",
+      "JSON-RPC system family @regression @tier1 ping answers success with no database",
+      "JSON-RPC system family: getblockhashes @regression @tier1 getblockhashes answers null versions for a row without roots, and refuses bad or unindexed heights",
+      "JSON-RPC system family: getblockhashes @regression @tier1 getblockhashes defaults to the latest committed height and signs the triple with its versions",
+      "JSON-RPC system family: getblockhashes @regression @tier1 getblockhashes refuses before either database is ready and reports a throw generically",
+      "JSON-RPC system family: getlatestblock @regression @tier1 getlatestblock and health refuse before the database exists",
+      "JSON-RPC system family: getlatestblock @regression @tier1 getlatestblock logs and answers a generic error when the read throws",
+      "JSON-RPC system family: getlatestblock @regression @tier1 getlatestblock reports the committed height, the in-flight block and the decoder lag"
+    ],
     "48ec89675a1f39f8": [
       "consensus block-hash conformance twins (static drift-lock) @regression state_key collation gate and splice match across xchain-indexer and xchain-sync"
     ],
@@ -11805,6 +11825,10 @@
       "remote_token_snapshots mirror contract is bootstrapped, height watermarked, locally keyed, and never retracted",
       "remote_token_snapshots mirror contract round trips a finalized fixture and keeps it through a fenced source-chain retraction",
       "remote_token_snapshots never-retracted mirror skips an unfenced deletion"
+    ],
+    "7d6c344589829eec": [
+      "oraclefeequote settlement price check @regression @tier1 answers with the pairing refusal when no validator price pairs with the oracle price",
+      "oraclefeequote settlement price check @regression @tier1 refuses a stale oracle price when no oracle fee is owed"
     ],
     "7d72f5dfb71d569a": [
       "SQL literal scanner does not treat a bare id as mirrored when a non-passed table participates",
@@ -17576,24 +17600,6 @@
     "b9742e252f175ed5": [
       "cross-chain VM snapshot cross-block cache wiring @regression @tier1 rebuilds getCrossChainDataForVM after rollback resets in-place flips",
       "cross-chain VM snapshot cross-block cache wiring @regression @tier1 serves getCrossChainDataForVM from the cross-block cache in a later pass"
-    ],
-    "b97d2027d5c02535": [
-      "JSON-RPC fee family @regression @tier1 feequote, preflight, feeschedule and feequotedryrun delegate to the actions engine",
-      "JSON-RPC fee family @regression @tier1 reports engine throws generically, except the dry-run which surfaces the message",
-      "JSON-RPC fee family @regression @tier1 unregisters feequotedryrun unless ENABLE_DRYRUN, and warns loudly when it is on",
-      "JSON-RPC fee family @regression @tier1 validates the action name and readiness before touching the engine",
-      "JSON-RPC fee family: oraclefeequote @regression @tier1 oraclefeequote honours a caller-supplied blockTime, relays an invalid quote and the dust note",
-      "JSON-RPC fee family: oraclefeequote @regression @tier1 oraclefeequote quotes at the tip time by default, in native and sats, from utility.quoteOracleFee",
-      "JSON-RPC fee family: oraclefeequote @regression @tier1 oraclefeequote refuses missing fields, an unready indexer, a chain with no block, and a throw",
-      "JSON-RPC system family @regression @tier1 health reads the committed height off apiView() and reports liveness as it is NOW",
-      "JSON-RPC system family @regression @tier1 health survives an unreachable database with a null height",
-      "JSON-RPC system family @regression @tier1 ping answers success with no database",
-      "JSON-RPC system family: getblockhashes @regression @tier1 getblockhashes answers null versions for a row without roots, and refuses bad or unindexed heights",
-      "JSON-RPC system family: getblockhashes @regression @tier1 getblockhashes defaults to the latest committed height and signs the triple with its versions",
-      "JSON-RPC system family: getblockhashes @regression @tier1 getblockhashes refuses before either database is ready and reports a throw generically",
-      "JSON-RPC system family: getlatestblock @regression @tier1 getlatestblock and health refuse before the database exists",
-      "JSON-RPC system family: getlatestblock @regression @tier1 getlatestblock logs and answers a generic error when the read throws",
-      "JSON-RPC system family: getlatestblock @regression @tier1 getlatestblock reports the committed height, the in-flight block and the decoder lag"
     ],
     "b98784bb1fb6c832": [
       "Dispense action handler @regression @tier2 FIAT dispenser rejects when no price snapshot matches",
@@ -23956,8 +23962,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1939,
-      "titleCount": 18530,
+      "fileCount": 1940,
+      "titleCount": 18534,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -24641,8 +24647,9 @@
         "test/unit/api/rpc/prototype_method_dispatch.test.js": "ee581ba43130a351",
         "test/unit/api/rpc/shared_list_params.test.js": "2add00a3c2a3b74f",
         "test/unit/api/rpc/stakes_capabilities_attestation.test.js": "b73e8bc66c71714c",
-        "test/unit/api/rpc/system_and_fees.test.js": "b97d2027d5c02535",
+        "test/unit/api/rpc/system_and_fees.test.js": "48e858d2c4f74b5b",
         "test/unit/api/rpc/system_and_fees.test/oracle_fee_quote_escrow.test.js": "bc1e1bfdd87ac1be",
+        "test/unit/api/rpc/system_and_fees.test/oracle_fee_quote_settlement.test.js": "7d6c344589829eec",
         "test/unit/api/rpc/token_policy_by_reference.test.js": "3c9c6d401385d0db",
         "test/unit/api/rpc/token_policy_detach.test.js": "2645da1d4f547d2f",
         "test/unit/api/rpc/token_policy_list_ref.test.js": "0d061e71ba86eff6",
@@ -26304,8 +26311,8 @@
       }
     },
     "test:regression": {
-      "fileCount": 1483,
-      "titleCount": 14532,
+      "fileCount": 1484,
+      "titleCount": 14536,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -26904,8 +26911,9 @@
         "test/unit/api/rpc/price_batches_reads.test.js": "b81ad434e3fdfc3a",
         "test/unit/api/rpc/price_landing_clear_rpc.test.js": "269fb915e425a909",
         "test/unit/api/rpc/stakes_capabilities_attestation.test.js": "b73e8bc66c71714c",
-        "test/unit/api/rpc/system_and_fees.test.js": "b97d2027d5c02535",
+        "test/unit/api/rpc/system_and_fees.test.js": "48e858d2c4f74b5b",
         "test/unit/api/rpc/system_and_fees.test/oracle_fee_quote_escrow.test.js": "bc1e1bfdd87ac1be",
+        "test/unit/api/rpc/system_and_fees.test/oracle_fee_quote_settlement.test.js": "7d6c344589829eec",
         "test/unit/api/rpc/token_policy_u64_exact.test.js": "c08ee7609951ba59",
         "test/unit/api/stake_source.test.js": "5301b4afc6223e03",
         "test/unit/attest/attest_mirror_differential.test.js": "0e0f077c9786ceee",
@@ -27793,8 +27801,8 @@
       }
     },
     "test:regression:fast": {
-      "fileCount": 849,
-      "titleCount": 8443,
+      "fileCount": 850,
+      "titleCount": 8447,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -28033,8 +28041,9 @@
         "test/unit/api/rpc/price_batches_reads.test.js": "b81ad434e3fdfc3a",
         "test/unit/api/rpc/price_landing_clear_rpc.test.js": "269fb915e425a909",
         "test/unit/api/rpc/stakes_capabilities_attestation.test.js": "b73e8bc66c71714c",
-        "test/unit/api/rpc/system_and_fees.test.js": "b97d2027d5c02535",
+        "test/unit/api/rpc/system_and_fees.test.js": "48e858d2c4f74b5b",
         "test/unit/api/rpc/system_and_fees.test/oracle_fee_quote_escrow.test.js": "bc1e1bfdd87ac1be",
+        "test/unit/api/rpc/system_and_fees.test/oracle_fee_quote_settlement.test.js": "7d6c344589829eec",
         "test/unit/api/rpc/token_policy_u64_exact.test.js": "c08ee7609951ba59",
         "test/unit/api/stake_source.test.js": "5301b4afc6223e03",
         "test/unit/attestation/attest_chain_response_end.test.js": "7f99d7b7cab5400a",
@@ -28648,8 +28657,8 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 1483,
-      "titleCount": 14532,
+      "fileCount": 1484,
+      "titleCount": 14536,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -29248,8 +29257,9 @@
         "test/unit/api/rpc/price_batches_reads.test.js": "b81ad434e3fdfc3a",
         "test/unit/api/rpc/price_landing_clear_rpc.test.js": "269fb915e425a909",
         "test/unit/api/rpc/stakes_capabilities_attestation.test.js": "b73e8bc66c71714c",
-        "test/unit/api/rpc/system_and_fees.test.js": "b97d2027d5c02535",
+        "test/unit/api/rpc/system_and_fees.test.js": "48e858d2c4f74b5b",
         "test/unit/api/rpc/system_and_fees.test/oracle_fee_quote_escrow.test.js": "bc1e1bfdd87ac1be",
+        "test/unit/api/rpc/system_and_fees.test/oracle_fee_quote_settlement.test.js": "7d6c344589829eec",
         "test/unit/api/rpc/token_policy_u64_exact.test.js": "c08ee7609951ba59",
         "test/unit/api/stake_source.test.js": "5301b4afc6223e03",
         "test/unit/attest/attest_mirror_differential.test.js": "0e0f077c9786ceee",
