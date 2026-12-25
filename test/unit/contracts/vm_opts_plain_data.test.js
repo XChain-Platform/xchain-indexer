@@ -24,8 +24,10 @@ const assert = require('assert');
 const fs     = require('fs');
 const path   = require('path');
 const sinon  = require('sinon');
+const { bignumber } = require('mathjs');
 
 const { functionField } = require('xchain-vm/src/process_executor/opts_guard.js');
+const { buildRequestIdPreimage, buildCallIdPreimage } = require('xchain-vm/src/gateway-emit.js');
 const { vmPlainData }   = require('../../../src/consensus/vm_plain_data.js');
 const { listSrcTreeFiles } = require('../../helpers/src_tree_files.js');
 const { PATHS, tokenInfos, buildVmRail, recordingVm } = require('../../helpers/vm_opts_rail.js');
@@ -68,9 +70,9 @@ function withOwnKeys(value, fn){
     });
 }
 
-async function optsOf(name, off, ownKeys){
+async function optsOf(name, off, ownKeys, railOptions = {}){
     const vm = recordingVm();
-    await withOwnKeys(ownKeys, () => buildVmRail({ vm, off })[name]());
+    await withOwnKeys(ownKeys, () => buildVmRail({ vm, off, ...railOptions })[name]());
     assert.strictEqual(vm.seen.length, 1, name + ' ran the VM once');
     return vm.seen[0];
 }
@@ -86,6 +88,7 @@ describe('VM options are plain data on every path @regression @tier1', function 
                     const opts = await optsOf(name, off, ownKeys);
                     assert.deepStrictEqual(Object.keys(opts).sort(), FIELDS[name]);
                     assert.strictEqual(functionField(opts), null);
+                    assert.strictEqual(typeof opts.contractIndex, 'number', 'contractIndex');
                     for(const [field, value] of Object.entries(opts))
                         assert.strictEqual(unplain(value, field), null, field);
                     if(!off.includes(LEDGER[0])) assert.ok(opts.tokenInfo.TEST, 'the holder has a token');
@@ -95,6 +98,43 @@ describe('VM options are plain data on every path @regression @tier1', function 
             });
         }
     }
+
+    it('EXECUTE reduces wire and host-injected contract indexes to the same plain number', async function () {
+        for(const contractIndex of ['5', 5, bignumber(5)]){
+            const opts = await optsOf('execute', [], '0', { contractIndex });
+            assert.strictEqual(opts.contractIndex, 5);
+            assert.strictEqual(functionField(opts), null);
+        }
+    });
+
+    it('keeps historical EXECUTE index types below native depth and normalizes from its height', async function () {
+        const below = { network: 'mainnet', coin: 'BTC', blockIndex: 982199 };
+        const active = { ...below, blockIndex: 982200 };
+        const wireBelow = await optsOf('execute', [], '0', { ...below, contractIndex: '5' });
+        const injectedBelow = await optsOf('execute', [], '0', { ...below, contractIndex: 5 });
+        assert.strictEqual(wireBelow.contractIndex, '5');
+        assert.deepStrictEqual(JSON.parse(JSON.stringify(injectedBelow.contractIndex)),
+            { mathjs: 'BigNumber', value: '5' });
+        for(const contractIndex of ['5', 5, bignumber(5)])
+            assert.strictEqual((await optsOf('execute', [], '0', { ...active, contractIndex })).contractIndex, 5);
+        for(const name of ['guard', 'deploy']){
+            assert.strictEqual(typeof (await optsOf(name, [], '0', below)).contractIndex, 'number');
+            assert.strictEqual(typeof (await optsOf(name, [], '0', active)).contractIndex, 'number');
+        }
+    });
+
+    it('contract index normalization leaves request_id and call_id preimages unchanged', function () {
+        const forms = ['5', 5, bignumber(5)];
+        const request = forms.map(contractIndex => buildRequestIdPreimage({
+            txHash: 'a'.repeat(64), rootActionIndex: 0, callPath: '1>2', contractIndex, emissionIndex: 3,
+        }));
+        const call = forms.map(contractIndex => buildCallIdPreimage({
+            network: 'mainnet', sourceChain: 'BTC', targetChain: 'DOGE', txHash: 'a'.repeat(64),
+            rootActionIndex: 0, callPath: '1>2', contractIndex, emissionIndex: 3,
+        }));
+        assert.strictEqual(new Set(request).size, 1);
+        assert.strictEqual(new Set(call).size, 1);
+    });
 
     it('token info keeps the bytes the VM worker has always received', async function () {
         const expected = tokenInfos();

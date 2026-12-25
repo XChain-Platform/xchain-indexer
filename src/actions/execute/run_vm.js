@@ -160,7 +160,11 @@ function buildVmOptions(ctx, snapshot, blockHash, rootDiscrim){
                           : (data['METHOD_PARAMS'] ? data['METHOD_PARAMS'].split('|') : []),
         caller:           data['SOURCE'],
         contractAddress:  'C:' + this.config['CHAIN'] + ':' + data['CONTRACT_ACTION_INDEX'],
-        contractIndex:    data['CONTRACT_ACTION_INDEX'],
+        // Normalize only with native depth active; below its height the VM must
+        // receive the historical value unchanged for replay compatibility.
+        contractIndex:    gateRegistry.activeAt('vm_native_depth_activation.VM_NATIVE_DEPTH_ACTIVATION',
+            this.config['NETWORK'], this.config['COIN'], Number(data['BLOCK_INDEX']), null)
+            ? Number(data['CONTRACT_ACTION_INDEX']) : data['CONTRACT_ACTION_INDEX'],
         txHash:           data['TX_HASH'],   // needed for deterministic attestation request_id
         blockContext: {
             height:    data['BLOCK_INDEX'],

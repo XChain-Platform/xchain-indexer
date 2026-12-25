@@ -105,13 +105,16 @@ async function answerQuery(sql){
  * @param {object} o
  * @param {object} o.vm            receives execute(opts)
  * @param {string} [o.network]     NETWORK the handlers run under
+ * @param {string} [o.coin]        COIN and CHAIN the handlers run under
  * @param {number} [o.blockIndex]  the host block
+ * @param {*} [o.contractIndex]    positional EXECUTE index, as supplied by its caller
  * @param {string[]} [o.off]       protocol changes that are not enabled
  * @returns {object} { execute, guard, deploy }, each running its path once
  */
-function buildVmRail({ vm, network = 'regtest', blockIndex = 100, off = [] }){
+function buildVmRail({ vm, network = 'regtest', coin = 'BTC', blockIndex = 100,
+    contractIndex = String(CONTRACT), off = [] }){
     const { indexer, actionsCtx } = buildExecute();
-    const config = Object.assign({}, actionsCtx.config, { NETWORK: network });
+    const config = Object.assign({}, actionsCtx.config, { NETWORK: network, COIN: coin, CHAIN: coin });
     const db = indexer.indexerDb;
     db.config = config;
     db.util = indexer.util;
@@ -130,7 +133,11 @@ function buildVmRail({ vm, network = 'regtest', blockIndex = 100, off = [] }){
     const data = () => executeData({ BLOCK_INDEX: blockIndex, BLOCK_TIME: 1700000000, ACTION_INDEX: 60, TX_VOUT: 0, TX_HASH: 'aa'.repeat(32) });
     return {
         db,
-        execute: () => new Execute(actionsCtx).parse(['0', String(CONTRACT), 'transfer', 'x', ''], data(), null),
+        execute: async () => {
+            const runData = data();
+            await new Execute(actionsCtx).parse(['0', contractIndex, 'transfer', 'x', ''], runData, null);
+            return runData;
+        },
         guard:   () => new Execute(actionsCtx).runControllerGuard({ actionType: 'SEND', controllerIndex: CONTRACT,
             tick: 'TEST', from: SOURCE, to: SOURCE, amount: '1', price: '', proceedsTick: '', hostData: data(), callDepth: 0, seq: 0 }),
         deploy:  () => executeConstructor(new Deploy(actionsCtx), { data: data(), code: READER_CODE, runConstructor: true,
