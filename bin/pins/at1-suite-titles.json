@@ -12028,6 +12028,16 @@
       "getMaxArchiveBatchSeqByAuthor archive-head predicate admits folded heads at the configured activation floor",
       "getMaxArchiveBatchSeqByAuthor archive-head predicate keeps folded heads out while the fold gate is unarmed"
     ],
+    "7f99d7b7cab5400a": [
+      "ATTEST Bitcoin-answer era end @regression @tier1 gets the same verdict from a hub for every case",
+      "ATTEST Bitcoin-answer era end @regression @tier1 is accepted by the boot guard while the BTC testnet tip is below the end",
+      "ATTEST Bitcoin-answer era end @regression @tier1 judges a request the Bitcoin way only from the start to below the end",
+      "ATTEST Bitcoin-answer era end @regression @tier1 leaves LTC, DOGE and regtest without an end height",
+      "ATTEST Bitcoin-answer era end @regression @tier1 leaves both the start and the end unarmed on mainnet",
+      "ATTEST Bitcoin-answer era end @regression @tier1 puts every request that is not judged the Bitcoin way on the mirror once the mirror is armed",
+      "ATTEST Bitcoin-answer era end @regression @tier1 switches the response barrier off only between its retirement height and the end",
+      "ATTEST Bitcoin-answer era end @regression @tier1 waits on the mirror again from the end block"
+    ],
     "7fa483201af70fc6": [
       "HubPushQueue backlog continuation does not continue when a due-row recheck skips a row",
       "HubPushQueue backlog continuation does not re-arm after stop while a drain is still in flight",
@@ -13756,14 +13766,6 @@
       "roll-call unwind schema-gap guard @regression still unwinds absences and verdicts when rollcall_gates is missing (errno 1146)",
       "roll-call unwind schema-gap guard @regression still unwinds verdicts when rollcall_absences lacks the close_block column (errno 1054)"
     ],
-    "9498dac547ac5021": [
-      "ATTEST mirror-era seam: selector and handler agree on every network gives the same verdict on mainnet at [0,1,982199,982200,1100000,null]",
-      "ATTEST mirror-era seam: selector and handler agree on every network gives the same verdict on regtest at [0,1,null]",
-      "ATTEST mirror-era seam: selector and handler agree on every network gives the same verdict on testnet at [151323,151324,166299,166300,166301,null]",
-      "ATTEST mirror-era seam: selector and handler agree on every network keeps ruled mainnet requests on the mirror path instead of waiting to expire",
-      "ATTEST mirror-era seam: selector and handler agree on every network never treats an off-BTC local request height as a BTC era height",
-      "ATTEST mirror-era seam: selector and handler agree on every network reads the activation heights this file was written against"
-    ],
     "94aa70da9570d3da": [
       "ROLLCALL epoch close (\u00a73.4) leader election parity carries its own domain tag, so the anchor election and this one are independent",
       "ROLLCALL epoch close (\u00a73.4) leader election parity orders by sha256(key || pubkey) ascending, the hub's own ordering",
@@ -14702,27 +14704,6 @@
       "Cross_Settle action handler @regression @tier1 skips a signer whose pubkey lacks the cross_chain capability",
       "Cross_Settle action handler @regression @tier1 skips when the local offer is not found",
       "Cross_Settle action handler @regression @tier1 skips when there are zero valid signatures"
-    ],
-    "9d7ec7e443272d46": [
-      "rollcall_gates_filter: the rules-aware attestation capability filter @regression @tier1 determinism and the burial plane asks only for epochs at or above the arming height",
-      "rollcall_gates_filter: the rules-aware attestation capability filter @regression @tier1 determinism and the burial plane is pure: the same inputs give the same answer and the input array is not mutated",
-      "rollcall_gates_filter: the rules-aware attestation capability filter @regression @tier1 determinism and the burial plane reads the epoch at the SAME burial the capability snapshot resolves at",
-      "rollcall_gates_filter: the rules-aware attestation capability filter @regression @tier1 determinism and the burial plane the RPC height reconstruction round-trips: block_index + buffer buries back to block_index",
-      "rollcall_gates_filter: the rules-aware attestation capability filter @regression @tier1 is armed for this suite: ROLLCALL_GATES_ACTIVATION.regtest is a finite height",
-      "rollcall_gates_filter: the rules-aware attestation capability filter @regression @tier1 the documented cost (spec \u00a77.5): a gate armed after the epoch drops the fleet every validator with a row is dropped when a newly armed gate is in none of them",
-      "rollcall_gates_filter: the rules-aware attestation capability filter @regression @tier1 the documented cost (spec \u00a77.5): a gate armed after the epoch drops the fleet formatGatesFilterStats says nothing when nothing was dropped",
-      "rollcall_gates_filter: the rules-aware attestation capability filter @regression @tier1 the pass-through cases a db without the read helper is a pass-through, not a throw",
-      "rollcall_gates_filter: the rules-aware attestation capability filter @regression @tier1 the pass-through cases a null epoch (no rolled epoch closed at or below the buried block) keeps everyone",
-      "rollcall_gates_filter: the rules-aware attestation capability filter @regression @tier1 the pass-through cases an empty validator list short-circuits without a query",
-      "rollcall_gates_filter: the rules-aware attestation capability filter @regression @tier1 the pass-through cases an explicitly inert network never reads the database and returns the same array reference",
-      "rollcall_gates_filter: the rules-aware attestation capability filter @regression @tier1 the pass-through cases an unknown network is inert too",
-      "rollcall_gates_filter: the rules-aware attestation capability filter @regression @tier1 the subset rule DROPS a validator missing exactly one active gate",
-      "rollcall_gates_filter: the rules-aware attestation capability filter @regression @tier1 the subset rule an EMPTY recorded list is \"knows no gate\" and is dropped",
-      "rollcall_gates_filter: the rules-aware attestation capability filter @regression @tier1 the subset rule keeps a validator whose rolled list is a strict SUPERSET of the active set",
-      "rollcall_gates_filter: the rules-aware attestation capability filter @regression @tier1 the subset rule keeps a validator whose rolled list is exactly the active set",
-      "rollcall_gates_filter: the rules-aware attestation capability filter @regression @tier1 the subset rule keeps a validator with NO row in the rolled epoch",
-      "rollcall_gates_filter: the rules-aware attestation capability filter @regression @tier1 the subset rule matches the pubkey case-insensitively (rows are stored lower-cased)",
-      "rollcall_gates_filter: the rules-aware attestation capability filter @regression @tier1 the subset rule preserves input ORDER and the full row objects of the survivors"
     ],
     "9d9c8d999b0ace9e": [
       "E2E: Blockchain Reorganization @regression @tier3 reorg replaces old state with new chain data in API"
@@ -23456,6 +23437,28 @@
       "Recovery id-determinism (consensus) @integration F2 gate: resolveAddressRef resolves only block-stamped ids",
       "Recovery id-determinism (consensus) @integration primitive: out-of-tx createAddress offsets the deterministic id map"
     ],
+    "fbebdb39d77886bc": [
+      "rollcall_gates_filter: the rules-aware attestation capability filter @regression @tier1 determinism and the burial plane asks only for epochs at or above the arming height",
+      "rollcall_gates_filter: the rules-aware attestation capability filter @regression @tier1 determinism and the burial plane is pure: the same inputs give the same answer and the input array is not mutated",
+      "rollcall_gates_filter: the rules-aware attestation capability filter @regression @tier1 determinism and the burial plane reads the epoch at the SAME burial the capability snapshot resolves at",
+      "rollcall_gates_filter: the rules-aware attestation capability filter @regression @tier1 determinism and the burial plane the RPC height reconstruction round-trips: block_index + buffer buries back to block_index",
+      "rollcall_gates_filter: the rules-aware attestation capability filter @regression @tier1 is armed for this suite: ROLLCALL_GATES_ACTIVATION.regtest is a finite height",
+      "rollcall_gates_filter: the rules-aware attestation capability filter @regression @tier1 the documented cost (spec \u00a77.5): a gate armed after the epoch drops the fleet every validator with a row is dropped when a newly armed gate is in none of them",
+      "rollcall_gates_filter: the rules-aware attestation capability filter @regression @tier1 the documented cost (spec \u00a77.5): a gate armed after the epoch drops the fleet formatGatesFilterStats says nothing when nothing was dropped",
+      "rollcall_gates_filter: the rules-aware attestation capability filter @regression @tier1 the pass-through cases a db without the read helper is a pass-through, not a throw",
+      "rollcall_gates_filter: the rules-aware attestation capability filter @regression @tier1 the pass-through cases a null epoch (no rolled epoch closed at or below the buried block) keeps everyone",
+      "rollcall_gates_filter: the rules-aware attestation capability filter @regression @tier1 the pass-through cases an empty validator list short-circuits without a query",
+      "rollcall_gates_filter: the rules-aware attestation capability filter @regression @tier1 the pass-through cases an explicitly inert network never reads the database and returns the same array reference",
+      "rollcall_gates_filter: the rules-aware attestation capability filter @regression @tier1 the pass-through cases an unknown network is inert too",
+      "rollcall_gates_filter: the rules-aware attestation capability filter @regression @tier1 the subset rule DROPS a validator missing exactly one active gate",
+      "rollcall_gates_filter: the rules-aware attestation capability filter @regression @tier1 the subset rule an EMPTY recorded list is \"knows no gate\" and is dropped",
+      "rollcall_gates_filter: the rules-aware attestation capability filter @regression @tier1 the subset rule keeps a validator whose rolled list is a strict SUPERSET of the active set",
+      "rollcall_gates_filter: the rules-aware attestation capability filter @regression @tier1 the subset rule keeps a validator whose rolled list is exactly the active set",
+      "rollcall_gates_filter: the rules-aware attestation capability filter @regression @tier1 the subset rule keeps a validator with NO row in the rolled epoch",
+      "rollcall_gates_filter: the rules-aware attestation capability filter @regression @tier1 the subset rule matches the pubkey case-insensitively (rows are stored lower-cased)",
+      "rollcall_gates_filter: the rules-aware attestation capability filter @regression @tier1 the subset rule preserves input ORDER and the full row objects of the survivors",
+      "rollcall_gates_filter: the rules-aware attestation capability filter @regression @tier1 the v1.0.12 testnet roll remains valid across the Bitcoin-answer end height drops nobody at 168719, 168720 or 169344 for the list signed at epoch 168336"
+    ],
     "fbf26473afbcba14": [
       "VM oracle preload binds on the signed admission height @regression @tier1 flag off: legacy before the activation and BTC carved out BTC never takes the admission clause",
       "VM oracle preload binds on the signed admission height @regression @tier1 flag off: legacy before the activation and BTC carved out an unusable block time emits no bound at all",
@@ -23655,6 +23658,14 @@
       "rollcall_close epoch_inputs askSigners throws with the reason when the answer is undecided",
       "rollcall_close epoch_inputs indexResponsible gives empty keys, map and set for an empty list",
       "rollcall_close epoch_inputs indexResponsible lower-cases keys in order and maps each to its source"
+    ],
+    "fe0ae3fa9c97813a": [
+      "ATTEST mirror-era seam: selector and handler agree on every network gives the same verdict on mainnet at [0,1,982199,982200,1100000,null]",
+      "ATTEST mirror-era seam: selector and handler agree on every network gives the same verdict on regtest at [0,1,null]",
+      "ATTEST mirror-era seam: selector and handler agree on every network gives the same verdict on testnet at [151323,151324,166299,166300,166301,168719,168720,null]",
+      "ATTEST mirror-era seam: selector and handler agree on every network keeps ruled mainnet requests on the mirror path instead of waiting to expire",
+      "ATTEST mirror-era seam: selector and handler agree on every network never treats an off-BTC local request height as a BTC era height",
+      "ATTEST mirror-era seam: selector and handler agree on every network reads the activation heights this file was written against"
     ],
     "fe110782cd628d08": [
       "public BET reads expose effective list references folds the latest valid allow and block edits into a detail row",
@@ -23872,8 +23883,8 @@
   },
   "scripts": {
     "test": {
-      "fileCount": 1935,
-      "titleCount": 18454,
+      "fileCount": 1936,
+      "titleCount": 18463,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -24572,7 +24583,8 @@
         "test/unit/api/tip_block_time.test.js": "5fd61225b4760c51",
         "test/unit/attest/attest_mirror_differential.test.js": "0e0f077c9786ceee",
         "test/unit/attestation/attest_broadcast_fee_activation.test.js": "b65ffc6b93616abf",
-        "test/unit/attestation/attest_mirror_era_parity.test.js": "9498dac547ac5021",
+        "test/unit/attestation/attest_chain_response_end.test.js": "7f99d7b7cab5400a",
+        "test/unit/attestation/attest_mirror_era_parity.test.js": "fe0ae3fa9c97813a",
         "test/unit/attestation/attest_mirror_fallthrough.test.js": "9868adc1e4c7f3d1",
         "test/unit/attestation/attest_request_cap_activation.test.js": "aee3b085c2dff406",
         "test/unit/attestation/attest_response_barrier.test.js": "09ea9cfee44d1731",
@@ -25662,7 +25674,7 @@
         "test/unit/rollcall/rollcall_close.test/k_streak_and_eviction.test.js": "081b5f8856ae07a9",
         "test/unit/rollcall/rollcall_close.test/reward_election_and_ordering.test.js": "94aa70da9570d3da",
         "test/unit/rollcall/rollcall_close.test/rollcall_v1_gates.test.js": "ff440a086549f683",
-        "test/unit/rollcall/rollcall_gates_filter.test.js": "9d7ec7e443272d46",
+        "test/unit/rollcall/rollcall_gates_filter.test.js": "fbebdb39d77886bc",
         "test/unit/rollcall/rollcall_gates_filter.test/call_sites.test.js": "6bcd0a7ad37149c4",
         "test/unit/rollcall/rollcall_gates_filter.test/weighted_rpc_parity.test.js": "f1ebbfd97c0d8d69",
         "test/unit/rollcall/rollcall_gates_regtest_parity.test.js": "64d0322eb7068e3a",
@@ -26216,8 +26228,8 @@
       }
     },
     "test:regression": {
-      "fileCount": 1479,
-      "titleCount": 14456,
+      "fileCount": 1480,
+      "titleCount": 14465,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -26822,6 +26834,7 @@
         "test/unit/api/stake_source.test.js": "5301b4afc6223e03",
         "test/unit/attest/attest_mirror_differential.test.js": "0e0f077c9786ceee",
         "test/unit/attestation/attest_broadcast_fee_activation.test.js": "b65ffc6b93616abf",
+        "test/unit/attestation/attest_chain_response_end.test.js": "7f99d7b7cab5400a",
         "test/unit/attestation/attest_mirror_fallthrough.test.js": "9868adc1e4c7f3d1",
         "test/unit/attestation/attest_request_cap_activation.test.js": "aee3b085c2dff406",
         "test/unit/attestation/attest_response_barrier.test.js": "09ea9cfee44d1731",
@@ -27585,7 +27598,7 @@
         "test/unit/rollcall/archive_publish_set.test.js": "95206869451ac773",
         "test/unit/rollcall/db_rollcall_gates.test.js": "97eac3517509ca4d",
         "test/unit/rollcall/db_rollcalls_public_reads.test.js": "43e9126efc843a28",
-        "test/unit/rollcall/rollcall_gates_filter.test.js": "9d7ec7e443272d46",
+        "test/unit/rollcall/rollcall_gates_filter.test.js": "fbebdb39d77886bc",
         "test/unit/rollcall/rollcall_gates_filter.test/call_sites.test.js": "6bcd0a7ad37149c4",
         "test/unit/rollcall/rollcall_gates_filter.test/weighted_rpc_parity.test.js": "f1ebbfd97c0d8d69",
         "test/unit/rollcall/rollcall_gates_regtest_parity.test.js": "64d0322eb7068e3a",
@@ -27701,8 +27714,8 @@
       }
     },
     "test:regression:fast": {
-      "fileCount": 845,
-      "titleCount": 8367,
+      "fileCount": 846,
+      "titleCount": 8376,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -27945,6 +27958,7 @@
         "test/unit/api/rpc/system_and_fees.test/oracle_fee_quote_escrow.test.js": "bc1e1bfdd87ac1be",
         "test/unit/api/rpc/token_policy_u64_exact.test.js": "c08ee7609951ba59",
         "test/unit/api/stake_source.test.js": "5301b4afc6223e03",
+        "test/unit/attestation/attest_chain_response_end.test.js": "7f99d7b7cab5400a",
         "test/unit/attestation/attest_response_barrier.test.js": "09ea9cfee44d1731",
         "test/unit/attestation/provider_min_stake_history.test.js": "88979a43d8107259",
         "test/unit/attestation/provider_overlay_boot_refusal.test.js": "96334d9b21bb9144",
@@ -28476,7 +28490,7 @@
         "test/unit/rollcall/archive_publish_set.test.js": "95206869451ac773",
         "test/unit/rollcall/db_rollcall_gates.test.js": "97eac3517509ca4d",
         "test/unit/rollcall/db_rollcalls_public_reads.test.js": "43e9126efc843a28",
-        "test/unit/rollcall/rollcall_gates_filter.test.js": "9d7ec7e443272d46",
+        "test/unit/rollcall/rollcall_gates_filter.test.js": "fbebdb39d77886bc",
         "test/unit/rollcall/rollcall_gates_filter.test/call_sites.test.js": "764b8f52f5db8736",
         "test/unit/rollcall/rollcall_gates_filter.test/weighted_rpc_parity.test.js": "f1ebbfd97c0d8d69",
         "test/unit/rollcall/rollcall_gates_regtest_parity.test.js": "64d0322eb7068e3a",
@@ -28552,8 +28566,8 @@
       }
     },
     "test:regression:full": {
-      "fileCount": 1479,
-      "titleCount": 14456,
+      "fileCount": 1480,
+      "titleCount": 14465,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -29158,6 +29172,7 @@
         "test/unit/api/stake_source.test.js": "5301b4afc6223e03",
         "test/unit/attest/attest_mirror_differential.test.js": "0e0f077c9786ceee",
         "test/unit/attestation/attest_broadcast_fee_activation.test.js": "b65ffc6b93616abf",
+        "test/unit/attestation/attest_chain_response_end.test.js": "7f99d7b7cab5400a",
         "test/unit/attestation/attest_mirror_fallthrough.test.js": "9868adc1e4c7f3d1",
         "test/unit/attestation/attest_request_cap_activation.test.js": "aee3b085c2dff406",
         "test/unit/attestation/attest_response_barrier.test.js": "09ea9cfee44d1731",
@@ -29921,7 +29936,7 @@
         "test/unit/rollcall/archive_publish_set.test.js": "95206869451ac773",
         "test/unit/rollcall/db_rollcall_gates.test.js": "97eac3517509ca4d",
         "test/unit/rollcall/db_rollcalls_public_reads.test.js": "43e9126efc843a28",
-        "test/unit/rollcall/rollcall_gates_filter.test.js": "9d7ec7e443272d46",
+        "test/unit/rollcall/rollcall_gates_filter.test.js": "fbebdb39d77886bc",
         "test/unit/rollcall/rollcall_gates_filter.test/call_sites.test.js": "6bcd0a7ad37149c4",
         "test/unit/rollcall/rollcall_gates_filter.test/weighted_rpc_parity.test.js": "f1ebbfd97c0d8d69",
         "test/unit/rollcall/rollcall_gates_regtest_parity.test.js": "64d0322eb7068e3a",

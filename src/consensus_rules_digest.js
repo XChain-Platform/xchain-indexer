@@ -161,6 +161,9 @@ const SHARED_GATES = [
     // The hub and indexer derive slashable cross-chain round ids under this gate. A one-sided
     // activation changes the canonical, so it must be visible in the signed cross-repo digest.
     ['revive_discriminator_activation',         ['REVIVE_DISCRIMINATOR_ACTIVATION']],
+    // ATTEST_CHAIN_RESPONSE_END is left out on purpose: validators that signed their rule list on an
+    // older build would be dropped from attestations on testnet until the next roll call. It goes
+    // when the Bitcoin-answer path is deleted.
     ['attest_chain_response_activation',         ['ATTEST_CHAIN_RESPONSE_ACTIVATION']]
 ];
 

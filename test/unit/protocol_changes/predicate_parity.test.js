@@ -41,7 +41,9 @@ const keyOf = (stem) => ProtocolChanges.rows().map(([k]) => k).find((k) => k.sta
 const REPLACED = new Set(REPLACED_STEMS.map(keyOf));
 
 // The rows born in the registry after W5 with no predicate module at all.
-const REGISTRY_ONLY = new Set(REGISTRY_ONLY_STEMS.map(keyOf));
+// A stem resolves to its first key, so a second registry-only key of one stem is named here.
+const REGISTRY_ONLY = new Set(REGISTRY_ONLY_STEMS.map(keyOf)
+    .concat('attest_chain_response_activation.ATTEST_CHAIN_RESPONSE_END'));
 
 // Gate rows the table cannot compare, and why.
 const SKIPPED = {
@@ -96,7 +98,7 @@ describe('protocol_changes/predicate_parity: every gate predicate against active
 
     it('every replaced row is still a registry row and has no module left in src/ to read it through', function () {
         assert.strictEqual(REPLACED.size, 30, 'the W4 census of 20 predicate-only shims plus the 11 predicate-only twins of W5');
-        assert.strictEqual(REGISTRY_ONLY.size, 160,
+        assert.strictEqual(REGISTRY_ONLY.size, 161,
             'the registry-only gate census counts the savepoint cache, capability coverage and later registry-only rows');
         assert.ok(REGISTRY_ONLY.has('capability_coverage_fail_closed_activation.CAPABILITY_COVERAGE_FAIL_CLOSED_ACTIVATION'),
             'the capability coverage fail-closed gate is registry-only');

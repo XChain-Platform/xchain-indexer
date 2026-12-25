@@ -29,6 +29,7 @@ const response = require('../../../src/actions/attest/response.js');
 const gateRegistry = require('../../../src/consensus/gate_registry');
 const RESPONSE_MIRROR_KEY = 'attest_response_mirror_activation.ATTEST_RESPONSE_MIRROR_ACTIVATION';
 const CHAIN_RESPONSE_KEY = 'attest_chain_response_activation.ATTEST_CHAIN_RESPONSE_ACTIVATION';
+const CHAIN_RESPONSE_END_KEY = 'attest_chain_response_activation.ATTEST_CHAIN_RESPONSE_END';
 
 const REQ_ID = 'e'.repeat(64);
 const BODY   = 'hello';
@@ -36,7 +37,7 @@ const BODY   = 'hello';
 // The heights the selector and the handler are compared at, per network.
 const CASES = {
     testnet: { mirror: 151324, chain: 166300,
-        blocks: [151323, 151324, 166299, 166300, 166301, null] },
+        blocks: [151323, 151324, 166299, 166300, 166301, 168719, 168720, null] },
     regtest: { mirror: 0, chain: 0, blocks: [0, 1, null] },
     mainnet: { mirror: gateRegistry.get(RESPONSE_MIRROR_KEY).mainnet, chain: 9999999999,
         blocks: [0, 1, 982199, 982200, 1100000, null] },
@@ -97,6 +98,7 @@ describe('ATTEST mirror-era seam: selector and handler agree on every network', 
         assert.strictEqual(chain['BTC:testnet'], CASES.testnet.chain);
         assert.strictEqual(chain.regtest, CASES.regtest.chain);
         assert.strictEqual(chain['BTC:mainnet'], CASES.mainnet.chain);
+        assert.strictEqual(gateRegistry.get(CHAIN_RESPONSE_END_KEY)['BTC:testnet'], 168720);
     });
 
     it('never treats an off-BTC local request height as a BTC era height', function () {

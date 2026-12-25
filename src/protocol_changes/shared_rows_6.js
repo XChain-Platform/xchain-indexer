@@ -42,6 +42,16 @@ addGate('anchor_supersession_marker_activation.ANCHOR_SUPERSESSION_MARKER_ACTIVA
 addGate('anchor_stable_due_activation.ANCHOR_STABLE_DUE_ACTIVATION', 'height', {
     mainnet: UNARMED, testnet: UNARMED, regtest: UNARMED,
 });
+// End of the Bitcoin-answer era that ATTEST_CHAIN_RESPONSE_ACTIVATION starts: a request is judged the
+// Bitcoin way only when start <= its BTC block < end. At or above the end it takes the mirror path and
+// its record goes in the hourly Dogecoin batch. Attestations never go on Bitcoin.
+addGate('attest_chain_response_activation.ATTEST_CHAIN_RESPONSE_END', 'height', {
+    'BTC:mainnet': UNARMED,
+    mainnet: UNARMED,
+    'BTC:testnet': 168720,
+    testnet: UNARMED,
+    regtest: UNARMED,
+});
 // Refuse a contract whose metered text is over a fixed limit. Without it one such DEPLOY
 // halts every node of the chain, so arm it no later than the chain's first contract block.
 // The VM refuses to load unless a chain has this row, the allocation meter row and the
