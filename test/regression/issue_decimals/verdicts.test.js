@@ -128,23 +128,31 @@ describe('ISSUE decimal storage recorded rejection controls @regression @tier1',
 });
 
 describe('ISSUE decimal storage integer byte identity @regression @tier1', function(){
-    const values = [...Array.from({ length: 19 }, (_, value) => String(value)), '1.', '0.', '+1', '-0', '08', '', null];
+    const integers = Array.from({ length: 19 }, (_, value) => String(value));
+    const groups = [
+        ['0 to 6', integers.slice(0, 7)],
+        ['7 to 12', integers.slice(7, 13)],
+        ['13 to 18', integers.slice(13)],
+        ['other spellings', ['1.', '0.', '+1', '-0', '08', '', null]]
+    ];
     for(const network of ['mainnet', 'testnet', 'regtest']){
         for(const existing of [false, true]){
-            it(network + ' preserves all integer records and query bytes, existing=' + existing, async function(){
-                const reference = integerReferenceWriter();
-                for(const value of values){
-                    const actual = buildWorld(network, existing);
-                    assert.strictEqual(await parse(actual, { DECIMALS: value }), 'valid');
-                    const baseline = buildWorld(network, existing);
-                    baseline.db.createToken = sinon.spy(async data => reference.createToken.call(baseline.db, data));
-                    const stub = sinon.stub(editRules, 'validateStoredDecimals');
-                    try {
-                        assert.strictEqual(await parse(baseline, { DECIMALS: value }), 'valid');
-                        assert.deepStrictEqual(snapshot(actual), snapshot(baseline), String(value));
-                    } finally { sinon.restore(); }
-                }
-            });
+            for(const [label, values] of groups){
+                it(network + ' preserves integer records and query bytes for ' + label + ', existing=' + existing, async function(){
+                    const reference = integerReferenceWriter();
+                    for(const value of values){
+                        const actual = buildWorld(network, existing);
+                        assert.strictEqual(await parse(actual, { DECIMALS: value }), 'valid');
+                        const baseline = buildWorld(network, existing);
+                        baseline.db.createToken = sinon.spy(async data => reference.createToken.call(baseline.db, data));
+                        const stub = sinon.stub(editRules, 'validateStoredDecimals');
+                        try {
+                            assert.strictEqual(await parse(baseline, { DECIMALS: value }), 'valid');
+                            assert.deepStrictEqual(snapshot(actual), snapshot(baseline), String(value));
+                        } finally { sinon.restore(); }
+                    }
+                });
+            }
         }
     }
 });
