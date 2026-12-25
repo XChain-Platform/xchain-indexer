@@ -18,6 +18,9 @@
 
 'use strict';
 
+const ACTIVATION_GATE =
+    'savepoint_cache_invalidation_activation.SAVEPOINT_CACHE_INVALIDATION_ACTIVATION';
+
 function read(cache, kind, name, includePending) {
     if(cache.committed[kind].has(name))
         return cache.committed[kind].get(name);
@@ -43,4 +46,11 @@ function clearPending(cache) {
     cache.pending.action.clear();
 }
 
-module.exports = { read, remember, promotePending, clearPending };
+function clearAll(cache) {
+    for(const lifetime of ['committed', 'pending']){
+        cache[lifetime].status.clear();
+        cache[lifetime].action.clear();
+    }
+}
+
+module.exports = { ACTIVATION_GATE, read, remember, promotePending, clearPending, clearAll };

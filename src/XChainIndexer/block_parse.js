@@ -24,6 +24,8 @@
 const fs           = require('fs');
 const protocolTime = require('../consensus/protocol_time.js');
 const stateCommitAct = require('../consensus/gates/state_commitment_gate.js');
+const gateRegistry = require('../consensus/gate_registry.js');
+const statusActionCache = require('../db/index_tables/status_action_cache.js');
 const { collapseOutputFanout } = require('../chain/output_fanout.js');
 const { getLogger } = require('../observability/index.js');
 
@@ -138,6 +140,16 @@ module.exports = {
         // id is first assigned (used by rollback to delete + deterministically
         // reassign ids on reorg, keeping wire ^<id> references fork-safe).
         this.indexerDb.blockIndex = blockToParse;
+        // A status or action first interned inside a savepoint below the invalidation
+        // rule can survive in the committed process cache after its row is rolled back.
+        // Drop both id dictionaries exactly at the rule boundary, before any pass can
+        // consume one. Replaying this height after a reorg crosses the boundary drops
+        // them again, while every block below it keeps its historical cache behavior.
+        const network = this.config['NETWORK'];
+        const coin = this.config['COIN'];
+        if(gateRegistry.activeAt(statusActionCache.ACTIVATION_GATE, network, coin, blockToParse, null) &&
+           !gateRegistry.activeAt(statusActionCache.ACTIVATION_GATE, network, coin, Number(blockToParse) - 1, null))
+            statusActionCache.clearAll(this.indexerDb._statusActionIdCache);
         // Mark that deterministic, block-stamped id assignment has begun. The
         // out-of-band createAddress/createTicker branch (NULL block_index, legacy
         // AUTO_INCREMENT) warns if it ever runs after this point, since an out-of-band

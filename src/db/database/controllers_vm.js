@@ -157,7 +157,7 @@ module.exports = {
         // to commit, so the in-memory countdown must be re-probed.
         if(typeof this.invalidateRecoveryPendingProbe === 'function') this.invalidateRecoveryPendingProbe();
         const invalidate = gateRegistry.activeAt(
-            'savepoint_cache_invalidation_activation.SAVEPOINT_CACHE_INVALIDATION_ACTIVATION',
+            statusActionCache.ACTIVATION_GATE,
             this.config && this.config.NETWORK, this.config && this.config.COIN, this.blockIndex, null);
         try {
             await this.transactionConnection.query('ROLLBACK TO SAVEPOINT ' + name);
