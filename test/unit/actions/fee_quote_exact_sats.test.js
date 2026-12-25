@@ -86,6 +86,7 @@ describe('requiredFeeSatsExact', function () {
         let util = makeUtil('BTC', FEE_DEST);
         // 9007199254740993.00000001 BTC = 900719925474099300000001 sats, not representable as a Number.
         util.quoteOracleFee = async () => ({ valid: true, expectedFee: '9007199254740993.00000001', belowDust: false });
+        util.findSettlementPriceGap = async () => null;
         const db = {
             apiView(){ return this; },
             getLatestBlockIndex: async () => 100,

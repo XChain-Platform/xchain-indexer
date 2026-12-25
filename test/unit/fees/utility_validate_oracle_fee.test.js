@@ -365,7 +365,7 @@ describe('Utility.validateOracleFee() - @regression @tier1', function () {
             const src  = require('../../helpers/api_source').readApiSource();
             const start = src.indexOf('async oraclefeequote(');
             assert.ok(start > 0, 'the oraclefeequote endpoint must exist');
-            const body = src.slice(start, start + 2000);
+            const body = src.slice(start, start + 3000);
             assert.ok(/quoteOracleFee\(/.test(body),
                 'oraclefeequote must delegate to utility.quoteOracleFee');
             assert.ok(!/computeOracleFee\(/.test(body),

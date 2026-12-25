@@ -53,6 +53,7 @@ describe('API time memo isolation @regression @tier1', function () {
                 quoteDb = quoteView;
                 return { valid: true, expectedFee: '0.5', belowDust: false };
             },
+            findSettlementPriceGap: async () => null,
             bcformat: (value, decimals) => Number(value).toFixed(decimals),
             bcmul: (left, right) => String(Number(left) * Number(right)),
         };

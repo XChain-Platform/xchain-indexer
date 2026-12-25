@@ -226,11 +226,16 @@ describe('JSON-RPC fee family: oraclefeequote @regression @tier1', function () {
 
     describe('oraclefeequote', function () {
         const util = {
+            findSettlementPriceGap: sinon.stub(),
             quoteOracleFee: sinon.stub(),
             bcformat: (v, d) => Number(v).toFixed(d),
             bcmul:    (a, b) => String(Number(a) * Number(b))
         };
-        beforeEach(function () { util.quoteOracleFee.reset(); });
+        beforeEach(function () {
+            util.findSettlementPriceGap.reset();
+            util.findSettlementPriceGap.resolves(null);
+            util.quoteOracleFee.reset();
+        });
 
         it('quotes at the tip time by default, in native and sats, from utility.quoteOracleFee', async function () {
             util.quoteOracleFee.resolves({ valid: true, expectedFee: '0.5', belowDust: false });
@@ -245,6 +250,48 @@ describe('JSON-RPC fee family: oraclefeequote @regression @tier1', function () {
             assert.strictEqual(ts, 1700000000);
             assert.deepStrictEqual(fields, { ORACLE_ADDRESS: 'D1', GIVE_COIN: 'BTC', GIVE_TICK: 'XCHAIN',
                                               FIAT_CODE: 'USD', GET_COIN: 'BTC', GIVE_ESCROW: '10' });
+            sinon.assert.calledOnce(util.findSettlementPriceGap);
+            assert.deepStrictEqual(util.findSettlementPriceGap.firstCall.args.slice(0, 3), [
+                { ORACLE_ADDRESS: 'D1', GIVE_COIN: 'BTC', GIVE_TICK: 'XCHAIN', FIAT: 'USD', GET_COIN: 'BTC' },
+                1700000000,
+                86400,
+            ]);
+        });
+
+        it('returns the network settlement verdict when its oracle price is stale', async function () {
+            util.quoteOracleFee.resolves({ valid: true, expectedFee: '0.5', belowDust: false });
+            const stalePriceError = 'invalid: ORACLE_ADDRESS (stale oracle price)';
+            util.findSettlementPriceGap.resolves(stalePriceError);
+            const rpc = buildFeesRpc({ indexer: indexerWithActions({}, util), ENABLE_DRYRUN: false });
+            assert.deepStrictEqual(await rpc.oraclefeequote({
+                oracleAddress: 'D1', giveTick: 'T', fiatCode: 'USD', giveEscrow: '10',
+            }), { valid: false, error: stalePriceError });
+        });
+
+        it('keeps the inclusive 24-hour edge and rejects 24h01, a year, no price and a future price', async function () {
+            const now = 1800000000;
+            const cases = [
+                ['fresh', now - 60, null, true],
+                ['23h59', now - 86340, null, true],
+                ['24h00', now - 86400, null, true],
+                ['24h01', now - 86460, 'invalid: ORACLE_ADDRESS (stale oracle price)', false],
+                ['a year', now - 31536000, 'invalid: ORACLE_ADDRESS (stale oracle price)', false],
+                ['no price', null, null, false],
+                ['price in the future', now + 1, null, false],
+            ];
+            const rpc = buildFeesRpc({ indexer: indexerWithActions({}, util), ENABLE_DRYRUN: false });
+            for(const [name, effectiveAt, gap, valid] of cases){
+                util.findSettlementPriceGap.resolves(gap);
+                util.quoteOracleFee.resolves(effectiveAt === null || effectiveAt > now
+                    ? { valid: false, error: 'invalid: ORACLE_ADDRESS (no effective oracle price)' }
+                    : { valid: true, expectedFee: '0.5', belowDust: false });
+                const result = await rpc.oraclefeequote({
+                    oracleAddress: 'D1', giveTick: 'T', fiatCode: 'USD', giveEscrow: '10', blockTime: now,
+                });
+                assert.strictEqual(result.valid, valid, name);
+                util.findSettlementPriceGap.resetHistory();
+                util.quoteOracleFee.resetHistory();
+            }
         });
 
         it('honours a caller-supplied blockTime, relays an invalid quote and the dust note', async function () {
