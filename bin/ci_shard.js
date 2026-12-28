@@ -37,6 +37,8 @@ const { spawn, spawnSync } = require('node:child_process');
 const MAIN_STEP = /^mocha\s/;
 const MAX_SHARDS = 16;
 const MAX_FILES_PER_SHARD = 100;
+// Files that time the CPU: each runs in a process of its own, after every shard has finished.
+const ALONE = ['test/unit/actions/deploy/host_limits_block.test.js'];
 
 /** @returns {{before: string[], main: string, after: string[]}|null} the ci chain around its one main mocha step. */
 function splitChain(ciScript) {
@@ -201,7 +203,12 @@ async function runMain(mainStep, cwd, env) {
   }
   const jobs = shardJobs(env, shards.length);
   console.log(`ci:shard: ${plan.files.length} files of \`${mainStep.slice(0, 60)}...\` in ${shards.length} shards (${jobs} at a time)`);
-  return (await runShards(shards, plan.args, env, spawn, jobs)) ? 0 : 1;
+  const alone = shards.flat().filter((file) => ALONE.includes(file));
+  const together = shards.map((shard) => shard.filter((file) => !ALONE.includes(file))).filter((shard) => shard.length);
+  const ok = await runShards(together, plan.args, env, spawn, jobs);
+  if (!alone.length) return ok ? 0 : 1;
+  console.log(`ci:shard: running by itself: ${alone.join(' ')}`);
+  return (await runShards([alone], plan.args, env)) && ok ? 0 : 1;
 }
 
 /** @returns {Promise<number>} the chain's exit status, stopping at the first red step as `&&` does. */
