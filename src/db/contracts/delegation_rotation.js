@@ -316,14 +316,14 @@ async function pendingReverts(db, spec, valid_id, block, mergedSlotQuery, consis
                         ${spec.table === 'contract_stakes' ? 't.deactivation_block' : 'NULL AS deactivation_block'},
                         ${claimSelect} AS foreign_claim_count
                  FROM ${spec.table} t
-                     JOIN contract_delegation_rotations f
+                     JOIN contract_delegation_rotations f FORCE INDEX (stake_row)
                        ON f.target_table=? AND f.stake_action_index=t.action_index
-                      AND f.block_index=(SELECT r.block_index FROM contract_delegation_rotations r
+                      AND f.block_index=(SELECT r.block_index FROM contract_delegation_rotations r FORCE INDEX (stake_row)
                           WHERE r.target_table=? AND r.stake_action_index=t.action_index
                           ORDER BY r.block_index ASC LIMIT 1)
                  WHERE ${status} ${spec.extra}
                    AND t.signing_pubkey_id <> f.prev_signing_pubkey_id
-                   AND NOT EXISTS (SELECT 1 FROM contract_delegation_rotations e
+                   AND NOT EXISTS (SELECT 1 FROM contract_delegation_rotations e FORCE INDEX (stake_row)
                        WHERE e.target_table = f.target_table
                          AND e.stake_action_index = f.stake_action_index
                          AND e.block_index = f.block_index

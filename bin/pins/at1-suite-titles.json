@@ -5050,26 +5050,6 @@
       "ANCHOR v3 fold reissue SOURCE author rejects a conflicting archive found under the DOGE SOURCE address",
       "ANCHOR v3 fold reissue SOURCE author retains the publisher pubkey lookup before activation"
     ],
-    "32cde664b904384b": [
-      "DELEGATE v1 rotation reaches all three lookup surfaces @regression @tier1 getActiveContractStakeByPubkey can aggregate one source only",
-      "DELEGATE v1 rotation reaches all three lookup surfaces @regression @tier1 getActiveContractStakeByPubkey resolves the stake under the rotated key",
-      "DELEGATE v1 rotation reaches all three lookup surfaces @regression @tier1 getContractStakeDataForVM lists the rotated pubkey as the staker",
-      "DELEGATE v1 rotation reaches all three lookup surfaces @regression @tier1 slashContractStake debits the rotated row (no zero-slashed no-op)",
-      "Database.materializeContractDelegations() @regression @tier1 counts deactivated foreign stake rows when stake ownership consistency is active",
-      "Database.materializeContractDelegations() @regression @tier1 does not revert while a delegation still governs the slot",
-      "Database.materializeContractDelegations() @regression @tier1 does nothing when the valid status id cannot be resolved",
-      "Database.materializeContractDelegations() @regression @tier1 includes pending-activation stake rows, so a top-up cannot resurface under the old key",
-      "Database.materializeContractDelegations() @regression @tier1 is a no-op once materialized (no rewrite, no journal row)",
-      "Database.materializeContractDelegations() @regression @tier1 keeps the live-row claim filter while stake ownership consistency is inactive",
-      "Database.materializeContractDelegations() @regression @tier1 picks the earliest journal row deterministically (block_index, then delegation_action_index)",
-      "Database.materializeContractDelegations() @regression @tier1 reverts a revoked rotation to the original key using the FIRST journal row",
-      "Database.materializeContractDelegations() @regression @tier1 rewrites the delegating source stake rows onto the delegated key and journals the old one",
-      "Database.materializeContractDelegations() @regression @tier1 rotates the still-slashable cooldown rows too, so a rotation cannot shield locked tokens",
-      "Database.materializeContractDelegations() @regression @tier1 selects only the LATEST matured un-revoked delegation per slot, so two live rotations cannot flip-flop",
-      "Database.materializeContractDelegations() @regression @tier1 skips the revert when another staker has claimed the original key",
-      "Utility.processContractDelegationMaterializations() flag-day gate @regression @tier1 does not touch the DB below the flag-day",
-      "Utility.processContractDelegationMaterializations() flag-day gate @regression @tier1 sweeps at/after the flag-day"
-    ],
     "32cfefdbcc379cfd": [
       "Airdrop @regression @tier2 format 0: single airdrop LIST_ACTION_INDEX invalid (type===false) \u2192 invalid",
       "Airdrop @regression @tier2 format 0: single airdrop MEMO with pipe character \u2192 invalid",
@@ -15521,6 +15501,18 @@
       "direct call-presence health floor reports null when a failed hub read can recover at any instant",
       "direct call-presence health floor reports null when forward-stamped content can satisfy the wait"
     ],
+    "9df72aeb69817944": [
+      "contract delegation slot bound on real MariaDB @regression @tier3 finds the first rotation of a stake by the stake row index whatever the statistics say",
+      "contract delegation slot bound on real MariaDB @regression @tier3 hands a revoked slot to the older delegation below the gate",
+      "contract delegation slot bound on real MariaDB @regression @tier3 keeps one live delegation per slot and flat per-block reads above the gate",
+      "contract delegation slot bound on real MariaDB @regression @tier3 keeps one live delegation when replacements share a block above the gate",
+      "contract delegation slot bound on real MariaDB @regression @tier3 lets stacked delegations grow the per-block reads below the gate",
+      "contract delegation slot bound on real MariaDB @regression @tier3 restores the original stake key when the live delegation is revoked above the gate",
+      "contract delegation slot bound writers on real MariaDB @regression @tier3 clears each new stamp on a reorg through the real rollback",
+      "contract delegation slot bound writers on real MariaDB @regression @tier3 collapses legacy slots once at a later activation height and a reorg undoes it",
+      "contract delegation slot bound writers on real MariaDB @regression @tier3 retires the delegation after the final unstake and keeps it through a partial one",
+      "contract delegation slot bound writers on real MariaDB @regression @tier3 returns the cooldown row to the original key on a revoke after the final unstake below the gate"
+    ],
     "9df80166549d3912": [
       "ATTEST hub-mirror response applier @regression @tier3 per-block cap (ATTEST_MAX_MIRROR_APPLIES_PER_BLOCK) applies the deferred rows at B+1, in the same order, with no stored state",
       "ATTEST hub-mirror response applier @regression @tier3 per-block cap (ATTEST_MAX_MIRROR_APPLIES_PER_BLOCK) is the admission cap's own per-block figure, so it never throttles a legal rate",
@@ -18157,6 +18149,27 @@
       "dispenser_fiat_pricing_activation: shared coin-payment tally @regression @tier1 armed, the recorded costs are the fills bought and never sum past the payment",
       "dispenser_fiat_pricing_activation: shared coin-payment tally @regression @tier1 armed, the two dispensers together credit the 155 fills the payment buys",
       "dispenser_fiat_pricing_activation: shared coin-payment tally @regression @tier1 unarmed, a sub-satoshi first fill drains nothing and the payment buys 156 (the replay case)"
+    ],
+    "b7aa5bc7ff68c8ba": [
+      "DELEGATE v1 rotation reaches all three lookup surfaces @regression @tier1 getActiveContractStakeByPubkey can aggregate one source only",
+      "DELEGATE v1 rotation reaches all three lookup surfaces @regression @tier1 getActiveContractStakeByPubkey resolves the stake under the rotated key",
+      "DELEGATE v1 rotation reaches all three lookup surfaces @regression @tier1 getContractStakeDataForVM lists the rotated pubkey as the staker",
+      "DELEGATE v1 rotation reaches all three lookup surfaces @regression @tier1 slashContractStake debits the rotated row (no zero-slashed no-op)",
+      "Database.materializeContractDelegations() @regression @tier1 counts deactivated foreign stake rows when stake ownership consistency is active",
+      "Database.materializeContractDelegations() @regression @tier1 does not revert while a delegation still governs the slot",
+      "Database.materializeContractDelegations() @regression @tier1 does nothing when the valid status id cannot be resolved",
+      "Database.materializeContractDelegations() @regression @tier1 includes pending-activation stake rows, so a top-up cannot resurface under the old key",
+      "Database.materializeContractDelegations() @regression @tier1 is a no-op once materialized (no rewrite, no journal row)",
+      "Database.materializeContractDelegations() @regression @tier1 keeps the live-row claim filter while stake ownership consistency is inactive",
+      "Database.materializeContractDelegations() @regression @tier1 names the stake row index in every rotation read of the revert selects",
+      "Database.materializeContractDelegations() @regression @tier1 picks the earliest journal row deterministically (block_index, then delegation_action_index)",
+      "Database.materializeContractDelegations() @regression @tier1 reverts a revoked rotation to the original key using the FIRST journal row",
+      "Database.materializeContractDelegations() @regression @tier1 rewrites the delegating source stake rows onto the delegated key and journals the old one",
+      "Database.materializeContractDelegations() @regression @tier1 rotates the still-slashable cooldown rows too, so a rotation cannot shield locked tokens",
+      "Database.materializeContractDelegations() @regression @tier1 selects only the LATEST matured un-revoked delegation per slot, so two live rotations cannot flip-flop",
+      "Database.materializeContractDelegations() @regression @tier1 skips the revert when another staker has claimed the original key",
+      "Utility.processContractDelegationMaterializations() flag-day gate @regression @tier1 does not touch the DB below the flag-day",
+      "Utility.processContractDelegationMaterializations() flag-day gate @regression @tier1 sweeps at/after the flag-day"
     ],
     "b7b23e989bc73b5e": [
       "push_generation stamping on hub-pinned federation reads (item 2367) @regression getcrosschaincall reads the generation BEFORE the rows (HUB-RETRACT-1 ordering)",
@@ -24604,7 +24617,7 @@
   "scripts": {
     "test": {
       "fileCount": 1982,
-      "titleCount": 18998,
+      "titleCount": 18999,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/body_parse_after_limiter.test.js": "a3333fb64c0bae72",
@@ -25847,7 +25860,7 @@
         "test/unit/db/sql_no_timestamp_columns.test.js": "8e2cf44bb819cf2a",
         "test/unit/db/sql_quote_backslash_escapes.test.js": "c8655466e49bee5a",
         "test/unit/db/stakes/db_contract_delegation_held_key_gate_off.test.js": "7e9e0954be3bb895",
-        "test/unit/db/stakes/db_contract_delegation_materialize.test.js": "32cde664b904384b",
+        "test/unit/db/stakes/db_contract_delegation_materialize.test.js": "b7aa5bc7ff68c8ba",
         "test/unit/db/stakes/db_contract_stake_refund_precision.test.js": "ebee9ed4a6d4955f",
         "test/unit/db/stakes/db_contract_stake_rotation_origin.test.js": "5e93fa420238108c",
         "test/unit/db/stakes/db_get_poll_results_for_vm_tick.test.js": "d8b5e860c7d126cc",
@@ -27017,7 +27030,7 @@
     },
     "test:regression": {
       "fileCount": 1523,
-      "titleCount": 14976,
+      "titleCount": 14978,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -27033,7 +27046,7 @@
         "test/integration/order_coinpay_transition_db.test.js": "7587cc780e01076e",
         "test/integration/scenarios/29_contract_meta_flag_day_replay.test.js": "71cab2563defad19",
         "test/integration/scenarios/contract_delegation_materialization_differential.test.js": "3b5f5b74fafdccb5",
-        "test/integration/scenarios/contract_delegation_slot_bound.test.js": "dca8ff905dcb4b00",
+        "test/integration/scenarios/contract_delegation_slot_bound.test.js": "9df72aeb69817944",
         "test/integration/scenarios/contract_unstake_rotation_reorg.test.js": "225195122cf06515",
         "test/integration/scenarios/controller_stake/17_slash_equivocation.test.js": "777803f5fbe4f02a",
         "test/integration/scenarios/controller_stake/24_slash_mid_cooldown_double_count.test.js": "85e3f0663abbdf76",
@@ -27991,7 +28004,7 @@
         "test/unit/db/sql_no_timestamp_columns.test.js": "8e2cf44bb819cf2a",
         "test/unit/db/sql_quote_backslash_escapes.test.js": "c8655466e49bee5a",
         "test/unit/db/stakes/db_contract_delegation_held_key_gate_off.test.js": "7e9e0954be3bb895",
-        "test/unit/db/stakes/db_contract_delegation_materialize.test.js": "32cde664b904384b",
+        "test/unit/db/stakes/db_contract_delegation_materialize.test.js": "b7aa5bc7ff68c8ba",
         "test/unit/db/stakes/db_contract_stake_refund_precision.test.js": "ebee9ed4a6d4955f",
         "test/unit/db/stakes/db_contract_stake_rotation_origin.test.js": "5e93fa420238108c",
         "test/unit/db/stakes/db_get_poll_results_for_vm_tick.test.js": "d8b5e860c7d126cc",
@@ -28546,7 +28559,7 @@
     },
     "test:regression:fast": {
       "fileCount": 890,
-      "titleCount": 8812,
+      "titleCount": 8813,
       "files": {
         "test/regression/api/batch_element_rate_limit.test.js": "4a3f7ade1919ab66",
         "test/regression/api/keyed_rate_limit.test.js": "8d50dfc49476e446",
@@ -29048,7 +29061,7 @@
         "test/unit/db/sql_datetime_bridge_policy.test.js": "36a9ac63e8e4ebc7",
         "test/unit/db/sql_quote_backslash_escapes.test.js": "c8655466e49bee5a",
         "test/unit/db/stakes/db_contract_delegation_held_key_gate_off.test.js": "7e9e0954be3bb895",
-        "test/unit/db/stakes/db_contract_delegation_materialize.test.js": "32cde664b904384b",
+        "test/unit/db/stakes/db_contract_delegation_materialize.test.js": "b7aa5bc7ff68c8ba",
         "test/unit/db/stakes/db_contract_stake_refund_precision.test.js": "ebee9ed4a6d4955f",
         "test/unit/db/stakes/db_contract_stake_rotation_origin.test.js": "5e93fa420238108c",
         "test/unit/db/stakes/db_get_poll_results_for_vm_tick.test.js": "d8b5e860c7d126cc",
@@ -29442,7 +29455,7 @@
     },
     "test:regression:full": {
       "fileCount": 1523,
-      "titleCount": 14976,
+      "titleCount": 14978,
       "files": {
         "test/boundary/utxo_tracker_heights.test.js": "cc69dc79f84383cb",
         "test/chaos/suites/block_resilience.test.js": "c4308b650669ed74",
@@ -29458,7 +29471,7 @@
         "test/integration/order_coinpay_transition_db.test.js": "7587cc780e01076e",
         "test/integration/scenarios/29_contract_meta_flag_day_replay.test.js": "71cab2563defad19",
         "test/integration/scenarios/contract_delegation_materialization_differential.test.js": "3b5f5b74fafdccb5",
-        "test/integration/scenarios/contract_delegation_slot_bound.test.js": "dca8ff905dcb4b00",
+        "test/integration/scenarios/contract_delegation_slot_bound.test.js": "9df72aeb69817944",
         "test/integration/scenarios/contract_unstake_rotation_reorg.test.js": "225195122cf06515",
         "test/integration/scenarios/controller_stake/17_slash_equivocation.test.js": "777803f5fbe4f02a",
         "test/integration/scenarios/controller_stake/24_slash_mid_cooldown_double_count.test.js": "85e3f0663abbdf76",
@@ -30416,7 +30429,7 @@
         "test/unit/db/sql_no_timestamp_columns.test.js": "8e2cf44bb819cf2a",
         "test/unit/db/sql_quote_backslash_escapes.test.js": "c8655466e49bee5a",
         "test/unit/db/stakes/db_contract_delegation_held_key_gate_off.test.js": "7e9e0954be3bb895",
-        "test/unit/db/stakes/db_contract_delegation_materialize.test.js": "32cde664b904384b",
+        "test/unit/db/stakes/db_contract_delegation_materialize.test.js": "b7aa5bc7ff68c8ba",
         "test/unit/db/stakes/db_contract_stake_refund_precision.test.js": "ebee9ed4a6d4955f",
         "test/unit/db/stakes/db_contract_stake_rotation_origin.test.js": "5e93fa420238108c",
         "test/unit/db/stakes/db_get_poll_results_for_vm_tick.test.js": "d8b5e860c7d126cc",
