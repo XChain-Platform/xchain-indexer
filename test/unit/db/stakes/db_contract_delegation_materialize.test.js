@@ -274,6 +274,18 @@ describe('Database.materializeContractDelegations() @regression @tier1', functio
         assert.ok(!/\b[ref]\.id\b/.test(sel.sql), 'never keyed on the AUTO_INCREMENT id');
     });
 
+    it('names the stake row index in every rotation read of the revert selects', async function () {
+        const db = makeDb();
+        const writes = wire(db, { governing: [], rotations: [] });
+        await db.materializeContractDelegations(400);
+
+        const selects = writes.filter(w => /AS original_pubkey_id/.test(w.sql));
+        assert.strictEqual(selects.length, 2, 'one select per stake table');
+        for (const sel of selects) for (const alias of ['f', 'r', 'e'])
+            assert.ok(sel.sql.includes(`contract_delegation_rotations ${alias} FORCE INDEX (stake_row)`),
+                `${alias} reads by stake_row`);
+    });
+
     it('does nothing when the valid status id cannot be resolved', async function () {
         const db = makeDb();
         db.getStatusId.restore();

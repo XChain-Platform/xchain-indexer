@@ -196,6 +196,24 @@ describe('contract delegation slot bound on real MariaDB @regression @tier3', fu
             `${name} reads ${reads[512][i]} at 512 revoked against ${reads[32][i]} at 32`));
     });
 
+    it('finds the first rotation of a stake by the stake row index whatever the statistics say', async function () {
+        await clear();
+        await q('ANALYZE TABLE ' + MEASURE_TABLES.join(',')); // statistics of empty tables
+        const last = await stackSlot(db, 32, true);
+        const selects = [], doQuery = db.doQuery;
+        db.doQuery = async (sql, args) => {
+            if (/AS original_pubkey_id/.test(sql)) selects.push([sql, args]);
+            return doQuery(sql, args);
+        };
+        try { await db.materializeContractDelegations(last + 3); } finally { db.doQuery = doQuery; }
+        assert.strictEqual(selects.length, 2, 'one select per stake table');
+        for (const [sql, args] of selects) {
+            const plan = await q('EXPLAIN ' + sql, args);
+            for (const alias of ['f', 'r', 'e']) assert.strictEqual(
+                plan.find(row => row.table === alias).key, 'stake_row', alias + ' reads by stake_row');
+        }
+    });
+
     it('hands a revoked slot to the older delegation below the gate', async function () {
         const last = await stackSlot(db, 4, false);
         await db.deactivateContractDelegation(last + 1 + DELAY, 42, 1004, 1, VALID);
