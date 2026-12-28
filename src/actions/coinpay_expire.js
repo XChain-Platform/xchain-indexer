@@ -1,6 +1,7 @@
 const { getLogger } = require('../observability/index.js');
 const { logField } = require('../util/log_field.js');
 const ownershipEscrow = require('../consensus/ownership_escrow_gate.js');
+const residualRefund = require('../consensus/order_residual_refund_gate.js');
 const { isSweepTickAllowed } = require('./sweep/tick_policy.js');
 /*********************************************************************
  *
@@ -20,8 +21,8 @@ const { isSweepTickAllowed } = require('./sweep/tick_policy.js');
  *
  * This action processes COINPay obligations that have expired.
  * When a COINPay obligation expires:
- *   - Escrowed tokens are released back to the seller's order
- *   - The coin-offering party's order is cancelled
+ *   - The match's escrowed tokens return to the seller's address
+ *   - The coin-offering party's order stays open for any unmatched rest
  *   - The ORDER_MATCH status is set to 'expired'
  *   - If the seller's order was in 'cancelling' or 'expiring' state
  *     and has no remaining pending obligations, it is finalized
@@ -74,7 +75,7 @@ class Coinpay_Expire {
         let roles = await this.resolveOrderRoles(data, obligationInfo, giveOrderInfo, getOrderInfo);
         if(!roles)
             return;
-        let sellerOrder = roles.sellerOrder;
+        let { sellerOrder, coinOrder } = roles;
 
         let releaseAmount = await this.deriveReleaseAmount(data, obligationInfo, sellerOrder);
 
@@ -90,7 +91,7 @@ class Coinpay_Expire {
         if(!holdOwnership)
             await this.releaseSellerEscrow(data, sellerOrder, sweepDest, releaseAmount, credits, escrows);
 
-        await this.settleExpire(data, obligationInfo, sellerOrder, sweepDest,
+        await this.settleExpire(data, obligationInfo, sellerOrder, coinOrder, sweepDest,
             credits, debits, escrows, holdOwnership);
     }
 
@@ -206,7 +207,7 @@ class Coinpay_Expire {
 
     // Record the expiry, move the match and obligation to 'expired', finalize the seller's
     // order when nothing is still pending on it, and apply the resulting ledger changes
-    async settleExpire(data, obligationInfo, sellerOrder, sweepDest, credits, debits, escrows, holdOwnership){
+    async settleExpire(data, obligationInfo, sellerOrder, coinOrder, sweepDest, credits, debits, escrows, holdOwnership){
 
         // Create record in the coinpay_expires table
         await this.indexerDb.createCoinpayExpire(data['ACTION_INDEX'], obligationInfo['ACTION_INDEX'], data['STATUS']);
@@ -254,6 +255,16 @@ class Coinpay_Expire {
                     escrows.push([sellerOrder['GIVE_TICK'], this.util.bcsub(0, sellerOrder['GIVE_REMAINING'], 64), sellerOrder['SOURCE']]);
                     credits.push([sellerOrder['GIVE_TICK'],  sellerOrder['GIVE_REMAINING'], refundTo]);
                 }
+            }
+        }
+
+        // Finalize a transitional native-coin offer after its last obligation.
+        if(residualRefund.active(this.config, data) &&
+           (coinOrder['ORDER_STATUS'] == 'cancelling' || coinOrder['ORDER_STATUS'] == 'expiring')){
+            let pendingObligations = await this.indexerDb.getPendingCoinpayObligationsByOrder(coinOrder['ACTION_INDEX']);
+            if(pendingObligations.length == 0){
+                let finalStatus = coinOrder['ORDER_STATUS'] == 'cancelling' ? 'cancelled' : 'expired';
+                await this.indexerDb.createOrderStatus(data['ACTION_INDEX'], coinOrder['ACTION_INDEX'], finalStatus);
             }
         }
 

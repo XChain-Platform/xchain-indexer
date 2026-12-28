@@ -147,8 +147,8 @@ describe('VM oracle preload causality gate (getOracleDataForVM) @regression @tie
                 'armed: the round finalized after this block is gone from getPriceAtRound()');
         });
 
-        it('ARMED arm (LTC regtest, genesis-active): the future round is gone from every view', async function(){
-            const db  = dbFor('regtest', 'LTC');
+        it('ARMED arm (LTC mainnet before contract launch): the future round is gone from every view', async function(){
+            const db  = dbFor('mainnet', 'LTC');
             const out = await db.getOracleDataForVM(3154250, BLOCK_TIME, 0);
 
             assert.strictEqual(out.prices['BTC/USD'].roundNumber, 1,
@@ -162,7 +162,7 @@ describe('VM oracle preload causality gate (getOracleDataForVM) @regression @tie
         });
 
         it('the age a future row produces is never negative once the bound is armed', async function(){
-            const db  = dbFor('regtest', 'LTC');
+            const db  = dbFor('mainnet', 'LTC');
             const out = await db.getOracleDataForVM(3154250, BLOCK_TIME, 60);
             // maxAge is 60s and round 1 is 300s old, so the tip is stale rather than
             // future-dated; the negative-age case cannot arise because the row that
@@ -177,7 +177,7 @@ describe('VM oracle preload causality gate (getOracleDataForVM) @regression @tie
     blockCountAge();
     describe('behaviour: does the preload admit a round finalized after the block', function(){
         it('BTC is unchanged: the exact height cap already excludes the later round', async function(){
-            const db  = dbFor('regtest', 'BTC');
+            const db  = dbFor('mainnet', 'BTC');
             // Reference chain: blockIndex IS a BTC height, so 961005 sits between the
             // two anchors and the height cap does the work with no time bound at all.
             const out = await db.getOracleDataForVM(961005, BLOCK_TIME, 0);
@@ -196,7 +196,7 @@ describe('VM oracle preload causality gate (getOracleDataForVM) @regression @tie
     describe('gate: which SQL each of the four reads emits', function(){
 
         it('armed: ALL FOUR reads carry the time bound, with the block time bound to it', async function(){
-            const db = dbFor('regtest', 'DOGE');
+            const db = dbFor('mainnet', 'DOGE');
             await db.getOracleDataForVM(6319000, BLOCK_TIME, 0);
 
             for(const which of Object.keys(READS)){
@@ -209,7 +209,7 @@ describe('VM oracle preload causality gate (getOracleDataForVM) @regression @tie
         });
 
         it('armed: the height cap is kept alongside the time bound, never swapped out', async function(){
-            const db = dbFor('regtest', 'DOGE');
+            const db = dbFor('mainnet', 'DOGE');
             await db.getOracleDataForVM(6319000, BLOCK_TIME, 0);
 
             for(const which of ['latest', 'window', 'rounds'])
@@ -218,7 +218,7 @@ describe('VM oracle preload causality gate (getOracleDataForVM) @regression @tie
         });
 
         it('an unusable block time falls back to the height-capped path', async function(){
-            const db = dbFor('regtest', 'LTC');
+            const db = dbFor('mainnet', 'LTC');
             await db.getOracleDataForVM(3154250, 'not-a-time', 0);
             for(const which of Object.keys(READS))
                 assert.doesNotMatch(callFor(db, which).query, /block_timestamp <= \?/,

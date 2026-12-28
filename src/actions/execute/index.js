@@ -81,6 +81,7 @@ const settle          = require('./settle.js');
 const controllerGuard = require('./controller_guard.js');
 const emissionRouter  = require('./emission.js');
 const actionParams    = require('./action_params.js');
+const contractWork    = require('../../consensus/contract_work_limit.js');
 
 class Execute {
 
@@ -157,8 +158,13 @@ class Execute {
         await validate.validateExecute.call(this, ctx, params);
         await fees.chargeGasFee.call(this, ctx, LIMITS);
         await validate.validateSourceAwake.call(this, ctx);
+        ctx.workTicket = contractWork.beginRootRun(this, ctx.data);
+        if(!ctx.error && ctx.contractInfo && !contractWork.ticketAdmitted(this, ctx.workTicket))
+            ctx.error = contractWork.BLOCK_LIMIT_STATUS;
         await runVm.runVmExecution.call(this, ctx, LIMITS);
         await settle.settleExecution.call(this, ctx);
+        if(ctx.vmRan)
+            contractWork.finishRootRun(this, ctx.data, ctx.workTicket, ctx.gasBilled);
     }
 
     /*****************************************************************

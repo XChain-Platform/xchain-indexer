@@ -315,6 +315,18 @@ describe('Database.getAddressEscrows() @regression @tier1', function () {
         assert.strictEqual(dq.callCount, 3);
     });
 
+    it('sweep scan excludes completed orders with residual escrow', async function () {
+        const db = makeDb();
+        sinon.stub(db, 'createAddress').resolves(1);
+        const dq = sinon.stub(db, 'doQuery').resolves([]);
+
+        await db.getAddressEscrows('addr1');
+
+        const orderSql = dq.firstCall.args[0];
+        assert.ok(orderSql.includes("s2.status='open'"));
+        assert.ok(!orderSql.includes("s2.status='complete'"));
+    });
+
     it('collects order and swap escrows', async function () {
         const db = makeDb();
         sinon.stub(db, 'createAddress').resolves(1);

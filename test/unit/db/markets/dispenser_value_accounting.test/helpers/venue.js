@@ -77,43 +77,158 @@ function dispenserRow(extra){
 function makeVenue(opts){
     opts = opts || {};
     let util  = makeUtil();
-    let calls = { created: [], gateQueries: [] };
-    // The ledger write must not depend on the balance-writing plumbing.
-    util.processTransactionLedgerChanges = async () => {};
+    let calls = { created: [], gateQueries: [], matchReads: 0, matchRawWidths: [],
+        pageWidths: [], detailReads: 0,
+        bulkWrites: 0, mappingBatches: 0, balanceWrites: 0, closes: [],
+        events: [], tables: {
+            actions: [], dispenses: [], credits: [], debits: [], escrows: [],
+            balances: [], mappings: [], dispenserStatuses: []
+        } };
+    const clone = value => JSON.parse(JSON.stringify(value));
+    const recordAction = (actionIndex, data) => {
+        let row = {
+            ACTION_INDEX: actionIndex,
+            ACTION: data['ACTION'],
+            BLOCK_INDEX: data['BLOCK_INDEX'],
+            TX_INDEX: data['TX_INDEX'],
+            SOURCE: data['SOURCE'] || null,
+        };
+        calls.tables.actions.push(row);
+        calls.events.push(['action', clone(row)]);
+        return actionIndex;
+    };
+    const recordMappings = (dispense, dispenser) => {
+        let rows = [
+            ['tick', dispense['GIVE_TICK']],
+            ['tick', dispense['GET_TICK']],
+            ['address', dispense['DESTINATION']],
+            ['address', dispenser['GET_ADDRESS']],
+        ].map(([type, value]) => ({ ACTION_INDEX: dispense['ACTION_INDEX'], TYPE: type, VALUE: value }));
+        calls.tables.mappings.push(...rows);
+        calls.events.push(['mappings', clone(rows)]);
+    };
+    util.processTransactionLedgerChanges = async (db, dispense, credits, debits, escrows) => {
+        for(let [name, rows] of [['credits', credits], ['debits', debits], ['escrows', escrows]]){
+            let complete = rows.map(row => ({ ACTION_INDEX: dispense['ACTION_INDEX'], ROW: clone(row) }));
+            calls.tables[name].push(...complete);
+            if(complete.length) calls.events.push([name, clone(complete)]);
+        }
+    };
+    if(opts.oracleMatch) util.reverseOraclePriceMatch = async () => clone(opts.oracleMatch);
     let ids = opts.dispenserIds || [500];
+    let simulateMatching = Array.isArray(opts.rawCandidates);
+    let rawCandidates = opts.rawCandidates || ids.map(id => {
+        let details = Object.assign({}, opts.dispenser || {},
+            opts.dispenserForId ? opts.dispenserForId(id) : {});
+        return {
+            id,
+            getAmount: details.GET_AMOUNT === undefined ? '1' : details.GET_AMOUNT,
+            fiat: details.FIAT !== undefined && details.FIAT !== null,
+        };
+    });
+    let nextActionIndex = opts.counterStart || 42;
     let indexerDb = {
-        findMatchingDispensers:      async () => ids.slice(),
+        findMatchingDispensers:      async (data, options) => {
+            calls.matchReads++;
+            let rows = rawCandidates.filter(row => row.matches !== false);
+            if(options && Object.prototype.hasOwnProperty.call(options, 'afterActionIndex')){
+                let start = rows.findIndex(row => row.id > options.afterActionIndex);
+                rows = start < 0 ? [] : rows.slice(start, start + options.limit);
+            } else if(options && Number.isSafeInteger(options.rawLimit)){
+                rows = rows.slice(0, options.rawLimit);
+            }
+            calls.matchRawWidths.push(rows.length);
+            let matches = (simulateMatching ? rows.filter(row => row.fiat === true ||
+                util.bcgte(data['COIN_AMOUNT'], row.getAmount || '1')) : rows).map(row => row.id);
+            Object.defineProperty(matches, 'rawCandidateCount', { value: rows.length });
+            return matches;
+        },
         // A FRESH row per id, so nothing but the value accounting can stop a later
         // dispenser in the loop (the persisted escrow decrement is out of scope here).
-        getDispenserInfo:            async (coin, action_index) =>
-                                        dispenserRow(Object.assign({ ACTION_INDEX: action_index },
-                                                                   opts.dispenser || {})),
+        getDispenserInfo:            async (coin, action_index) => {
+                                        calls.detailReads++;
+                                        return dispenserRow(Object.assign({ ACTION_INDEX: action_index },
+                                            opts.dispenserForId ? opts.dispenserForId(action_index) : (opts.dispenser || {})));
+                                    },
         getClosedDispenserAtAddress: async () => null,
         deleteActionIndex:           async () => {},
-        createActionIndex:           async () => 42,
+        createActionIndex:           async data => recordAction(nextActionIndex++, data),
         getTokenInfo:                async () => null,
         getList:                     async () => [],
-        createDispense:              async (d) => { calls.created.push(Object.assign({}, d)); },
-        updateBalances:              async () => {},
+        createDispense:              async (d) => {
+                                        if(typeof opts.onWrite === 'function') opts.onWrite(d);
+                                        let row = clone(d);
+                                        calls.created.push(row);
+                                        calls.tables.dispenses.push(row);
+                                        calls.events.push(['dispense', clone(row)]);
+                                    },
+        updateBalances:              async addresses => {
+                                        let rows = (addresses || []).map(address => ({ ADDRESS: address }));
+                                        calls.balanceWrites++;
+                                        calls.tables.balances.push(...rows);
+                                        calls.events.push(['balances', clone(rows)]);
+                                    },
         getDispenserDispenseCount:   async () => 0,
         getOraclePricesInTimeRange:  async () => opts.oraclePrices || [],
         getPricesInTimeRange:        async () => opts.snapshots    || []
     };
+    if(opts.bulk !== false){
+        indexerDb.getDispenserInfoPage = async (coin, pageIds) => {
+            calls.pageWidths.push(pageIds.length);
+            return new Map(pageIds.map(actionIndex => [actionIndex,
+                dispenserRow(Object.assign({ ACTION_INDEX: actionIndex },
+                    opts.dispenserForId ? opts.dispenserForId(actionIndex) : (opts.dispenser || {})))]));
+        };
+    }
+    if(opts.bulkWrites === true){
+        indexerDb.createActionIndexes = async (data, count) =>
+            Array.from({ length: count }, () => recordAction(nextActionIndex++, data));
+        indexerDb.createDispenses = async rows => {
+            if(typeof opts.onBulkWrite === 'function') opts.onBulkWrite(rows);
+            calls.bulkWrites++;
+            for(let source of rows){
+                let row = clone(source);
+                calls.created.push(row);
+                calls.tables.dispenses.push(row);
+            }
+            calls.events.push(['dispenses', clone(rows)]);
+        };
+        indexerDb.createDispenseMappings = async (rows, dispenserInfo) => {
+            calls.mappingBatches++;
+            for(let row of rows) recordMappings(row, dispenserInfo[row['DISPENSER_ACTION_INDEX']]);
+        };
+    }
     let actions = {
         config:          util.config,
         decoderDb:       {},
         indexerDb:       indexerDb,
         util:            util,
-        mapper:          { createMappings: async () => {} },
+        mapper:          { createMappings: async dispense => {
+            let dispenser = dispenserRow(Object.assign({ ACTION_INDEX: dispense['DISPENSER_ACTION_INDEX'] },
+                opts.dispenserForId ? opts.dispenserForId(dispense['DISPENSER_ACTION_INDEX']) : (opts.dispenser || {})));
+            recordMappings(dispense, dispenser);
+        } },
         protocolChanges: {
             isEnabled: async (name) => {
                 calls.gateQueries.push(name);
+                if(typeof opts.gatesEnabled === 'boolean') return opts.gatesEnabled;
                 if(name === 'BATCH_ISSUANCE_LIMITS')
                     return opts.limits !== false;
                 return true;
             }
         },
-        processAction: async () => {}
+        processAction: async (action, params, data) => {
+            let actionIndex = recordAction(nextActionIndex++, data);
+            let close = Object.assign({ ACTION_INDEX: actionIndex }, clone(data));
+            calls.closes.push(close);
+            calls.tables.dispenserStatuses.push({
+                ACTION_INDEX: actionIndex,
+                DISPENSER_ACTION_INDEX: data['DISPENSER_ACTION_INDEX'],
+                STATUS: data['DISPENSER_STATUS'],
+            });
+            calls.events.push(['dispenserStatus', clone(calls.tables.dispenserStatuses.at(-1))]);
+            if(opts.closeFails === data['DISPENSER_ACTION_INDEX']) throw new Error('synthetic close failed');
+        }
     };
     return { dispense: new Dispense(actions), calls: calls, util: util, actions: actions };
 }

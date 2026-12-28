@@ -156,7 +156,7 @@ class Bet {
         // the other formats read it off the feed row below)
         let tokenInfo = false;
         if(format==0 && !this.util.isNull(data['TICK']))
-            tokenInfo = await this.indexerDb.getTokenInfo(data['TICK'], data['BLOCK_INDEX'], data['ACTION_INDEX']);
+            tokenInfo = await this.indexerDb.getTokenInfo(data['TICK'], data['BLOCK_INDEX'], data['ACTION_INDEX'], { supply: false });
 
         // Get information on the feed by its action_index (cancel / place / resolve / edit)
         let feedInfo = false;
@@ -167,7 +167,7 @@ class Bet {
         // settlement floors at its DECIMALS)
         let feedTokenInfo = false;
         if(feedInfo && format!=4)
-            feedTokenInfo = await this.indexerDb.getTokenInfo(feedInfo['TICK'], data['BLOCK_INDEX'], data['ACTION_INDEX']);
+            feedTokenInfo = await this.indexerDb.getTokenInfo(feedInfo['TICK'], data['BLOCK_INDEX'], data['ACTION_INDEX'], { supply: false });
 
         // Get source address balances and preferences
         let balances    = await this.indexerDb.getAddressBalances(data['SOURCE'], null, data['BLOCK_INDEX'], data['ACTION_INDEX']);

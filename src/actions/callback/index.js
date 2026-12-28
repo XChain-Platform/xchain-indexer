@@ -113,8 +113,8 @@ class Callback {
         let callback = Object.assign({}, data);
 
         // Get information on token and callback token
-        let tokenInfo         = await this.indexerDb.getTokenInfo(data['TICK'], data['BLOCK_INDEX'], data['ACTION_INDEX']);
-        let callbackTokenInfo = (tokenInfo) ? await this.indexerDb.getTokenInfo(tokenInfo['CALLBACK_TICK'], data['BLOCK_INDEX'], data['ACTION_INDEX']) : null;
+        let tokenInfo         = await this.indexerDb.getTokenInfo(data['TICK'], data['BLOCK_INDEX'], data['ACTION_INDEX'], { supply: false });
+        let callbackTokenInfo = (tokenInfo) ? await this.indexerDb.getTokenInfo(tokenInfo['CALLBACK_TICK'], data['BLOCK_INDEX'], data['ACTION_INDEX'], { supply: false }) : null;
 
         // Get source address balances and preferences, as well as TICK holders list
         let balances    = await this.indexerDb.getAddressBalances(data['SOURCE'], null, data['BLOCK_INDEX'], data['ACTION_INDEX']);

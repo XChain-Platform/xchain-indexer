@@ -106,7 +106,7 @@ describe('account full-control gate through the activation table', function () {
     }
 
     it('is boundary-exact at the v1.0.13 instants and on from regtest genesis', async function () {
-        for(const [network, instant] of Object.entries({ mainnet: 1798588800, testnet: 1798372800 })){
+        for(const [network, instant] of Object.entries({ mainnet: 1798632000, testnet: 1798520400 })){
             assert.strictEqual(await activeAt(network, 1), false, network + ' at genesis');
             assert.strictEqual(await activeAt(network, instant - 1), false, network + ' below');
             assert.strictEqual(await activeAt(network, instant), true, network + ' at');

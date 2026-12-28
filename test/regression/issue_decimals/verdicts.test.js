@@ -76,7 +76,7 @@ describe('ISSUE decimal storage final verdict preservation @regression @tier1', 
             .map(match => [match[1], require(issueRoot + match[2])]));
         const rules = [...source.matchAll(/(\w+)\.(\w+)\.call\(this, ctx\)/g)]
             .filter(match => /^(validate|count|price)/.test(match[2]) && match[2] !== 'validateStoredDecimals');
-        assert.strictEqual(rules.length, 23, 'the preceding rule selection must be complete');
+        assert.strictEqual(rules.length, 24, 'the preceding rule selection must be complete');
         for(const [, part, name] of rules){
             const marker = 'invalid: prior ' + name;
             const rulesPart = imports.get(part);

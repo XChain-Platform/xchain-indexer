@@ -34,8 +34,8 @@ const KEY    = 'vote_decide_horizon_activation.VOTE_DECIDE_HORIZON_ACTIVATION';
 const BLOCK  = 100;
 const LIMITS = { BTC: 12960, LTC: 51840, DOGE: 129600 };
 const PUBLIC_GATES = {
-    mainnet: { BTC: 982200, LTC: 3238700, DOGE: 6519700 },
-    testnet: { BTC: 168720, LTC: 5175540, DOGE: 68215100 },
+    mainnet: { BTC: 982272, LTC: 3238988, DOGE: 6520420 },
+    testnet: { BTC: 169121, LTC: 5206175, DOGE: 68219171 },
 };
 const LAST   = BLOCK + LIMITS.BTC;
 const verdict = (coin) => 'invalid: END_BLOCK (more than ' + LIMITS[coin] + ' blocks ahead with DECIDE_THRESHOLD)';

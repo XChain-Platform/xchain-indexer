@@ -268,6 +268,7 @@ class Issue {
         await fees.validateFeePayment.call(this, ctx);
 
         // The last verdicts: values the tokens row of a valid ISSUE can store.
+        controllerBinding.validateStoredController.call(this, ctx);
         editRules.validateStoredCallbackBlock.call(this, ctx);
         editRules.validateStoredMintWindow.call(this, ctx);
         editRules.validateStoredDecimals.call(this, ctx);

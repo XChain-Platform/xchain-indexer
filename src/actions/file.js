@@ -292,7 +292,7 @@ class File {
             // Only the issuer of GATE_TICKER may publish gated files for it.
             // Prevents third parties from gating spam content to popular tickers.
             if(!error){
-                let tokenInfo = await this.indexerDb.getTokenInfo(data['GATE_TICKER'], data['BLOCK_INDEX'], data['ACTION_INDEX']);
+                let tokenInfo = await this.indexerDb.getTokenInfo(data['GATE_TICKER'], data['BLOCK_INDEX'], data['ACTION_INDEX'], { supply: false });
                 if(!tokenInfo)
                     error = 'invalid: GATE_TICKER (unknown)';
                 else if(tokenInfo['OWNER'] !== data['SOURCE'])

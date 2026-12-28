@@ -117,8 +117,8 @@ describe('Guard fee running balance views', function(){
     it('registers v1.0.13 public boundaries and regtest at height zero', function(){
         const key = 'guard_gas_single_view_activation.GUARD_GAS_SINGLE_VIEW_ACTIVATION';
         const heights = {
-            mainnet: { BTC: 982200, LTC: 3238700, DOGE: 6519700 },
-            testnet: { BTC: 168720, LTC: 5175540, DOGE: 68215100 },
+            mainnet: { BTC: 982272, LTC: 3238988, DOGE: 6520420 },
+            testnet: { BTC: 169121, LTC: 5206175, DOGE: 68219171 },
         };
         for(const coin of ['BTC', 'LTC', 'DOGE']){
             for(const [network, coins] of Object.entries(heights)){

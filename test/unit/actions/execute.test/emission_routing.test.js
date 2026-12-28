@@ -215,15 +215,29 @@ describe('Execute (EXECUTE) @regression @tier2', function () {
             ]);
         });
 
-        it('routes a SEND emission to the wired SEND handler', async function () {
+        it('routes contract SEND and ORDER emissions above the work-limit height', async function () {
             const sendHandler = { parse: sinon.stub().callsFake(async (params, data) => { data['STATUS'] = 'valid'; }) };
+            const orderHandler = { parse: sinon.stub().callsFake(async (params, data) => { data['STATUS'] = 'valid'; }) };
             actionsCtx.actionSend = sendHandler;
+            actionsCtx.actionOrder = orderHandler;
             handler = new Execute(actionsCtx);
 
-            const emission = { action: 'SEND', params: { tick: 'TEST', quantity: '1', destination: SOURCE } };
             const execData = executeData({ FORMAT: 0, CONTRACT_ACTION_INDEX: CONTRACT });
-            await handler.processEmission(emission, execData, 0);
-            assert.ok(sendHandler.parse.calledOnce);
+            await handler.processEmission({
+                action: 'SEND', params: { tick: 'TEST', quantity: '1', destination: SOURCE },
+            }, execData, 0);
+            await handler.processEmission({
+                action: 'ORDER', params: {
+                    giveCoin: 'BTC', giveTick: 'TEST', giveAmount: '1',
+                    getCoin: 'BTC', getTick: 'OTHER', getAmount: '1',
+                },
+            }, execData, 1);
+            sinon.assert.calledOnce(sendHandler.parse);
+            sinon.assert.calledOnce(orderHandler.parse);
+            assert.strictEqual(
+                sendHandler.parse.firstCall.args[1].CONTRACT_POLICY_POINT_MEMBERSHIP, true);
+            assert.strictEqual(
+                orderHandler.parse.firstCall.args[1].CONTRACT_POLICY_POINT_MEMBERSHIP, true);
         });
     });
 });
@@ -234,11 +248,11 @@ describe('Execute (EXECUTE) @regression @tier2', function () {
 
     describe('processEmission', function () {
         it('throws when emission handler sets STATUS to invalid', async function () {
-            const sendHandler = { parse: sinon.stub().callsFake(async (params, data) => { data['STATUS'] = 'invalid: bad tick'; }) };
-            actionsCtx.actionSend = sendHandler;
+            const destroyHandler = { parse: sinon.stub().callsFake(async (params, data) => { data['STATUS'] = 'invalid: bad tick'; }) };
+            actionsCtx.actionDestroy = destroyHandler;
             handler = new Execute(actionsCtx);
 
-            const emission = { action: 'SEND', params: { tick: 'TEST', quantity: '1', destination: SOURCE } };
+            const emission = { action: 'DESTROY', params: { tick: 'TEST', quantity: '1' } };
             const execData = executeData({ FORMAT: 0, CONTRACT_ACTION_INDEX: CONTRACT });
             await assert.rejects(
                 () => handler.processEmission(emission, execData, 0),
@@ -256,41 +270,41 @@ describe('Execute (EXECUTE) @regression @tier2', function () {
         // ---- Phase E: permissions-manifest emission allowlist (all paths funnel here) ----
 
         it('rejects an emission whose action is not in the contract permissions allowlist', async function () {
-            const sendHandler = { parse: sinon.stub().callsFake(async (params, data) => { data['STATUS'] = 'valid'; }) };
-            actionsCtx.actionSend = sendHandler;
+            const destroyHandler = { parse: sinon.stub().callsFake(async (params, data) => { data['STATUS'] = 'valid'; }) };
+            actionsCtx.actionDestroy = destroyHandler;
             handler = new Execute(actionsCtx);
-            // The emitter declared a manifest permitting only ISSUE; a SEND must be rejected
+            // The emitter declared a manifest permitting only ISSUE; a DESTROY must be rejected
             // fail-closed BEFORE the handler ever runs.
             actionsCtx.indexerDb.getContractPermissions = sinon.stub().resolves({ permissions: ['ISSUE'], maxTakeBps: null });
 
-            const emission = { action: 'SEND', params: { tick: 'TEST', quantity: '1', destination: SOURCE } };
+            const emission = { action: 'DESTROY', params: { tick: 'TEST', quantity: '1' } };
             const execData = executeData({ FORMAT: 0, CONTRACT_ACTION_INDEX: CONTRACT });
             await assert.rejects(
                 () => handler.processEmission(emission, execData, 0),
-                /manifest: action SEND not permitted/
+                /manifest: action DESTROY not permitted/
             );
-            assert.ok(sendHandler.parse.notCalled, 'handler is never reached for a disallowed action');
+            assert.ok(destroyHandler.parse.notCalled, 'handler is never reached for a disallowed action');
         });
 
         it('allows an emission whose action IS in the permissions allowlist', async function () {
-            const sendHandler = { parse: sinon.stub().callsFake(async (params, data) => { data['STATUS'] = 'valid'; }) };
-            actionsCtx.actionSend = sendHandler;
+            const destroyHandler = { parse: sinon.stub().callsFake(async (params, data) => { data['STATUS'] = 'valid'; }) };
+            actionsCtx.actionDestroy = destroyHandler;
             handler = new Execute(actionsCtx);
-            actionsCtx.indexerDb.getContractPermissions = sinon.stub().resolves({ permissions: ['SEND', 'ISSUE'], maxTakeBps: null });
+            actionsCtx.indexerDb.getContractPermissions = sinon.stub().resolves({ permissions: ['DESTROY', 'ISSUE'], maxTakeBps: null });
 
-            const emission = { action: 'SEND', params: { tick: 'TEST', quantity: '1', destination: SOURCE } };
+            const emission = { action: 'DESTROY', params: { tick: 'TEST', quantity: '1' } };
             const execData = executeData({ FORMAT: 0, CONTRACT_ACTION_INDEX: CONTRACT });
             await handler.processEmission(emission, execData, 0);
-            assert.ok(sendHandler.parse.calledOnce, 'a permitted action routes to its handler');
+            assert.ok(destroyHandler.parse.calledOnce, 'a permitted action routes to its handler');
         });
 
         it('an empty permissions allowlist permits no emissions', async function () {
-            const sendHandler = { parse: sinon.stub().callsFake(async (params, data) => { data['STATUS'] = 'valid'; }) };
-            actionsCtx.actionSend = sendHandler;
+            const destroyHandler = { parse: sinon.stub().callsFake(async (params, data) => { data['STATUS'] = 'valid'; }) };
+            actionsCtx.actionDestroy = destroyHandler;
             handler = new Execute(actionsCtx);
             actionsCtx.indexerDb.getContractPermissions = sinon.stub().resolves({ permissions: [], maxTakeBps: null });
 
-            const emission = { action: 'SEND', params: { tick: 'TEST', quantity: '1', destination: SOURCE } };
+            const emission = { action: 'DESTROY', params: { tick: 'TEST', quantity: '1' } };
             const execData = executeData({ FORMAT: 0, CONTRACT_ACTION_INDEX: CONTRACT });
             await assert.rejects(
                 () => handler.processEmission(emission, execData, 0),

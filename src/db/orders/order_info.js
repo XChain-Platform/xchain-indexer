@@ -23,6 +23,9 @@
 const marketExpiration = require('../market_expiration');
 
 const { exactU64 } = require('../database/exact_u64.js');
+const { orderGivePriceKey } = require('./order_rows.js');
+
+const ORDER_MATCH_PAGE_LIMIT = 128;
 
 // findOrderMatches' candidate query: every open order from another address that takes the
 // other side of the order being matched. The text is unchanged; the reverse-leg notes ride
@@ -68,6 +71,17 @@ const ORDER_MATCH_CANDIDATES_SQL = `SELECT
                         s2.status='open'
                     ORDER BY
                         o2.action_index ASC`;
+
+const ORDER_MATCH_FILL_COUNT_SQL = `((SELECT COUNT(*)
+                            FROM order_matches mg
+                            INNER JOIN index_statuses msg ON (msg.id=mg.status_id)
+                            WHERE mg.give_action_index=o2.action_index AND
+                                  msg.status IN ('valid','pending_coinpay')) +
+                         (SELECT COUNT(*)
+                            FROM order_matches mt
+                            INNER JOIN index_statuses mst ON (mst.id=mt.status_id)
+                            WHERE mt.get_action_index=o2.action_index AND
+                                  mst.status IN ('valid','pending_coinpay'))) AS fill_count`;
 
 // getOrderAmountsRemaining's opening read: the amounts an order was created with, before
 // the matched amounts are deducted.
@@ -148,6 +162,29 @@ function orderInfoBatchSql(action_indexes){
         .replace(/\s+LIMIT 1$/, '');
 }
 
+function effectiveEditFieldSql(field){
+    return `(SELECT o.${field}
+                    FROM order_edits o
+                    INNER JOIN index_statuses s ON (s.id=o.status_id)
+                    WHERE o.order_action_index=requested.order_action_index AND
+                          s.status='valid' AND
+                          o.${field} IS NOT NULL
+                    ORDER BY o.action_index DESC
+                    LIMIT 1) AS ${field}`;
+}
+
+function effectiveEditsBatchSql(action_indexes){
+    let requested = action_indexes.map((unused, index) =>
+        `${index === 0 ? 'SELECT' : 'UNION ALL SELECT'} ? AS order_action_index`).join('\n');
+    return `SELECT
+                requested.order_action_index,
+                ${effectiveEditFieldSql('expiration')},
+                ${effectiveEditFieldSql('allow_list')},
+                ${effectiveEditFieldSql('block_list')}
+            FROM
+                (${requested}) requested`;
+}
+
 function orderFromRow(db, row){
     let order = { GIVE_COIN: db.config['COIN'] };
     for(let key in row){
@@ -212,6 +249,81 @@ function subtractMatch(db, action_index, amounts, row){
 
 module.exports = {
 
+    async getOrderMatchBookKey(action_index){
+        let rows = await this.doQuery(`SELECT
+                        give_coin_id,
+                        give_tick_id,
+                        get_coin_id,
+                        get_tick_id
+                    FROM orders
+                    WHERE action_index=?`, [action_index]);
+        return rows[0] || false;
+    },
+
+    async getOrderMatchCandidatePage(data, options={}){
+        let book = data['MATCH_BOOK_KEY'];
+        if(!book || (marketExpiration.active(this.config, data) &&
+           this.util.bclt(data['EXPIRATION'], data['BLOCK_TIME'])))
+            return [];
+        let source_id = await this.createAddress(data['SOURCE']);
+        let priceKey = data['GIVE_PRICE_KEY'] || orderGivePriceKey(this.util, data);
+        if(!priceKey) return [];
+        let limit = Number(options.limit || ORDER_MATCH_PAGE_LIMIT);
+        if(!Number.isSafeInteger(limit) || limit < 1 || limit > ORDER_MATCH_PAGE_LIMIT)
+            throw new Error('invalid ORDER match page limit');
+        let priceComparison = options.priceCross === true ? '>=' : '<=';
+        let actionComparison = options.oldestEqualPriceFirst === true ? '>' : '<';
+        let actionDirection = options.oldestEqualPriceFirst === true ? 'ASC' : 'DESC';
+        let cursorSql = '';
+        let cursorArgs = [];
+        if(options.afterPriceKey !== undefined && options.afterActionIndex !== undefined){
+            cursorSql = `AND (o2.match_price_key < ? OR
+                                  (o2.match_price_key = ? AND o2.action_index ${actionComparison} ?))`;
+            cursorArgs = [options.afterPriceKey, options.afterPriceKey, options.afterActionIndex];
+        }
+        let expirationSql = '';
+        let expirationArgs = [];
+        if(marketExpiration.active(this.config, data)){
+            expirationSql = 'AND ' + marketExpiration.effectiveExpirationSql('order', 'o2') + ' >= ?';
+            expirationArgs = [data['BLOCK_TIME']];
+        }
+        let selectSql = `c1.coin,
+                        o2.action_index,
+                        o2.match_price_key,
+                        ${ORDER_MATCH_FILL_COUNT_SQL}`;
+        let suffixSql = `ORDER BY
+                        o2.match_price_key DESC,
+                        o2.action_index ${actionDirection}
+                    LIMIT ?`;
+        let query = `SELECT
+                        ${selectSql}
+                    FROM
+                        orders o2 FORCE INDEX (match_book)
+                        INNER JOIN index_coins c1 ON (c1.id=o2.get_coin_id)
+                        INNER JOIN actions a1 ON (a1.action_index=o2.action_index)
+                    WHERE
+                        o2.get_coin_id=? AND
+                        o2.get_tick_id <=> ? AND
+                        o2.give_coin_id=? AND
+                        o2.give_tick_id <=> ? AND
+                        a1.source_id!=? AND
+                        (SELECT ls.status
+                            FROM order_statuses los
+                            INNER JOIN index_statuses ls ON (ls.id=los.status_id)
+                            WHERE los.order_action_index=o2.action_index
+                            ORDER BY los.action_index DESC
+                            LIMIT 1)='open' AND
+                        o2.match_price_key IS NOT NULL AND
+                        o2.match_price_key ${priceComparison} ?
+                        ${expirationSql}
+                        ${cursorSql}
+                    ${suffixSql}`;
+        let args = [book.give_coin_id, book.give_tick_id,
+            book.get_coin_id, book.get_tick_id, source_id, priceKey]
+            .concat(expirationArgs, cursorArgs, [limit]);
+        return this.doQuery(query, args);
+    },
+
     // Handle looking up potential order matches
     async findOrderMatches(data, oldestEqualPriceFirst=false){
         let matches = false;
@@ -266,21 +378,8 @@ module.exports = {
         let marks = inList(action_indexes);
         let order_rows = await this.doQuery(orderInfoBatchSql(action_indexes), action_indexes);
 
-        let edit_query = `SELECT
-                            o.order_action_index,
-                            o.expiration,
-                            o.allow_list,
-                            o.block_list
-                        FROM
-                            order_edits o
-                            INNER JOIN index_statuses s ON (s.id=o.status_id)
-                        WHERE
-                            o.order_action_index IN (${marks}) AND
-                            s.status=?
-                        ORDER BY
-                            o.order_action_index ASC,
-                            o.action_index ASC`;
-        let edit_rows = await this.doQuery(edit_query, action_indexes.concat(['valid']));
+        let edit_query = effectiveEditsBatchSql(action_indexes);
+        let edit_rows = await this.doQuery(edit_query, action_indexes);
 
         let opening_query = `SELECT
                                 o.action_index,

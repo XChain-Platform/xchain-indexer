@@ -45,7 +45,8 @@ describe('plain-object TICK caches below the prototype gate @regression @tier1',
             DATA
         );
 
-        sinon.assert.calledOnceWithExactly(getTokenInfo, 'ALPHA', BLOCK_INDEX, ACTION_INDEX);
+        sinon.assert.calledOnceWithExactly(
+            getTokenInfo, 'ALPHA', BLOCK_INDEX, ACTION_INDEX, { supply: false });
         assert.strictEqual(Object.prototype.hasOwnProperty.call(ticks, 'ALPHA'), true);
         assert.strictEqual(ticks.ALPHA, tokenInfo);
     });
@@ -73,7 +74,8 @@ describe('plain-object TICK caches below the prototype gate @regression @tier1',
             DATA
         );
 
-        sinon.assert.calledOnceWithExactly(getTokenInfo, 'ALPHA', BLOCK_INDEX, ACTION_INDEX);
+        sinon.assert.calledOnceWithExactly(
+            getTokenInfo, 'ALPHA', BLOCK_INDEX, ACTION_INDEX, { supply: false });
         assert.strictEqual(Object.prototype.hasOwnProperty.call(ticks, 'ALPHA'), true);
         assert.strictEqual(ticks.ALPHA, tokenInfo);
     });

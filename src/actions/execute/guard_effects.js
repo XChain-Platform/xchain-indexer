@@ -25,6 +25,7 @@
 'use strict';
 
 const { rethrowIfInfraFault } = require('../../consensus/fault_guard.js');
+const contractWork = require('../../consensus/contract_work_limit.js');
 const { stateValueTexts } = require('./state_value_text.js');
 
 // The emission context a guard's own emissions run under.
@@ -47,11 +48,14 @@ function buildGuardEmissionContext(ctx){
         // OWN controller (no guard-of-guard): see Utility.maybeRunControllerGuard. They still
         // carry IS_EMISSION (fee already skipped) and depth-cap on cross-controlled-token moves.
         IS_GUARD_EMISSION:     true,
+        DRY_RUN:               hostData['DRY_RUN'] === true,
         // Guard emissions draw from the guarded TRANSACTION's issuance budget too
         // (EMISSION_ISSUANCE_LIMITS): a controller guard is another VM path to
         // the ISSUE handler, so leaving it off this context would leave the hole open on
         // the one emission path that runs without an EXECUTE at all.
-        ISSUANCE_LIMIT_LEDGER: hostData['ISSUANCE_LIMIT_LEDGER']
+        ISSUANCE_LIMIT_LEDGER: hostData['ISSUANCE_LIMIT_LEDGER'],
+        EMISSION_LIMIT_LEDGER: hostData['EMISSION_LIMIT_LEDGER'],
+        CONTRACT_CALL_WORK_LEDGER: hostData['CONTRACT_CALL_WORK_LEDGER']
     };
 }
 
@@ -131,6 +135,7 @@ async function applyGuardEmissions(ctx, guardCtxData, basePosition){
     let hostData = ctx.hostData;
     for(let i = 0; i < ctx.vmResult.emittedActions.length; i++){
         let emission = ctx.vmResult.emittedActions[i];
+        contractWork.refuseBlockedEmission(this, guardCtxData, emission.action);
         // A guard may not emit asynchronous (ATTEST/XCALL) or stake-slashing (SLASH)
         // actions. The VM already rejects ATTEST/XCALL from a guard; it has no guard
         // check on contract.slash, so this host check is the ONLY barrier for SLASH.

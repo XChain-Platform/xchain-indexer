@@ -117,7 +117,7 @@ function localQuery(state){
             const row = state.tickers.find((candidate) => candidate.tick === args[0]);
             return row ? [{ id: row.id }] : [];
         }
-        if(sql === 'SELECT id FROM index_tickers WHERE LOWER(tick)=? ORDER BY id ASC LIMIT 1'){
+        if(sql === 'SELECT id FROM index_tickers WHERE tick_lower=? ORDER BY id ASC LIMIT 1'){
             const rows = state.tickers
                 .filter((candidate) => candidate.tick.toLowerCase() === args[0])
                 .sort((left, right) => left.id - right.id);

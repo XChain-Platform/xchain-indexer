@@ -32,6 +32,7 @@ function makeHandler() {
         createContractEmission: async (row) => { calls.push(['createContractEmission', row.EMITTED_ACTION]); },
     };
     const handler = {
+        config: { NETWORK: 'mainnet', COIN: 'BTC' },
         indexerDb,
         guardSavepointCounter: 0,
         processEmission: async (emission) => { calls.push(['processEmission', emission.action]); },

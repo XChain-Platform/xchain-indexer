@@ -80,8 +80,8 @@ describe('savepoint cache activation boundary @regression @tier1', function(){
 
     it('uses the v1.0.13 public heights and activates regtest from zero', function(){
         const heights = {
-            mainnet: { BTC: 982200, LTC: 3238700, DOGE: 6519700 },
-            testnet: { BTC: 168720, LTC: 5175540, DOGE: 68215100 },
+            mainnet: { BTC: 982272, LTC: 3238988, DOGE: 6520420 },
+            testnet: { BTC: 169121, LTC: 5206175, DOGE: 68219171 },
         };
         assert.strictEqual(registry.get(GATE).mainnet, UNARMED);
         assert.strictEqual(registry.get(GATE).testnet, UNARMED);

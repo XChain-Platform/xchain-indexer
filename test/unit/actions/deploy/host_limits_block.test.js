@@ -25,6 +25,7 @@ const { spawnSync } = require('child_process');
 const { siblingCheckout, skipOrFail } = require('../../../helpers/sibling_checkout.js');
 
 const CHILD = path.join(__dirname, 'support', 'host_limits_block_child.js');
+const CPU_MARGIN = 200;
 
 describe('a block on a host short of memory or time @regression @tier1', function () {
     this.timeout(240000);
@@ -68,12 +69,33 @@ describe('a block on a host short of memory or time @regression @tier1', functio
         for (const block of short) if (block.halted === null) assert.deepStrictEqual(block, usual);
     });
 
-    it('stops and stores no row for a run that reaches the clock, then stores the usual rows', function () {
-        const [usual, slowed, retried] = blocks('slow');
-        assertUsual(usual);
-        assert.match(String(slowed.halted), /wall clock of \d+ ms/);
-        assert.deepStrictEqual(slowed.stored, usual.stored.slice(0, slowed.stored.length), 'only whole results may be stored');
-        assert.ok(slowed.stored.length < 3, 'the slow contract got a result');
-        assert.deepStrictEqual(retried, usual);
+    it('keeps a 200x full-speed CPU margin below the live host-fault clock', function () {
+        const proof = blocks('margin');
+        assertUsual(proof.usual);
+        for (const sample of proof.samples) {
+            const busy = sample.block.stored[0];
+            const row = busy.rows[0][0];
+            assert.strictEqual(sample.block.halted, null);
+            assert.strictEqual(busy.status, 'out_of_resource');
+            assert.strictEqual(row.ERROR_MESSAGE, 'out_of_gas: used 250001 of 250000');
+            assert.strictEqual(row.GAS_LIMIT, proof.releaseGasCeiling);
+            assert.strictEqual(row.GAS_USED, proof.releaseGasCeiling);
+            assert.ok(sample.cpuMs > 0, 'worker CPU accounting did not advance');
+        }
+        const bestCpuMs = Math.min(...proof.samples.map((sample) => sample.cpuMs));
+        assert.ok(bestCpuMs * CPU_MARGIN < proof.hostFaultWallMs,
+            bestCpuMs + ' ms CPU x ' + CPU_MARGIN + ' is not below ' + proof.hostFaultWallMs + ' ms');
+    });
+
+    it('halts on a 20 ms clock without storing the busy row and retries freely', function () {
+        const proof = blocks('safety');
+        assertUsual(proof.usual);
+        assert.ok(proof.shortWallMs * 10 < proof.busyCpuMs,
+            proof.shortWallMs + ' ms clock is not ten times below ' + proof.busyCpuMs + ' ms CPU');
+        assert.match(String(proof.halted.halted), /wall clock of 20 ms/);
+        assert.strictEqual(proof.halted.stored.length, 2, 'busy or later contract stored a row');
+        assert.deepStrictEqual(proof.halted.stored, proof.usual.stored.slice(0, 2),
+            'rows before the halted contract must be whole and usual');
+        assert.deepStrictEqual(proof.retried, proof.usual);
     });
 });

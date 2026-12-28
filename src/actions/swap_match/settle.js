@@ -88,7 +88,7 @@ module.exports = {
             escrows.push([matchInfo['GET_TICK'], this.util.bcsub(0, matchInfo['GET_AMOUNT'], 64), matchInfo['GET_ADDRESS']]);
             let mDec = 0;
             if(!this.util.isNull(matchInfo['PAYOUT_LEGS'])){
-                let mInfo = await this.indexerDb.getTokenInfo(matchInfo['GET_TICK'], data['BLOCK_INDEX'], data['ACTION_INDEX']);
+                let mInfo = await this.indexerDb.getTokenInfo(matchInfo['GET_TICK'], data['BLOCK_INDEX'], data['ACTION_INDEX'], { supply: false });
                 mDec = (mInfo && !this.util.isNull(mInfo['DECIMALS'])) ? parseInt(mInfo['DECIMALS']) : 0;
             }
             for(let c of this.util.applyProceedsSplit(matchInfo['GET_TICK'], matchInfo['GET_AMOUNT'], matchInfo['GET_ADDRESS'], matchInfo['PAYOUT_LEGS'], mDec)){
@@ -108,7 +108,7 @@ module.exports = {
             escrows.push([swapInfo['GET_TICK'], this.util.bcsub(0, swapInfo['GET_AMOUNT'], 64), swapInfo['GET_ADDRESS']]);
             let sDec = 0;
             if(!this.util.isNull(swapInfo['PAYOUT_LEGS'])){
-                let sInfo = await this.indexerDb.getTokenInfo(swapInfo['GET_TICK'], data['BLOCK_INDEX'], data['ACTION_INDEX']);
+                let sInfo = await this.indexerDb.getTokenInfo(swapInfo['GET_TICK'], data['BLOCK_INDEX'], data['ACTION_INDEX'], { supply: false });
                 sDec = (sInfo && !this.util.isNull(sInfo['DECIMALS'])) ? parseInt(sInfo['DECIMALS']) : 0;
             }
             for(let c of this.util.applyProceedsSplit(swapInfo['GET_TICK'], swapInfo['GET_AMOUNT'], swapInfo['GET_ADDRESS'], swapInfo['PAYOUT_LEGS'], sDec)){

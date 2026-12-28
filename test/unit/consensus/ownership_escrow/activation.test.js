@@ -124,6 +124,7 @@ describe('ownership escrow activation @regression @tier1', function () {
         await activation.reconcileOwnershipEscrowAtActivation(
             actions, db, { NETWORK: 'mainnet', COIN: 'BTC' }, 100, 1000);
         sinon.assert.calledWithExactly(db.setTokenEscrow, 'TICK', 20);
+        sinon.assert.calledWithExactly(db.getSwapInfo, null, 20);
         assert.deepStrictEqual(actions.processAction.getCalls().map(call =>
             [call.args[0], call.args[2].ACTION_INDEX]),
             [['DISPENSER_EXPIRE', 10], ['COINPAY_EXPIRE', 300], ['ORDER_EXPIRE', 30]]);

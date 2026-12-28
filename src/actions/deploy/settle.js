@@ -48,6 +48,8 @@ function settleGas(deploy, run){
     let prepaidGas = run.gasCost - run.chunkByteGas;
     run.chargedGas = run.skipBaseFee ? Math.max(0, run.totalGas - prepaidGas) : run.totalGas;
     run.fee = deploy.util.bcmul(run.chargedGas, deploy.config['GAS_PRICE'], 8);
+    run.workGas = run.vmRan
+        ? Math.max(0, Number(run.constructorGas || 0) - Number(run.nestedGasUnused || 0)) : 0;
 }
 
 /**

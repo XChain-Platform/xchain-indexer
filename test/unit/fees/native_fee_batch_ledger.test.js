@@ -117,6 +117,20 @@ describe('native fee batch ledger @regression @tier1', function () {
     });
 });
 
+describe('native fee batch execution budget @regression @tier1', function () {
+    it('checks the ordinary minimum but reserves the larger metered budget', async function () {
+        let util = makeUtil(), ledger = seedLedger();
+        let result = await util.validateNativeCoinFee(
+            makeData({ BATCH_VALUE_LEDGER: ledger }),
+            { AMOUNT: '0.5', NATIVE_FEE_BUDGET_AMOUNT: '1.0' },
+            priceStub(), outputs('15.00000000'));
+        assert.strictEqual(result.valid, true);
+        assert.strictEqual(result.baseNativeCoinAmount, '5.00000000');
+        assert.strictEqual(result.nativeCoinAmount, '10.00000000');
+        assert.strictEqual(ledger.nativeFeeConsumed, '10.00000000');
+    });
+});
+
 describe('native fee batch ledger @regression @tier1', function () {
     describe('batch pool accounting', function () {
         it('ONE command\'s worth of fee validates exactly ONE of three commands', async function () {

@@ -195,6 +195,23 @@ describe('getOpenCrossChainOffers() UNION + cursor + expiration hardening (XCC-2
         assert.strictEqual(out.length, 0);
     });
 
+    it('serves only plain positive amounts, and still pages past the rest', async function () {
+        const db = makeDb();
+        const kept = ['1', '007', '0.5', '.5', '5.', '1.50000000', '9'.repeat(250), '0.' + '0'.repeat(247) + '1'];
+        const left = ['1e-66', '1e2', '0x10', '+5', '-5', '0', '0.000', 'abc', '', null, '9'.repeat(251)];
+        const rows = [...kept, ...left].flatMap((amount, i) => [
+            offerRow('order', 10 * i + 1, { get_amount: amount }), offerRow('swap', 10 * i + 2, { get_amount: amount }),
+            offerRow('order', 10 * i + 3, { give_amount: amount }), offerRow('swap', 10 * i + 4, { give_amount: amount })]);
+        rows.push(offerRow('order', 900, { get_amount: null, get_ownership: 1 }), offerRow('order', 901, { get_amount: '1e2' }));
+        sinon.stub(db, 'doQuery').resolves(rows);
+        sinon.stub(db, 'getOrderAmountsRemaining').resolves(['1', '1']);
+        const out = await db.getOpenCrossChainOffers(rows.length, null, null, null);
+        assert.deepStrictEqual(out.map((o) => o.action_index),
+            rows.slice(0, 4 * kept.length).map((r) => r.action_index).concat(900), 'an ownership offer carries no amount');
+        assert.strictEqual(out.truncated, true, 'a full page still says so');
+        assert.strictEqual(out.next_cursor, 901, 'the cursor passes the offers left out');
+    });
+
     it('enriches ORDER rows with give/get remaining, leaves SWAP rows alone', async function () {
         const db = makeDb();
         sinon.stub(db, 'doQuery').resolves([offerRow('swap', 1), offerRow('order', 2)]);

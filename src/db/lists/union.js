@@ -55,10 +55,18 @@ async function getUnionResolution(db, actionIndex, storedType, blockIndex) {
   );
   if (roots.length === 0) return null;
 
-  const memberRoots = await getUnionMemberRoots(db, rootIndex);
-  if (memberRoots.length === 0) return null;
+  const memberRows = await db.doQuery(
+    `SELECT item_id AS action_index
+     FROM list_items
+     WHERE action_index=?
+     ORDER BY item_id ASC
+     LIMIT 1`,
+    [rootIndex]
+  );
+  if (memberRows.length === 0) return null;
+  const firstMemberRoot = String(memberRows[0].action_index);
   const getStoredType = db.getListStoredType;
-  const memberType = await getStoredType.call(db, memberRoots[0], blockIndex);
+  const memberType = await getStoredType.call(db, firstMemberRoot, blockIndex);
   if (memberType !== 1 && memberType !== 2) return null;
   return { rootIndex, memberType };
 }

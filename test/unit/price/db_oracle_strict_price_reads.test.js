@@ -56,6 +56,8 @@ const { holdSecondsBasisInert } = require('../../helpers/oracle_age_basis');
 // rejects the way a lock wait timeout does.
 function faultingDb() {
     const config = getTestConfig();
+    config.NETWORK = 'mainnet';
+    config.COIN = 'BTC';
     const util   = new Utility();
     sinon.stub(util, 'logError');
     const db = new Database('127.0.0.1', 3306, 'xchain_btc_regtest', 'u', 'p', { config, util });
@@ -78,6 +80,8 @@ function faultingDb() {
 // pass it. This is what makes each read's conversion individually load-bearing.
 function dbFaultingOnly(pattern) {
     const config = getTestConfig();
+    config.NETWORK = 'mainnet';
+    config.COIN = 'BTC';
     const util   = new Utility();
     sinon.stub(util, 'logError');
     const db = new Database('127.0.0.1', 3306, 'xchain_btc_regtest', 'u', 'p', { config, util });

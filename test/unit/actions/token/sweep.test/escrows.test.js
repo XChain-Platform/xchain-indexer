@@ -20,6 +20,7 @@ const assert = require('assert');
 const sinon = require('sinon');
 const { createBaseData } = require('../../../../fixtures/mocks');
 const { SOURCE, DESTINATION, makeSweepContext } = require('./helpers/sweep_context.js');
+const swapInfoReads = require('../../../../../src/db/swaps/swap_info.js');
 
 let indexer, handler;
 
@@ -33,6 +34,52 @@ function baseSweepStubs() {
     indexer.indexerDb.getAddressPreferences.resolves({ FEE_PREFERENCE: 0, REQUIRE_MEMO: 0 });
     indexer.indexerDb.getAddressOwnerships.resolves([]);
     indexer.indexerDb.isActionAllowed.resolves(true);
+}
+
+const EMPTY_WANTED_SWAP_ROW = {
+    action_index: 20, give_tick: 'TEST', give_amount: '30', give_ownership: 0,
+    get_coin: 'LTC', get_tick: null, get_amount: '5', get_ownership: 0,
+    source: SOURCE, get_address: DESTINATION, expiration: 0, allow_list: 0,
+    block_list: 0, memo: null, status: 'valid', swap_status: 'open',
+    payout_legs: null, block_index: 100, block_time: 1000
+};
+
+function useSwapReader(resultForJoin) {
+    indexer.indexerDb.config = indexer.config;
+    indexer.indexerDb.util = indexer.util;
+    indexer.indexerDb.doQuery.callsFake(async (sql, args) => {
+        if(sql.includes('FROM\n                        swaps s1')) return resultForJoin(sql, args);
+        if(sql.includes('FROM \n                        swap_edits s1')) return [];
+        return [];
+    });
+    indexer.indexerDb.getSwapInfo = swapInfoReads.getSwapInfo.bind(indexer.indexerDb);
+    indexer.indexerDb.getSwapInfoPage = swapInfoReads.getSwapInfoPage.bind(indexer.indexerDb);
+}
+
+function useSwapRows(rows) {
+    useSwapReader((sql, args) => {
+        const actionIndex = Number(args[args.length - 1]);
+        const row = rows.find(candidate => candidate.action_index === actionIndex);
+        if(!row) return [];
+        if(sql.includes('INNER JOIN index_tickers   t3') && row.get_tick === null) return [];
+        return [Object.assign({}, row)];
+    });
+}
+
+function forceFlags(flags) {
+    const orig = indexer.util.setActionParams.bind(indexer.util);
+    indexer.util.setActionParams = (d, p, f, v) => Object.assign(orig(d, p, f, v), flags);
+}
+
+async function runSwapSweep(rows, configure = () => {}) {
+    baseSweepStubs();
+    indexer.indexerDb.getAddressEscrows.resolves(rows.map(row => ({ type: 'swap', action_index: row.action_index })));
+    useSwapRows(rows);
+    forceFlags({ BALANCES: 0, OWNERSHIPS: 0, SWAPS: 1 });
+    configure();
+    const data = createBaseData({ ACTION: 'SWEEP', FORMAT: 0, SOURCE });
+    await handler.parse(['0', DESTINATION], data, null);
+    return data;
 }
 
 // ─── ESCROWS=1 ───────────────────────────────────────────────────
@@ -67,15 +114,16 @@ describe('Sweep @regression @tier3', function () {
         });
 
         it('open swaps cancelled when SWAPS=1 (via data override)', async function () {
-            const swapInfo = {
-                ACTION_INDEX: 20, SOURCE, GIVE_TICK: 'TEST', GIVE_AMOUNT: '30',
-            };
-            indexer.indexerDb.getAddressBalances.resolves({ 1: '1' });
-            indexer.indexerDb.getAddressPreferences.resolves({ FEE_PREFERENCE: 0, REQUIRE_MEMO: 0 });
-            indexer.indexerDb.getAddressOwnerships.resolves([]);
+            baseSweepStubs();
             indexer.indexerDb.getAddressEscrows.resolves([{ type: 'swap', action_index: 20 }]);
-            indexer.indexerDb.getSwapInfo.resolves(swapInfo);
-            indexer.indexerDb.isActionAllowed.resolves(true);
+            useSwapReader(sql => sql.includes('LEFT  JOIN index_tickers   t3') ? [EMPTY_WANTED_SWAP_ROW] :
+                sql.includes('INNER JOIN index_tickers   t3') ? [EMPTY_WANTED_SWAP_ROW] : []);
+            const strict = await indexer.indexerDb.getSwapInfo(null, 20);
+            const sweep = await indexer.indexerDb.getSwapInfo(null, 20, { sweep: true });
+            assert.strictEqual(JSON.stringify(sweep), JSON.stringify(strict));
+            useSwapReader(sql => sql.includes('LEFT  JOIN index_tickers   t3') ? [EMPTY_WANTED_SWAP_ROW] : []);
+            assert.strictEqual(await indexer.indexerDb.getSwapInfo(null, 20), false);
+            assert.deepStrictEqual(await indexer.indexerDb.getSwapInfoPage([20]), []);
 
             // Inject ESCROWS=1 directly into data before parsing to bypass the bignumber validation bug
             const data = createBaseData({ ACTION: 'SWEEP', FORMAT: 0, SOURCE, ESCROWS: 1 });
@@ -87,13 +135,16 @@ describe('Sweep @regression @tier3', function () {
             const origSetActionParams = indexer.util.setActionParams.bind(indexer.util);
             indexer.util.setActionParams = (d, p, f, v) => {
                 const result = origSetActionParams(d, p, f, v);
-                result['SWAPS'] = 1; // force swap-escrow cancellation
+                Object.assign(result, { BALANCES: 0, OWNERSHIPS: 0, SWAPS: 1 });
                 return result;
             };
 
             await handler.parse(params, data, null);
 
-            assert.ok(indexer.indexerDb.createSwapStatus.called, 'createSwapStatus should be called');
+            assert.strictEqual(data['STATUS'], 'valid');
+            sinon.assert.calledWith(indexer.indexerDb.createSwapStatus, sinon.match.any, 20, 'cancelled');
+            sinon.assert.calledWith(indexer.indexerDb.createEscrow, sinon.match.any, 'TEST', sinon.match(v => String(v) === '-30'), SOURCE);
+            sinon.assert.calledWith(indexer.indexerDb.createCredit, sinon.match.any, 'TEST', sinon.match(v => String(v) === '30'), DESTINATION);
         });
     });
 });
@@ -102,10 +153,69 @@ describe('Sweep @regression @tier3', function () {
     beforeEach(freshSweep);
     afterEach(() => sinon.restore());
 
-    function forceFlags(flags) {
-        const orig = indexer.util.setActionParams.bind(indexer.util);
-        indexer.util.setActionParams = (d, p, f, v) => Object.assign(orig(d, p, f, v), flags);
-    }
+    it('routes two empty-wanted swaps and one ordinary swap in one sweep', async function () {
+        const rows = [
+            Object.assign({}, EMPTY_WANTED_SWAP_ROW, { action_index: 20, give_tick: 'FIRST', give_amount: '30' }),
+            Object.assign({}, EMPTY_WANTED_SWAP_ROW, { action_index: 21, give_tick: 'SECOND', give_amount: '40' }),
+            Object.assign({}, EMPTY_WANTED_SWAP_ROW, { action_index: 22, give_tick: 'PLAIN', give_amount: '50', get_tick: 'WANTED' })
+        ];
+        const data = await runSwapSweep(rows);
+        assert.strictEqual(data['STATUS'], 'valid');
+        for(const row of rows){
+            sinon.assert.calledWith(indexer.indexerDb.createSwapStatus, sinon.match.any, row.action_index, 'cancelled');
+            sinon.assert.calledWith(indexer.indexerDb.createEscrow, sinon.match.any, row.give_tick,
+                sinon.match(value => String(value) === '-' + row.give_amount), SOURCE);
+            sinon.assert.calledWith(indexer.indexerDb.createCredit, sinon.match.any, row.give_tick,
+                sinon.match(value => String(value) === row.give_amount), DESTINATION);
+        }
+    });
+
+    it('transfers ownership from an empty-wanted swap', async function () {
+        const row = Object.assign({}, EMPTY_WANTED_SWAP_ROW, {
+            action_index: 23, give_tick: 'OWNED', give_amount: null, give_ownership: 1
+        });
+        const data = await runSwapSweep([row]);
+        assert.strictEqual(data['STATUS'], 'valid');
+        sinon.assert.calledWith(indexer.indexerDb.clearTokenEscrow, 'OWNED');
+        sinon.assert.calledWith(indexer.indexerDb.createIssue, sinon.match({
+            TICK: 'OWNED', SOURCE, TRANSFER: DESTINATION, STATUS: 'valid'
+        }));
+        sinon.assert.calledWith(indexer.indexerDb.createSwapStatus, sinon.match.any, 23, 'cancelled');
+        sinon.assert.neverCalledWith(indexer.indexerDb.createCredit, sinon.match.any, 'OWNED');
+        sinon.assert.notCalled(indexer.indexerDb.createEscrow);
+    });
+
+    it('returns empty-wanted swap escrow when the token bars the receiver', async function () {
+        const data = await runSwapSweep([EMPTY_WANTED_SWAP_ROW], () =>
+            indexer.indexerDb.isActionAllowed.callsFake(async address => address !== DESTINATION));
+        assert.strictEqual(data['STATUS'], 'valid');
+        sinon.assert.calledWith(indexer.indexerDb.createEscrow, sinon.match.any, 'TEST',
+            sinon.match(value => String(value) === '-30'), SOURCE);
+        sinon.assert.calledWith(indexer.indexerDb.createCredit, sinon.match.any, 'TEST',
+            sinon.match(value => String(value) === '30'), SOURCE);
+        sinon.assert.neverCalledWith(indexer.indexerDb.createCredit, sinon.match.any, 'TEST',
+            sinon.match.any, DESTINATION);
+    });
+
+    it('refuses an empty-wanted swap through the source address guard', async function () {
+        const guard = sinon.stub(indexer.util, 'maybeRunFullControlAddressGuard').resolves({
+            error: 'source refused', guardFee: 0, payoutLegs: null
+        });
+        const data = await runSwapSweep([EMPTY_WANTED_SWAP_ROW]);
+        assert.strictEqual(data['STATUS'], 'invalid: source refused');
+        sinon.assert.calledOnce(guard);
+        assert.strictEqual(guard.firstCall.args[2].actionClass, 'transfer');
+        assert.strictEqual(guard.firstCall.args[2].tick, 'TEST');
+        assert.strictEqual(guard.firstCall.args[2].to, DESTINATION);
+        sinon.assert.notCalled(indexer.indexerDb.createSwapStatus);
+        sinon.assert.notCalled(indexer.indexerDb.createCredit);
+        sinon.assert.notCalled(indexer.indexerDb.createEscrow);
+    });
+});
+
+describe('Sweep @regression @tier3', function () {
+    beforeEach(freshSweep);
+    afterEach(() => sinon.restore());
 
     const escrowRoutes = [
         ['order', 'ORDERS', 'getOrderInfo', 10, { GIVE_TICK: 'TEST', GIVE_REMAINING: '5' }],
@@ -130,6 +240,8 @@ describe('Sweep @regression @tier3', function () {
             sinon.assert.calledOnce(guard);
             assert.strictEqual(guard.firstCall.args[2].actionClass, 'transfer');
             assert.strictEqual(guard.firstCall.args[2].to, DESTINATION);
+            if(type === 'swap')
+                sinon.assert.calledWith(indexer.indexerDb.getSwapInfo, null, actionIndex, { sweep: true });
         });
     }
 

@@ -106,7 +106,7 @@ async function buildOutLegEffects(deps, row, ctx, f, amount, addresses){
     const escrow = addresses['BRIDGE_' + f.srcChain];
     if(isNull(escrow))
         return { reason: SETTLE_REASON.ESCROW_MISSING };
-    const info = await db.getTokenInfo(localTick, ctx.blockIndex);
+    const info = await db.getTokenInfo(localTick, ctx.blockIndex, undefined, { supply: false });
     if(!info)
         return { reason: SETTLE_REASON.TOKEN_ROW };
     // An escrow that would go NEGATIVE is a protocol violation, not a user error: apply

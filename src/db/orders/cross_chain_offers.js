@@ -125,6 +125,16 @@ function orderBranchSql(orderWhere){
                     WHERE ` + orderWhere.join(' AND ');
 }
 
+// The longest amount an order or swap row holds: its VARCHAR(250) column.
+const SERVED_AMOUNT_LENGTH = 250;
+
+// Whether the hub may be handed this offer amount: digits with at most one decimal point,
+// above zero, no longer than its column.
+function servableAmount(amount){
+    let text = String(amount);
+    return text.length <= SERVED_AMOUNT_LENGTH && /^(?:\d+\.?\d*|\.\d+)$/.test(text) && /[1-9]/.test(text);
+}
+
 // One merged book row as the offer object the hub reads.
 function offerFromRow(db, row){
     let isOwnGive = (Number(row.give_ownership) === 1 && db.util.isNull(row.give_amount));
@@ -232,6 +242,9 @@ module.exports = {
         let offers = [];
         for(let row of results){
             let offer = offerFromRow(this, row);
+            // Leave out an offer the hub cannot safely price. It stays open and stored here, and
+            // the paging below still counts it.
+            if(!servableAmount(offer.give_amount) || !servableAmount(offer.get_amount)) continue;
             if(offer.kind === 'order'){
                 // Remaining (give/get) reflects all fills - local order_matches AND cross-chain
                 // settlements (both recorded in order_matches) - so the hub's reservation is exact.

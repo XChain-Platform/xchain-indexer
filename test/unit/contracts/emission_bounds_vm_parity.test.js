@@ -34,8 +34,12 @@ const SCHEDULE = {
     VM_EMISSION: 500, VM_XCALL_REQUEST: 2000, VM_XCALL_CALLBACK: 20000
 };
 
-// Find the VM in the order the indexer would: installed package, the file: copy, then the sibling.
+// Honor the same canonical override as bin/vendor-vm.sh, then find the VM in the
+// order the indexer would: installed package, the file: copy, then the sibling.
 function resolveVmRoot() {
+    const canonical = process.env.XCHAIN_VM_SOURCE;
+    if (canonical && fs.existsSync(path.join(canonical, 'package.json')))
+        return { usable: true, source: 'canonical', path: canonical };
     try { return { usable: true, source: 'installed', path: path.dirname(require.resolve('xchain-vm/package.json')) }; }
     catch (e) { /* not installed: try the copy package.json names */ }
     const spec = String((OWN_PKG.dependencies || {})['xchain-vm'] || '');

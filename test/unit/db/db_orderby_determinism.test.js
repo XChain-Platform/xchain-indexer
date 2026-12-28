@@ -84,6 +84,11 @@ const TIEBREAKERS = [
 // entry here is a deliberate, reviewed act.
 const ALLOWLIST = [
     {
+        clause: 'item_id ASC',
+        reason: 'getUnionResolution pins action_index and selects only item_id. Rows tied ' +
+                'on item_id therefore return the same value, including duplicate list rows.'
+    },
+    {
         clause: 'r.block_index ASC',
         reason: 'delegation rotation first-journal seek: a scalar subquery that selects only ' +
                 'r.block_index and takes the first row, so rows that tie on block_index ' +
@@ -183,6 +188,12 @@ const ALLOWLIST = [
         clause: 'a2.action',
         reason: 'market action-type counts: paired with GROUP BY a2.action, so a2.action ' +
                 'is unique per returned row (a total order by construction).'
+    },
+    {
+        clause: 'n',
+        reason: 'bulk list-address first-spelling selection: n is MIN of disjoint input ' +
+                'positions grouped by normalized address, so every returned n belongs to ' +
+                'exactly one group and is unique across the result.'
     },
     {
         clause: 'b.outcome ASC',

@@ -273,11 +273,13 @@ class Actions {
         // Dependency gate: fail CLOSED on an off-pin consensus dependency, before the VM is built.
         assertConsensusDependencies(XChainVM);
 
+        // Consensus-runtime gate: fail CLOSED on an off-pin engine before constructing a
+        // persistent worker. If construction throws after the worker starts, the caller never
+        // receives an Actions instance and therefore has no handle with which to shut it down.
+        assertConsensusRuntime(XChainVM);
+
         this.vm = new XChainVM(vmOptions(this.config));
         this.voteCallbackProbeVm = null;
-
-        // Consensus-runtime gate: fail CLOSED on an off-pin engine.
-        assertConsensusRuntime(XChainVM);
         if(!hostPlatformNoticeLogged){
             hostPlatformNoticeLogged = true;
             logHostPlatformNotice(getLogger());

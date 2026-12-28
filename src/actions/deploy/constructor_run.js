@@ -27,9 +27,11 @@ const { executionVm } = require('../actions_class/dry_run_vm.js');
 // Per-root discriminator for the ATTEST request_id / XCALL call_id preimages, shared
 // with execute.js so a constructor's emissions derive ids the same way an EXECUTE's do.
 const { resolveRootDiscriminator } = require('../../consensus/batch_root_discriminator.js');
-const { GAS_CEILING } = require('./constants.js');
+const { contractGasCeilingAt, constructorBudgetActive, paidConstructorBudget } =
+    require('../execute/native_metered_gas.js');
 const { maxPriceAgeSecondsAt } = require('../../utility/price_age/oracle_price_age.js');
 const gateRegistry = require('../../consensus/gate_registry');
+const contractWork = require('../../consensus/contract_work_limit.js');
 
 // Registry key of the activation that clamps the constructor's gas on every path.
 const GAS_CEILING_EXHAUSTED_GATE = 'gas_ceiling_exhausted_heights.GAS_CEILING_EXHAUSTED_ACTIVATION';
@@ -41,6 +43,18 @@ function renderVmBalances(util, balances){
         for(let tick of Object.keys(balances[address]))
             balances[address][tick] = util.bcstr(balances[address][tick]);
     }
+}
+
+/**
+ * Whether this deployment runs `initialize`; planConstructor explains the DEPLOY_INIT_STRICT rule.
+ *
+ * @param {Deploy} deploy  the DEPLOY handler (actions)
+ * @param {object} run     the deployment's run state
+ * @returns {Promise<boolean>}
+ */
+async function constructorRuns(deploy, run){
+    let initStrict = await deploy.actions.protocolChanges.isEnabled('DEPLOY_INIT_STRICT', run.data['BLOCK_INDEX']);
+    return initStrict ? (run.hasInitialize || !!run.constructorParams) : !!run.constructorParams;
 }
 
 /**
@@ -73,8 +87,13 @@ async function planConstructor(deploy, run){
     // (mainnet 2026-08-07 cohort, = the CONTROLLER_GUARD / VM_BANNED_ASYNC contract-era
     // timestamp 1786060800 in protocol_changes.js); below it the trigger is byte-identical
     // to today.
-    let initStrict = await deploy.actions.protocolChanges.isEnabled('DEPLOY_INIT_STRICT', data['BLOCK_INDEX']);
-    run.runConstructor = initStrict ? (run.hasInitialize || !!run.constructorParams) : !!run.constructorParams;
+    run.runConstructor = await constructorRuns(deploy, run);
+
+    run.constructorCeiling = contractGasCeilingAt(deploy.config, data['BLOCK_INDEX']);
+    if(contractWork.active(deploy.config, data) && run.feePaymentMode === 2){
+        if(Number.isInteger(run.paidGasCeiling))
+            run.constructorCeiling = Math.min(run.constructorCeiling, run.paidGasCeiling);
+    }
 
     // A constructor's run pays for the source itself, so only a deploy without one owes it here.
     if(!run.runConstructor)
@@ -97,8 +116,15 @@ async function planConstructor(deploy, run){
  */
 async function executeConstructor(deploy, run){
     let data = run.data;
+    if(!Number.isInteger(run.constructorCeiling))
+        run.constructorCeiling = contractGasCeilingAt(deploy.config, data['BLOCK_INDEX']);
     // Run the contract's constructor now, if this deploy needs one and the VM is available
     if(!run.error && run.runConstructor && deploy.actions.vm){
+        run.workTicket = contractWork.beginRootRun(deploy, data);
+        if(!contractWork.ticketAdmitted(deploy, run.workTicket)){
+            run.error = contractWork.BLOCK_LIMIT_STATUS;
+            return;
+        }
         // Derive deterministic block hash
         let blockHash = crypto.createHash('sha256')
             .update(String(data['BLOCK_INDEX']) + ':' + String(data['BLOCK_TIME']))
@@ -106,10 +132,32 @@ async function executeConstructor(deploy, run){
 
         let vmLedger = await constructorLedger(deploy, run);
         run.vmRan = true;
-        run.constructorResult = await callConstructor(deploy, run, blockHash, vmLedger);
+        let vmGasCeiling = run.constructorCeiling;
+        // Keep the direct constructor seam used by the clamp suite: callers that do not
+        // provide a deployment utility or payment mode retain the historical gas ceiling.
+        if(deploy.util && run.feePaymentMode !== undefined &&
+           constructorBudgetActive(deploy, data['BLOCK_INDEX'])){
+            let budget = paidConstructorBudget({
+                util: deploy.util,
+                gasPrice: deploy.config['GAS_PRICE'],
+                leastGas: run.gasCost + run.upfrontSourceGas,
+                sourceGas: run.sourceGas,
+                ceilingGas: run.constructorCeiling,
+                selectedGas: run.gasLimit,
+                feePaymentMode: run.feePaymentMode,
+                nativePayment: run.nativeFeePayment,
+                balances: run.balances,
+                tickId: run.tokenInfo && run.tokenInfo['TICK_ID'],
+                sourcePrepaid: !run.skipBaseFee,
+            });
+            run.constructorGasBudget = budget.constructorGas;
+            vmGasCeiling = budget.vmGasCeiling;
+        }
+        run.constructorResult = await callConstructor(
+            deploy, run, blockHash, vmLedger, vmGasCeiling);
         let clampEveryPath = gateRegistry.activeAt(GAS_CEILING_EXHAUSTED_GATE,
             deploy.config['NETWORK'], deploy.config['COIN'], data['BLOCK_INDEX'], null);
-        settleConstructorOutcome(run, clampEveryPath);
+        settleConstructorOutcome(run, clampEveryPath, vmGasCeiling);
     }
 }
 
@@ -149,7 +197,7 @@ async function constructorLedger(deploy, run){
  * @param {{balances: ?object, tokenInfo: ?object}} vmLedger  the gateway's ledger view
  * @returns {Promise<object>} the VM result
  */
-async function callConstructor(deploy, run, blockHash, vmLedger){
+async function callConstructor(deploy, run, blockHash, vmLedger, constructorGasCeiling){
     let data = run.data;
     let constructorParams = run.constructorParams;
     let maxPriceAgeSeconds = maxPriceAgeSecondsAt(
@@ -180,12 +228,12 @@ async function callConstructor(deploy, run, blockHash, vmLedger){
         // run at depth 1, same as calls emitted by a user EXECUTE.
         callDepth:        0,
         // Explicit top-level ceiling: a constructor is a root
-        // execution, so it runs under the same GAS_CEILING as a top-level
+        // execution, so it runs under the same ceiling as a top-level
         // EXECUTE. Passing it explicitly (instead of relying on the VM's
         // constructor-time default) keeps the ceiling the clamp below
-        // assumes (constructorGas = GAS_CEILING on resource termination)
+        // assumes on resource termination
         // bound to the ceiling the VM actually enforced.
-        gasCeiling:       GAS_CEILING,
+        gasCeiling:       constructorGasCeiling,
         blockContext: {
             height:    data['BLOCK_INDEX'],
             timestamp: data['BLOCK_TIME'],
@@ -209,7 +257,7 @@ async function callConstructor(deploy, run, blockHash, vmLedger){
  * @param {object}  run             the deployment's run state (mutated: totalGas, constructorError, error)
  * @param {boolean} clampEveryPath  the gas-ceiling exhaustion activation is live at this block
  */
-function settleConstructorOutcome(run, clampEveryPath){
+function settleConstructorOutcome(run, clampEveryPath, constructorGasCeiling){
     let constructorResult = run.constructorResult;
     // Defense-in-depth (consensus): mirror the gasUsed clamp in actions/execute/settle.js so a
     // resource termination in the constructor can never cause totalGas (hashed via
@@ -219,7 +267,7 @@ function settleConstructorOutcome(run, clampEveryPath){
     // regexes never drift; it is a no-op for the fee since out_of_gas == ceiling already).
     let constructorGas = constructorResult.gasUsed;
     if(!constructorResult.success && /^(out_of_gas|timeout|out_of_memory|out_of_stack|out_of_resource)\b/.test(String(constructorResult.error)))
-        constructorGas = GAS_CEILING;
+        constructorGas = constructorGasCeiling;
     // Past the activation, clamp on every path as the EXECUTE settle does. A constructor
     // that swallowed a gas exhaustion and then threw reports a generic 'error:' with up
     // to one charge past the ceiling, which the family regex above does not catch, so the
@@ -227,7 +275,8 @@ function settleConstructorOutcome(run, clampEveryPath){
     // swallowed and then returned settles valid, and there the overshoot is also billed.
     // Below the activation the raw value is kept so history replays unchanged.
     if(clampEveryPath)
-        constructorGas = Math.min(constructorGas, GAS_CEILING);
+        constructorGas = Math.min(constructorGas, constructorGasCeiling);
+    run.constructorGas = constructorGas;
     run.totalGas += constructorGas;
 
     if(!constructorResult.success){
@@ -236,4 +285,4 @@ function settleConstructorOutcome(run, clampEveryPath){
     }
 }
 
-module.exports = { planConstructor, executeConstructor };
+module.exports = { constructorRuns, planConstructor, executeConstructor };

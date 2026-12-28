@@ -29,7 +29,8 @@ CREATE TABLE orders (
     block_list       BIGINT UNSIGNED,          -- action_index of a list from the lists table
     memo_id          BIGINT UNSIGNED,          -- id of record in index_memos table
     status_id        BIGINT UNSIGNED,          -- id of record in index_statuses table (status of open order tx)
-    payout_legs      TEXT                      -- programmable policy: JSON [{to,bps}] royalty/fee split of seller proceeds, applied at match (NULL = none)
+    payout_legs      TEXT,                     -- programmable policy: JSON [{to,bps}] royalty/fee split of seller proceeds, applied at match (NULL = none)
+    match_price_key  VARCHAR(320) CHARACTER SET ascii COLLATE ascii_bin NULL -- exact sortable GET_PRICE key for bounded matching pages
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_general_ci;
 
 CREATE UNIQUE INDEX action_index   ON orders (action_index);
@@ -44,3 +45,4 @@ CREATE        INDEX memo_id        ON orders (memo_id);
 CREATE        INDEX status_id      ON orders (status_id);
 CREATE        INDEX give_ownership ON orders (give_ownership);
 CREATE        INDEX get_ownership  ON orders (get_ownership);
+CREATE        INDEX match_book     ON orders (get_coin_id, get_tick_id, give_coin_id, give_tick_id, match_price_key DESC, action_index ASC);

@@ -81,4 +81,10 @@ describe('Utility.logAmount() @regression', function () {
         assert.ok(out.endsWith('(10000 chars)'));
         assert.strictEqual(util.logAmount('1'.repeat(128)), '1'.repeat(128), 'at the cap it is unchanged');
     });
+
+    it('prints an exponent past the cap as supplied instead of building its plain form', function () {
+        for(const raw of ['1e-600000000', '-1E-600000000', '1e-129', '1e129'])
+            assert.strictEqual(util.logAmount(raw), raw);
+        assert.strictEqual(util.logAmount('1e-128'), '0.' + '0'.repeat(127) + '1', 'at the cap it is plain');
+    });
 });

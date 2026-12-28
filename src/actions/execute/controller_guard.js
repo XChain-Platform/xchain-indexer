@@ -41,6 +41,7 @@ const { commitGuardEffects } = require('./guard_effects.js');
 const { meterStakeSnapshot } = require('./stake_snapshot_meter.js');
 const { vmPlainData } = require('../../consensus/vm_plain_data.js');
 const { maxPriceAgeSecondsAt } = require('../../utility/price_age/oracle_price_age.js');
+const contractWork = require('../../consensus/contract_work_limit.js');
 
 // Reserved method name a controller-bound token's contract must export. The
 // indexer invokes it before a guarded native action (SEND/ORDER/SWAP/DISPENSER)
@@ -205,6 +206,20 @@ async function runGuardVm(ctx, snapshot){
     }
 }
 
+// One leg as { to, bps }, or null when it is malformed. bps is read by the leading digits of
+// its text form, so "250" and 250.5 both read as 250. A value without a text form is malformed.
+function readPayoutLeg(util, leg){
+    try {
+        let bps = (leg && util.isNumeric(leg.bps)) ? parseInt(leg.bps) : NaN;
+        if(!Number.isInteger(bps) || bps < 0 || util.isNull(leg.to) || !util.isCryptoAddress(String(leg.to)))
+            return null;
+        return { to: String(leg.to), bps };
+    } catch(e){
+        if(e instanceof TypeError) return null;
+        throw e;
+    }
+}
+
 // Parse the guard's return value for an optional royalty/fee split. A controlled-token SALE
 // guard (ORDER/SWAP create) may return { payoutLegs: [{to, bps}] } with basis-point cuts of
 // the seller's proceeds applied at match (Utility.applyProceedsSplit). Validate fail-closed
@@ -225,11 +240,11 @@ async function parseGuardPayoutLegs(ctx){
         let parsed = [];
         let totalBps = 0;
         for(let leg of ret.payoutLegs){
-            let bps = (leg && this.util.isNumeric(leg.bps)) ? parseInt(leg.bps) : NaN;
-            if(!Number.isInteger(bps) || bps < 0 || this.util.isNull(leg.to) || !this.util.isCryptoAddress(String(leg.to)))
+            let read = readPayoutLeg(this.util, leg);
+            if(!read)
                 return { deny: { allow:false, reason:'controller (bad payout leg)', gasBilled } };
-            totalBps += bps;
-            parsed.push({ to: String(leg.to), bps: bps });
+            totalBps += read.bps;
+            parsed.push(read);
         }
         let cap = parseInt(this.config['CONTROLLER_MAX_TAKE_BPS']);
         if(!Number.isInteger(cap) || cap > 10000) cap = 10000;
@@ -251,6 +266,17 @@ async function evaluateGuard(ctx){
     let unavailable = await loadGuardContract.call(this, ctx);
     if(unavailable) return unavailable;
 
+    // A guard is a separate VM root even when a nested contract emission
+    // triggered it. Its enclosing EXECUTE already owns every emission in that
+    // subtree, so the guard adds only its own root and gas in that case.
+    ctx.workTicket = contractWork.beginRootRun(this, ctx.hostData, {
+        forceRoot: true,
+        countEmissions: ctx.hostData['IS_EMISSION'] !== true,
+    });
+    if(!contractWork.ticketAdmitted(this, ctx.workTicket))
+        return { allow:false, reason:contractWork.BLOCK_LIMIT_REASON, gasBilled:0 };
+    ctx.vmRan = true;
+
     // Guard gas ceiling (consensus param, per-chain GAS_SCHEDULE). Validated canonical
     // key resolved once via the shared resolver (throws on missing/mistyped; no silent
     // hard-coded fallback that could fork a misconfigured node).
@@ -260,8 +286,10 @@ async function evaluateGuard(ctx){
     ctx.vmCeiling = ctx.guardCeiling;
 
     let snapshot = await loadGuardSnapshot.call(this, ctx);
-    if(ctx.stakeSnapshotExhausted)
+    if(ctx.stakeSnapshotExhausted){
+        ctx.gasBilled = ctx.guardCeiling;
         return { allow:false, reason:'controller (out_of_resource)', gasBilled: ctx.guardCeiling };
+    }
 
     ctx.guardHostDiscriminatorActive = emittedHostDiscriminatorActive(this.config, ctx.hostData);
     ctx.guardCallPath = guardCallPath(ctx.hostData, ctx.guardHostDiscriminatorActive);
@@ -285,6 +313,8 @@ async function evaluateGuard(ctx){
         return { allow:false, reason:'controller (' + this.util.vmFailureStatus(ctx.vmResult.error) + ')', gasBilled: ctx.gasBilled };
     if(ctx.vmResult.returnOversize === true)
         return { allow:false, reason:'controller (return payload too large)', gasBilled: ctx.gasBilled };
+
+    contractWork.noteCallGas(this, ctx.hostData, ctx.gasBilled, { root: true });
 
     let legs = await parseGuardPayoutLegs.call(this, ctx);
     if(legs.deny) return legs.deny;
@@ -337,6 +367,9 @@ async function runControllerGuard(opts, limits){
         LEG_SAVEPOINT_ACTIVATION, hostData['BLOCK_INDEX']);
     let leg = legScoped ? await openLegSavepoint.call(this, ctx) : null;
     let verdict = await evaluateGuard.call(this, ctx);
+
+    if(ctx.vmRan)
+        contractWork.finishRootRun(this, hostData, ctx.workTicket, ctx.gasBilled || 0);
 
     // An earlier sibling may have released its inner savepoint, so a later denial
     // must return to the frame opened before the first guard on this leg.

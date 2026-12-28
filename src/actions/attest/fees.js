@@ -93,7 +93,7 @@ module.exports = {
         // fee. Read at (BLOCK_INDEX, ACTION_INDEX) so accept/reject is identical
         // across all validators (same determinism rule as COLLECT's pool check).
         if(!error && feePresent){
-            let tokenInfo = await this.indexerDb.getTokenInfo(this.config['GAS'], data['BLOCK_INDEX'], data['ACTION_INDEX']);
+            let tokenInfo = await this.indexerDb.getTokenInfo(this.config['GAS'], data['BLOCK_INDEX'], data['ACTION_INDEX'], { supply: false });
             let balances  = await this.indexerDb.getAddressBalances(data['FEE_PAYER'], null, data['BLOCK_INDEX'], data['ACTION_INDEX']);
             if(!tokenInfo || !this.util.hasBalance(balances, tokenInfo['TICK_ID'], data['FEE_AMOUNT']))
                 error = 'invalid: insufficient funds (FEE_AMOUNT)';

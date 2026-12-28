@@ -28,17 +28,28 @@
 
 const fs = require('fs');
 const path = require('path');
+const { execFileSync } = require('child_process');
 
-// Every .js file under dir, recursively, as paths relative to dir, sorted
-// deterministically so callers that concatenate or hash the result are stable.
+// Every tracked .js file under dir, recursively, as paths relative to dir,
+// sorted deterministically so callers that concatenate or hash stay stable.
 function listSrcTreeFiles(dir) {
     const out = [];
+    // A lane may expose a trusted sibling checkout through a symlink. Git reports
+    // that checkout's physical root, so compare it with the physical scan path too.
+    const scanDir = fs.realpathSync(dir);
+    const root = execFileSync('git', ['-C', scanDir, 'rev-parse', '--show-toplevel'], {
+        encoding: 'utf8'
+    }).trim();
+    const prefix = path.relative(root, scanDir).split(path.sep).join('/');
+    const tracked = new Set(execFileSync('git', ['-C', root, 'ls-files', '-z', '--', prefix], {
+        encoding: 'utf8'
+    }).split('\0').filter(Boolean).map(file => path.relative(scanDir, path.join(root, file))));
     (function walk(current, relPrefix) {
         for (const entry of fs.readdirSync(current, { withFileTypes: true })) {
             const rel = relPrefix ? relPrefix + '/' + entry.name : entry.name;
             if (entry.isDirectory()) {
                 walk(path.join(current, entry.name), rel);
-            } else if (entry.name.endsWith('.js')) {
+            } else if (entry.name.endsWith('.js') && tracked.has(rel)) {
                 out.push(rel);
             }
         }

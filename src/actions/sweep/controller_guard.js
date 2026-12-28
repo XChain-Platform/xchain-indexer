@@ -184,7 +184,7 @@ module.exports = {
             error = await guardEscrowMove.call(this, data, state, error, info, seq++);
         }
         for(let escrow of state.swapEscrows){
-            let info = await this.indexerDb.getSwapInfo(null, escrow.action_index);
+            let info = await this.indexerDb.getSwapInfo(null, escrow.action_index, { sweep: true });
             error = await guardEscrowMove.call(this, data, state, error, info, seq++);
         }
         for(let escrow of state.dispenserEscrows){

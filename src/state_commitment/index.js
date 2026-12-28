@@ -258,7 +258,7 @@ async function threadBalancesRoot(db, smt, chain, network, blockIndex, priorRoot
     // touched set is the wrong input and reusing it would update the wrong key
     // and miss the right one on every match. The journal answers per locker.
     if(SUB.isEscrowLockedLeafActive(blockIndex, network, chain)){
-        root = await ESC.applyEscrowLeaves(db, smt, root, chain, network, blockIndex);
+        root = await ESC.applyEscrowLeaves(db, smt, root, chain, network, blockIndex, applySmtUpdates);
     }
     const balancesRoot = root;
     // Both guards judge the same ledger keys, so read them once: nothing between the two
@@ -306,7 +306,7 @@ async function storeBlockRoots(db, smt, nodeStore, chain, network, blockIndex, s
     // every chain today (the shadow map is empty).
     const balancesEscrowShadow = !escShadow ? null :
         await ESC.resolveShadowBalancesRoot(db, smt, chain, network, blockIndex, shadowBalanceUpdates,
-            () => buildFullBalancesRoot(db, chain, network, blockIndex, { forceEscrowLeaves: true }, smt));
+            () => buildFullBalancesRoot(db, chain, network, blockIndex, { forceEscrowLeaves: true }, smt), applySmtUpdates);
 
     // Every tree and proof above reads block-local rows through nodeStore. Flush
     // them once, in hash order, before publishing roots that reference them.

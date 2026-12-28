@@ -28,6 +28,7 @@ const mathjs = require('mathjs');
 const { createMockIndexer, createBaseData, createTokenInfo } = require('../../fixtures/mocks');
 const { getTestConfig } = require('../../fixtures/config');
 const { makeMigrationDb } = require('../../helpers/sqlMigrationDb');
+const { exponentRefused } = require('../../helpers/strict_columns');
 const Database = require('../../../src/db');
 
 const Order       = require('../../../src/actions/order/index.js');
@@ -102,6 +103,7 @@ function columnAccepts(table, column, value){
         const raw = String(value).trim();
         if(/^[-+]?0[xbo]/i.test(raw) || !/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(raw))
             return false;
+        if(typeof value === 'string' && exponentRefused(raw)) return false;
         const number = mathjs.bignumber(raw);
         if(!number.isFinite()) return false;
         const min = unsigned ? mathjs.bignumber(0) : mathjs.bignumber(2).pow(bits - 1).negated();
@@ -138,6 +140,7 @@ function realWriter(indexer, method, table){
         createMemo:   async () => 1,
         createStatus: async () => 1,
         createTicker: async () => 1,
+        getTicker: async () => 'TEST',
         createAddress: async () => 1,
         getAddressId: async () => 1,
         getOrCreatePubkeyId: async (pubkey) => indexer.util.isNull(pubkey) ? null : 1,
@@ -361,7 +364,20 @@ function describeDeployCarrier(){
             assert.deepStrictEqual(column('chunk_index'), [4294967295]);
         });
 
-        for(const chunkIndex of [U32_MAX + '.4', '-0.4']){
+        // A number below zero binds as a literal whose sign an unsigned column refuses.
+        for(const field of [2, 3]){
+            it('stores 0 for a negative fraction in field ' + field + ' of a refused carrier', async function () {
+                const { carrier, column } = makeCarrier();
+                const data = createBaseData({ ACTION: 'DEPLOY', FORMAT: 4, SOURCE, ACTION_INDEX: 5 });
+                const params = ['4', HASH, '0', '3', 'aGVsbG8='];
+                params[field] = '-0.4';
+                await carrier.parse(params, data, null);
+                assert.strictEqual(column(field === 2 ? 'chunk_index' : 'total_chunks')[0], 0);
+                assert.match(data['STATUS'], /^invalid: \w+ \(format\)$/);
+            });
+        }
+
+        for(const chunkIndex of [U32_MAX + '.4']){
             it("keeps a CHUNK_INDEX='" + chunkIndex + "' that strict MariaDB rounds into the column as before", async function () {
                 const { carrier, column } = makeCarrier();
                 const data = createBaseData({ ACTION: 'DEPLOY', FORMAT: 4, SOURCE, ACTION_INDEX: 5 });

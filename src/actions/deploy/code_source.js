@@ -24,11 +24,16 @@
 
 const gateRegistry = require('../../consensus/gate_registry');
 const { DEPLOY_CHUNK_GROUP_HARDENING_GATE } = require('./constants.js');
+const { exceedsText } = require('../../db/column_text.js');
+const { fitsUtf8mb3 } = require('../../db/utf8mb3.js');
 
 async function chunkGroupConsumed(deploy, data, declaredHash){
     if(!gateRegistry.activeAt(DEPLOY_CHUNK_GROUP_HARDENING_GATE,
         deploy.config['NETWORK'], deploy.config['COIN'], Number(data['BLOCK_INDEX']), null))
         return false;
+
+    // No group is stored under a hash with a character above U+FFFF; assembly refuses its format.
+    if(!fitsUtf8mb3(declaredHash)) return false;
 
     let sourceId = await deploy.indexerDb.getAddressId(data['SOURCE']);
     if(sourceId === null) return false;
@@ -131,6 +136,9 @@ async function assembleChunkedCode(deploy, data, error){
         let pending = await deploy.indexerDb.getPendingDeployAssembler(data['SOURCE'], declaredHash, data['ACTION_INDEX']);
         if(pending)
             deferredError = 'invalid: CODE_HASH (duplicate pending)';
+        // The completing carrier reads the parameters back from the execution row, which cannot hold these.
+        else if(exceedsText(data['CONSTRUCTOR_PARAMS']))
+            deferredError = 'invalid: CONSTRUCTOR_PARAMS (exceeds 65535 bytes)';
         else
             pendingCodeHash = declaredHash;
     } else {

@@ -27,6 +27,21 @@ const gateRegistry = require('../../consensus/gate_registry');
 
 const TOKEN_SUPPLY_REPRESENTATION_KEY = 'token_supply_representation_activation.TOKEN_SUPPLY_REPRESENTATION_ACTIVATION';
 
+// The places a supply sum is rounded to. The sum holds 64 significant digits and is compared
+// with a supply of at least MIN_TOKEN_SUPPLY, so places past 250 change no comparison.
+const MAX_SUM_PLACES = 250;
+
+// The most decimal places the bignumber library rounds to; it throws past this.
+const MAX_LIBRARY_PLACES = 1e9;
+
+// The decimal places a DECIMALS value rounds a supply sum to, or null where bcadd throws.
+// Malformed text reads as 0 in the range rule, but bcadd takes its parseInt.
+function supplySumPlaces(util, decimals){
+    let places = util.isNull(decimals) ? 0 : parseInt(decimals);
+    if(!(places >= 0 && places <= MAX_LIBRARY_PLACES)) return null;
+    return Math.min(places, MAX_SUM_PLACES);
+}
+
 // MAX_SUPPLY bounds and floor, the LOCK_MAX_SUPPLY cap guard, and the DECIMALS bounds
 // and lock-after-supply rule.
 async function validateSupplyFields(ctx){
@@ -140,8 +155,11 @@ async function validateMintSupplyCaps(ctx){
     if(!error && !uncappedSupply && !this.util.isNull(data['MINT_SUPPLY']) && this.util.bcgt(data['MINT_SUPPLY'], 0)
        && await this.actions.protocolChanges.isEnabled('ISSUE_MINT_SUPPLY_CUMULATIVE_CAP', data['BLOCK_INDEX'])){
         let currentSupply = await this.indexerDb.getTokenSupply(data['TICK'], data['BLOCK_INDEX'], data['ACTION_INDEX']);
-        let projected     = this.util.bcadd(currentSupply, data['MINT_SUPPLY'], data['DECIMALS']);
-        if(this.util.bcgt(projected, this.util.bcadd(data['MAX_SUPPLY'], 0, data['DECIMALS'])))
+        let places        = supplySumPlaces(this.util, data['DECIMALS']);
+        // Refuse a DECIMALS value the sum cannot round to.
+        if(places === null)
+            error = 'invalid: DECIMALS (format)';
+        else if(this.util.bcgt(this.util.bcadd(currentSupply, data['MINT_SUPPLY'], places), this.util.bcadd(data['MAX_SUPPLY'], 0, places)))
             error = 'invalid: MINT_SUPPLY exceeds MAX_SUPPLY';
     }
 
@@ -173,8 +191,11 @@ async function validateMaxTokenSupply(data, error){
     if(!gateRegistry.activeAt(TOKEN_SUPPLY_REPRESENTATION_KEY, this.config['NETWORK'], this.config['COIN'], Number(data['BLOCK_INDEX']), null))
         return error;
     let currentSupply = await this.indexerDb.getTokenSupply(data['TICK'], data['BLOCK_INDEX'], data['ACTION_INDEX']);
-    let projected     = this.util.bcadd(currentSupply, data['MINT_SUPPLY'], data['DECIMALS']);
-    if(this.util.bcgt(projected, this.util.bcadd(this.config.MAX_TOKEN_SUPPLY, 0, data['DECIMALS'])))
+    let places        = supplySumPlaces(this.util, data['DECIMALS']);
+    // Refuse a DECIMALS value the sum cannot round to.
+    if(places === null)
+        return 'invalid: DECIMALS (format)';
+    if(this.util.bcgt(this.util.bcadd(currentSupply, data['MINT_SUPPLY'], places), this.util.bcadd(this.config.MAX_TOKEN_SUPPLY, 0, places)))
         return 'invalid: MINT_SUPPLY exceeds MAX_TOKEN_SUPPLY';
     return error;
 }

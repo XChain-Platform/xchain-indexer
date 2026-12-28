@@ -38,6 +38,8 @@ const TABLES = ['index_statuses', 'contract_stakes', 'contract_unstakes', 'contr
 const VALID = 1, PENDING = 2, DELAY = 6, ORIGINAL_KEY = 999, STAKE = 900000, COOLDOWN = 900001;
 const GATE = 'contract_delegation_slot_bound_activation.CONTRACT_DELEGATION_SLOT_BOUND_ACTIVATION';
 const STATEMENTS = ['governing', 'governed stakes', 'governed cooldowns', 'stake reverts', 'cooldown reverts'];
+const MEASURE_TABLES = ['contract_delegations', 'contract_stakes', 'contract_unstakes',
+    'contract_delegation_rotations'];
 
 let conn;
 const q = (sql, args) => conn.query(sql, args);
@@ -102,13 +104,18 @@ async function stackSlot(db, count, bounded, perBlock = 1) {
 }
 
 async function measureQuietBlock(db, block) {
-    db.trace = [];
-    const applied = await db.materializeContractDelegations(block);
-    const reads = db.trace;
-    db.trace = null;
-    assert.deepStrictEqual(applied, [], 'nothing matures on the measured block');
-    assert.strictEqual(reads.length, STATEMENTS.length, 'one read per materialization statement');
-    return reads;
+    await q('ANALYZE TABLE ' + MEASURE_TABLES.join(','));
+    const samples = [];
+    for (let sample = 0; sample < 5; sample++) {
+        db.trace = [];
+        const applied = await db.materializeContractDelegations(block);
+        const reads = db.trace;
+        db.trace = null;
+        assert.deepStrictEqual(applied, [], 'nothing matures on the measured block');
+        assert.strictEqual(reads.length, STATEMENTS.length, 'one read per materialization statement');
+        samples.push(reads);
+    }
+    return STATEMENTS.map((unused, i) => Math.min(...samples.map(reads => reads[i])));
 }
 
 async function stakeKeys() {

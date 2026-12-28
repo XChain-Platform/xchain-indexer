@@ -22,6 +22,7 @@
 const { getLogger } = require('../../observability/index.js');
 const { logField } = require('../../util/log_field.js');
 const { recordProbeLegVerdict } = require('./leg_verdicts.js');
+const { legOrdinal } = require('../../db/leg_ordinal.js');
 const ledgerPrecision = require('../../consensus/ledger_amount_precision_gate.js');
 const { isRepresentableAmount } = require('../../utility/validation/amount_representability_gate.js');
 
@@ -123,7 +124,7 @@ async function writeSendRows(handler, ctx){
             memoId: handler.util.isNull(row['MEMO']) ? null : memos.get(String(row['MEMO'])),
             statusId: statusIds.get(String(row['STATUS'])),
             actionIndex: row['ACTION_INDEX'],
-            ordinal
+            ordinal: legOrdinal(ordinal)
         };
     });
     for(const chunk of chunks(values)){

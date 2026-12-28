@@ -153,6 +153,7 @@ function buildInjectedExecContext(opts){
         // Built here rather than at each injector site for the reason this module
         // exists: a new site must not be able to omit it and reopen the hole.
         ISSUANCE_LIMIT_LEDGER: { topLevel: 0 },
+        EMISSION_LIMIT_LEDGER: { count: 0 },
         ...(o.extra || {}),
     };
     if(txHash) context.TX_HASH = txHash;

@@ -135,7 +135,7 @@ describe('rollcall_gates_filter: the rules-aware attestation capability filter @
     armFilter();
 
     describe('the v1.0.12 testnet roll remains valid across the Bitcoin-answer end height', function () {
-        it('drops nobody at 168719, 168720 or 169344 for the list signed at epoch 168336', async function () {
+        it('drops nobody at 169120, 169121 or 169344 for the list signed at epoch 168336', async function () {
             // v1.0.12 signed every shared rule it knew, before the end row was added.
             // Keep that historical list fixed when a newer build adds the row locally,
             // so putting the name back into SHARED_GATES makes this regression fail.
@@ -144,7 +144,7 @@ describe('rollcall_gates_filter: the rules-aware attestation capability filter @
             assert.ok(!v1012Rules.includes(CHAIN_RESPONSE_END_KEY));
 
             const rows = [{ pubkey: PK_A }, { pubkey: PK_B }];
-            for (const requestBlock of [168719, 168720, 169344]) {
+            for (const requestBlock of [169120, 169121, 169344]) {
                 const db = dbDouble(epochRow(168336, 168516, [
                     [PK_A, v1012Rules], [PK_B, v1012Rules],
                 ]));

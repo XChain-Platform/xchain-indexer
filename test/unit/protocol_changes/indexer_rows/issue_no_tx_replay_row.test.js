@@ -31,8 +31,8 @@ describe('ISSUE no-transaction replay row', function () {
     it('pins every public-network boundary', function () {
         const table = ProtocolChanges.get(KEY);
         const expected = {
-            mainnet: { BTC: 982200, LTC: 3238700, DOGE: 6519700 },
-            testnet: { BTC: 168720, LTC: 5175540, DOGE: 68215100 },
+            mainnet: { BTC: 982272, LTC: 3238988, DOGE: 6520420 },
+            testnet: { BTC: 169121, LTC: 5206175, DOGE: 68219171 },
         };
         for(const network of ['mainnet', 'testnet']){
             assert.strictEqual(table[network], ProtocolChanges.UNARMED, network);

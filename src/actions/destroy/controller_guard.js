@@ -32,7 +32,7 @@ const gateRegistry = require('../../consensus/gate_registry');
 // gasBalances (see ./settle.js) so the next leg's guard sees the spend.
 async function loadGasContext(data){
     let gasTick     = this.config['GAS'];
-    let gasInfo     = await this.indexerDb.getTokenInfo(gasTick, data['BLOCK_INDEX'], data['ACTION_INDEX']);
+    let gasInfo     = await this.indexerDb.getTokenInfo(gasTick, data['BLOCK_INDEX'], data['ACTION_INDEX'], { supply: false });
     let gasBalances = await this.indexerDb.getAddressBalances(data['SOURCE'], gasInfo ? gasInfo['TICK_ID'] : null, data['BLOCK_INDEX'], data['ACTION_INDEX']);
     const singleView = gateRegistry.activeAt('guard_gas_single_view_activation.GUARD_GAS_SINGLE_VIEW_ACTIVATION',
         this.config['NETWORK'], this.config['COIN'], Number(data['BLOCK_INDEX']), null);

@@ -34,13 +34,16 @@ const Utility           = require('../../../src/utility');
 const Database          = require('../../../src/db');
 const gateRegistry      = require('../../../src/consensus/gate_registry');
 const ageSeconds        = require('../../../src/db/prices/oracle_snapshot_age_seconds');
+const CONTRACT_ORACLE_POLICY_GATE =
+    'oracle_preload_causality_activation.CONTRACT_ORACLE_CHAIN_POLICY_ACTIVATION';
 
 function dbFor(network, latestRows, secondsActive = false, coin = 'BTC') {
-    if(secondsActive){
-        const activeAt = gateRegistry.activeAt.bind(gateRegistry);
-        sinon.stub(gateRegistry, 'activeAt').callsFake((key, ...args) =>
-            key === ageSeconds.SECONDS_ACTIVATION ? true : activeAt(key, ...args));
-    }
+    const activeAt = gateRegistry.activeAt.bind(gateRegistry);
+    sinon.stub(gateRegistry, 'activeAt').callsFake((key, ...args) => {
+        if(key === CONTRACT_ORACLE_POLICY_GATE) return false;
+        if(secondsActive && key === ageSeconds.SECONDS_ACTIVATION) return true;
+        return activeAt(key, ...args);
+    });
     const config   = getTestConfig();
     config.NETWORK = network;
     config.COIN    = coin;

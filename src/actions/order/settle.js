@@ -27,6 +27,11 @@ const ownershipEscrow = require('../../consensus/ownership_escrow_gate.js');
 async function recordOrder(handler, st){
     let { format, data, error, order, orderInfo } = st;
 
+    // Refuse a GET_AMOUNT longer than its column, which no check covers when the GET token
+    // is on another chain. Last, so every earlier refusal keeps its stored status.
+    if(!error && format==0 && handler.util.exceedsAmountColumn(order['GET_AMOUNT']))
+        error = 'invalid: GET_AMOUNT (format)';
+
     // Determine final status
     let status = (error) ? error : 'valid';
     data['STATUS'] = order['STATUS'] = status;

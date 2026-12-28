@@ -31,6 +31,8 @@
 
 'use strict';
 
+const contractWork = require('../../consensus/contract_work_limit.js');
+
 const { getLogger } = require('../../observability/index.js');
 const { logField } = require('../../util/log_field.js');
 const { exceedsText } = require('../../db/column_text.js');
@@ -164,6 +166,8 @@ async function parseRequest(params, data, error){
 
     error = validateCallTarget.call(this, data, error);
     error = validateCallLimits.call(this, data, error);
+    if(!error && contractWork.active(this.config, data))
+        error = 'invalid: XCALL (cross-chain contract calls disabled)';
     error = await validateEmitterContract.call(this, data, error);
     error = this.deriveCallId(data, error);
 

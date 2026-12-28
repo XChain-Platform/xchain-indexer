@@ -28,6 +28,7 @@ const gateRegistry = require('../consensus/gate_registry.js');
 const statusActionCache = require('../db/index_tables/status_action_cache.js');
 const { collapseOutputFanout } = require('../chain/output_fanout.js');
 const { getLogger } = require('../observability/index.js');
+const contractWork = require('../consensus/contract_work_limit.js');
 
 // True for a block time the barriers and passes can use: positive and finite, digit strings
 // included. The decoder's `false` sentinel is refused by identity, since Number(false) is 0.
@@ -162,6 +163,13 @@ module.exports = {
         // balance maintenance. A new map prevents a committed or abandoned block's
         // deltas from leaking into the next transaction.
         this.indexerDb._balanceDelta = new Map();
+        // Every action minted for this block is at or above this value. Balance reads
+        // use it as the direct ledger range boundary, and legacy cooldown releases
+        // written under an older action index stay on the retained-history side.
+        this.indexerDb._currentBlockFirstActionIndex = await this.indexerDb.getNextActionIndex();
+        // Contract work is block-local. A retry, replay or reorg opens a new
+        // transaction and therefore starts from the same zero counter.
+        contractWork.resetBlock(this.indexerDb);
         // Light-client state commitment: when active, install a
         // fresh per-block touched-key set so the ledger choke point
         // (db.createLedgerChangeRecord) records every (address, tick) mutated
@@ -275,6 +283,7 @@ module.exports = {
             // Drop the memo so no read outside a block pass (a dry run, a post-reorg
             // quote) can be served a snapshot the pass built.
             this.indexerDb._vmSnapshotMemo = null;
+            this.indexerDb._currentBlockFirstActionIndex = null;
         }
     },
 

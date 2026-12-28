@@ -77,12 +77,31 @@ describe('isolated rollback dry-run VM', function(){
         assert.notStrictEqual(second, first);
     });
 
+    it('does not let a cancelled dry-run continuation create a replacement worker', async function(){
+        let { actions, indexerDb } = fixture();
+        let cancellation = dryRunVm.quoteCancellationMark();
+        const context = {
+            owner: indexerDb, epoch: 1, consensus: false,
+            quoteCancellation: cancellation,
+        };
+        let first = txEpochStore.run(context, () => dryRunVm.executionVm(actions));
+        dryRunVm.cancelQuote(cancellation);
+        await dryRunVm.discardDryRunVm(actions, cancellation.vm);
+
+        assert.throws(
+            () => txEpochStore.run(context, () => dryRunVm.executionVm(actions)),
+            (error) => error && error.code === 'QUOTE_CANCELLED');
+        assert.strictEqual(actions.dryRunVm, null);
+        assert.strictEqual(first.shutdownCalls, 1);
+    });
+
     it('routes every contract executor entry point through the selector', function(){
         const sources = [
             'actions/execute/run_vm.js',
             'actions/execute/controller_guard.js',
             'actions/deploy/constructor_run.js',
-            'actions/deploy/manifest.js'
+            'actions/deploy/manifest.js',
+            'actions/contract_load_budget.js'
         ];
         for(let source of sources){
             let text = fs.readFileSync(path.resolve(__dirname, '../../../../src', source), 'utf8');

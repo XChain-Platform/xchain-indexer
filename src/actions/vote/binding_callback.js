@@ -30,9 +30,11 @@ const { buildInjectedExecContext, SYNTH_EXEC_TX_HASH, SYNTH_TAGS } = require('..
 const gateRegistry = require('../../consensus/gate_registry.js');
 const { getLogger } = require('../../observability/index.js');
 const { logField } = require('../../util/log_field.js');
+const { textOf } = require('../../util/json_text.js');
 const { MAX_CODE_SIZE } = require('../../protocol/constants.js');
 const callbackProbeVm = require('./callback_probe_vm.js');
 const { settlementExactAt, exceedsEscrowDecimals, ESCROW_DECIMALS } = require('./validate.js');
+const contractWork = require('../../consensus/contract_work_limit.js');
 
 const USABLE_CALLBACK_GATE = 'vote_callback_binding_activation.VOTE_CALLBACK_BINDING_REQUIRES_USABLE_METHOD';
 
@@ -40,6 +42,9 @@ const USABLE_CALLBACK_GATE = 'vote_callback_binding_activation.VOTE_CALLBACK_BIN
 const POLL_CALLBACK_FIXED_SLOTS = Object.freeze([
     'pollIndex', 'status', 'winningOption', 'totalWeight', 'totalVoters', 'quorumMet', 'minVotersMet'
 ]);
+// callback_execute_action_index is unsigned and real action indexes start above zero.
+// Zero is the fixed terminal marker for a callback suppressed by the work-limit gate.
+const SUPPRESSED_CALLBACK_INDEX = 0;
 // Name the slot spliced after the fixed slots while VOTE_POLL_TICK_VISIBLE is active.
 const POLL_CALLBACK_TICK_SLOT = 'tick';
 
@@ -51,6 +56,8 @@ const POLL_CALLBACK_TICK_SLOT = 'tick';
 async function validateCreateCallback(data, error, deposit){
     let binding   = !error && !this.util.isNull(data['CALLBACK_CONTRACT']) && String(data['CALLBACK_CONTRACT']).trim() !== '';
     let gasEscrow = '0';
+    if(binding && contractWork.active(this.config, data))
+        error = 'invalid: CALLBACK_CONTRACT (contract callbacks disabled)';
     if(!error && binding){
         error = await validateCallbackTarget.call(this, data, error);
         error = await validateCallbackPolicy.call(this, data, error);
@@ -67,7 +74,8 @@ async function validateCallbackTarget(data, error){
     let contract = null;
     // CALLBACK_CONTRACT names a contract by its numeric index, not an address, and
     // the contract has to exist now: a poll cannot bind to something deployed later.
-    if(!this.util.isNumeric(data['CALLBACK_CONTRACT'])){
+    // Refuse numeric text parseInt reads as no finite number, before the lookup.
+    if(!this.util.isNumeric(data['CALLBACK_CONTRACT']) || !Number.isFinite(parseInt(data['CALLBACK_CONTRACT']))){
         error = 'invalid: CALLBACK_CONTRACT (format)';
     } else {
         contract = await this.indexerDb.getContract(parseInt(data['CALLBACK_CONTRACT']));
@@ -212,7 +220,7 @@ async function validateCallbackEscrow(data, error, deposit){
     // Funding check covers DEPOSIT + GAS_ESCROW together (both in GAS).
     if(!error && this.util.bcgt(gasEscrow, 0)){
         let need     = this.util.bcadd(deposit, gasEscrow, 8);
-        let gasInfo  = await this.indexerDb.getTokenInfo(gas, block_index, action_index);
+        let gasInfo  = await this.indexerDb.getTokenInfo(gas, block_index, action_index, { supply: false });
         let balances = await this.indexerDb.getAddressBalances(data['SOURCE'], null, block_index, action_index);
         // GAS_ESCROW is locked at creation, so this funding read is taken at
         // (block, action) for the same reason the DEPOSIT read above is: two validators
@@ -230,6 +238,7 @@ async function fireBindingCallback(poll, data, result){
     // gate is met - 'always' on any finalization, 'pass' only on a finalized win.
     // A failed callback does NOT un-finalize the poll (see injectCallbackExecute).
     if(result && !this.util.isNull(poll.callback_contract_index)){
+        if(await completeSuppressedCallback.call(this, poll, data)) return;
         let fires = (poll.callback_on === 'always') ||
                     (result.poll_status === 'finalized' && !this.util.isNull(result.winning_option));
         if(fires){
@@ -253,13 +262,29 @@ async function fireBindingCallback(poll, data, result){
 
 }
 
+// At the contract-work activation, legacy callback-bearing polls still freeze their
+// result and release their deposit, but can no longer start contract code. Stamp zero
+// so the row is terminal rather than looking pending. Rollback clears the marker with
+// the rest of the finalization fields, and replay deterministically stamps it again.
+async function completeSuppressedCallback(poll, data){
+    if(this.util.isNull(poll.callback_contract_index) ||
+       !contractWork.active(this.config, data)) return false;
+    await this.indexerDb.setPollCallbackIndex(poll.action_index, SUPPRESSED_CALLBACK_INDEX);
+    getLogger().info("\t VOTE callback : poll " + logField(poll.action_index) +
+                     ' suppressed by contract work activation');
+    return true;
+}
+
 // Binding-callback phase - build the positional EXECUTE arguments the contract reads,
 // from the poll's stored callback params and the frozen result.
 async function buildCallbackParams(poll, data, result){
     let callbackParams = [];
     if(poll.callback_params){
-        try { let parsed = JSON.parse(poll.callback_params); if(Array.isArray(parsed)) callbackParams = parsed; }
+        // A list holding a value with no text counts as unreadable, like bad JSON: refusing
+        // the poll at creation instead would change verdicts already recorded.
+        try { let parsed = JSON.parse(poll.callback_params); if(Array.isArray(parsed)) callbackParams = parsed.map(textOf); }
         catch(e){ callbackParams = []; }
+        if(callbackParams.includes(null)) callbackParams = [];
     }
 
     // At/after the VOTE_POLL_TICK_VISIBLE flag-day the poll's
@@ -291,7 +316,7 @@ async function buildCallbackParams(poll, data, result){
         result.quorum_met ? '1' : '0',
         result.min_voters_met ? '1' : '0',
         ...tickArg,
-        ...callbackParams.map(String)
+        ...callbackParams
     ];
 
     // Positional EXECUTE format: VERSION|CONTRACT_ACTION_INDEX|METHOD|PARAMS...
@@ -355,6 +380,7 @@ async function runCallbackExecute(poll, actionParams, emissionData, emissionActi
 
 module.exports = {
     validateCreateCallback, validateCallbackTarget,
-    fireBindingCallback, buildCallbackParams, buildCallbackContext, runCallbackExecute,
-    POLL_CALLBACK_FIXED_SLOTS, POLL_CALLBACK_TICK_SLOT, USABLE_CALLBACK_GATE
+    fireBindingCallback, completeSuppressedCallback, buildCallbackParams, buildCallbackContext, runCallbackExecute,
+    POLL_CALLBACK_FIXED_SLOTS, POLL_CALLBACK_TICK_SLOT, USABLE_CALLBACK_GATE,
+    SUPPRESSED_CALLBACK_INDEX
 };

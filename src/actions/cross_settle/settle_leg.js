@@ -307,7 +307,7 @@ async function proceedsCredits(data, m, coin, giveTick, giveAmount, payoutAddr, 
         reencoded.push({ to: to, bps: leg.bps });
     }
     let dec  = 0;
-    let info = await this.indexerDb.getTokenInfo(giveTick, data['BLOCK_INDEX'], data['ACTION_INDEX']);
+    let info = await this.indexerDb.getTokenInfo(giveTick, data['BLOCK_INDEX'], data['ACTION_INDEX'], { supply: false });
     if(info && !this.util.isNull(info['DECIMALS']))
         dec = parseInt(info['DECIMALS']);
     return this.util.applyProceedsSplit(giveTick, giveAmount, payoutAddr, reencoded, dec);

@@ -7,6 +7,47 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Bound contract work per block to 100, 25 and 10 million units on Bitcoin, Litecoin and Dogecoin, with at most 100 emissions per transaction.
+- Refuse contract-emitted AIRDROP, DIVIDEND, CALLBACK and SWEEP actions whose state work is not safely bounded, without changing wallet-submitted actions.
+- Check contract-emitted token policy lists with indexed point membership instead of loading complete lists.
+- Charge 15,000 work units for each contract ORDER match after the first.
+- Refuse new binding-poll callbacks and cross-chain contract calls at the same heights while allowing already-open work to finish.
+
+### Fixed
+
+- Open orders and swaps are matched to an edited address list by its number.
+- Orders waiting on native-coin payments now finish their cancellation or expiry after the final payment outcome.
+- XCHAIN-funded contract calls and constructors now receive only the gas their starting balance can pay for.
+- An action with a version number outside the stored range is recorded without a version.
+- Contract parameters longer than their column are left out of the execution row.
+- Poll deposits and attestation request fees are recorded under the address that paid them.
+- A whole number is stored as the number it names, in every accepted spelling.
+- Refuse a vote or poll whose poll or contract number cannot be read.
+- A refused contract stake, unstake or delegation that names no contract in range is recorded with contract 0.
+- Refuse a token issue with malformed decimals.
+- A refused deposit or withdrawal is recorded without a token when its name has unprintable characters.
+- An amount or preference outside the number range is read as 0.
+- Refuse a cross-chain order or swap asking for an amount longer than its column.
+- A cross-chain offer whose amount is not a plain positive number is no longer sent to the hub.
+- Long token amounts are read in time that grows with their length, with the same result.
+- The legs of a transfer or burn past the last stored position share that position.
+- Release the tokens of every open swap in a sweep.
+- Mainnet refuses new cross-chain orders and swaps from the release heights.
+- The open-offer list the hubs read is empty on mainnet from the same heights, so no new cross-chain match is signed.
+- A token issue naming its list in a padded number is stored with that list.
+- Refuse to bind a controller named by a malformed contract number.
+- A malformed number in a contract publish or data request is read as the value its column holds.
+- The stored text of a refused action that a contract emitted is cut to its column.
+- Refuse a chunked contract publish with an unreadable code hash.
+- Refuse a chunked contract publish paid in native coin whose constructor would run before every chunk is on chain.
+- Final chunked contract quotes include the assembled-source charge paid in XCHAIN.
+
+### Changed
+
+- Editing a long address list reads and writes its addresses in bulk.
+
 ## [1.0.10] - 2026-12-22
 
 ### Changed

@@ -27,6 +27,7 @@ const fs     = require('fs');
 const path   = require('path');
 const sinon  = require('sinon');
 const registry = require('../../../src/consensus/gate_registry');
+const { sourceGas } = require('xchain-vm/src/metering/source_price.js');
 const { CODE, HASH, carrierChunk, buildHarness, assemblerData } =
     require('../actions/contract/deploy_deferred.test/helpers/harness.js');
 
@@ -49,12 +50,19 @@ async function assertChunkQuoteAcceptance(format){
             for(const feeMode of ['native', 'xchain']){
                 const h = buildHarness({ chunkRows: [carrierChunk({ action_index: 10 })],
                     balance: feeMode === 'native' ? '0' : '1000', ctorGas: 0 });
+                const manifestRead = await h.ctx.vm.readManifest();
+                h.ctx.vm.readManifest.resolves({ ...manifestRead, sourceGas: sourceGas(CODE) });
+                h.ctx.vm.readManifest.resetHistory();
+                const execution = await h.ctx.vm.execute();
+                h.ctx.vm.execute.resolves({ ...execution, gasUsed: sourceGas(CODE) });
+                h.ctx.vm.execute.resetHistory();
                 const ctx = makeCtx(h.indexer.util);
                 ctx.indexerDb.getDeployChunksForAssembly = h.db.getDeployChunksForAssembly;
                 const params = [format, HASH, '100000', 'x'];
                 const data = assemblerData({ FORMAT: Number(format) });
                 const quote = await ctx.staticProtocolFee('DEPLOY', params, 100, data.SOURCE, feeMode);
-                const expectedGas = 100000 + (active && feeMode === 'xchain' ? Buffer.byteLength(CODE) * 10 : 0);
+                const expectedGas = 100000 + sourceGas(CODE) +
+                    (active && feeMode === 'xchain' ? Buffer.byteLength(CODE) * 10 : 0);
                 assert.strictEqual(quote.gasCost, expectedGas);
                 if(feeMode === 'native'){
                     h.indexer.util.detectFeePaymentMode = () => 'native';
@@ -90,9 +98,8 @@ function makeUtil(){
     return util;
 }
 
-// The static-quote path with the VM engine absent: staticProtocolFee reads only the schedule,
-// the format version, (for inline DEPLOY) the decoded code bytes, and the GAS token row, which
-// the stub DB answers as present so the handler's charged branch is the one compared.
+// The static-quote path uses an isolated load probe for DEPLOY and reads the schedule,
+// format version, decoded source, and GAS token row for the price comparison.
 function makeCtx(util, { base64CodeEra = true } = {}){
     let db = { suppressIndexIdCreation: false, getTokenInfo: async () => ({ TICK_ID: 1 }) };
     db.apiView = () => db;
@@ -100,6 +107,11 @@ function makeCtx(util, { base64CodeEra = true } = {}){
         config:                 util.config,
         util:                   util,
         indexerDb:              db,
+        vm:                     { execute: sinon.stub().rejects(new Error('block VM used by quote')) },
+        dryRunVm:               { execute: sinon.stub().resolves({
+            success: true, gasUsed: 1, returnValue: '{}',
+            stateChanges: [], stateDeletes: [], emittedActions: [],
+        }) },
         protocolChanges:        { isEnabled: async (n) => (n === 'DEPLOY_BASE64_CODE' ? base64CodeEra : true) },
         gasTokenPresent:       Actions.prototype.gasTokenPresent,
         decodeDeployCodeBytes: Actions.prototype.decodeDeployCodeBytes,
@@ -129,15 +141,15 @@ function feeFixtures(){
             what:    'DEPLOY v0 inline (deploy.js, isChunked=false)',
             action:  'DEPLOY',
             params:  ['0', CODE_B64, '500000', ''],
-            handler: (u) => u.vmGasCost(SCHEDULE, 'DEPLOY_INLINE', Buffer.byteLength(CODE, 'utf8')),
-            expect:  100010
+            handler: (u) => u.vmGasCost(SCHEDULE, 'DEPLOY_INLINE', Buffer.byteLength(CODE, 'utf8')) + sourceGas(CODE),
+            expect:  100011
         },
         {
             what:    'DEPLOY v1 inline (deploy.js, isChunked=false)',
             action:  'DEPLOY',
             params:  ['1', CODE_B64, '500000', ''],
-            handler: (u) => u.vmGasCost(SCHEDULE, 'DEPLOY_INLINE', Buffer.byteLength(CODE, 'utf8')),
-            expect:  100010
+            handler: (u) => u.vmGasCost(SCHEDULE, 'DEPLOY_INLINE', Buffer.byteLength(CODE, 'utf8')) + sourceGas(CODE),
+            expect:  100011
         },
         {
             what:    'DEPLOY v2 chunked assembly (deploy.js, isChunked=true)',
@@ -242,7 +254,7 @@ describe('static fee quote <-> handler acceptance fee parity @regression @tier1'
             let util  = makeUtil();
             let ctx   = makeCtx(util, { base64CodeEra: false });
             let quote = await ctx.staticProtocolFee.call(ctx, 'DEPLOY', ['0', '78', '500000', ''], 100);
-            assert.strictEqual(quote.gasCost, util.vmGasCost(SCHEDULE, 'DEPLOY_INLINE', 1),
+            assert.strictEqual(quote.gasCost, util.vmGasCost(SCHEDULE, 'DEPLOY_INLINE', 1) + sourceGas('x'),
                 "hex '78' is the same 1 byte of source the handler would measure");
         });
     });

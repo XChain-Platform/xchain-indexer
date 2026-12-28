@@ -70,7 +70,7 @@ class Sleep {
             data = this.util.setNumberFormats(data);
 
         // Get information on token (if any)
-        let tokenInfo = await this.indexerDb.getTokenInfo(data['TICK'], data['BLOCK_INDEX'], data['ACTION_INDEX']);
+        let tokenInfo = await this.indexerDb.getTokenInfo(data['TICK'], data['BLOCK_INDEX'], data['ACTION_INDEX'], { supply: false });
 
         // Set sleep type based off data format
         data['TYPE'] = (format==1) ? 'TICK' : 'ADDRESS';

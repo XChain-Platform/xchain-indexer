@@ -23,9 +23,11 @@ const sinon = require('sinon');
 const { bignumber } = require('mathjs');
 
 const Database = require('../../src/db');
+const Batch    = require('../../src/actions/batch/index.js');
 const Deploy   = require('../../src/actions/deploy/index.js');
 const Execute  = require('../../src/actions/execute/index.js');
 const { executeConstructor } = require('../../src/actions/deploy/constructor_run.js');
+const { buildInjectedExecContext, SYNTH_TAGS } = require('../../src/consensus/exec_context.js');
 const { SOURCE, CONTRACT, buildExecute, executeData } = require('../unit/actions/execute.test/helpers/fixture.js');
 
 const PUBKEYS = ['11'.repeat(32), '22'.repeat(32)];
@@ -122,6 +124,7 @@ function buildVmRail({ vm, network = 'regtest', coin = 'BTC', blockIndex = 100,
     db.doQuery = sinon.stub().callsFake(answerQuery);
     db.doQueryStrict = db.doQuery;
     db.getContract = sinon.stub().resolves({ contract_index: CONTRACT, code: READER_CODE, status_id: 1 });
+    db.getFeeRecord = sinon.stub().resolves({ amount: '0' });
     db.getStatusId = sinon.stub().resolves(1);
     db.getTicker = sinon.stub().callsFake(async (id) => SYMBOLS[id]);
     db.getTokenDecimalPrecision = sinon.stub().resolves(18);
@@ -129,13 +132,44 @@ function buildVmRail({ vm, network = 'regtest', coin = 'BTC', blockIndex = 100,
     db.getTokenInfo = sinon.stub().callsFake(async (symbol) => Object.entries(tokenInfos()).find(([k]) => k === symbol)?.[1] || false);
     Object.assign(actionsCtx, { config, vm, hubDb: null,
         protocolChanges: { isDefined: () => true, isEnabled: async (name) => !off.includes(name) } });
+    actionsCtx.actionAliases = {};
+    actionsCtx.isBatchProbeForbiddenSubAction = (action) => action === 'EXECUTE';
+    actionsCtx.processAction = async (action, params, runData, error) => {
+        if(action !== 'EXECUTE') throw new Error('unexpected VM rail BATCH action ' + action);
+        return new Execute(actionsCtx).parse(params, runData, error);
+    };
 
-    const data = () => executeData({ BLOCK_INDEX: blockIndex, BLOCK_TIME: 1700000000, ACTION_INDEX: 60, TX_VOUT: 0, TX_HASH: 'aa'.repeat(32) });
+    const data = () => executeData({ BLOCK_INDEX: blockIndex, BLOCK_TIME: 1700000000,
+        ACTION_INDEX: 60, TX_VOUT: 0, TX_HASH: 'aa'.repeat(32) });
+    const injected = (synthTag, synthId, callback, extra = {}) => buildInjectedExecContext({
+        chain: coin, network, contractIndex: CONTRACT, actionIndex: 60,
+        blockIndex, blockTime: 1700000000, emitter: 59, synthTag, synthId,
+        callback, extra,
+    });
+    const runExecute = async (runData) => {
+        await new Execute(actionsCtx).parse(['0', contractIndex, 'transfer', 'x', ''], runData, null);
+        return runData;
+    };
     return {
         db,
-        execute: async () => {
-            const runData = data();
-            await new Execute(actionsCtx).parse(['0', contractIndex, 'transfer', 'x', ''], runData, null);
+        execute: () => runExecute(data()),
+        emittedExecute: () => runExecute(Object.assign(data(), { IS_EMISSION: true,
+            EMITTER: CONTRACT, CALL_DEPTH: 1, CALL_PATH: '0', ROOT_ACTION_INDEX: 0,
+            VM_GAS_LIMIT: 1000000 })),
+        attestCallback: () => runExecute(injected(SYNTH_TAGS.ATTEST_MIRROR_RESPONSE, 'request', true)),
+        voteCallback: () => runExecute(injected(SYNTH_TAGS.VOTE_CALLBACK, 'vote', true)),
+        xcallCallback: () => runExecute(injected(SYNTH_TAGS.XCALL_CALLBACK, 'call', true,
+            { CALL_DEPTH: 0, VM_GAS_LIMIT: 1000000, CROSS_HOPS: 1 })),
+        xexecTarget: () => runExecute(injected(SYNTH_TAGS.XCALL_EXEC, 'call', false,
+            { CALL_DEPTH: 0, VM_GAS_LIMIT: 1000000, CROSS_HOPS: 1, IS_CROSS_CALL: true })),
+        batchExactQuote: async () => {
+            const runData = Object.assign(data(), {
+                ACTION: 'BATCH', FORMAT: 0,
+                TX_DATA: 'BATCH|0|EXECUTE|0|' + contractIndex + '|transfer|x|',
+                FEE_PROBE: true, GUARD_INERT: true, DRY_RUN: true,
+                BATCH_FEE_QUOTE: true, BATCH_FEE_QUOTE_EXACT: true,
+            });
+            await new Batch(actionsCtx).parse(['0'], runData, null);
             return runData;
         },
         guard:   () => new Execute(actionsCtx).runControllerGuard({ actionType: 'SEND', controllerIndex: CONTRACT,
@@ -154,4 +188,9 @@ function recordingVm(){
     } };
 }
 
-module.exports = { PATHS: ['execute', 'guard', 'deploy'], SYMBOLS, tokenInfos, buildVmRail, recordingVm };
+module.exports = {
+    PATHS: ['execute', 'guard', 'deploy'],
+    ORACLE_PATHS: ['execute', 'emittedExecute', 'attestCallback', 'voteCallback',
+        'xcallCallback', 'xexecTarget', 'guard', 'deploy'],
+    SYMBOLS, tokenInfos, buildVmRail, recordingVm,
+};

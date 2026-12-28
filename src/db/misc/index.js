@@ -24,6 +24,7 @@ const ledgerPrecision = require('../../consensus/ledger_amount_precision_gate');
 const { creditDebitSumQuery, ledgerArrayFromSumRows } = require('./credit_debit_sum_sql.js');
 const { fitsUtf8mb3 } = require('../utf8mb3.js');
 const { LEDGER_ADDRESS_UNRESOLVED } = require('../../consensus/fault_guard.js');
+const { noteAddressBalanceLedgerChange } = require('../database/address_balance_block_cache.js');
 
 // The misc mixin is cut into parts by behaviour under misc/; this entry merges them
 // back into the one method set db/index.js installs, at the position those methods held here.
@@ -326,11 +327,11 @@ const ledgerChange = {
         }
         args    = [amount, action_index, address_id, tick_id];
         results = await db.doQuery(query, args);
-        ledgerChange.collectBalanceDelta(db, table, address_id, tick_id, amount, oldAmount, exists);
+        ledgerChange.collectBalanceDelta(db, table, action_index, address_id, tick_id, amount, oldAmount, exists);
     },
 
-    collectBalanceDelta(db, table, address_id, tick_id, amount, oldAmount, exists){
-        if(!(db._balanceDelta instanceof Map) || (table !== 'credits' && table !== 'debits'))
+    collectBalanceDelta(db, table, action_index, address_id, tick_id, amount, oldAmount, exists){
+        if(table !== 'credits' && table !== 'debits')
             return;
 
         // An upsert replaces an existing ledger row rather than adding another one,
@@ -340,6 +341,15 @@ const ledgerChange = {
             : db.util.bcadd(amount, 0, ledgerPrecision.LEDGER_AMOUNT_PRECISION);
         if(table === 'debits')
             change = db.util.bcsub(0, change, ledgerPrecision.LEDGER_AMOUNT_PRECISION);
+
+        // The history memo stores credit and debit sums separately, so feed it
+        // the unsigned table-side replacement delta before balanceDelta's debit
+        // sign is applied.
+        noteAddressBalanceLedgerChange(db, table, address_id, tick_id,
+            table === 'debits' ? db.util.bcsub(0, change, ledgerPrecision.LEDGER_AMOUNT_PRECISION) : change,
+            action_index);
+
+        if(!(db._balanceDelta instanceof Map)) return;
 
         let byTick = db._balanceDelta.get(address_id);
         if(!byTick){

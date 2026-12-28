@@ -34,6 +34,7 @@
 // the policy on the origin row is the policy every bridged copy inherits.
 const gateRegistry = require('../../consensus/gate_registry');
 const { readTickListPolicy, isAddressAllowedByTickPolicy } = require('./tick_list_policy');
+const { readBlockAddressBalanceParts } = require('./address_balance_block_cache.js');
 const LIST_EDIT_RESOLUTION_KEY = 'list_edit_resolution_activation.LIST_EDIT_RESOLUTION_ACTIVATION';
 const TOKEN_POLICY_INHERITANCE_KEY = 'token_policy_activation.TOKEN_POLICY_INHERITANCE_ACTIVATION';
 function buildAddressBalances(util, credits, debits){
@@ -56,7 +57,8 @@ module.exports = {
     // @param {block_index}     integer Block Index 
     // @param {action_index}    integer action_index of action
     async isDistributed(tick, block_index, action_index, tokenInfo=null){
-        let info    = tokenInfo ?? await this.getTokenInfo(tick, block_index, action_index);
+        let info    = tokenInfo ?? await this.getTokenInfo(
+            tick, block_index, action_index, { supply: false });
         let holders = (info) ? await this.getHolders(tick, block_index, action_index) : [];
         // More than one holder
         if(Object.keys(holders).length>1)
@@ -111,10 +113,23 @@ module.exports = {
             address_id = address;
         if(type==='string')
             address_id = await this.createAddress(address);
-        let [credits, debits] = await Promise.all([
-            this.getAddressCreditDebit('credits', address_id, null, block_index, action_index, tick_id),
-            this.getAddressCreditDebit('debits',  address_id, null, block_index, action_index, tick_id)
-        ]);
+        // During a real block pass only, split the pre-action ledger at the block
+        // boundary. The exact earlier-block part is memoized once and adjusted for
+        // legacy backdated writes; this block's rows are always re-read so savepoint
+        // rollback and preceding actions remain visible. A malformed legacy amount or
+        // any non-consensus caller falls back to the unchanged full-history readers below.
+        let parts = await readBlockAddressBalanceParts(
+            this, address_id, tick_id, block_index, action_index);
+        let credits, debits;
+        if(parts){
+            credits = parts.credits;
+            debits = parts.debits;
+        } else {
+            [credits, debits] = await Promise.all([
+                this.getAddressCreditDebit('credits', address_id, null, block_index, action_index, tick_id),
+                this.getAddressCreditDebit('debits',  address_id, null, block_index, action_index, tick_id)
+            ]);
+        }
         // Build out balances (credits - debits).
         // Compute at full (18-decimal) precision rather than the token's own
         // precision: rounding here per-address causes sum-of-rounded-balances
@@ -221,7 +236,7 @@ module.exports = {
     // - Ticker  is allowed to perform actions (sleep)
     // - Address is allowed to perform actions (sleep)
     // - Address is allowed to hold tick (allow/block lists)
-    async isActionAllowed(address, tick, block_index){
+    async isActionAllowed(address, tick, block_index, pointMembership=false){
         let allow = true;
         const addressAndTick = !this.util.isNull(address) && !this.util.isNull(tick);
         // Check sleep only on single-subject calls with a numeric block index
@@ -236,7 +251,8 @@ module.exports = {
         }
         // Validate address against any tick allow/block lists
         if(allow && addressAndTick)
-            allow = await isAddressAllowedByTickPolicy(address, await readTickListPolicy(this, tick, block_index));
+            allow = await isAddressAllowedByTickPolicy(address, await readTickListPolicy(
+                this, tick, block_index, this.config, this.util, { pointMembership }));
         return allow;
     },
 

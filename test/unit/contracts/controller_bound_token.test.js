@@ -120,3 +120,54 @@ describe('ISSUE v6 COOLDOWN_BLOCKS range @regression', function () {
         assert.strictEqual(ctx.error, null);
     });
 });
+
+describe('ISSUE v6 controller load budget @regression @tier1', function () {
+    const sinon = require('sinon');
+    const controllerBinding = require('../../../src/actions/issue/controller_binding.js');
+
+    it('refuses a token controller that cannot load inside the 200,000 gas guard budget', async function () {
+        const vm = { execute: sinon.stub().resolves({
+            success: false, gasUsed: 200000,
+            error: 'out_of_gas: used 200001 of 200000', emittedActions: [],
+        }) };
+        const self = {
+            util: {
+                isNull: (v) => v === null || v === undefined || v === '',
+                resolveGuardGasCeiling: () => 200000,
+            },
+            config: {
+                NETWORK: 'regtest', COIN: 'BTC', CHAIN: 'BTC',
+                GAS_SCHEDULE: { VM_GUARD_GAS_CEILING: 200000 },
+                CONTROLLER_BINDABLE_CLASSES: ['transfer'],
+            },
+            actions: { vm, indexerDb: {} },
+            indexerDb: {
+                getContract: sinon.stub().resolves({
+                    action_index: 1500, status_id: 1,
+                    code: 'module.exports={guard:function(){return true}}',
+                }),
+                getStatusString: sinon.stub().resolves('valid'),
+                getTickerId: sinon.stub().resolves(1),
+                getEffectiveTokenController: sinon.stub().resolves(null),
+            },
+        };
+        self.actions.indexerDb = self.indexerDb;
+        const ctx = {
+            data: {
+                CONTROLLER: '1500', TICK: 'TEST', ACTION_CLASS: 'transfer', UNBIND: '',
+                BLOCK_INDEX: 100, BLOCK_TIME: 1900000000, ACTION_INDEX: 8,
+            },
+            issue: { COOLDOWN_BLOCKS: '10' },
+            tokenInfo: { tick: 'TEST' },
+            format: 6,
+            error: null,
+        };
+
+        await controllerBinding.validateControllerContract.call(self, ctx);
+        await controllerBinding.validateControllerBinding.call(self, ctx);
+
+        assert.strictEqual(ctx.error,
+            'invalid: CONTROLLER (contract needs more than 200000 gas to load)');
+        assert.strictEqual(vm.execute.firstCall.args[0].gasCeiling, 200000);
+    });
+});

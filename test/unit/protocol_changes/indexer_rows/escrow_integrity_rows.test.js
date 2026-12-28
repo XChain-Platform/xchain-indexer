@@ -9,6 +9,7 @@ const ProtocolChanges = require('../../../../src/protocol_changes.js');
 const KEYS = [
     'ownership_escrow_holder_activation.OWNERSHIP_ESCROW_HOLDER_ACTIVATION',
     'order_complete_residual_refund_activation.ORDER_COMPLETE_RESIDUAL_REFUND_ACTIVATION',
+    'order_match_waiting_price_activation.ORDER_MATCH_WAITING_PRICE_ACTIVATION',
     'bridge_escrow_release_scope_activation.BRIDGE_ESCROW_RELEASE_SCOPE_ACTIVATION',
 ];
 

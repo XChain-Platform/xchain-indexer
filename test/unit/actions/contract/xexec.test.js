@@ -143,6 +143,7 @@ describe('Xexec (XEXEC) @regression @tier3', function () {
             VM_GAS_LIMIT: 50000,
             CROSS_HOPS:   1,
             IS_CROSS_CALL: true,
+            EMISSION_LIMIT_LEDGER: { count: 0 },
             ISSUANCE_LIMIT_LEDGER: { topLevel: 0 },
         });
     });

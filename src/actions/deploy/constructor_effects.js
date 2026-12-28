@@ -30,6 +30,7 @@ const { rethrowIfInfraFault } = require('../../consensus/fault_guard.js');
 const slashEmission = require('../execute/slash_emission.js');
 const { boundedAt, bankUnusedGas } = require('../execute/nested_gas_sum.js');
 const { stateValueTexts } = require('../execute/state_value_text.js');
+const contractWork = require('../../consensus/contract_work_limit.js');
 
 /**
  * Apply a successful constructor's state and emissions under a savepoint.
@@ -40,6 +41,9 @@ const { stateValueTexts } = require('../execute/state_value_text.js');
  */
 async function applyConstructorEffects(deploy, run){
     let data = run.data;
+
+    if(run.constructorResult && run.constructorResult.success)
+        contractWork.noteCallGas(deploy, data, run.constructorGas || 0);
 
     // Process constructor state changes and emissions if successful.
     // Emissions route through the SAME pipeline as EXECUTE emissions
@@ -132,11 +136,14 @@ function constructorEmissionContext(run){
         CALL_PATH:             '',
         CALL_DEPTH:            0,
         IS_CONSTRUCTOR:        true,  // cross-chain calls are disallowed from constructors (v1)
+        DRY_RUN:               data['DRY_RUN'] === true,
         // Constructor emissions draw from the DEPLOY transaction's top-level
         // issuance budget (EMISSION_ISSUANCE_LIMITS). A constructor is a
         // VM path to the ISSUE handler like any other, and a BATCH may carry a
         // DEPLOY beside EXECUTEs, so all of them must share one tally.
-        ISSUANCE_LIMIT_LEDGER: data['ISSUANCE_LIMIT_LEDGER']
+        ISSUANCE_LIMIT_LEDGER: data['ISSUANCE_LIMIT_LEDGER'],
+        EMISSION_LIMIT_LEDGER: data['EMISSION_LIMIT_LEDGER'],
+        CONTRACT_CALL_WORK_LEDGER: data['CONTRACT_CALL_WORK_LEDGER']
     };
 }
 
@@ -155,6 +162,8 @@ async function processConstructorEmissions(deploy, run){
         let emission = constructorResult.emittedActions[i];
 
         if(emission.action === 'SLASH'){
+            contractWork.refuseBlockedEmission(deploy, emissionContext, emission.action);
+            contractWork.reserveEmission(deploy, emissionContext);
             // Inline like actions/execute (never on-wire). A just-deployed
             // contract has no stakes, so this is a structural no-op,
             // kept for pipeline parity. The writer is the shared module

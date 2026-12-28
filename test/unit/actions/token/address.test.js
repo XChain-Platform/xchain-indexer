@@ -30,6 +30,12 @@ function setupAddress(){
             isDefined: sinon.stub().returns(true),
             isEnabled: sinon.stub().resolves(true),
         },
+        vm: {
+            execute: sinon.stub().resolves({
+                success: true, gasUsed: 1000, returnValue: '{}',
+                stateChanges: [], stateDeletes: [], emittedActions: [],
+            }),
+        },
         processAction: sinon.stub().resolves(),
     };
     handler = new Address(actionsCtx);
@@ -217,7 +223,7 @@ describe('Address action handler @regression @tier3', function () {
     describe('format 1 : controller bind persistence', function () {
         beforeEach(function () {
             // A bind validates its CONTROLLER against an existing, active contract.
-            indexer.indexerDb.getContract      = sinon.stub().resolves({ action_index: 1500, status_id: 1 });
+            indexer.indexerDb.getContract      = sinon.stub().resolves({ action_index: 1500, status_id: 1, code: 'module.exports={guard:function(){return true}}' });
             indexer.indexerDb.getStatusString  = sinon.stub().resolves('valid');
             indexer.indexerDb.getAddressId     = sinon.stub().resolves(7);
             indexer.indexerDb.createAddress    = sinon.stub().resolves(7);
@@ -266,6 +272,19 @@ describe('Address action handler @regression @tier3', function () {
             assert.ok(indexer.indexerDb.recordAddressControllerEvent.notCalled,
                 'the enforcement log must never carry a refused bind');
         });
+
+        it('refuses a controller that cannot load inside the 200,000 gas guard budget', async function () {
+            actionsCtx.vm.execute.resolves({
+                success: false, gasUsed: 200000,
+                error: 'out_of_gas: used 200001 of 200000', emittedActions: [],
+            });
+            const data = createBaseData({ ACTION: 'ADDRESS', FORMAT: 1, ACTION_INDEX: 1795 });
+            await handler.parse(bindParams(), data, null);
+            assert.strictEqual(data.STATUS,
+                'invalid: CONTROLLER (contract needs more than 200000 gas to load)');
+            assert.strictEqual(actionsCtx.vm.execute.firstCall.args[0].gasCeiling, 200000);
+            assert.ok(indexer.indexerDb.recordAddressControllerEvent.notCalled);
+        });
     });
 });
 
@@ -274,7 +293,7 @@ describe('Address action handler @regression @tier3', function () {
     describe('format 1 : controller bind persistence', function () {
         beforeEach(function () {
             // A bind validates its CONTROLLER against an existing, active contract.
-            indexer.indexerDb.getContract      = sinon.stub().resolves({ action_index: 1500, status_id: 1 });
+            indexer.indexerDb.getContract      = sinon.stub().resolves({ action_index: 1500, status_id: 1, code: 'module.exports={guard:function(){return true}}' });
             indexer.indexerDb.getStatusString  = sinon.stub().resolves('valid');
             indexer.indexerDb.getAddressId     = sinon.stub().resolves(7);
             indexer.indexerDb.createAddress    = sinon.stub().resolves(7);

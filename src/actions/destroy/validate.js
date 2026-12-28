@@ -91,7 +91,8 @@ async function validateLegRules(destroy, tokenInfo, balances, data, error){
         error = 'invalid: MEMO (length)';
 
     // Verify TICK action is allowed from SOURCE (allow/block lists)
-    if(!error && await this.indexerDb.isActionAllowed(destroy['SOURCE'], destroy['TICK'], destroy['BLOCK_INDEX']) == false)
+    if(!error && await this.indexerDb.isActionAllowed(destroy['SOURCE'], destroy['TICK'], destroy['BLOCK_INDEX'],
+        destroy['CONTRACT_POLICY_POINT_MEMBERSHIP'] === true) == false)
         error = 'invalid: SOURCE (not authorized)';
 
     // Verify SOURCE has enough balances to cover destroy

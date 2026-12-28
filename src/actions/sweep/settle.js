@@ -123,7 +123,8 @@ module.exports = {
         for(let escrow of swapEscrows){
             // Null coin: look up by the (local) escrow action_index so cross-chain swaps
             // (get_coin = counterparty) are swept too, not skipped by the local-COIN filter.
-            let info = await this.indexerDb.getSwapInfo(null, escrow.action_index);
+            // Read every escrowed swap, whichever chain its wanted token is on (no height gate).
+            let info = await this.indexerDb.getSwapInfo(null, escrow.action_index, { sweep: true });
             if(info['GIVE_OWNERSHIP']==1){
                 // Ownership swap: release the escrow gate and atomically transfer
                 // ownership to the sweep DESTINATION.

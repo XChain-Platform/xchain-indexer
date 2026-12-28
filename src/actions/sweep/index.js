@@ -153,7 +153,7 @@ class Sweep {
         // reserves against the live `balances` view and any deny fails the whole SWEEP. Pre-flag-day
         // the guard is a strict no-op.
         let gasTick  = this.config['GAS'];
-        let gasInfo  = await this.indexerDb.getTokenInfo(gasTick, data['BLOCK_INDEX'], data['ACTION_INDEX']);
+        let gasInfo  = await this.indexerDb.getTokenInfo(gasTick, data['BLOCK_INDEX'], data['ACTION_INDEX'], { supply: false });
         let guardFee = 0;
 
         let tickPolicyCache = new Map();

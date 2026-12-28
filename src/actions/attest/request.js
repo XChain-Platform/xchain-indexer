@@ -33,6 +33,9 @@ const { getLogger } = require('../../observability/index.js');
 const { logField } = require('../../util/log_field.js');
 const { HOME_CHAIN } = require('./constants.js');
 
+const CONTRACT_REQUEST_REFUSAL_KEY =
+    'attest_contract_request_refusal_activation.ATTEST_CONTRACT_REQUEST_REFUSAL_ACTIVATION';
+
 // The v0 wire, field by field. Positional throughout, so the only thing that can
 // move here is the wire itself.
 function extractRequestParams(params, data){
@@ -91,6 +94,11 @@ module.exports = {
         // execute.processEmission sets IS_EMISSION=true when synthesizing the action.
         if(!error && !data['IS_EMISSION'])
             error = 'invalid: ATTEST v0 must originate from VM emission';
+
+        if(!error && data['IS_EMISSION'] && this.config['COIN'] !== HOME_CHAIN &&
+           gateRegistry.activeAt(CONTRACT_REQUEST_REFUSAL_KEY, this.config['NETWORK'],
+               this.config['COIN'], data['BLOCK_INDEX'], null))
+            error = 'invalid: ATTEST contract requests are unavailable on this chain';
 
         extractRequestParams.call(this, params, data);
 

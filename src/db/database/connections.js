@@ -307,8 +307,11 @@ module.exports = {
     // The DEFAULT is deliberately on runInTxEpoch: an unlabelled future caller is then treated
     // as consensus and trips the barrier as before, which is over-firing rather than silently
     // escaping a consensus guard. Opting OUT has to be a visible act, and this is it.
-    runInDryRunEpoch(epoch, fn){
-        return txEpochStore.run({ owner: this, epoch: epoch, consensus: false }, fn);
+    runInDryRunEpoch(epoch, fn, quoteCancellation){
+        return txEpochStore.run({
+            owner: this, epoch: epoch, consensus: false,
+            quoteCancellation: quoteCancellation,
+        }, fn);
     },
 
     // Watchdog fence (M-16). Reject a write whose issuing epoch no longer matches the current

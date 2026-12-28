@@ -10,13 +10,33 @@
  * license (without AGPL source-disclosure terms) is available -
  * contact legal@dankest.llc.
  **********************************************************************
- * Standalone script: run one block of contracts on a node under whatever limits the caller
- * set, and print each try as JSON. Its argument says how: once, twice, or slow, which runs
- * it at full speed, then with the worker slowed past a short wall clock, then freely again.
+ * Standalone script: run blocks of contracts on a node under the limits selected by the
+ * caller, and print the results plus worker CPU measurements as JSON.
  ********************************************************************/
 
 'use strict';
 
+function installCpuProbe() {
+    const starts = new Map();
+    const send = process.send;
+    if (!send) return;
+    process.prependListener('message', (message) => {
+        if (message && message.type === 'execute') starts.set(message.id, process.cpuUsage());
+    });
+    process.send = function (message, ...args) {
+        if (message && message.type === 'result' && starts.has(message.id)) {
+            const elapsed = process.cpuUsage(starts.get(message.id));
+            starts.delete(message.id);
+            if (message.result && message.result.__hostLimitsCpuMicros === undefined)
+                message.result.__hostLimitsCpuMicros = elapsed.user + elapsed.system;
+        }
+        return send.call(this, message, ...args);
+    };
+}
+
+if (process.env.XCHAIN_HOST_CPU_PROBE === '1' && require.main !== module) {
+    installCpuProbe();
+} else {
 const path = require('path');
 const { contract, runBlock, vmRoot, createNode } = require('./block_run.js');
 
@@ -29,25 +49,90 @@ const BLOCK = [
     { action: 'EXECUTE', code: BUSY },
     { action: 'EXECUTE', code: ONE },
 ];
-const helper = (name) => require.resolve(path.join(vmRoot(), 'test', 'helpers', 'deep_stack', name));
+const helper = (name) => require.resolve(path.join(
+    process.env.XCHAIN_VM_SOURCE_DIR || vmRoot(), 'test', 'helpers', 'deep_stack', name));
 
-async function slow(vm) {
-    process.env.XVM_TEST_WALL_MS = '5000';
-    process.env.NODE_OPTIONS = (process.env.NODE_OPTIONS || '') + ' --require=' + helper('short_wall_clock.js');
-    const usual = await runBlock(vm, BLOCK);
-    const release = require(helper('slow_process.js')).slowProcess(vm._deep._child, 0.98);
-    let slowed;
-    try { slowed = await runBlock(vm, BLOCK); } finally { release(); }
-    return [usual, slowed, await runBlock(vm, BLOCK)];
+async function timedBusy(vm) {
+    const execute = vm.execute;
+    let cpuMicros;
+    vm.execute = async function (...args) {
+        const result = await execute.apply(this, args);
+        cpuMicros = result.__hostLimitsCpuMicros;
+        return result;
+    };
+    try {
+        const block = await runBlock(vm, [BLOCK[2]]);
+        return { cpuMs: cpuMicros / 1000, block };
+    } finally {
+        vm.execute = execute;
+    }
+}
+
+async function margin() {
+    const vm = createNode();
+    try {
+        const usual = await runBlock(vm, BLOCK);
+        const samples = [];
+        for (let i = 0; i < 4; i++) samples.push(await timedBusy(vm));
+        const hostFaultWallMs = require(path.join(vmRoot(), 'src', 'consensus-wall-clock.js')).HOST_FAULT_WALL_MS;
+        const { RELEASE_CONTRACT_GAS: releaseGasCeiling } =
+            require('../../../../../src/actions/execute/native_metered_gas.js');
+        return { usual, samples, hostFaultWallMs, releaseGasCeiling };
+    } finally {
+        await vm.shutdown();
+    }
+}
+
+async function freeBlockWithBusyCpu() {
+    const vm = createNode();
+    try {
+        const usual = await runBlock(vm, BLOCK);
+        return { usual, busyCpuMs: (await timedBusy(vm)).cpuMs };
+    } finally {
+        await vm.shutdown();
+    }
+}
+
+async function safety() {
+    const { usual, busyCpuMs } = await freeBlockWithBusyCpu();
+    const shortWallMs = 20;
+    const priorNodeOptions = process.env.NODE_OPTIONS;
+    process.env.XVM_TEST_WALL_MS = String(shortWallMs);
+    process.env.NODE_OPTIONS = (priorNodeOptions || '') + ' --require=' + helper('short_wall_clock.js');
+    const shortVm = createNode();
+    let halted;
+    try {
+        halted = await runBlock(shortVm, BLOCK);
+    } finally {
+        await shortVm.shutdown();
+        delete process.env.XVM_TEST_WALL_MS;
+        if (priorNodeOptions === undefined) delete process.env.NODE_OPTIONS;
+        else process.env.NODE_OPTIONS = priorNodeOptions;
+    }
+    const retryVm = createNode();
+    try {
+        return { usual, busyCpuMs, shortWallMs, halted, retried: await runBlock(retryVm, BLOCK) };
+    } finally {
+        await retryVm.shutdown();
+    }
 }
 
 async function main(mode) {
-    const vm = createNode(), tries = [];
-    if (mode === 'slow') tries.push(...await slow(vm));
-    else for (let i = 0; i < (mode === 'twice' ? 2 : 1); i++) tries.push(await runBlock(vm, BLOCK));
-    process.stdout.write('@@' + JSON.stringify(tries) + '\n');
-    await vm.shutdown();
+    process.env.XCHAIN_HOST_CPU_PROBE = '1';
+    process.env.NODE_OPTIONS = (process.env.NODE_OPTIONS || '') + ' --require=' + __filename;
+    if (mode === 'margin') process.stdout.write('@@' + JSON.stringify(await margin()) + '\n');
+    else if (mode === 'safety') process.stdout.write('@@' + JSON.stringify(await safety()) + '\n');
+    else {
+        const vm = createNode(), tries = [];
+        try {
+            for (let i = 0; i < (mode === 'twice' ? 2 : 1); i++) tries.push(await runBlock(vm, BLOCK));
+            process.stdout.write('@@' + JSON.stringify(tries) + '\n');
+        } finally {
+            await vm.shutdown();
+        }
+    }
     process.exit(0);
 }
 
 main(process.argv[2]);
+}

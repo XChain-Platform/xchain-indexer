@@ -33,7 +33,7 @@ const DEPTH = 25;
 const OVERSIZE = 'module.exports = { meta: ' + META + ', run: function () { return 1; ' +
     'function f(){'.repeat(DEPTH) + 'a<b;' + '()=>1;'.repeat(9000) + '}'.repeat(DEPTH) + ' } };';
 
-const REFUSAL = 'invalid: CONTRACT_MANIFEST (manifest read failed)';
+const REFUSAL = 'invalid: CODE_ENCODING (contract needs more than 250000 gas to load)';
 const BLOCK = [
     { action: 'DEPLOY', code: ONE },
     { action: 'DEPLOY', code: OVERSIZE },
@@ -72,12 +72,13 @@ describe('a block with a contract too large to run once metered @regression @tie
         await Promise.all(nodes.splice(0).map((vm) => vm.shutdown()));
     });
 
-    it('refuses the deploy, records the execute as failed and finishes the block', async function () {
+    it('refuses the deploy, records the execute as out of resource and finishes the block', async function () {
         const vm = node();
         assert.deepStrictEqual(vm.validateSyntax(OVERSIZE), { valid: true }, 'the source must pass the deploy lint');
         const { halted, stored } = await runBlock(vm, BLOCK);
         assert.strictEqual(halted, null, 'the block halted: ' + halted);
-        assert.deepStrictEqual(stored.map((s) => s.status), ['valid', REFUSAL, 'valid', 'failed', 'valid']);
+        assert.deepStrictEqual(stored.map((s) => s.status),
+            ['valid', REFUSAL, 'valid', 'out_of_resource', 'valid']);
     });
 
     it('stores the same rows on every node, one that loses its worker and tries the block again included', async function () {

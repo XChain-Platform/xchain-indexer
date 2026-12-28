@@ -291,6 +291,17 @@ describe('Database.getExpiredItems() @regression @tier1', function () {
         assert.deepStrictEqual(result, []);
     });
 
+    it('expiry scan excludes completed orders with residual escrow', async function () {
+        const db = makeDb();
+        const dq = sinon.stub(db, 'doQuery').resolves([]);
+
+        await db.getExpiredItems(200);
+
+        const sql = dq.firstCall.args[0];
+        assert.strictEqual((sql.match(/s2\.status='open'/g) || []).length, 3);
+        assert.ok(!sql.includes("s2.status='complete'"));
+    });
+
     // the expiration cut is applied in SQL, so exactly ONE query runs and
     // only the rows actually expiring this block come back, rather than the whole
     // open book fetched, overlaid by a second batched edits query per type,

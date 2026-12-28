@@ -174,6 +174,8 @@ describe('prefixed integer spellings on valid XCALL and ISSUE actions @regressio
     it('refuses a hexadecimal XCALL TARGET_CONTRACT_INDEX that parseInt reads as a contract', async function(){
         const run = async (target) => {
             const h = handler();
+            h.config.NETWORK = 'mainnet';
+            h.config.COIN = 'BTC';
             h.deriveCallId = (data, error) => error;
             h.indexerDb.createCrossChainCallRequest = sinon.stub().resolves();
             h.mapper = { createMappings: sinon.stub().resolves() };

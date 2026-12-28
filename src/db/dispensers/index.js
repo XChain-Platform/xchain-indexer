@@ -97,6 +97,20 @@ const DISPENSER_INFO_SQL = `SELECT
                         d1.action_index=?
                     LIMIT 1`;
 
+function mapDispenserRow(db, row){
+    let dispenser = { GIVE_COIN: db.config['COIN'] };
+    for(let key in row){
+        let name = String(key).toUpperCase();
+        let value = row[key];
+        if(['EXPIRATION', 'ALLOW_LIST', 'BLOCK_LIST'].includes(name))
+            value = exactU64(value === null ? 0 : value);
+        else if(['ACTION_INDEX', 'BLOCK_INDEX', 'BLOCK_TIME', 'GIVE_OWNERSHIP'].includes(name))
+            value = Number(value);
+        dispenser[name] = value;
+    }
+    return dispenser;
+}
+
 module.exports = {
 
     // Return dispenser info for given action_index (block_index picks the list-delay gate).
@@ -105,19 +119,8 @@ module.exports = {
         let query = DISPENSER_INFO_SQL;
         let args  = [coin, action_index];
         let results = await this.doQuery(query, args);
-        if(results.length > 0){
-            dispenser = {};
-            dispenser['GIVE_COIN'] = this.config['COIN'];
-            for(let key in results[0]){
-                let name  = String(key).toUpperCase()
-                let value = results[0][key];
-                if(['EXPIRATION', 'ALLOW_LIST', 'BLOCK_LIST'].includes(name))
-                    value = exactU64(value === null ? 0 : value); // NULL reads as 0, as Number(null) did
-                else if(['ACTION_INDEX', 'BLOCK_INDEX', 'BLOCK_TIME', 'GIVE_OWNERSHIP'].includes(name))
-                    value = Number(value);
-                dispenser[name] = value;
-            }
-        }
+        if(results.length > 0)
+            dispenser = mapDispenserRow(this, results[0]);
         // Get additional information on this order
         if(dispenser){
             // Get updated dispenser properties from the dispenser_edits table.
@@ -152,6 +155,86 @@ module.exports = {
             }
         }
         return dispenser;
+    },
+
+    async getDispenserInfoPage(coin, actionIndexes, block_time, block_index){
+        let ids = [...new Set((actionIndexes || []).map(Number).filter(Number.isSafeInteger))];
+        if(ids.length === 0) return new Map();
+        let marks = ids.map(() => '?').join(',');
+        let query = DISPENSER_INFO_SQL
+            .replace('d1.action_index=?', 'd1.action_index IN (' + marks + ')')
+            .replace('                    LIMIT 1', '                    ORDER BY d1.action_index ASC');
+        let baseRows = await this.doQuery(query, [coin, ...ids]);
+        let info = new Map();
+        for(let row of baseRows){
+            let dispenser = mapDispenserRow(this, row);
+            dispenser['GIVE_REMAINING'] = dispenser['STATUS'] === 'valid' ? dispenser['GIVE_ESCROW'] : 0;
+            info.set(dispenser['ACTION_INDEX'], dispenser);
+        }
+
+        // A block's own row is written last, so its refills count here before it exists, as in
+        // getDispenserAmountRemaining, while its expiration and lists wait, as in getDispenserEdits.
+        let editRows = await this.doQuery(`SELECT
+                e.dispenser_action_index, e.action_index, e.give_escrow,
+                e.expiration, e.allow_list, e.block_list, b.block_index, b.block_time
+            FROM dispenser_edits e
+            LEFT JOIN actions a ON (a.action_index=e.action_index)
+            LEFT JOIN blocks b ON (b.block_index=a.block_index)
+            INNER JOIN index_statuses s ON (s.id=e.status_id)
+            WHERE e.dispenser_action_index IN (` + marks + `) AND s.status='valid'
+            ORDER BY e.dispenser_action_index ASC, e.action_index ASC`, ids);
+        let listRows = editRows.filter(row => !this.util.isNull(row.block_index) &&
+            ((!this.util.isNull(row.allow_list) && this.util.isNumeric(row.allow_list)) ||
+            (!this.util.isNull(row.block_list) && this.util.isNumeric(row.block_list))));
+        let useProtocolTime = delayUsesProtocolTime(this, block_index);
+        let protocolTimes = useProtocolTime && listRows.length
+            ? await this.protocolTimesForStoredBlocks(
+                listRows.map(row => row.block_index), { strict: true }) : null;
+        let listRowSet = new Set(listRows);
+        for(let row of editRows){
+            let dispenser = info.get(Number(row.dispenser_action_index));
+            if(!dispenser) continue;
+            if(!this.util.isNull(row.give_escrow))
+                dispenser['GIVE_REMAINING'] = this.util.bcadd(
+                    dispenser['GIVE_REMAINING'], row.give_escrow, 64);
+            if(!this.util.isNull(row.block_index) && !this.util.isNull(row.expiration) &&
+               this.util.isNumeric(row.expiration)){
+                let expiration = exactU64(row.expiration);
+                if(expiration) dispenser['EXPIRATION'] = expiration;
+            }
+            if(!listRowSet.has(row)) continue;
+            let delayStart = useProtocolTime
+                ? protocolTimes.get(Number(row.block_index)) : row.block_time;
+            if(useProtocolTime && this.util.isNull(delayStart)) delayStart = false;
+            let active = delayStart !== false && this.util.bcgt(
+                block_time, this.util.bcadd(delayStart, this.config['DISPENSER_LIST_DELAY'], 0));
+            if(!active) continue;
+            if(!this.util.isNull(row.allow_list) && this.util.isNumeric(row.allow_list))
+                dispenser['ALLOW_LIST'] = exactU64(row.allow_list);
+            if(!this.util.isNull(row.block_list) && this.util.isNumeric(row.block_list))
+                dispenser['BLOCK_LIST'] = exactU64(row.block_list);
+        }
+
+        let fillRows = await this.doQuery(`SELECT
+                d.dispenser_action_index, d.action_index, d.give_amount
+            FROM dispenses d
+            INNER JOIN index_statuses s ON (s.id=d.status_id)
+            WHERE d.dispenser_action_index IN (` + marks + `) AND s.status='valid'
+            ORDER BY d.dispenser_action_index ASC, d.action_index ASC`, ids);
+        for(let row of fillRows){
+            let dispenser = info.get(Number(row.dispenser_action_index));
+            if(dispenser && !this.util.isNull(row.give_amount))
+                dispenser['GIVE_REMAINING'] = this.util.bcsub(
+                    dispenser['GIVE_REMAINING'], row.give_amount, 64);
+        }
+        for(let dispenser of info.values()){
+            if(dispenser['GIVE_OWNERSHIP'] == 1){
+                if(this.util.isNull(dispenser['GIVE_AMOUNT'])) dispenser['GIVE_AMOUNT'] = '1';
+                if(this.util.isNull(dispenser['GIVE_ESCROW'])) dispenser['GIVE_ESCROW'] = '1';
+                dispenser['GIVE_REMAINING'] = this.util.bclt(dispenser['GIVE_REMAINING'], 0) ? '0' : '1';
+            }
+        }
+        return info;
     },
 
     // Origin-standing check for DISPENSER creates (DISPENSER_ORIGIN_STANDING

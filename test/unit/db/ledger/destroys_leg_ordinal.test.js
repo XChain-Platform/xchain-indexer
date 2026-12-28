@@ -64,11 +64,12 @@ function insertRow(rows, sql, args) {
     const exprs  = splitExpressions(select ? select[1] : (values ? values[1] : ''));
 
     const row = {};
-    let arg = 0, ordinalColumn = null;
+    let arg = 0, ordinalColumn = null, last = Infinity;
     exprs.forEach((expr, i) => {
         const col = cols[i];
         if (expr === '?') { row[col] = args[arg++]; return; }
-        if (/^COALESCE\(\s*MAX\(\s*leg_ordinal\s*\)\s*\+\s*1\s*,\s*0\s*\)$/i.test(expr)) { ordinalColumn = col; return; }
+        const next = expr.match(/^(?:CASE WHEN MAX\(leg_ordinal\) >= (\d+) THEN \1 ELSE )?COALESCE\(\s*MAX\(\s*leg_ordinal\s*\)\s*\+\s*1\s*,\s*0\s*\)(?: END)?$/i);
+        if (next) { ordinalColumn = col; last = next[1] ? Number(next[1]) : Infinity; return; }
         throw new Error('unsupported INSERT expression in test simulator: ' + expr);
     });
     if (ordinalColumn) {
@@ -76,7 +77,9 @@ function insertRow(rows, sql, args) {
         // parameter is the action_index the aggregate is scoped to.
         const action_index = args[arg];
         const prior = rows.filter(r => r.action_index === action_index).map(r => Number(r.leg_ordinal));
-        row[ordinalColumn] = prior.length ? Math.max.apply(null, prior) + 1 : 0;
+        row[ordinalColumn] = Math.min(prior.length ? Math.max.apply(null, prior) + 1 : 0, last);
+        // SMALLINT UNSIGNED, on a strict session
+        if (row[ordinalColumn] > 65535) throw new Error("Out of range value for column 'leg_ordinal'");
     }
     rows.push(row);
     return { affectedRows: 1 };
@@ -187,6 +190,17 @@ describe('destroys leg ordinal @regression', function () {
         await db.createDestroy({ ACTION_INDEX: 820, TICK: 'AAA', AMOUNT: '2', MEMO: 'second', STATUS: 'valid' });
 
         assert.deepStrictEqual(byOrdinal(table.rows).map(r => [r.leg_ordinal, r.memo_id]), [[0, 7], [1, 8]]);
+    });
+
+    it('stores every leg past the last position the column holds', async function () {
+        const table = makeTable(['action_index', 'tick_id', 'memo_id']);
+        const db    = makeDb(table, { tick: { AAA: 11 }, memo: { first: 7, second: 8 }, address: {} });
+        table.rows.push({ action_index: 840, leg_ordinal: 65534 });
+
+        for (let i = 0; i < 2; i++)
+            await db.createDestroy({ ACTION_INDEX: 840, TICK: 'AAA', AMOUNT: '1', MEMO: ['first', 'second'][i], STATUS: 'valid' });
+
+        assert.deepStrictEqual(table.rows.map(r => r.leg_ordinal), [65534, 65535, 65535]);
     });
 
     it('a re-parse rewrites a leg\'s values without moving it on the wire', async function () {

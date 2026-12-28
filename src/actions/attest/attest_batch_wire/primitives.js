@@ -73,6 +73,79 @@ function decodeCanonicalBase64(field){
     return buf;
 }
 
+// The three readers below take a value JSON.parse returned. They walk it with a list instead of
+// calling themselves, so no answer depends on how deep a value is nested or on the stack size.
+
+/**
+ * The text String() gives a JSON value, or null for one String() cannot read: an object whose
+ * own toString key hides the method, alone or inside a list.
+ * @param {*} value
+ * @returns {string|null}
+ */
+function textOf(value){
+    const parts = [];
+    const open  = [{ list: [value], at: 0 }];
+    while(open.length > 0){
+        const top = open[open.length - 1];
+        if(top.at === top.list.length){ open.pop(); continue; }
+        if(top.at > 0) parts.push(',');
+        const item = top.list[top.at++];
+        if(Array.isArray(item)){ open.push({ list: item, at: 0 }); continue; }
+        if(item !== null && typeof item === 'object' && Object.prototype.hasOwnProperty.call(item, 'toString')) return null;
+        // A list writes a missing item as nothing, while alone it has a text.
+        if((item !== null && item !== undefined) || open.length === 1) parts.push(String(item));
+    }
+    return parts.join('');
+}
+
+/**
+ * The number Number() gives a JSON value, NaN for one that has no text.
+ * @param {*} value
+ * @returns {number}
+ */
+function numberOf(value){
+    if(value === null || typeof value !== 'object') return Number(value);
+    const text = textOf(value);
+    return text === null ? NaN : Number(text);
+}
+
+// Lists and plain objects are walked; anything else is one JSON.stringify call.
+function isJsonContainer(value){
+    if(value === null || typeof value !== 'object' || typeof value.toJSON === 'function') return false;
+    return Array.isArray(value) || Object.getPrototypeOf(value) === Object.prototype;
+}
+
+function openJson(node, parts){
+    const keys = Array.isArray(node) ? null : Object.keys(node);
+    parts.push(keys ? '{' : '[');
+    return { node, keys, size: (keys || node).length, at: 0, comma: '' };
+}
+
+/**
+ * The exact string JSON.stringify(value) gives. The value must not contain itself.
+ * @param {*} value
+ * @returns {string|undefined}
+ */
+function jsonOf(value){
+    if(!isJsonContainer(value)) return JSON.stringify(value);
+    const parts = [];
+    const open  = [openJson(value, parts)];
+    while(open.length > 0){
+        const top = open[open.length - 1];
+        if(top.at === top.size){ parts.push(top.keys ? '}' : ']'); open.pop(); continue; }
+        const key    = top.keys ? top.keys[top.at] : top.at;
+        const child  = top.node[key];
+        const nested = isJsonContainer(child);
+        const text   = nested ? '' : JSON.stringify(child);
+        top.at++;
+        if(text === undefined && top.keys) continue;
+        parts.push(top.comma, top.keys ? JSON.stringify(key) + ':' : '', text === undefined ? 'null' : text);
+        top.comma = ',';
+        if(nested) open.push(openJson(child, parts));
+    }
+    return parts.join('');
+}
+
 /**
  * CRC32 of a buffer as 8 lower-case hex characters. zlib.crc32 where the runtime
  * has it, else the same polynomial by hand, so two nodes on different Node minor
@@ -191,7 +264,7 @@ function batchHeaderObject(window){
 function buildAttestBatchCanonical(window, admissionEra){
     const header = batchHeaderObject(window);
     header.rows  = normalizeBatchRows(window, windowRowFields(window, admissionEra));
-    return JSON.stringify(header);
+    return jsonOf(header);
 }
 
 /**
@@ -209,7 +282,7 @@ function buildAttestBatchBody(window, admissionEra){
         pubkey: String(s.pubkey || '').toLowerCase(),
         sig:    String(s.sig || '').toLowerCase()
     }));
-    return JSON.stringify(body);
+    return jsonOf(body);
 }
 
 module.exports = {
@@ -217,6 +290,9 @@ module.exports = {
     attestBatchRowFields,
     requireAdmissionEra,
     decodeCanonicalBase64,
+    textOf,
+    numberOf,
+    jsonOf,
     crc32Hex,
     computeBatchKey,
     buildAttestBatchCanonical,

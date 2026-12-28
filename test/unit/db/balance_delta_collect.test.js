@@ -115,7 +115,11 @@ describe('per-block balance delta collection @regression @tier1', function () {
 
     it('replaces stale deltas whenever a block transaction opens', async function () {
         const stale = new Map([[22, new Map([[11, '9']])]]);
-        const indexerDb = { beginTransaction: sinon.stub().resolves(), _balanceDelta: stale };
+        const indexerDb = {
+            beginTransaction: sinon.stub().resolves(),
+            getNextActionIndex: sinon.stub().resolves(123),
+            _balanceDelta: stale
+        };
         const ctx = {
             indexerDb: indexerDb,
             config: { NETWORK: 'mainnet', COIN: 'BTC' }
@@ -126,5 +130,6 @@ describe('per-block balance delta collection @regression @tier1', function () {
         assert.ok(indexerDb._balanceDelta instanceof Map);
         assert.notStrictEqual(indexerDb._balanceDelta, stale);
         assert.strictEqual(indexerDb._balanceDelta.size, 0);
+        assert.strictEqual(indexerDb._currentBlockFirstActionIndex, 123);
     });
 });

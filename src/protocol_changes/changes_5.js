@@ -107,7 +107,7 @@ const CHANGES = [
         regtestTimeOverride('CONTROLLER_CUSTODY_GUARD_REGTEST_TIME'), 0, 0, 0],
     // Full source spending control for address bindings. Public networks use the v1.0.13
     // release instants; regtest is active from genesis.
-    ['ADDRESS_CONTROLLER_FULL_CONTROL', '0.2.0', 1798588800, 1798372800, 0, 0, 0, 0],
+    ['ADDRESS_CONTROLLER_FULL_CONTROL', '0.2.0', 1798632000, 1798520400, 0, 0, 0, 0],
 
     // OWNER_WITHDRAW_OPT_IN: a contract deployed at/above the flag day refuses owner
     // WITHDRAW unless its meta declares ownerWithdraw: true (actions/withdraw.js).

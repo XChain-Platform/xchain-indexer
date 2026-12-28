@@ -61,12 +61,12 @@ describe('contract delegation slot bound registry row @regression @tier1', funct
         const row = gateRegistry.get(GATE);
         assert.strictEqual(row.mainnet, UNARMED);
         assert.strictEqual(row.testnet, UNARMED);
-        assert.strictEqual(row['BTC:mainnet'], 982200);
-        assert.strictEqual(row['LTC:mainnet'], 3238700);
-        assert.strictEqual(row['DOGE:mainnet'], 6519700);
-        assert.strictEqual(row['BTC:testnet'], 168720);
-        assert.strictEqual(row['LTC:testnet'], 5175540);
-        assert.strictEqual(row['DOGE:testnet'], 68215100);
+        assert.strictEqual(row['BTC:mainnet'], 982272);
+        assert.strictEqual(row['LTC:mainnet'], 3238988);
+        assert.strictEqual(row['DOGE:mainnet'], 6520420);
+        assert.strictEqual(row['BTC:testnet'], 169121);
+        assert.strictEqual(row['LTC:testnet'], 5206175);
+        assert.strictEqual(row['DOGE:testnet'], 68219171);
         assert.strictEqual(row.regtest, 0);
     });
 });

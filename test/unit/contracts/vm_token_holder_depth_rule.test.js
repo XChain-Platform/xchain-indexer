@@ -34,8 +34,8 @@ const { recordingIndexer } = require('../setup/recording_indexer.js');
 const OWN_KEY_ARM = 'XC_ANCHOR_ROW_ROOT_REGTEST_ACTIVATION';
 const STAKE_STRINGS = ['STAKE_SNAPSHOT_DECIMAL_STRINGS', 'GUARD_STAKE_SNAPSHOT_DECIMAL_STRINGS'];
 const RELEASE_HEIGHTS = {
-    mainnet: { BTC: 982200, LTC: 3238700, DOGE: 6519700 },
-    testnet: { BTC: 168720, LTC: 5175540, DOGE: 68215100 },
+    mainnet: { BTC: 982272, LTC: 3238988, DOGE: 6520420 },
+    testnet: { BTC: 169121, LTC: 5206175, DOGE: 68219171 },
 };
 
 const META = "meta: { name: 'Index gate probe', description: 'Exercises VM index binding.', version: '1.0.0' }";
@@ -54,8 +54,8 @@ function slash(){
 function plain(){ xchain.state.set('plain', 'written'); return 'ok'; }
 module.exports = { ${META}, attest: attest, slash: slash, plain: plain };`;
 const CALL_STEPS = {
-    7: { next: 8, gas: 800000 }, 8: { next: 9, gas: 600000 },
-    9: { next: 10, gas: 400000 }, 10: { next: 5, gas: 200000 },
+    7: { next: 8, gas: 200000 }, 8: { next: 9, gas: 150000 },
+    9: { next: 10, gas: 100000 }, 10: { next: 5, gas: 50000 },
 };
 function callerCode(index){
     const step = CALL_STEPS[index];

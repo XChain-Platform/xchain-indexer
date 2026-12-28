@@ -67,17 +67,20 @@ function insertRow(rows, sql, args) {
     const exprs  = splitExpressions(select ? select[1] : (values ? values[1] : ''));
 
     const row = {};
-    let arg = 0, ordinalColumn = null;
+    let arg = 0, ordinalColumn = null, last = Infinity;
     exprs.forEach((expr, i) => {
         const col = cols[i];
         if (expr === '?') { row[col] = args[arg++]; return; }
-        if (/^COALESCE\(\s*MAX\(\s*leg_ordinal\s*\)\s*\+\s*1\s*,\s*0\s*\)$/i.test(expr)) { ordinalColumn = col; return; }
+        const next = expr.match(/^(?:CASE WHEN MAX\(leg_ordinal\) >= (\d+) THEN \1 ELSE )?COALESCE\(\s*MAX\(\s*leg_ordinal\s*\)\s*\+\s*1\s*,\s*0\s*\)(?: END)?$/i);
+        if (next) { ordinalColumn = col; last = next[1] ? Number(next[1]) : Infinity; return; }
         throw new Error('unsupported INSERT expression in test simulator: ' + expr);
     });
     if (ordinalColumn) {
         const action_index = args[arg];
         const prior = rows.filter(r => r.action_index === action_index).map(r => Number(r.leg_ordinal));
-        row[ordinalColumn] = prior.length ? Math.max.apply(null, prior) + 1 : 0;
+        row[ordinalColumn] = Math.min(prior.length ? Math.max.apply(null, prior) + 1 : 0, last);
+        // SMALLINT UNSIGNED, on a strict session
+        if (row[ordinalColumn] > 65535) throw new Error("Out of range value for column 'leg_ordinal'");
     }
     rows.push(row);
     return { affectedRows: 1 };
@@ -183,6 +186,17 @@ describe('sends leg ordinal @regression', function () {
         const legs = (idx) => byOrdinal(table.rows.filter(r => r.action_index === idx)).map(r => r.leg_ordinal);
         assert.deepStrictEqual(legs(910), [0, 1]);
         assert.deepStrictEqual(legs(911), [0], 'the ordinal is per action, not a global counter');
+    });
+
+    it('stores every leg past the last position the column holds', async function () {
+        const table = makeTable(['tick_id', 'destination_id', 'amount', 'action_index']);
+        const db    = makeDb(table, { tick: { AAA: 11 }, memo: {}, address: { addr1: 101 } });
+        table.rows.push({ action_index: 840, leg_ordinal: 65534 });
+
+        for (let i = 0; i < 2; i++)
+            await db.createSend({ ACTION_INDEX: 840, TICK: 'AAA', DESTINATION: 'addr1', AMOUNT: String(i), MEMO: '', STATUS: 'valid' });
+
+        assert.deepStrictEqual(table.rows.map(r => r.leg_ordinal), [65534, 65535, 65535]);
     });
 
     it('a re-parse rewrites a leg\'s values without moving it on the wire', async function () {

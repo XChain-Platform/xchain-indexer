@@ -17,8 +17,8 @@ const BOUND_KEY = 'price_landed_median_bound_activation.PRICE_LANDED_MEDIAN_BOUN
 const ADMISSION_KEY = 'price_batch_admission_activation.PRICE_BATCH_ADMISSION_ACTIVATION';
 const COINS = ['BTC', 'LTC', 'DOGE'];
 const HEIGHTS = {
-    mainnet: { BTC: 982200, LTC: 3238700, DOGE: 6519700 },
-    testnet: { BTC: 168720, LTC: 5175540, DOGE: 68215100 },
+    mainnet: { BTC: 982272, LTC: 3238988, DOGE: 6520420 },
+    testnet: { BTC: 169121, LTC: 5206175, DOGE: 68219171 },
 };
 
 function active(key, network, coin, height) {

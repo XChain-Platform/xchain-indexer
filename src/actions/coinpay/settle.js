@@ -149,11 +149,18 @@ module.exports = {
         // Re-fetch order info to get updated GIVE_REMAINING after this settlement
         let updatedSellerOrder = await this.indexerDb.getOrderInfo(this.config['COIN'], sellerOrder['ACTION_INDEX']);
         let updatedCoinOrder   = await this.indexerDb.getOrderInfo(this.config['COIN'], coinOrder['ACTION_INDEX']);
+        let preserveTransition = residualRefund.active(this.config, data);
+        let sellerTransitioning = preserveTransition && updatedSellerOrder &&
+            (updatedSellerOrder['ORDER_STATUS'] == 'cancelling' || updatedSellerOrder['ORDER_STATUS'] == 'expiring');
+        let coinTransitioning = preserveTransition && updatedCoinOrder &&
+            (updatedCoinOrder['ORDER_STATUS'] == 'cancelling' || updatedCoinOrder['ORDER_STATUS'] == 'expiring');
 
         appendSellerResidualRefund(this, data, sellerOrder, updatedSellerOrder, credits, escrows);
-        if(updatedSellerOrder && (this.util.bclte(updatedSellerOrder['GIVE_REMAINING'], 0) || this.util.bclte(updatedSellerOrder['GET_REMAINING'], 0)))
+        if(updatedSellerOrder && !sellerTransitioning &&
+           (this.util.bclte(updatedSellerOrder['GIVE_REMAINING'], 0) || this.util.bclte(updatedSellerOrder['GET_REMAINING'], 0)))
             await this.indexerDb.createOrderStatus(data['ACTION_INDEX'], sellerOrder['ACTION_INDEX'], 'complete');
-        if(updatedCoinOrder && (this.util.bclte(updatedCoinOrder['GIVE_REMAINING'], 0) || this.util.bclte(updatedCoinOrder['GET_REMAINING'], 0)))
+        if(updatedCoinOrder && !coinTransitioning &&
+           (this.util.bclte(updatedCoinOrder['GIVE_REMAINING'], 0) || this.util.bclte(updatedCoinOrder['GET_REMAINING'], 0)))
             await this.indexerDb.createOrderStatus(data['ACTION_INDEX'], coinOrder['ACTION_INDEX'], 'complete');
 
         // Check if seller's order is in a transitional state and can be finalized
@@ -187,6 +194,15 @@ module.exports = {
                         credits.push([sellerOrder['GIVE_TICK'],  updatedSellerOrder['GIVE_REMAINING'], refundTo]);
                     }
                 }
+            }
+        }
+
+        // Finalize a transitional native-coin offer after its last obligation.
+        if(coinTransitioning){
+            let pendingObligations = await this.indexerDb.getPendingCoinpayObligationsByOrder(coinOrder['ACTION_INDEX']);
+            if(pendingObligations.length == 0){
+                let finalStatus = updatedCoinOrder['ORDER_STATUS'] == 'cancelling' ? 'cancelled' : 'expired';
+                await this.indexerDb.createOrderStatus(data['ACTION_INDEX'], coinOrder['ACTION_INDEX'], finalStatus);
             }
         }
     }

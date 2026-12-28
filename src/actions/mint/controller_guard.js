@@ -35,7 +35,7 @@ async function runControllerGuard(ctx){
     // Run the token's controller guard, if bound, before the mint settles
     if(!error && tokenInfo){
         let gasTick     = this.config['GAS'];
-        let gasInfo     = await this.indexerDb.getTokenInfo(gasTick, data['BLOCK_INDEX'], data['ACTION_INDEX']);
+        let gasInfo     = await this.indexerDb.getTokenInfo(gasTick, data['BLOCK_INDEX'], data['ACTION_INDEX'], { supply: false });
         let gasBalances = await this.indexerDb.getAddressBalances(data['SOURCE'], gasInfo ? gasInfo['TICK_ID'] : null, data['BLOCK_INDEX'], data['ACTION_INDEX']);
         let result = await this.util.maybeRunControllerGuard(this.actions, this.indexerDb, {
             actionType:  'MINT',

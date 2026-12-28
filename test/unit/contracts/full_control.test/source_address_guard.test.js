@@ -84,7 +84,7 @@ describe('full-control source address guard', function () {
 
     it('uses the v1.0.13 public instants and is genesis-active on regtest', function () {
         const source = fs.readFileSync(PROTOCOL_CHANGES, 'utf8');
-        assert.match(source, /\['ADDRESS_CONTROLLER_FULL_CONTROL', '0\.2\.0', 1798588800, 1798372800, 0, 0, 0, 0\]/);
+        assert.match(source, /\['ADDRESS_CONTROLLER_FULL_CONTROL', '0\.2\.0', 1798632000, 1798520400, 0, 0, 0, 0\]/);
     });
 });
 

@@ -72,7 +72,7 @@ async function parseCapabilityStake(params, data, error, format){
      * Balance Validations
      ****************************************************************/
     let gas = this.config['GAS'];
-    let tokenInfo = await this.indexerDb.getTokenInfo(gas, data['BLOCK_INDEX'], data['ACTION_INDEX']);
+    let tokenInfo = await this.indexerDb.getTokenInfo(gas, data['BLOCK_INDEX'], data['ACTION_INDEX'], { supply: false });
     let balances  = await this.indexerDb.getAddressBalances(data['SOURCE'], null, data['BLOCK_INDEX'], data['ACTION_INDEX']);
 
     // Verify SOURCE has sufficient XCHAIN balance for AMOUNT

@@ -215,7 +215,7 @@ module.exports = {
             return { error: null, guardFee: 0, payoutLegs: null };
         let gasInfo = opts.gasInfo;
         if(gasInfo === undefined)
-            gasInfo = await db.getTokenInfo(actions.config['GAS'], data['BLOCK_INDEX'], data['ACTION_INDEX']);
+            gasInfo = await db.getTokenInfo(actions.config['GAS'], data['BLOCK_INDEX'], data['ACTION_INDEX'], { supply: false });
         let gasBalances = opts.gasBalances;
         if(gasBalances === undefined)
             gasBalances = await db.getAddressBalances(data['SOURCE'], null, data['BLOCK_INDEX'], data['ACTION_INDEX']);
@@ -237,7 +237,7 @@ module.exports = {
             return none;
 
         data['_CUSTODY_GUARD_ARMED'] = true;
-        let gasInfo = await db.getTokenInfo(db.config['GAS'], data['BLOCK_INDEX'], data['ACTION_INDEX']);
+        let gasInfo = await db.getTokenInfo(db.config['GAS'], data['BLOCK_INDEX'], data['ACTION_INDEX'], { supply: false });
         let gasBalances = opts.gasBalances;
         if(this.isNull(gasBalances))
             gasBalances = await db.getAddressBalances(data['SOURCE'], null, data['BLOCK_INDEX'], data['ACTION_INDEX']);

@@ -38,70 +38,80 @@ const { siblingCheckout, skipOrFail } = require('../../helpers/sibling_checkout.
 
 const W = require('../../../src/consensus/escrow_journal_writer.js');
 const { SO, RC, T1, makeDb, esc } = require('./escrow_journal_writer.test/helpers/journal_db.js');
+const { sourceWritesEscrow, escrowWriters, recordedTypes } = require('./escrow_journal_writer.test/helpers/escrow_writers.js');
 
-// Action names an escrow-pushing handler can mint, DERIVED from the handler
-// rather than assumed. The earlier version of this guard mapped one action
-// name per file and passed while three real ones were unclassified
-// (DISPENSER_EDIT, ORDER_CANCEL, SWAP_CANCEL): handlers RENAME their action
-// after the fact via db.updateActionIndex, so a single file mints several
-// names and the escrow row carries the renamed one. A live-venue replay
-// found that; this now finds it statically.
-function mintedActions(src, file){
-    // The action the file is named for, which is the one its escrows.push
-    // sites run under. A handler is either <name>.js or a directory
-    // <name>/ holding index.js plus named parts, so the owning action is the
-    // FIRST path segment of a nested file: execute/slash_emission.js carries
-    // the EXECUTE contract-slash release and mints EXECUTE, not
-    // SLASH_EMISSION, which is not an action at all.
-    const owner = file.indexOf('/') === -1 ? file.replace(/\.js$/, '') : file.split('/')[0];
-    const names = new Set([owner.toUpperCase()]);
-    // ...plus every name it RENAMES that same action row to. This is the
-    // mechanism the old guard missed. A synthetic sub-action minted inside a
-    // handler (sweep.js mints an ISSUE row) is deliberately NOT collected:
-    // it is a different action row, and if it ever carried an escrow it
-    // would do so through its own handler.
-    for(const m of src.matchAll(/updateActionIndex\([^)]*'([A-Z_]+)'/g)) names.add(m[1]);
-    return names;
-}
+// Types the scan ties to an escrow writer that never put a row on it. Each reason is a
+// fact about the handler; a type leaves this list the day its reason stops being true.
+const NO_ROW_WRITTEN = {
+    BET_EDIT: 'BET format 4 edits a feed list and moves no stake (bet/settle.js writes rows for formats 1 to 3)',
+    DEPLOY:   'the shared slash writer releases a stake on the contract, and one being created has none'
+};
+
+// Every other recorded action type that moves no escrow. A NEW action type belongs
+// either here or in the owner rules, so adding one without deciding fails below.
+const WRITES_NO_ESCROW = [
+    'ADDRESS', 'AIRDROP', 'ANCHOR', 'BATCH', 'BROADCAST', 'CALLBACK', 'COLLECT', 'DELEGATE',
+    'DEPOSIT', 'DESTROY', 'DIVIDEND', 'FILE', 'ISSUE', 'LINK', 'LIST', 'LIST_SHARE', 'MESSAGE',
+    'MINT', 'NODEPROOF', 'PRICE', 'ROLLCALL', 'SEND', 'SLEEP', 'UNKNOWN', 'WITHDRAW', 'XBRIDGE',
+    'XCALL', 'XEXEC', 'XPOLICY'
+];
+
+const hasRule = (type) => W.SELF_ATTRIBUTING.has(type) || !!W.RESOLVERS[type];
 
 describe('escrow journal writer: attribution exhaustiveness @regression', function(){
 
     it('every action an escrow-pushing handler can mint has a frozen attribution rule', function(){
-        const dir = path.resolve(__dirname, '../../../src/actions');
-        const all = new Set();
-        // Recursive: the nine largest handlers are directories, and the
-        // EXECUTE contract-slash release lives in a named part beside its
-        // index.js, so a flat read would stop seeing the one site this guard was
-        // widened to catch and would pass vacuously.
-        const handlerFiles = (d, prefix) => fs.readdirSync(d, { withFileTypes: true })
-            .flatMap(e => e.isDirectory()
-                ? handlerFiles(path.join(d, e.name), prefix + e.name + '/')
-                : (e.name.endsWith('.js') ? [prefix + e.name] : []));
-        for(const f of handlerFiles(dir, '')){
-            // index.js at the TOP of the directory is the dispatch loader, not a handler.
-            if(f === 'index.js') continue;
-            const src = fs.readFileSync(path.join(dir, f), 'utf8');
-            // Two ways a handler writes an escrow row: the escrows[] array it hands to
-            // processTransactionLedgerChanges, and a direct db.createEscrow under its own
-            // action_index (execute.js's contract-slash release does the latter). Scanning
-            // only the first left the EXECUTE site invisible to this guard.
-            if(src.indexOf('escrows.push(') === -1 && src.indexOf('createEscrow(') === -1) continue;
-            for(const a of mintedActions(src, f)){
-                all.add(a);
-                assert.ok(W.SELF_ATTRIBUTING.has(a) || W.RESOLVERS[a],
-                    'action ' + a + ' (minted by ' + f + ', which pushes escrow rows) has no attribution rule; ' +
-                    'classify it in escrow_journal_writer.js before any chain containing it is armed');
-            }
-        }
+        const { owners, unowned } = escrowWriters();
+        assert.deepStrictEqual(unowned, [],
+            'these files write escrow rows under no known action type; name it in helpers/escrow_writers.js');
+        const missing = [...owners].filter(([type]) => !hasRule(type) && !NO_ROW_WRITTEN[type])
+            .map(([type, files]) => type + ' (' + [...files].join(', ') + ')');
+        assert.deepStrictEqual(missing, [],
+            'these action types write escrow rows with no attribution rule, so a block holding one can never commit; ' +
+            'classify them in escrow_journal_writer/attribution.js');
         // Sanity that the derivation itself still sees the family it must: if a
-        // refactor breaks the regexes, every assertion above passes vacuously.
+        // refactor breaks the scan, every assertion above passes vacuously.
         for(const expected of ['ORDER', 'ORDER_CANCEL', 'SWAP_CANCEL', 'DISPENSER_EDIT', 'BET', 'SWEEP',
-                               'STAKE', 'SLASH', 'EXECUTE'])
-            assert.ok(all.has(expected), 'the action-name derivation no longer finds ' + expected +
+                               'STAKE', 'UNSTAKE', 'SLASH', 'EXECUTE', 'VOTE', 'ATTEST'])
+            assert.ok(owners.has(expected), 'the action-name derivation no longer finds ' + expected +
                 '; the guard would pass vacuously');
+        for(const type of Object.keys(NO_ROW_WRITTEN))
+            assert.ok(owners.has(type) && !hasRule(type), type + ' no longer needs its NO_ROW_WRITTEN entry');
         // The two sets must not overlap: a type resolving two ways is a fork.
         for(const a of Object.keys(W.RESOLVERS))
             assert.ok(!W.SELF_ATTRIBUTING.has(a), a + ' is classified both self-attributing and resolved');
+    });
+
+    it('every recorded action type has an owner rule or is declared to write no escrow row', function(){
+        const types = recordedTypes();
+        const { owners } = escrowWriters();
+        const declared = new Set(WRITES_NO_ESCROW.concat(Object.keys(NO_ROW_WRITTEN)));
+        assert.deepStrictEqual([...types].filter(t => !hasRule(t) && !declared.has(t)), [],
+            'new action types: give each an owner rule, or declare here that it writes no escrow row');
+        assert.deepStrictEqual([...declared].filter(t => hasRule(t) || !types.has(t)), [],
+            'declared to write no escrow row, but the type has a rule or is no longer recorded');
+        assert.deepStrictEqual(WRITES_NO_ESCROW.filter(t => owners.has(t)), [],
+            'declared to write no escrow row, but its handler writes one');
+        assert.deepStrictEqual([...owners.keys()].filter(t => !types.has(t)), [],
+            'the scan derived a name no action row is recorded under');
+    });
+
+    it('the writer scan sees an escrow row however the handler builds it', function(){
+        const call = (rows) => 'async function f(){ ' + rows + ' }';
+        for(const src of ['escrows.push([t, a, s]); await u.processTransactionLedgerChanges(db, d, c, b, escrows);',
+                          'let escrows = [[t, a, s]]; await u.processTransactionLedgerChanges(db, d, [], b, escrows);',
+                          'await u.processTransactionLedgerChanges(db, d, [], b, [[t, a, s]]);',
+                          'let locks = [[t, a, s]]; await u.processTransactionLedgerChanges(db, d, [], b, locks);',
+                          'await u.processTransactionLedgerChanges(...args);',
+                          'await db.createEscrow(i, t, a, s);',
+                          "await db.createLedgerChangeRecord('escrows', i, t, a, s);",
+                          "await db.doQuery('INSERT INTO escrows (action_index) VALUES (?)', [i]);"])
+            assert.strictEqual(sourceWritesEscrow(call(src)), true, src);
+        for(const src of ['await u.processTransactionLedgerChanges(db, d, c, b);',
+                          'await u.processTransactionLedgerChanges(db, d, c, b, []);',
+                          "await db.createLedgerChangeRecord('credits', i, t, a, s);",
+                          'let escrows = [];'])
+            assert.strictEqual(sourceWritesEscrow(call(src)), false, src);
     });
 });
 
@@ -165,13 +175,17 @@ describe('escrow journal writer: block-path wiring @regression', function(){
         // reached through a lane symlink into a live main checkout is refused instead of read.
         // The follower module sits at src/state_commitment/index.js, or at the flat
         // src/stateCommitment.js in a sibling from before that move; read whichever it has.
-        const followerRel = ['../../../../xchain-sync/src/state_commitment/index.js', '../../../../xchain-sync/src/stateCommitment.js']
-            .find((rel) => fs.existsSync(path.resolve(__dirname, rel))) || '../../../../xchain-sync/src/state_commitment/index.js';
-        const followerVerdict = siblingCheckout(__dirname, followerRel);
+        const followerRoot = process.env.XCHAIN_SYNC_DIR
+            ? path.resolve(process.env.XCHAIN_SYNC_DIR)
+            : path.resolve(__dirname, '../../../../xchain-sync');
+        const followerPaths = [path.join(followerRoot, 'src/state_commitment/index.js'),
+            path.join(followerRoot, 'src/stateCommitment.js')];
+        const followerPath = followerPaths.find((candidate) => fs.existsSync(candidate)) || followerPaths[0];
+        const followerVerdict = siblingCheckout(__dirname, followerPath);
         if (!followerVerdict.usable && fs.existsSync(followerVerdict.path))
             return skipOrFail(this, followerVerdict, 'the follower never-writes-the-journal pin');
         const follower = fs.readFileSync(
-            path.resolve(__dirname, followerRel), 'utf8');
+            followerPath, 'utf8');
         assert.ok(!/writeEscrowJournal/.test(follower),
             'xchain-sync must not write escrow_leaf_journal; it replicates the source\'s rows');
     });

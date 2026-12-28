@@ -61,4 +61,12 @@ function fitColumnText(value, maxChars, mb3){
     return clipCodePoints(mapped, maxChars);
 }
 
-module.exports = { TEXT_MAX_BYTES, clipCodePoints, exceedsCodePoints, exceedsText, fitColumnText };
+// The text a row stores in a utf8mb4 VARCHAR(maxChars) column. An action a contract emits
+// carries no ACTION, so normalization does not cut its text; the handler refuses it for its
+// length, and the refused
+// row is clipped to the column; a valid row's text is bounded by its handler.
+function fitRefusedText(status, value, maxChars){
+    return (status === 'valid') ? value : fitColumnText(value, maxChars, false);
+}
+
+module.exports = { TEXT_MAX_BYTES, clipCodePoints, exceedsCodePoints, exceedsText, fitColumnText, fitRefusedText };

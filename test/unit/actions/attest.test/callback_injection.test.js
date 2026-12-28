@@ -29,6 +29,7 @@ const Attest = require('../../../../src/actions/attest/index.js');
 // Same module instance Attest holds a reference to (Node module cache); stubbing
 // `verify` here controls signature acceptance inside the handler.
 const ed25519 = require('../../../../src/consensus/ed25519.js');
+const contractWork = require('../../../../src/consensus/contract_work_limit.js');
 const { PUBKEY_A, PUBKEY_B, SIG_A, REQ_ID, b64, makeRequestRow, setUpAttestHandler } = require('../../../helpers/attest_fixture.js');
 
 // The handler under test and its mocked indexer, rebuilt before every test.
@@ -89,6 +90,8 @@ describe('Attest (ATTEST) @regression @tier3', function () {
             // Callback injection still proceeds (callbackParams=[]); no throw
             assert.strictEqual(data['STATUS'], 'valid');
             assert.ok(executeStub.parse.calledOnce, 'callback still injected despite bad params JSON');
+            assert.strictEqual(executeStub.parse.firstCall.args[1][contractWork.ATTEST_EXPIRY_CALLBACK], undefined,
+                'ordinary response callbacks use normal block admission');
         });
 
         it('execute.parse returns non-valid STATUS → warning logged, response still valid (lines 455-456)', async function () {
@@ -192,6 +195,8 @@ describe('Attest (ATTEST) @regression @tier3', function () {
 
             assert.strictEqual(data['STATUS'], 'valid');
             assert.ok(executeStub.parse.calledOnce, 'expiry callback still injected despite bad params JSON');
+            assert.strictEqual(executeStub.parse.firstCall.args[1][contractWork.ATTEST_EXPIRY_CALLBACK], true,
+                'only the bounded expiry path carries the admission exemption');
         });
 
         it('expire execute.parse returns non-valid STATUS → warning only, expire still valid (lines 517-518)', async function () {

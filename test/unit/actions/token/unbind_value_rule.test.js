@@ -46,10 +46,14 @@ describe('UNBIND exact wire value rule @regression', function () {
 
     it('ISSUE format 6 (v6) treats only wire string 1 as unbind', async function () {
         for (const { wire, expected, name } of VALUES) {
-            const { indexer, handler } = buildIssue();
+            const { indexer, actionsCtx, handler } = buildIssue();
+            actionsCtx.vm = { execute: sinon.stub().resolves({ success: true, gasUsed: 1000 }) };
             const data = makeData({ FORMAT: 6, ACTION_INDEX: 1600, BLOCK_INDEX: 900 });
             indexer.indexerDb.getTokenInfo.resolves(createTokenInfo({ OWNER: data.SOURCE }));
-            indexer.indexerDb.getContract = sinon.stub().resolves({ action_index: 1500, status_id: 1 });
+            indexer.indexerDb.getContract = sinon.stub().resolves({
+                action_index: 1500, status_id: 1,
+                code: 'module.exports={guard:function(){return true}}',
+            });
             indexer.indexerDb.getStatusString = sinon.stub().resolves('valid');
             indexer.indexerDb.getEffectiveTokenController.resolves(effectiveController(expected));
 
@@ -78,9 +82,13 @@ describe('UNBIND exact wire value rule @regression', function () {
                     isEnabled: sinon.stub().resolves(true),
                 },
                 processAction: sinon.stub().resolves(),
+                vm: { execute: sinon.stub().resolves({ success: true, gasUsed: 1000 }) },
             });
             const data = createBaseData({ ACTION: 'ADDRESS', FORMAT: 1, ACTION_INDEX: 1601, BLOCK_INDEX: 900 });
-            indexer.indexerDb.getContract = sinon.stub().resolves({ action_index: 1500, status_id: 1 });
+            indexer.indexerDb.getContract = sinon.stub().resolves({
+                action_index: 1500, status_id: 1,
+                code: 'module.exports={guard:function(){return true}}',
+            });
             indexer.indexerDb.getStatusString = sinon.stub().resolves('valid');
             indexer.indexerDb.getAddressId.resolves(7);
             indexer.indexerDb.createAddress.resolves(7);

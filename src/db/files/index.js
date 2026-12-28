@@ -19,6 +19,8 @@
  *
  ********************************************************************/
 
+const { fitRefusedText } = require('../column_text.js');
+
 module.exports = {
 
     // Create/Update record in `files` table
@@ -28,8 +30,8 @@ module.exports = {
         let memo_id      = await this.createMemo(data['MEMO']);
         let status_id    = await this.createStatus(data['STATUS']);
         let action_index = data['ACTION_INDEX'];
-        let name         = data['NAME'];
-        let title        = data['TITLE'];
+        let name         = fitRefusedText(data['STATUS'], data['NAME'], 250);
+        let title        = fitRefusedText(data['STATUS'], data['TITLE'], 250);
         // Check if record already exists for this file
         let query  = `SELECT
                             action_index

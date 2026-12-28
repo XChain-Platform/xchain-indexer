@@ -85,7 +85,7 @@ function installSql(db, rows){
             if(!rows.addresses.has(String(args[1]))) rows.addresses.set(String(args[1]), { id: Number(args[0]), name: String(args[1]) });
             return {};
         }
-        if(/SELECT id FROM index_tickers WHERE LOWER\(tick\)=/.test(sql)){
+        if(/SELECT id FROM index_tickers WHERE tick_lower=/.test(sql)){
             const found = Array.from(rows.tickers.values())
                 .filter(row => row.name.toLowerCase() === String(args[0]))
                 .sort((a, b) => a.id - b.id)[0];

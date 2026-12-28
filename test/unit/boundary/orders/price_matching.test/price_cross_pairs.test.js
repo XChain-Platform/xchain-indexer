@@ -33,6 +33,7 @@ const {
 
 // Above any height a chain reaches, below the unarmed sentinel.
 const FAR_HEIGHT = 500000000;
+const WAITING_PRICE_KEY = 'order_match_waiting_price_activation.ORDER_MATCH_WAITING_PRICE_ACTIVATION';
 
 const PAIRS = {
     P1: (u) => priced(u, 2, TAKER, 'AAA', '10', 'BBB', '150'),
@@ -219,6 +220,7 @@ function registerFromHeightBookTests() {
 }
 
 describe('ORDER_MATCH price-cross activation @regression @tier2', function () {
+    beforeEach(function () { stubGate(sinon, WAITING_PRICE_KEY, false); });
     afterEach(function () { sinon.restore(); });
 
     registerRowTests();

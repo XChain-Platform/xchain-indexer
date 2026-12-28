@@ -86,6 +86,15 @@ addGate('list_owner_activation.LIST_OWNER_ACTIVATION', 'height', {
 // cap is exact, so it never takes the time bound.
 addGate('oracle_preload_causality_activation.ORACLE_PRELOAD_CAUSALITY_REFERENCE_COIN', 'constant', 'BTC');
 
+// Contract oracle policy for the release: every chain receives the VM's
+// unavailable-oracle result. Read at the contract action's own block height,
+// with the v1.0.13 heights on both public networks.
+addGate('oracle_preload_causality_activation.CONTRACT_ORACLE_CHAIN_POLICY_ACTIVATION', 'height', {
+    mainnet: UNARMED, 'BTC:mainnet': 982272, 'LTC:mainnet': 3238988, 'DOGE:mainnet': 6520420,
+    testnet: UNARMED, 'BTC:testnet': 169121, 'LTC:testnet': 5206175, 'DOGE:testnet': 68219171,
+    regtest: 0,
+});
+
 // oracle_snapshot_age_causality_activation
 // Per-chain activation height, interpreted as the processing chain's OWN
 // block_index. At/after the height the causally-capped age query runs; below it

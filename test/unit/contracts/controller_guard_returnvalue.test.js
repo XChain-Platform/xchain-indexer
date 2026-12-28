@@ -115,6 +115,35 @@ describe('runControllerGuard: guard returnValue parsing (royalty payoutLegs) @re
         assert.ok(/payout leg/.test(res.reason || ''), 'reason names the bad leg');
     });
 
+    it('reads bps by the leading digits of its text form', async function () {
+        const read = [['250', 250], [250.5, 250], [2.5, 2], ['1e5', 1]];
+        for(const [bps, expected] of read){
+            for(const to of [ADDR, [ADDR]]){
+                const handler = buildHandler(vmOk(JSON.stringify({ payoutLegs: [{ to, bps }] })));
+                const res = await handler.runControllerGuard(opts());
+                assert.deepStrictEqual([res.allow, res.payoutLegs], [true, [{ to: ADDR, bps: expected }]], JSON.stringify(bps));
+            }
+        }
+    });
+
+    it('denies unreadable payout fields without throwing', async function () {
+        const noText = { toString: 1, valueOf: 1 };
+        const wrong = [
+            null,
+            { to: ADDR, bps: 'many' },
+            { to: ADDR, bps: -1 },
+            { to: ADDR, bps: noText },
+            { to: noText, bps: 250 },
+            { to: { value: ADDR }, bps: 250 },
+        ];
+        for(const leg of wrong){
+            const handler = buildHandler(vmOk(JSON.stringify({ payoutLegs: [leg] })));
+            const res = await handler.runControllerGuard(opts());
+            assert.strictEqual(res.allow, false, JSON.stringify(leg));
+            assert.strictEqual(res.reason, 'controller (bad payout leg)', JSON.stringify(leg));
+        }
+    });
+
     it('denies when the total take exceeds CONTROLLER_MAX_TAKE_BPS', async function () {
         const handler = buildHandler(vmOk(JSON.stringify({ payoutLegs: [{ to: ADDR, bps: 9000 }, { to: ADDR, bps: 2000 }] })));
         const res = await handler.runControllerGuard(opts());

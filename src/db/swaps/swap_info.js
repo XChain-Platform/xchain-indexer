@@ -35,9 +35,9 @@ module.exports = {
     // Pass the counterparty coin (e.g. cross_settle) to assert the get side, or null to
     // look up purely by action_index - what cancel/expire must do, since they operate on
     // a local swap by index and cannot assume its get_coin is local.
-    async getSwapInfo(coin, action_index){
+    async getSwapInfo(coin, action_index, read = {}){
         let swap = false;
-        let query = swapInfoSql(coin);
+        let query = swapInfoSql(coin, read.sweep === true);
         let args  = coin ? [coin, action_index] : [action_index];
         let results = await this.doQuery(query, args);
         if(results.length > 0){
@@ -72,6 +72,23 @@ module.exports = {
                 swap['BLOCK_LIST'] = edit.block_list;
         }
         return swap;
+    },
+
+    // Hydrate a bounded candidate page in one statement. The correlated edit reads reproduce
+    // getSwapEdits field by field, including a later edit that changes only one list.
+    async getSwapInfoPage(actionIndexes){
+        if(!Array.isArray(actionIndexes) || actionIndexes.length === 0)
+            return [];
+        let ids = actionIndexes.map(Number);
+        if(ids.some(id => !Number.isSafeInteger(id) || id < 0))
+            throw new Error('invalid SWAP candidate action index');
+        let results = await this.doQuery(swapInfoPageSql(ids.length), ids);
+        let byIndex = new Map();
+        for(let row of results){
+            let swap = hydrateSwapRow(this, row);
+            byIndex.set(swap['ACTION_INDEX'], swap);
+        }
+        return ids.map(id => byIndex.get(id)).filter(Boolean);
     },
 
     // Return swap edit information for given action_index
@@ -157,11 +174,37 @@ module.exports = {
 
 };
 
+function hydrateSwapRow(db, row){
+    let swap = { GIVE_COIN: db.config['COIN'] };
+    const editFields = new Set(['edit_expiration', 'edit_allow_list', 'edit_block_list']);
+    for(let key in row){
+        if(editFields.has(key)) continue;
+        let name = String(key).toUpperCase();
+        let value = row[key];
+        if(['EXPIRATION', 'ALLOW_LIST', 'BLOCK_LIST'].includes(name))
+            value = exactU64(value === null ? 0 : value);
+        else if(['ACTION_INDEX', 'BLOCK_INDEX', 'BLOCK_TIME', 'GIVE_OWNERSHIP', 'GET_OWNERSHIP'].includes(name))
+            value = Number(value);
+        swap[name] = value;
+    }
+    if(swap['GIVE_OWNERSHIP'] == 1 && db.util.isNull(swap['GIVE_AMOUNT']))
+        swap['GIVE_AMOUNT'] = '1';
+    if(swap['GET_OWNERSHIP'] == 1 && db.util.isNull(swap['GET_AMOUNT']))
+        swap['GET_AMOUNT'] = '1';
+    if(row.edit_expiration)
+        swap['EXPIRATION'] = exactU64(row.edit_expiration);
+    if(row.edit_allow_list !== null && row.edit_allow_list !== undefined)
+        swap['ALLOW_LIST'] = exactU64(row.edit_allow_list);
+    if(row.edit_block_list !== null && row.edit_block_list !== undefined)
+        swap['BLOCK_LIST'] = exactU64(row.edit_block_list);
+    return swap;
+}
+
 // The statement getSwapInfo runs, kept off the exported object so Database.prototype gains
 // no method. It joins the swap to its LATEST swap_statuses row (the MAX(action_index)
 // subquery); with a coin it also asserts the get side, and then binds [coin, action_index],
 // without one it binds [action_index] alone.
-function swapInfoSql(coin){
+function swapInfoSql(coin, sweep){
     return `SELECT
                         s1.action_index,
                         t2.tick as give_tick,
@@ -190,7 +233,7 @@ function swapInfoSql(coin){
                         INNER JOIN index_addresses a2 ON (a2.id=a1.source_id)
                         INNER JOIN index_addresses a3 ON (a3.id=s1.get_address_id)
                         INNER JOIN index_tickers   t2 ON (t2.id=s1.give_tick_id)
-                        INNER JOIN index_tickers   t3 ON (t3.id=s1.get_tick_id)
+                        ${sweep ? 'LEFT ' : 'INNER'} JOIN index_tickers   t3 ON (t3.id=s1.get_tick_id)
                         INNER JOIN index_coins     c1 ON (c1.id=s1.get_coin_id)
                         LEFT  JOIN index_memos     m1 ON (m1.id=s1.memo_id)
                         INNER JOIN swap_statuses   s2 ON (s2.swap_action_index=s1.action_index)
@@ -208,4 +251,62 @@ function swapInfoSql(coin){
                         ${coin ? 'c1.coin=? AND' : ''}
                         s1.action_index=?
                     LIMIT 1`;
+}
+
+function latestEditSql(field){
+    return `(SELECT e1.${field}
+        FROM swap_edits e1
+        INNER JOIN index_statuses e2 ON (e2.id=e1.status_id)
+        WHERE e1.swap_action_index=s1.action_index
+            AND e2.status='valid' AND e1.${field} IS NOT NULL
+        ORDER BY e1.action_index DESC LIMIT 1) AS edit_${field}`;
+}
+
+function swapInfoPageSql(count){
+    let placeholders = Array(count).fill('?').join(',');
+    return `SELECT
+                        s1.action_index,
+                        t2.tick as give_tick,
+                        s1.give_amount,
+                        s1.give_ownership,
+                        c1.coin as get_coin,
+                        t3.tick as get_tick,
+                        s1.get_amount,
+                        s1.get_ownership,
+                        a2.address as source,
+                        a3.address as get_address,
+                        s1.expiration,
+                        s1.allow_list,
+                        s1.block_list,
+                        m1.memo,
+                        s3.status,
+                        s4.status as swap_status,
+                        s1.payout_legs,
+                        b1.block_index,
+                        b1.block_time,
+                        ${latestEditSql('expiration')},
+                        ${latestEditSql('allow_list')},
+                        ${latestEditSql('block_list')}
+                    FROM
+                        swaps s1
+                        INNER JOIN actions         a1 ON (a1.action_index=s1.action_index)
+                        INNER JOIN transactions    t1 ON (t1.tx_index=a1.tx_index)
+                        LEFT  JOIN blocks          b1 ON (b1.block_index=t1.block_index)
+                        INNER JOIN index_addresses a2 ON (a2.id=a1.source_id)
+                        INNER JOIN index_addresses a3 ON (a3.id=s1.get_address_id)
+                        INNER JOIN index_tickers   t2 ON (t2.id=s1.give_tick_id)
+                        INNER JOIN index_tickers   t3 ON (t3.id=s1.get_tick_id)
+                        INNER JOIN index_coins     c1 ON (c1.id=s1.get_coin_id)
+                        LEFT  JOIN index_memos     m1 ON (m1.id=s1.memo_id)
+                        INNER JOIN swap_statuses   s2 ON (s2.swap_action_index=s1.action_index)
+                        INNER JOIN index_statuses  s3 ON (s3.id=s1.status_id)
+                        INNER JOIN index_statuses  s4 ON (s4.id=s2.status_id)
+                    WHERE
+                        s2.action_index = (
+                            SELECT MAX(s5.action_index)
+                            FROM swap_statuses s5
+                            WHERE s5.swap_action_index=s1.action_index
+                        ) AND
+                        s1.action_index IN (${placeholders})
+                    ORDER BY s1.action_index ASC`;
 }

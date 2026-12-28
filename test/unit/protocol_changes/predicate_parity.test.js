@@ -57,6 +57,8 @@ const SKIPPED = {
         'no boolean predicate: widenSlots(atBlock, requestBlock, deadlineBlock, network) returns a slot count',
     'train_activation.TRAIN_ACTIVATION':
         'ruleset unit: resolveRuleSet(height, network) returns a version and activeAt() throws unsupported unit; W4 needs a ruleSetAt() reader',
+    'oracle_preload_causality_activation.CONTRACT_ORACLE_CHAIN_POLICY_ACTIVATION':
+        'second row in one carrier module: isContractOracleRefused() is covered by its policy table',
     'anchor_preactivation_status_activation.ANCHOR_PREACTIVATION_STATUS_ACTIVATION':
         'registry-only row read through activeAt() at the parse call site, no predicate module',
     'vm_lint_banned_with_heights.VM_LINT_BANNED_WITH_ACTIVATION':
@@ -98,8 +100,12 @@ describe('protocol_changes/predicate_parity: every gate predicate against active
 
     it('every replaced row is still a registry row and has no module left in src/ to read it through', function () {
         assert.strictEqual(REPLACED.size, 30, 'the W4 census of 20 predicate-only shims plus the 11 predicate-only twins of W5');
-        assert.strictEqual(REGISTRY_ONLY.size, 161,
+        assert.strictEqual(REGISTRY_ONLY.size, 167,
             'the registry-only gate census counts the savepoint cache, capability coverage and later registry-only rows');
+        assert.ok(REGISTRY_ONLY.has('contract_work_limit_activation.CONTRACT_WORK_LIMIT_ACTIVATION'),
+            'the contract-work limit gate is indexer-only');
+        assert.ok(REGISTRY_ONLY.has('contract_bulk_emission_refusal_activation.CONTRACT_BULK_EMISSION_REFUSAL_ACTIVATION'),
+            'the contract bulk-emission refusal gate is indexer-only');
         assert.ok(REGISTRY_ONLY.has('capability_coverage_fail_closed_activation.CAPABILITY_COVERAGE_FAIL_CLOSED_ACTIVATION'),
             'the capability coverage fail-closed gate is registry-only');
         assert.ok(REGISTRY_ONLY.has('vote_decide_horizon_activation.VOTE_DECIDE_HORIZON_ACTIVATION'),
@@ -118,6 +124,8 @@ describe('protocol_changes/predicate_parity: every gate predicate against active
             'the SWEEP list and sleep gate is registry-only');
         assert.ok(REGISTRY_ONLY.has('source_payout_list_policy_activation.SOURCE_PAYOUT_LIST_POLICY_ACTIVATION'),
             'the source payout list-policy gate is registry-only');
+        assert.ok(REGISTRY_ONLY.has('cross_chain_offers_closed_activation.CROSS_CHAIN_OFFERS_CLOSED_ACTIVATION'),
+            'the cross-chain offers-closed gate is registry-only');
         assert.ok(REGISTRY_ONLY.has('attest_responsible_pay_activation.ATTEST_RESPONSIBLE_PAY_ACTIVATION'),
             'the ATTEST responsible-pay gate is registry-only');
         assert.ok(REGISTRY_ONLY.has('bridge_revive_admission.BRIDGE_REVIVE_ADMISSION_ACTIVATION'),

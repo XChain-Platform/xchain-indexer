@@ -97,7 +97,7 @@ module.exports = {
         // (BLOCK_INDEX, ACTION_INDEX) so accept/reject is identical across all validators.
         if(!error){
             let rewardPool = this.config['ADDRESS']['REWARD'];
-            let tokenInfo  = await this.indexerDb.getTokenInfo(this.config['GAS'], data['BLOCK_INDEX'], data['ACTION_INDEX']);
+            let tokenInfo  = await this.indexerDb.getTokenInfo(this.config['GAS'], data['BLOCK_INDEX'], data['ACTION_INDEX'], { supply: false });
             let poolBal    = await this.indexerDb.getAddressBalances(rewardPool, null, data['BLOCK_INDEX'], data['ACTION_INDEX']);
             if(!tokenInfo || !this.util.hasBalance(poolBal, tokenInfo['TICK_ID'], rewardAmount))
                 error = 'invalid: insufficient reward pool';

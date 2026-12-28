@@ -49,7 +49,7 @@ async function priceCarrier(carrier, data, error){
 
     // Get source address balances (gas tick)
     let gas       = carrier.config['GAS'];
-    let tokenInfo = await carrier.indexerDb.getTokenInfo(gas, data['BLOCK_INDEX'], data['ACTION_INDEX']);
+    let tokenInfo = await carrier.indexerDb.getTokenInfo(gas, data['BLOCK_INDEX'], data['ACTION_INDEX'], { supply: false });
     let balances  = await carrier.indexerDb.getAddressBalances(data['SOURCE'], null, data['BLOCK_INDEX'], data['ACTION_INDEX']);
 
     // Validate gas fee payment (native coin or XCHAIN balance); mirrors deploy.js

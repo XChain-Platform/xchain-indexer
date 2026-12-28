@@ -118,7 +118,7 @@
     },
     "oracle_preload_causality_activation": {
       "path": "src/db/prices/oracle_preload_causality_gate.js",
-      "hash": "90b414005e4ee0d387068f8f7b0f547573dbde1c4672d71ced5057331be4a5be",
+      "hash": "094e9dabc599f8958b061d47ba8d828357a9f11d9750c48d7232639210e4d750",
       "twins": []
     },
     "price_pair_activation": {
@@ -2381,6 +2381,13 @@
       "to": "979653ebcedcf83552afc7ff2b793c07796c2603f74661f91080c8f185e92601",
       "reason": "refuse to load a gate table where the deploy fee cap starts after the VM allocation meter",
       "date": "2026-12-24"
+    },
+    {
+      "id": "oracle_preload_causality_activation",
+      "from": "90b414005e4ee0d387068f8f7b0f547573dbde1c4672d71ced5057331be4a5be",
+      "to": "094e9dabc599f8958b061d47ba8d828357a9f11d9750c48d7232639210e4d750",
+      "reason": "Disable contract oracle reads on every release chain",
+      "date": "2026-12-26"
     }
   ]
 }

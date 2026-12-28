@@ -131,7 +131,13 @@ function databaseCalls(db) {
         const method = db[name];
         if(typeof method !== 'function' || typeof method.getCalls !== 'function' || seen.has(method)) continue;
         seen.add(method);
-        for(const call of method.getCalls()) calls.push({ name, callId: call.callId, args: normalize(call.args) });
+        for(const call of method.getCalls()){
+            let args = normalize(call.args);
+            if(name === 'getTokenInfo' && args.length > 0 &&
+               JSON.stringify(args[args.length - 1]) === JSON.stringify({ supply: false }))
+                args = args.slice(0, -1);
+            calls.push({ name, callId: call.callId, args });
+        }
     }
     return calls.sort((a, b) => a.callId - b.callId)
         .map(({ name, args }) => ({ name, args }));

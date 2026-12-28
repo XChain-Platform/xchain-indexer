@@ -117,8 +117,14 @@ class Coinpay {
         // Accept it only when its ownership seller is the selected holder and current owner.
         if(!error && ownershipEscrow.active(this.config, data)){
             let roles = await this.resolveTradeRoles(data, obligationInfo);
+            let policyDb = {
+                getTokenEscrow: (...args) => this.indexerDb.getTokenEscrow(...args),
+                getTokenInfo: (tick, blockIndex, actionIndex) =>
+                    this.indexerDb.getTokenInfo(
+                        tick, blockIndex, actionIndex, { supply: false }),
+            };
             if(roles && !await ownershipEscrow.canSettleOffer(
-                this.indexerDb, this.config, data, roles.sellerOrder))
+                policyDb, this.config, data, roles.sellerOrder))
                 error = 'invalid: ownership escrow holder';
         }
 

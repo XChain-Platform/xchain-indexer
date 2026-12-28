@@ -67,7 +67,8 @@ async function stampGiveDecimals(db, util, coinDecimals, offers, blockIndex) {
         let tick = (offer.give_tick === null || offer.give_tick === undefined) ? '' : String(offer.give_tick);
         if (!byTick.has(tick)) {
             let tickId = tick ? await db.getTickerId(tick) : null;
-            let info   = (tickId !== null && tickId !== undefined) ? await db.getTokenInfo(tick, blockIndex) : null;
+            let info   = (tickId !== null && tickId !== undefined)
+                ? await db.getTokenInfo(tick, blockIndex, undefined, { supply: false }) : null;
             byTick.set(tick, (info && !util.isNull(info['DECIMALS'])) ? parseInt(info['DECIMALS']) : fallback);
         }
         offer.give_decimals = byTick.get(tick);

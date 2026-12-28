@@ -31,6 +31,10 @@ const { UNARMED } = require('../../protocol_changes/core.js');
 const { tickOwnKeyActive } = require('../../actions/send/tick_own_key.js');
 const { vmPlainData } = require('../../consensus/vm_plain_data.js');
 const statusActionCache = require('../index_tables/status_action_cache.js');
+const ledgerPrecision = require('../../consensus/ledger_amount_precision_gate.js');
+const { txEpochStore } = require('../shared.js');
+
+const VM_SUPPLY_BASE_MEMO = Symbol('vmSupplyBaseMemo');
 
 const VM_TOKEN_INFO_LEGACY_WINDOW_KEY =
     'vm_token_info_legacy_window.VM_TOKEN_INFO_LEGACY_WINDOW_END';
@@ -53,7 +57,66 @@ function putSymbol(ownKeyed, table, symbol, value){
         table[symbol] = value;
 }
 
+function ledgerSumPart(table, blockClause, actionClause=''){
+    const index = table + '_tick_action_amount';
+    return `(SELECT ${ledgerPrecision.exactSumSql('m.amount')}
+               FROM ${table} m FORCE INDEX (${index})
+               INNER JOIN actions a ON (a.action_index=m.action_index)
+              WHERE m.tick_id=? AND ${blockClause}${actionClause}) AS ${table}`;
+}
+
+async function ledgerSupplyPart(db, tick_id, blockIndex, actionIndex){
+    const current = actionIndex !== undefined;
+    const blockClause = current ? 'a.block_index=?' : 'a.block_index<?';
+    const actionClause = current ? ' AND m.action_index<?' : '';
+    const args = [];
+    for(let i = 0; i < 3; i++){
+        args.push(tick_id, blockIndex);
+        if(current) args.push(actionIndex);
+    }
+    const rows = await db.doQuery('SELECT ' + [
+        ledgerSumPart('credits', blockClause, actionClause),
+        ledgerSumPart('debits', blockClause, actionClause),
+        ledgerSumPart('escrows', blockClause, actionClause),
+    ].join(', '), args);
+    const row = rows[0] || {};
+    const value = name => db.util.isNull(row[name]) ? 0 : row[name];
+    const exact = ledgerPrecision.LEDGER_AMOUNT_PRECISION;
+    return db.util.bcadd(db.util.bcsub(value('credits'), value('debits'), exact),
+        value('escrows'), exact);
+}
+
+function liveBlockSupplyMemo(db, blockIndex){
+    const root = db._vmSnapshotMemo;
+    const context = txEpochStore.getStore();
+    if(!context || context.owner !== db || context.consensus !== true ||
+       !(root instanceof Map) || Number(db.blockIndex) !== Number(blockIndex)) return null;
+    let memo = root[VM_SUPPLY_BASE_MEMO];
+    if(!memo || memo.blockIndex !== String(blockIndex) || memo.epoch !== context.epoch){
+        memo = { blockIndex: String(blockIndex), epoch: context.epoch, byTick: new Map() };
+        Object.defineProperty(root, VM_SUPPLY_BASE_MEMO, { value: memo, configurable: true });
+    }
+    return memo.byTick;
+}
+
 module.exports = {
+
+    // Contract-visible supply at the pre-action point. The prior-block part stays exact at the
+    // 18-decimal ledger scale and is read once per token in a live block. The current-block part
+    // is read fresh through actionIndex, so savepoint rollback and same-block writes are visible.
+    // Combining both exact parts before the one token-decimal rounding matches getTokenSupply.
+    async getTokenSupplyForVm(tick_id, decimals, blockIndex, actionIndex){
+        const memo = liveBlockSupplyMemo(this, blockIndex);
+        const key = String(tick_id);
+        let base = memo ? memo.get(key) : undefined;
+        if(base === undefined){
+            base = ledgerSupplyPart(this, tick_id, blockIndex);
+            if(memo) memo.set(key, base);
+        }
+        base = await base;
+        const current = await ledgerSupplyPart(this, tick_id, blockIndex, actionIndex);
+        return this.util.bcadd(base, current, decimals);
+    },
 
     // Rewrite one contract_stakes / contract_unstakes row's signing key and journal the previous
     // value so restoreDelegationRotations in src/rollback/in_place_flips.js and
@@ -221,9 +284,17 @@ module.exports = {
                 // Load token metadata once per referenced symbol (getTokenInfo
                 // returns false when the tick does not exist at this action_index).
                 if(ownKeyed ? !Object.hasOwn(tokenInfo, symbol) : tokenInfo[symbol] === undefined){
-                    let info = await this.getTokenInfo(symbol, blockIndex, actionIndex);
-                    if(info)
+                    let info = await this.getTokenInfo(
+                        symbol, blockIndex, actionIndex, { supply: false });
+                    if(info){
+                        if(!Object.hasOwn(info, 'SUPPLY')){
+                            info['SUPPLY'] = typeof this.getTokenSupplyForVm === 'function'
+                                ? await this.getTokenSupplyForVm(
+                                    tick_id, info['DECIMALS'], blockIndex, actionIndex)
+                                : this.util.bcadd(0, 0, info['DECIMALS']);
+                        }
                         putSymbol(ownKeyed, tokenInfo, symbol, info);
+                    }
                 }
             }
             balances[address] = bySymbol;

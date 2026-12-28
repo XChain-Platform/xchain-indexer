@@ -32,7 +32,7 @@ function loadBlockParse(){
 
 const blockParse = loadBlockParse();
 
-const HEIGHTS = { BTC: 982200, LTC: 3238700, DOGE: 6519700 };
+const HEIGHTS = { BTC: 982272, LTC: 3238988, DOGE: 6520420 };
 const SAVEPOINT_ROWS = gateRegistry.get(statusActionCache.ACTIVATION_GATE);
 const TESTNET_HEIGHTS = Object.fromEntries(Object.keys(HEIGHTS)
     .map(coin => [coin, SAVEPOINT_ROWS[coin + ':testnet']]));

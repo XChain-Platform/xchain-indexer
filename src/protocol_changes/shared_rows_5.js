@@ -393,7 +393,7 @@ addGate('attest_chain_response_activation.ATTEST_CHAIN_RESPONSE_ACTIVATION', 'he
     testnet: UNARMED,
     regtest: 0,
 });
-addGate('wallet_cpfp_descriptor_parity.CPFP_DESCRIPTOR_PARITY_ACTIVATION', 'height', { mainnet: UNARMED, 'BTC:mainnet': 982200, 'LTC:mainnet': 3238700, 'DOGE:mainnet': 6519700, testnet: UNARMED, 'BTC:testnet': 168720, 'LTC:testnet': 5175540, 'DOGE:testnet': 68215100, regtest: 0 });
-addGate('wallet_chunk_reveal_policy.CHUNK_REVEAL_POLICY_ACTIVATION', 'height', { mainnet: UNARMED, 'BTC:mainnet': 982200, 'LTC:mainnet': 3238700, 'DOGE:mainnet': 6519700, testnet: UNARMED, 'BTC:testnet': 168720, 'LTC:testnet': 5175540, 'DOGE:testnet': 68215100, regtest: 0 });
-addGate('wallet_atomic_fee_rate_policy.ATOMIC_FEE_RATE_POLICY_ACTIVATION', 'height', { mainnet: UNARMED, 'BTC:mainnet': 982200, 'LTC:mainnet': 3238700, 'DOGE:mainnet': 6519700, testnet: UNARMED, 'BTC:testnet': 168720, 'LTC:testnet': 5175540, 'DOGE:testnet': 68215100, regtest: 0 });
+addGate('wallet_cpfp_descriptor_parity.CPFP_DESCRIPTOR_PARITY_ACTIVATION', 'height', { mainnet: UNARMED, 'BTC:mainnet': 982272, 'LTC:mainnet': 3238988, 'DOGE:mainnet': 6520420, testnet: UNARMED, 'BTC:testnet': 169121, 'LTC:testnet': 5206175, 'DOGE:testnet': 68219171, regtest: 0 });
+addGate('wallet_chunk_reveal_policy.CHUNK_REVEAL_POLICY_ACTIVATION', 'height', { mainnet: UNARMED, 'BTC:mainnet': 982272, 'LTC:mainnet': 3238988, 'DOGE:mainnet': 6520420, testnet: UNARMED, 'BTC:testnet': 169121, 'LTC:testnet': 5206175, 'DOGE:testnet': 68219171, regtest: 0 });
+addGate('wallet_atomic_fee_rate_policy.ATOMIC_FEE_RATE_POLICY_ACTIVATION', 'height', { mainnet: UNARMED, 'BTC:mainnet': 982272, 'LTC:mainnet': 3238988, 'DOGE:mainnet': 6520420, testnet: UNARMED, 'BTC:testnet': 169121, 'LTC:testnet': 5206175, 'DOGE:testnet': 68219171, regtest: 0 });
 // SHARED-GATES END

@@ -27,6 +27,8 @@
 const assert = require('assert');
 const constructorRun = require('../../../../src/actions/deploy/constructor_run.js');
 const { GAS_CEILING } = require('../../../../src/actions/deploy/constants.js');
+const { contractGasCeilingAt, RELEASE_CONTRACT_GAS } =
+    require('../../../../src/actions/execute/native_metered_gas.js');
 
 const gateRegistry = require('../../../../src/consensus/gate_registry.js');
 
@@ -76,7 +78,7 @@ async function settle(network, coin, blockIndex, result){
     await constructorRun.executeConstructor(deploy, run);
     assert.strictEqual(calls.length, 1, 'the constructor ran once');
     assert.strictEqual(run.vmRan, true, 'the run records that the VM call was reached');
-    assert.strictEqual(calls[0].gasCeiling, GAS_CEILING);
+    assert.strictEqual(calls[0].gasCeiling, contractGasCeilingAt(deploy.config, blockIndex));
     return run;
 }
 
@@ -84,13 +86,13 @@ describe('DEPLOY constructor gas clamp on every path @regression @tier1', functi
 
     it('clamps a generic constructor error above the ceiling once the activation is live', async function () {
         let run = await settle('regtest', 'BTC', 1, { success: false, error: 'error: x', gasUsed: OVERSHOOT });
-        assert.strictEqual(run.totalGas, GAS_COST + GAS_CEILING);
+        assert.strictEqual(run.totalGas, GAS_COST + RELEASE_CONTRACT_GAS);
         assert.strictEqual(run.error, 'invalid: constructor failed: error: x');
     });
 
     it('clamps a constructor success above the ceiling once the activation is live', async function () {
         let run = await settle('regtest', 'LTC', 1, { success: true, error: null, gasUsed: GAS_CEILING + 9 });
-        assert.strictEqual(run.totalGas, GAS_COST + GAS_CEILING);
+        assert.strictEqual(run.totalGas, GAS_COST + RELEASE_CONTRACT_GAS);
         assert.strictEqual(run.error, undefined);
     });
 
@@ -109,13 +111,15 @@ describe('DEPLOY constructor gas clamp on every path @regression @tier1', functi
             for (let coin of ['BTC', 'LTC', 'DOGE']) {
                 let height = BELOW[network][coin];
                 let live = gateRegistry.activeAt(GATE, network, coin, height, null);
+                let ceiling = contractGasCeilingAt({ NETWORK: network, COIN: coin }, height);
                 if (network === 'testnet') assert.strictEqual(live, false, coin + ':' + network);
-                let rawGas = live ? GAS_CEILING : OVERSHOOT;
+                let rawGas = live ? ceiling : OVERSHOOT;
                 let failed = await settle(network, coin, height, { success: false, error: 'error: x', gasUsed: OVERSHOOT });
                 assert.strictEqual(failed.totalGas, GAS_COST + rawGas, coin + ':' + network);
                 assert.strictEqual(failed.error, 'invalid: constructor failed: error: x');
                 let succeeded = await settle(network, coin, height, { success: true, error: null, gasUsed: GAS_CEILING + 9 });
-                assert.strictEqual(succeeded.totalGas, GAS_COST + (live ? GAS_CEILING : GAS_CEILING + 9), coin + ':' + network);
+                assert.strictEqual(succeeded.totalGas,
+                    GAS_COST + (live ? ceiling : GAS_CEILING + 9), coin + ':' + network);
             }
         }
     });
@@ -123,7 +127,8 @@ describe('DEPLOY constructor gas clamp on every path @regression @tier1', functi
     it('keeps the resource-family clamp on every network', async function () {
         for (let network of ['regtest', 'mainnet', 'testnet']) {
             let run = await settle(network, 'BTC', 1, { success: false, error: 'out_of_gas: used 1960000 of 1000000', gasUsed: OVERSHOOT });
-            assert.strictEqual(run.totalGas, GAS_COST + GAS_CEILING, network);
+            assert.strictEqual(run.totalGas, GAS_COST +
+                contractGasCeilingAt({ NETWORK: network, COIN: 'BTC' }, 1), network);
         }
     });
 });

@@ -176,11 +176,11 @@ describe('CALLBACK_ARGS_EXACT: every callback injector marks its context, and on
         for (const p of pairs) {
             assert.strictEqual(p.context[FRAMEWORK_CALLBACK], true);
             const below = await runExecute(p.params, p.context, true,
-                { network: 'mainnet', coin: 'BTC', blockIndex: 982199 });
+                { network: 'mainnet', coin: 'BTC', blockIndex: 982271 });
             assert.deepStrictEqual(JSON.parse(JSON.stringify(below.contractIndex)),
                 { mathjs: 'BigNumber', value: '5' });
             const active = await runExecute(p.params, p.context, true,
-                { network: 'mainnet', coin: 'BTC', blockIndex: 982200 });
+                { network: 'mainnet', coin: 'BTC', blockIndex: 982272 });
             assert.strictEqual(active.contractIndex, 5);
         }
     });

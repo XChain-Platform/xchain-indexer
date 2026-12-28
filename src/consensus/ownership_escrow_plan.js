@@ -102,7 +102,7 @@ async function readEligibility(db, config, offers, blockIndex, blockTime){
     for(let offer of offers){
         let tick = String(offer.tick);
         if(!owners.has(tick)){
-            let token = await db.getTokenInfo(tick, blockIndex, null);
+            let token = await db.getTokenInfo(tick, blockIndex, null, { supply: false });
             owners.set(tick, token ? String(token['OWNER']) : null);
         }
         let row = await readOffer(db, config, offer, blockIndex, blockTime);

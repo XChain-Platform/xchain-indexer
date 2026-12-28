@@ -20,3 +20,4 @@ CREATE TABLE list_items (
 
 CREATE        INDEX action_index ON list_items (action_index);
 CREATE        INDEX item_id      ON list_items (item_id);
+CREATE        INDEX action_item  ON list_items (action_index, item_id);

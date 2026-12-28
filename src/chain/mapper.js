@@ -92,7 +92,8 @@ class Mapper {
                 // Get ACTION_INDEX of FILE we are linking as well as TICK and current token information
                 let tick  = (action1.action=='ISSUE') ? action1.tick : action2.tick;
                 let index = (action1.action=='FILE') ? action1.action_index : action2.action_index;
-                let token = await this.indexerDb.getTokenInfo(tick);
+                let token = await this.indexerDb.getTokenInfo(
+                    tick, undefined, undefined, { supply: false });
                 // Only link the FILE if the LINK's SOURCE is the token's current owner.
                 if(token && data['SOURCE']==token['OWNER'])
                     await this.indexerDb.createFileMapping(index, 'tick', tick);

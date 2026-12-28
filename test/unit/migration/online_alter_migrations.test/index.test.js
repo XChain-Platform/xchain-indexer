@@ -27,4 +27,17 @@ describe('large-table migrations stay online and rerunnable @regression @tier1',
                 assert.match(drop[0], /\bIF\s+EXISTS\b/i, 'every DROP INDEX must be rerunnable');
         });
     }
+
+    it('2026-12-26-index-tickers-lower-index.sql uses instant column and online index ALTERs', function(){
+        const raw = migration('2026-12-26-index-tickers-lower-index.sql');
+        assert.match(raw, /^-- xchain:migration mode=auto/m);
+        const alters = raw.match(/ALTER\s+TABLE[\s\S]*?;/gi) || [];
+        assert.strictEqual(alters.length, 2);
+        assert.match(alters[0], /\bALGORITHM\s*=\s*INSTANT\b/i);
+        assert.match(alters[0], /\bLOCK\s*=\s*NONE\b/i);
+        assert.match(alters[0], /\bADD\s+COLUMN\s+IF\s+NOT\s+EXISTS\b/i);
+        assert.match(alters[1], /\bALGORITHM\s*=\s*INPLACE\b/i);
+        assert.match(alters[1], /\bLOCK\s*=\s*NONE\b/i);
+        assert.match(alters[1], /\bADD\s+INDEX\s+IF\s+NOT\s+EXISTS\b/i);
+    });
 });

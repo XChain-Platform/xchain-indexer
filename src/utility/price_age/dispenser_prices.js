@@ -307,6 +307,11 @@ module.exports = {
             data['BLOCK_TIME']       = info['BLOCK_TIME'];
             data['TX_INDEX']         = info['TX_INDEX'];
             data['DISPENSE_TYPE']    = 'SEND';
+            if(info['IS_EMISSION'] === true){
+                data['IS_EMISSION'] = true;
+                data['EMISSION_LIMIT_LEDGER'] = info['EMISSION_LIMIT_LEDGER'];
+                data['CONTRACT_CALL_WORK_LEDGER'] = info['CONTRACT_CALL_WORK_LEDGER'];
+            }
             // See the VALUE SCOPE note above: a SEND-triggered dispense never inherits the
             // enclosing batch's value tally. A no-op on the object as built today.
             delete data['BATCH_VALUE_LEDGER'];

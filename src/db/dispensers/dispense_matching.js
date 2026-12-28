@@ -120,7 +120,7 @@ module.exports = {
     },
 
     // Handle finding any open dispensers for a given coin/tick/amount/destination combination
-    async findMatchingDispensers(data){
+    async findMatchingDispensers(data, options){
         let dispensers = [];
         // Normalize data
         let coin_id        = await this.createCoin(data['COIN']);
@@ -167,7 +167,15 @@ module.exports = {
             args.push(data['BLOCK_TIME']);
         }
         let query  = matchingDispensersSql(latestStatusCorrelate, where);
+        if(options && options.rawLimit !== undefined){
+            let limit = Number(options.rawLimit);
+            if(!Number.isSafeInteger(limit) || limit < 1)
+                throw new Error('invalid dispenser candidate read limit');
+            query += '\n                        LIMIT ?';
+            args.push(limit);
+        }
         let results = await this.doQuery(query, args);
+        Object.defineProperty(dispensers, 'rawCandidateCount', { value: results.length });
         if(results.length > 0){
             for(let row of results){
                 // FIAT dispensers: include regardless of coin_amount (matching happens in dispense/pricing_paths.js via reverse price lookup)

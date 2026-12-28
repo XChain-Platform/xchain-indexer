@@ -22,9 +22,20 @@
 'use strict';
 
 const mathjs = require('mathjs');
+const { parseNumber } = require('./number_text.js');
 
 // Longest amount text a log line carries whole; far above any real amount.
 const LOG_AMOUNT_MAX_CHARS = 128;
+
+// The largest power of ten a JS Number holds.
+const NUMBER_MAX_EXPONENT = 308;
+
+// A result rounded to d decimal places, read back through its plain text. A result past the
+// Number range reads back as 0 (bcnum), so it answers 0 without that text.
+function toPlaces(self, value, d){
+    if(value.e > NUMBER_MAX_EXPONENT) return mathjs.bignumber(0);
+    return self.bcnum(mathjs.format(value, {notation: 'fixed', precision: d}));
+}
 
 // Installed onto Utility.prototype by ../utility.js, non-enumerable; each method runs with
 // `this` bound to the Utility instance, exactly as the class method it was.
@@ -35,11 +46,11 @@ module.exports = {
         let str = String(num).trim();
         if(str === 'NaN' || str === 'Infinity' || str === '-Infinity' || !this.isNumeric(num))
             return mathjs.bignumber(0);
-        return mathjs.bignumber(str);
+        return parseNumber(str);
     },
 
     // Whether `num` is safe to hand to the raw helpers below (bcadd, bcsub, bcmul, bcdiv,
-    // bcmulfloor, bcmuldivfloor). They pass their arguments to mathjs.bignumber unchecked,
+    // bcmulfloor, bcmuldivfloor). They pass their arguments to parseNumber unchecked,
     // which throws on text it cannot parse ('abc', '1x', '1 ') and so halts the block; it
     // accepts 'NaN', 'Infinity' and radix or exponent forms. A null argument is read as 0.
     // This answers exactly "would the raw helper throw", unlike isNumeric, which disagrees
@@ -48,7 +59,7 @@ module.exports = {
     bcparses(num){
         if(this.isNull(num)) return true;
         try {
-            mathjs.bignumber(num);
+            parseNumber(num);
             return true;
         } catch(e){
             return false;
@@ -94,7 +105,9 @@ module.exports = {
             return str;
         if(!this.isNumeric(value))
             return str;
-        return this.bcnum(value).toFixed();
+        // Print an exponent longer than the line cap as given, not in its plain form.
+        let num = this.bcnum(value);
+        return (Math.abs(num.e) > LOG_AMOUNT_MAX_CHARS) ? str : num.toFixed();
     },
 
     // Handle returning a number to a given decimal point precision
@@ -108,7 +121,7 @@ module.exports = {
         let a = (!this.isNull(numA)) ? numA : 0;
         let b = (!this.isNull(numB)) ? numB : 0;
         let d = (!this.isNull(decimals)) ? parseInt(decimals) : 0;
-        return this.bcnum(mathjs.format(mathjs.subtract(mathjs.bignumber(a),mathjs.bignumber(b)),{notation: 'fixed', precision: d}));
+        return toPlaces(this, mathjs.subtract(parseNumber(a),parseNumber(b)), d);
     },
 
     // Handle adding 2 big numbers
@@ -116,7 +129,7 @@ module.exports = {
         let a = (!this.isNull(numA)) ? numA : 0;
         let b = (!this.isNull(numB)) ? numB : 0;
         let d = (!this.isNull(decimals)) ? parseInt(decimals) : 0;
-        return this.bcnum(mathjs.format(mathjs.add(mathjs.bignumber(a),mathjs.bignumber(b)),{notation: 'fixed', precision: d}));
+        return toPlaces(this, mathjs.add(parseNumber(a),parseNumber(b)), d);
     },
 
     // Handle multiplying 2 big numbers
@@ -124,7 +137,7 @@ module.exports = {
         let a = (!this.isNull(numA)) ? numA : 0;
         let b = (!this.isNull(numB)) ? numB : 0;
         let d = (!this.isNull(decimals)) ? parseInt(decimals) : 0;
-        return this.bcnum(mathjs.format(mathjs.multiply(mathjs.bignumber(a),mathjs.bignumber(b)),{notation: 'fixed', precision: d}));
+        return toPlaces(this, mathjs.multiply(parseNumber(a),parseNumber(b)), d);
     },
 
     // Multiply two bignumber strings and floor the result to d decimal places.
@@ -143,10 +156,10 @@ module.exports = {
         let a = (!this.isNull(numA)) ? numA : 0;
         let b = (!this.isNull(numB)) ? numB : 0;
         let d = (!this.isNull(decimals)) ? parseInt(decimals) : 0;
-        let product = mathjs.multiply(mathjs.bignumber(a), mathjs.bignumber(b));
+        let product = mathjs.multiply(parseNumber(a), parseNumber(b));
         let scale = mathjs.bignumber(10).pow(d);
         let floored = this.bcnum(product).times(scale).floor().div(scale);
-        return this.bcnum(mathjs.format(floored, {notation: 'fixed', precision: d}));
+        return toPlaces(this, floored, d);
     },
 
     // floor(A * B / C) at d decimal places, entirely in decimal.js space. Backs the
@@ -167,11 +180,11 @@ module.exports = {
         let d = (!this.isNull(decimals)) ? parseInt(decimals) : 0;
         if(String(c) === '0' || c === 0)
             return this.bcnum(mathjs.format(mathjs.bignumber(0), {notation: 'fixed', precision: d}));
-        let product  = mathjs.multiply(mathjs.bignumber(a), mathjs.bignumber(b));
-        let quotient = this.bcnum(mathjs.divide(product, mathjs.bignumber(c)));
+        let product  = mathjs.multiply(parseNumber(a), parseNumber(b));
+        let quotient = this.bcnum(mathjs.divide(product, parseNumber(c)));
         let scale    = mathjs.bignumber(10).pow(d);
         let floored  = quotient.times(scale).floor().div(scale);
-        return this.bcnum(mathjs.format(floored, {notation: 'fixed', precision: d}));
+        return toPlaces(this, floored, d);
     },
 
     // Round a bignumber to d decimal places, half-up, entirely in decimal.js space.
@@ -187,7 +200,7 @@ module.exports = {
         let scale   = mathjs.bignumber(10).pow(d);
         let half    = mathjs.bignumber('0.5');
         let rounded = this.bcnum(n).times(scale).plus(half).floor().div(scale);
-        return this.bcnum(mathjs.format(rounded, {notation: 'fixed', precision: d}));
+        return toPlaces(this, rounded, d);
     },
 
     // Square root of a non-negative big number, TRUNCATED (not rounded) to d
@@ -204,7 +217,7 @@ module.exports = {
         if(base.lt(0)) return mathjs.bignumber(0);
         let scale = mathjs.bignumber(10).pow(d);
         let trunc = base.sqrt().times(scale).floor().div(scale);
-        return this.bcnum(mathjs.format(trunc, {notation: 'fixed', precision: d}));
+        return toPlaces(this, trunc, d);
     },
 
     // Handle dividing 2 big numbers
@@ -214,7 +227,7 @@ module.exports = {
         let d = (!this.isNull(decimals)) ? parseInt(decimals) : 0;
         if(String(b) === '0' || b === 0)
             return mathjs.bignumber(0);
-        return this.bcnum(mathjs.format(mathjs.divide(mathjs.bignumber(a),mathjs.bignumber(b)),{notation: 'fixed', precision: d}));
+        return toPlaces(this, mathjs.divide(parseNumber(a),parseNumber(b)), d);
     },
 
     // Floor a bignumber to a JS integer in bignumber space; avoids the

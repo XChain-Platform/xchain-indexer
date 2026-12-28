@@ -19,6 +19,8 @@
  *
  ********************************************************************/
 
+const { jsonOf } = require('../../util/json_text.js');
+
 module.exports = {
 
     // One grouped scan of the queue for the health endpoint: a row per status carrying the
@@ -129,7 +131,7 @@ module.exports = {
                         : ((payload && payload.action_index != null) ? payload.action_index : 0);
         let query = `INSERT INTO pending_hub_pushes (push_type, action_index, payload, status, attempts, created_at)
                      VALUES (?, ?, ?, 'pending', 0, NOW())`;
-        let res = await this.doQuery(query, [pushType, actionIndex, JSON.stringify(payload)]);
+        let res = await this.doQuery(query, [pushType, actionIndex, jsonOf(payload)]);
         return (res && res.insertId != null) ? Number(res.insertId) : null;
     },
 

@@ -37,10 +37,10 @@ const BODY   = 'hello';
 // The heights the selector and the handler are compared at, per network.
 const CASES = {
     testnet: { mirror: 151324, chain: 166300,
-        blocks: [151323, 151324, 166299, 166300, 166301, 168719, 168720, null] },
+        blocks: [151323, 151324, 166299, 166300, 166301, 169120, 169121, null] },
     regtest: { mirror: 0, chain: 0, blocks: [0, 1, null] },
     mainnet: { mirror: gateRegistry.get(RESPONSE_MIRROR_KEY).mainnet, chain: 9999999999,
-        blocks: [0, 1, 982199, 982200, 1100000, null] },
+        blocks: [0, 1, 982271, 982272, 1100000, null] },
 };
 
 function requestRow(blockIndex) {
@@ -98,7 +98,7 @@ describe('ATTEST mirror-era seam: selector and handler agree on every network', 
         assert.strictEqual(chain['BTC:testnet'], CASES.testnet.chain);
         assert.strictEqual(chain.regtest, CASES.regtest.chain);
         assert.strictEqual(chain['BTC:mainnet'], CASES.mainnet.chain);
-        assert.strictEqual(gateRegistry.get(CHAIN_RESPONSE_END_KEY)['BTC:testnet'], 168720);
+        assert.strictEqual(gateRegistry.get(CHAIN_RESPONSE_END_KEY)['BTC:testnet'], 169121);
     });
 
     it('never treats an off-BTC local request height as a BTC era height', function () {
@@ -107,7 +107,7 @@ describe('ATTEST mirror-era seam: selector and handler agree on every network', 
     });
 
     it('keeps ruled mainnet requests on the mirror path instead of waiting to expire', function () {
-        for(const blockIndex of [982199, 982200, 1100000]){
+        for(const blockIndex of [982271, 982272, 1100000]){
             assert.strictEqual(chainVerdict('mainnet', blockIndex), false,
                 'mainnet request ' + blockIndex + ' must not wait for an on-chain Bitcoin answer');
             assert.strictEqual(handlerVerdict('mainnet', blockIndex), true,

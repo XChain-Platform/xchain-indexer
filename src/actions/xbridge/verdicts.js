@@ -59,6 +59,7 @@ const FEE_INSUFFICIENT   = 'invalid: insufficient funds (FEE)';
 const VERDICTS = Object.freeze({
     // Shared gates, common to every version.
     BEFORE_ACTIVATION:   'invalid: XBRIDGE before activation',        // below XCHAIN_BRIDGE_ACTIVATION / TOKEN_BRIDGE_ACTIVATION for this CHAIN (both coin-keyed)
+    NEW_TRANSFERS_CLOSED:'invalid: XBRIDGE (new cross-chain transfers closed)',
     UNKNOWN_VERSION:     'invalid: VERSION (unknown)',                // a version byte outside 0-5; a KNOWN version below its gate is BEFORE_ACTIVATION instead
     // XBRIDGE's own literal, NOT the 'invalid: ACTION (BTC only)' the stake, delegate, unstake,
     // collect and slash handlers write. Both are frozen consensus strings: never harmonize either.

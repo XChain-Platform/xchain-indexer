@@ -48,7 +48,7 @@ addGate('anchor_stable_due_activation.ANCHOR_STABLE_DUE_ACTIVATION', 'height', {
 addGate('attest_chain_response_activation.ATTEST_CHAIN_RESPONSE_END', 'height', {
     'BTC:mainnet': UNARMED,
     mainnet: UNARMED,
-    'BTC:testnet': 168720,
+    'BTC:testnet': 169121,
     testnet: UNARMED,
     regtest: UNARMED,
 });
@@ -58,8 +58,8 @@ addGate('attest_chain_response_activation.ATTEST_CHAIN_RESPONSE_END', 'height', 
 // native depth row or none of them, and this one no later than the other two. MUST equal
 // xchain-vm METERED_SIZE_LIMIT_ACTIVATION.
 addGate('metered_size_limit_heights.METERED_SIZE_LIMIT_ACTIVATION', 'height', {
-    mainnet: UNARMED, 'BTC:mainnet': 982200, 'LTC:mainnet': 3238700, 'DOGE:mainnet': 6519700,
-    testnet: UNARMED, 'BTC:testnet': 168720, 'LTC:testnet': 5175540, 'DOGE:testnet': 68215100,
+    mainnet: UNARMED, 'BTC:mainnet': 982272, 'LTC:mainnet': 3238988, 'DOGE:mainnet': 6520420,
+    testnet: UNARMED, 'BTC:testnet': 169121, 'LTC:testnet': 5206175, 'DOGE:testnet': 68219171,
     regtest: 0,
 });
 // Charge a contract for the memory its values take before they are made, so a run spends its
@@ -67,8 +67,8 @@ addGate('metered_size_limit_heights.METERED_SIZE_LIMIT_ACTIVATION', 'height', {
 // function a contract can reach there has a price. Public chains use the v1.0.13 heights.
 // MUST equal xchain-vm ALLOCATION_METER_ACTIVATION.
 addGate('vm_allocation_meter_activation.VM_ALLOCATION_METER_ACTIVATION', 'height', {
-    mainnet: UNARMED, 'BTC:mainnet': 982200, 'LTC:mainnet': 3238700, 'DOGE:mainnet': 6519700,
-    testnet: UNARMED, 'BTC:testnet': 168720, 'LTC:testnet': 5175540, 'DOGE:testnet': 68215100,
+    mainnet: UNARMED, 'BTC:mainnet': 982272, 'LTC:mainnet': 3238988, 'DOGE:mainnet': 6520420,
+    testnet: UNARMED, 'BTC:testnet': 169121, 'LTC:testnet': 5206175, 'DOGE:testnet': 68219171,
     regtest: 0,
 });
 // Keep every harness step on functions a contract cannot replace, and bound nested values and
@@ -77,8 +77,8 @@ addGate('vm_allocation_meter_activation.VM_ALLOCATION_METER_ACTIVATION', 'height
 // metered size limit row names those or lower ones. Public chains use the v1.0.13 heights.
 // MUST equal xchain-vm NATIVE_DEPTH_ACTIVATION.
 addGate('vm_native_depth_activation.VM_NATIVE_DEPTH_ACTIVATION', 'height', {
-    mainnet: UNARMED, 'BTC:mainnet': 982200, 'LTC:mainnet': 3238700, 'DOGE:mainnet': 6519700,
-    testnet: UNARMED, 'BTC:testnet': 168720, 'LTC:testnet': 5175540, 'DOGE:testnet': 68215100,
+    mainnet: UNARMED, 'BTC:mainnet': 982272, 'LTC:mainnet': 3238988, 'DOGE:mainnet': 6520420,
+    testnet: UNARMED, 'BTC:testnet': 169121, 'LTC:testnet': 5206175, 'DOGE:testnet': 68219171,
     regtest: 0,
 });
 // SHARED-GATES END

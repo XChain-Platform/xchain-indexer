@@ -21,6 +21,17 @@
  *
  ********************************************************************/
 
+// The first integer past a BIGINT UNSIGNED column, exact as a Number.
+const TWO_64 = 2 ** 64;
+
+// The target_contract_index to bind. Number() rounds the last 1,024 indexes below 2^64 up to
+// it, which the column refuses (errno 1264); no contract has one, so the refused row stores
+// the 0 an absent or larger index already stores.
+function storedTargetIndex(value){
+    let index = Number(value);
+    return (index >= TWO_64) ? 0 : index;
+}
+
 module.exports = {
 
     /*
@@ -44,7 +55,7 @@ module.exports = {
         let tick_id             = await this.createTicker(data['TICK']);
         let action_index        = data['ACTION_INDEX'];
         let version             = data['VERSION'] || 3;
-        let target_contract_index = Number(data['TARGET_CONTRACT_INDEX']);
+        let target_contract_index = storedTargetIndex(data['TARGET_CONTRACT_INDEX']);
         // Invalid amount text longer than contract_stakes.amount can hold is stored under
         // the same '0' placeholder as every other missing or non-numeric invalid amount.
         let amount              = this.util.storesAsNull(data['AMOUNT']) ? '0' : (data['AMOUNT'] || '0');
@@ -201,7 +212,7 @@ module.exports = {
         if(signing_pubkey_id === null && data['STATUS'] !== 'valid')
             signing_pubkey_id = 0;
         let tick_id           = await this.createTicker(data['TICK']);
-        let target_contract_index = Number(data['TARGET_CONTRACT_INDEX']);
+        let target_contract_index = storedTargetIndex(data['TARGET_CONTRACT_INDEX']);
         let action_index      = data['ACTION_INDEX'];
         let cooldown_end_block = data['COOLDOWN_END_BLOCK'];
         let amount            = data['AMOUNT'] || '0';
@@ -241,7 +252,7 @@ module.exports = {
         if(signing_pubkey_id === null && data['STATUS'] !== 'valid')
             signing_pubkey_id = 0;
         let tick_id           = await this.createTicker(data['TICK']);
-        let target_contract_index = Number(data['TARGET_CONTRACT_INDEX']);
+        let target_contract_index = storedTargetIndex(data['TARGET_CONTRACT_INDEX']);
         let action_index      = data['ACTION_INDEX'];
         let block_index       = data['BLOCK_INDEX'];
         let activation_block  = data['ACTIVATION_BLOCK'] || 0;

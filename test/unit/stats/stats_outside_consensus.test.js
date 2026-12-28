@@ -50,7 +50,7 @@ function statsTableNames(source){
 }
 
 function trackedSourceFiles(){
-    return execFileSync('git', ['ls-files', '-z', '--', 'src'], {
+    return execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', 'src'], {
         cwd: ROOT,
         encoding: 'utf8'
     }).split('\0').filter(Boolean).sort();

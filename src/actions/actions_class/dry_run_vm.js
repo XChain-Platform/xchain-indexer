@@ -40,21 +40,46 @@ function getDryRunVm(actions){
     return actions.dryRunVm;
 }
 
+function quoteCancellationMark(){
+    return { cancelled: false, vm: null };
+}
+
+function cancelQuote(mark){
+    if(mark) mark.cancelled = true;
+}
+
+function assertQuoteActive(mark){
+    if(!mark || !mark.cancelled) return;
+    let error = new Error('fee quote cancelled');
+    error.code = 'QUOTE_CANCELLED';
+    throw error;
+}
+
+function quoteDryRunVm(actions, mark){
+    assertQuoteActive(mark);
+    let vm = getDryRunVm(actions);
+    if(mark) mark.vm = vm;
+    return vm;
+}
+
 // Select the isolated worker only inside this Actions instance's non-consensus
 // transaction epoch. Block processing and ordinary calls keep the main VM.
 function executionVm(actions){
     let context = txEpochStore.getStore();
     if(context && context.owner === actions.indexerDb && context.consensus === false)
-        return getDryRunVm(actions);
+        return quoteDryRunVm(actions, context.quoteCancellation);
     return actions.vm;
 }
 
 // Detach before shutdown so a later dry-run cannot reuse a worker being killed.
 async function discardDryRunVm(actions, expectedVm){
     let vm = actions.dryRunVm;
-    if(!vm || (expectedVm && vm !== expectedVm)) return;
+    if(!vm || (arguments.length > 1 && vm !== expectedVm)) return;
     actions.dryRunVm = null;
     if(typeof vm.shutdown === 'function') await vm.shutdown();
 }
 
-module.exports = { executionVm, getDryRunVm, discardDryRunVm };
+module.exports = {
+    executionVm, getDryRunVm, discardDryRunVm,
+    quoteCancellationMark, cancelQuote, assertQuoteActive, quoteDryRunVm,
+};

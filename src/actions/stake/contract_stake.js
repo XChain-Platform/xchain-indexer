@@ -148,7 +148,7 @@ async function resolveStakeTargets(data, error){
     // Look up the tick (must exist)
     let tickTokenInfo = null;
     if(!error){
-        tickTokenInfo = await this.indexerDb.getTokenInfo(data['TICK'], data['BLOCK_INDEX'], data['ACTION_INDEX']);
+        tickTokenInfo = await this.indexerDb.getTokenInfo(data['TICK'], data['BLOCK_INDEX'], data['ACTION_INDEX'], { supply: false });
         if(!tickTokenInfo)
             error = 'invalid: TICK (unknown)';
     }
@@ -237,7 +237,7 @@ async function runStakeControllerGuard(data, tickTokenInfo, balances, error){
 
     let guardFee = 0;
     if(!error && tickTokenInfo){
-        let gasInfo = await this.indexerDb.getTokenInfo(this.config['GAS'], data['BLOCK_INDEX'], data['ACTION_INDEX']);
+        let gasInfo = await this.indexerDb.getTokenInfo(this.config['GAS'], data['BLOCK_INDEX'], data['ACTION_INDEX'], { supply: false });
         let result  = await this.util.maybeRunControllerGuard(this.actions, this.indexerDb, {
             actionType:  'STAKE',
             tick:        data['TICK'],

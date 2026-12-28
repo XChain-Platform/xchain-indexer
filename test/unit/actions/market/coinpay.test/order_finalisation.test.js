@@ -74,6 +74,128 @@ describe('Coinpay (COINPAY) @regression @tier2', function () {
     });
 });
 
+describe('Coinpay transitional order finalisation @regression @tier1', function () {
+    useCoinpayHarness(bind);
+
+    function updated(seller, coin = makeCoinOrderInfo()){
+        indexer.indexerDb.getOrderInfo.withArgs(sinon.match.any, 10).resolves(seller);
+        indexer.indexerDb.getOrderInfo.withArgs(sinon.match.any, 11).resolves(coin);
+    }
+
+    it('keeps a cancelling seller transitional while another payment remains', async function () {
+        const seller = makeOrderInfo({ ORDER_STATUS: 'cancelling', GIVE_REMAINING: '7', GET_REMAINING: '0' });
+        updated(seller);
+        indexer.indexerDb.getPendingCoinpayObligationsByOrder.withArgs(10).resolves([43]);
+
+        await handler.finalizeOrders(createBaseData({ BLOCK_INDEX: 200, ACTION_INDEX: 300 }),
+            seller, makeCoinOrderInfo(), [], []);
+
+        assert.ok(!indexer.indexerDb.createOrderStatus.calledWith(300, 10, 'complete'));
+        assert.ok(!indexer.indexerDb.createOrderStatus.calledWith(300, 10, 'cancelled'));
+    });
+
+    for(const [transition, terminal] of [['cancelling', 'cancelled'], ['expiring', 'expired']]){
+        it(`finalises the ${transition} seller after its last payment`, async function () {
+            const seller = makeOrderInfo({ ORDER_STATUS: transition, GIVE_REMAINING: '7', GET_REMAINING: '0' });
+            updated(seller);
+            indexer.indexerDb.getPendingCoinpayObligationsByOrder.withArgs(10).resolves([]);
+            const credits = [], escrows = [];
+
+            await handler.finalizeOrders(createBaseData({ BLOCK_INDEX: 200, ACTION_INDEX: 300 }),
+                seller, makeCoinOrderInfo(), credits, escrows);
+
+            assert.ok(!indexer.indexerDb.createOrderStatus.calledWith(300, 10, 'complete'));
+            sinon.assert.calledWith(indexer.indexerDb.createOrderStatus, 300, 10, terminal);
+            assert.deepStrictEqual(credits, [['TEST', '7', seller.SOURCE]]);
+            assert.strictEqual(String(escrows[0][1]), '-7');
+        });
+    }
+
+    it('routes the final cancelling residual to its sweep destination', async function () {
+        const sweep = '1SweepDestXXXXXXXXXXXXXXXXXXXXabc123';
+        const seller = makeOrderInfo({ ORDER_STATUS: 'cancelling', GIVE_REMAINING: '7', GET_REMAINING: '0' });
+        updated(seller);
+        indexer.indexerDb.getPendingCoinpayObligationsByOrder.withArgs(10).resolves([]);
+        indexer.indexerDb.getOrderSweepDestination.resolves(sweep);
+        const credits = [], escrows = [];
+
+        await handler.finalizeOrders(createBaseData({ BLOCK_INDEX: 200, ACTION_INDEX: 300 }),
+            seller, makeCoinOrderInfo(), credits, escrows);
+
+        assert.deepStrictEqual(credits, [['TEST', '7', sweep]]);
+        assert.strictEqual(String(escrows[0][1]), '-7');
+    });
+
+    it('preserves a cancelling coin-side order until its last payment', async function () {
+        const seller = makeOrderInfo();
+        const coin = makeCoinOrderInfo({ ORDER_STATUS: 'cancelling', GIVE_REMAINING: '0', GET_REMAINING: '0' });
+        updated(seller, coin);
+        indexer.indexerDb.getPendingCoinpayObligationsByOrder.withArgs(11).resolves([43]);
+
+        await handler.finalizeOrders(createBaseData({ BLOCK_INDEX: 200, ACTION_INDEX: 300 }),
+            seller, coin, [], []);
+
+        assert.ok(!indexer.indexerDb.createOrderStatus.calledWith(300, 11, 'complete'));
+        assert.ok(!indexer.indexerDb.createOrderStatus.calledWith(300, 11, 'cancelled'));
+    });
+
+    it('finalises a cancelling coin-side order after its last payment', async function () {
+        const seller = makeOrderInfo();
+        const coin = makeCoinOrderInfo({ ORDER_STATUS: 'cancelling', GIVE_REMAINING: '0', GET_REMAINING: '0' });
+        updated(seller, coin);
+        indexer.indexerDb.getPendingCoinpayObligationsByOrder.withArgs(11).resolves([]);
+
+        await handler.finalizeOrders(createBaseData({ BLOCK_INDEX: 200, ACTION_INDEX: 300 }),
+            seller, coin, [], []);
+
+        assert.ok(!indexer.indexerDb.createOrderStatus.calledWith(300, 11, 'complete'));
+        sinon.assert.calledWith(indexer.indexerDb.createOrderStatus, 300, 11, 'cancelled');
+    });
+
+    it('finalises an expiring coin-side order after its last payment', async function () {
+        const seller = makeOrderInfo();
+        const coin = makeCoinOrderInfo({ ORDER_STATUS: 'expiring', GIVE_REMAINING: '0', GET_REMAINING: '0' });
+        updated(seller, coin);
+        indexer.indexerDb.getPendingCoinpayObligationsByOrder.withArgs(11).resolves([]);
+
+        await handler.finalizeOrders(createBaseData({ BLOCK_INDEX: 200, ACTION_INDEX: 300 }),
+            seller, coin, [], []);
+
+        assert.ok(!indexer.indexerDb.createOrderStatus.calledWith(300, 11, 'complete'));
+        sinon.assert.calledWith(indexer.indexerDb.createOrderStatus, 300, 11, 'expired');
+    });
+
+    it('keeps the legacy complete write below activation', async function () {
+        const seller = makeOrderInfo({ ORDER_STATUS: 'cancelling', GIVE_REMAINING: '7', GET_REMAINING: '0' });
+        updated(seller);
+        indexer.indexerDb.getPendingCoinpayObligationsByOrder.withArgs(10).resolves([43]);
+        stubGate(sinon, RESIDUAL_GATE, false);
+
+        await handler.finalizeOrders(createBaseData({ BLOCK_INDEX: 1, ACTION_INDEX: 300 }),
+            seller, makeCoinOrderInfo(), [], []);
+
+        sinon.assert.calledWith(indexer.indexerDb.createOrderStatus, 300, 10, 'complete');
+    });
+
+    it('uses the payment block when cancellation began before activation', async function () {
+        const seller = makeOrderInfo({ ORDER_STATUS: 'cancelling', GIVE_REMAINING: '7', GET_REMAINING: '0' });
+        updated(seller);
+        indexer.indexerDb.getPendingCoinpayObligationsByOrder.withArgs(10).resolves([43]);
+        handler.config.NETWORK = 'mainnet';
+        handler.config.COIN = 'BTC';
+
+        await handler.finalizeOrders(createBaseData({ BLOCK_INDEX: 982271, ACTION_INDEX: 299 }),
+            seller, makeCoinOrderInfo(), [], []);
+        sinon.assert.calledWith(indexer.indexerDb.createOrderStatus, 299, 10, 'complete');
+
+        indexer.indexerDb.createOrderStatus.resetHistory();
+        await handler.finalizeOrders(createBaseData({ BLOCK_INDEX: 982272, ACTION_INDEX: 300 }),
+            seller, makeCoinOrderInfo(), [], []);
+        assert.ok(!indexer.indexerDb.createOrderStatus.calledWith(300, 10, 'complete'));
+        assert.ok(!indexer.indexerDb.createOrderStatus.calledWith(300, 10, 'cancelled'));
+    });
+});
+
 describe('Coinpay (COINPAY) @regression @tier2', function () {
     useCoinpayHarness(bind);
 

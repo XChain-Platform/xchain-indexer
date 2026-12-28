@@ -190,7 +190,7 @@ for(const kind of ['order', 'swap']){
         assert.deepStrictEqual(indexes, [20, 10]);
         sinon.assert.calledOnceWithExactly(db.doQuery, sinon.match((query) => {
             const sql = query.replace(/\s+/g, ' ');
-            assert.match(sql, /WITH RECURSIVE list_refs\(action_index\) AS \( SELECT \?/);
+            assert.match(sql, /WITH RECURSIVE list_refs\(action_index\) AS \( SELECT action_index FROM lists WHERE action_index=\?/);
             assert.match(sql, /UNION DISTINCT SELECT ed\.action_index FROM lists ed/);
             assert.match(sql, /INNER JOIN list_refs parent ON \(ed\.list_action_index=parent\.action_index\)/);
             assert.match(sql, new RegExp(`FROM ${kind}s m`));

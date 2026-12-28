@@ -88,6 +88,7 @@
 const M = require('./merkle.js');
 
 const ZERO_CANON = M.canonicalAmount('0');
+const ESCROW_LEAF_READ_GROUP = 500;
 
 // Mapping rules 3-4. Returns the value-leaf hex, or null meaning "no leaf"
 // (delete the key). NULL, undefined and canonical zero all collapse to null:
@@ -132,6 +133,40 @@ async function latestLockedAmount(db, address, tick, asOfBlock){
     return (rows && rows.length) ? rows[0].locked_amount : null;
 }
 
+// The block path's latestLockedAmount for many keys. The correlated read is the
+// same indexed ORDER BY id DESC LIMIT 1 as the single-key proof helper above,
+// including the connection's address/tick collation. Grouping only removes the
+// network round trip around each lookup. Results stay aligned to the touched-set
+// order because update order changes the otherwise-unreachable intermediate node
+// rows a content-addressed store retains, even though the final root is order-free.
+async function latestLockedAmounts(db, keys){
+    const out = new Array(keys.length).fill(null);
+    for(let offset = 0; offset < keys.length; offset += ESCROW_LEAF_READ_GROUP){
+        const chunk = keys.slice(offset, offset + ESCROW_LEAF_READ_GROUP);
+        const args = [];
+        const inputs = chunk.map((key, i) => {
+            args.push(key.address, key.tick);
+            return i === 0 ? 'SELECT 0 AS wanted_ordinal, ? AS address, ? AS tick'
+                           : 'SELECT ' + i + ', ?, ?';
+        }).join(' UNION ALL ');
+        const rows = await db.doQueryStrict(
+            `SET STATEMENT optimizer_switch='subquery_cache=off' FOR
+             SELECT wanted.wanted_ordinal AS wanted_ordinal,
+                (SELECT j.locked_amount FROM escrow_leaf_journal j
+                    INNER JOIN index_addresses a ON a.id = j.address_id
+                    INNER JOIN index_tickers   t ON t.id = j.tick_id
+                    WHERE a.address = wanted.address AND t.tick = wanted.tick
+                    ORDER BY j.id DESC LIMIT 1) AS locked_amount
+               FROM (${inputs}) wanted`, args);
+        const byOrdinal = new Map();
+        (rows || []).forEach((row, pos) =>
+            byOrdinal.set(row.wanted_ordinal == null ? pos : Number(row.wanted_ordinal), row.locked_amount));
+        for(let i = 0; i < chunk.length; i++)
+            out[offset + i] = byOrdinal.has(i) ? byOrdinal.get(i) : null;
+    }
+    return out;
+}
+
 // Every live locked leaf, for the full balances rebuild. Mirrors the MAX(id)
 // join shape exactly, with the tombstone filter applied in JS so the mapping
 // lives in escrowLeaf() alone and cannot drift between the two paths.
@@ -158,12 +193,17 @@ async function liveEscrowLeaves(db){
 // root. Called by the balances block path ONLY when the escrow leaf is active at
 // this height; below an armed height it is never reached and balances_root keeps
 // its v1 leaf set exactly.
-async function applyEscrowLeaves(db, smt, rootHex, chain, network, blockIndex){
+async function applyEscrowLeaves(db, smt, rootHex, chain, network, blockIndex, applyUpdates){
+    const keys = await touchedEscrowKeys(db, blockIndex);
+    const amounts = await latestLockedAmounts(db, keys);
+    const updates = keys.map((key, i) => ({
+        key: M.escrowKey(chain, network, key.address, key.tick),
+        leaf: escrowLeaf(amounts[i])
+    }));
+    if(typeof applyUpdates === 'function')
+        return await applyUpdates(smt, rootHex, updates);
     let root = rootHex;
-    for(const k of await touchedEscrowKeys(db, blockIndex)){
-        const leaf = escrowLeaf(await latestLockedAmount(db, k.address, k.tick));
-        root = await smt.update(root, M.escrowKey(chain, network, k.address, k.tick), leaf);
-    }
+    for(const update of updates) root = await smt.update(root, update.key, update.leaf);
     return root;
 }
 
@@ -189,7 +229,7 @@ async function applyEscrowLeaves(db, smt, rootHex, chain, network, blockIndex){
 // full-builds for (window start, snapshot bootstrap, reorg below the window,
 // catch-up). ARMED WINS is the caller's job: this is only reached while the
 // leaf is shadow-active, never at armed heights.
-async function resolveShadowBalancesRoot(db, smt, chain, network, blockIndex, balanceUpdates, fullBuild){
+async function resolveShadowBalancesRoot(db, smt, chain, network, blockIndex, balanceUpdates, fullBuild, applyUpdates){
     const prior = await db.doQueryStrict(
         'SELECT balances_root_escrow_shadow AS r FROM state_tree_roots WHERE chain=? AND network=? AND block_index=? LIMIT 1',
         [chain, network, blockIndex - 1]);
@@ -197,15 +237,18 @@ async function resolveShadowBalancesRoot(db, smt, chain, network, blockIndex, ba
     if(priorRoot == null || balanceUpdates == null)
         return await fullBuild();
     let root = priorRoot;
-    for(const u of balanceUpdates)
-        root = await smt.update(root, u.key, u.leaf);
-    return await applyEscrowLeaves(db, smt, root, chain, network, blockIndex);
+    if(typeof applyUpdates === 'function')
+        root = await applyUpdates(smt, root, balanceUpdates);
+    else
+        for(const u of balanceUpdates) root = await smt.update(root, u.key, u.leaf);
+    return await applyEscrowLeaves(db, smt, root, chain, network, blockIndex, applyUpdates);
 }
 
 module.exports = {
     escrowLeaf,
     touchedEscrowKeys,
     latestLockedAmount,
+    latestLockedAmounts,
     liveEscrowLeaves,
     applyEscrowLeaves,
     resolveShadowBalancesRoot

@@ -151,6 +151,7 @@ function createMockDb() {
         isValidList: sinon.stub().resolves(false),
         getListType: sinon.stub().resolves(false),
         getList: sinon.stub().resolves([]),
+        hasListItemId: sinon.stub().resolves(false),
         getListItemIds: sinon.stub().resolves([]),
         // edit-chain resolution: armed on regtest, so the mock answers true
         // and getListRootIndex is identity unless a test overrides it.

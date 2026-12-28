@@ -139,12 +139,17 @@ describe('VM snapshot memo: block pass lifetime @regression @tier1', function ()
         const stale = new Map([['crossChain:200', {}]]);
         const ctx = Object.assign(Object.create(blockParse), {
             config: { NETWORK: 'regtest', COIN: 'BTC' },
-            indexerDb: { beginTransaction: sinon.stub().resolves(), _vmSnapshotMemo: stale },
+            indexerDb: {
+                beginTransaction: sinon.stub().resolves(),
+                getNextActionIndex: sinon.stub().resolves(321),
+                _vmSnapshotMemo: stale
+            },
         });
         await ctx.openBlockTransaction(200);
         assert.ok(ctx.indexerDb._vmSnapshotMemo instanceof Map);
         assert.notStrictEqual(ctx.indexerDb._vmSnapshotMemo, stale);
         assert.strictEqual(ctx.indexerDb._vmSnapshotMemo.size, 0);
+        assert.strictEqual(ctx.indexerDb._currentBlockFirstActionIndex, 321);
     });
 
     it('drops the memo when the block commits', async function () {

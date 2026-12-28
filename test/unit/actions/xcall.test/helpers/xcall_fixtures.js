@@ -19,6 +19,7 @@ const sinon  = require('sinon');
 const { createMockIndexer, createBaseData } = require('../../../../fixtures/mocks');
 
 const Xcall = require('../../../../../src/actions/xcall/index.js');
+const contractWork = require('../../../../../src/consensus/contract_work_limit.js');
 
 const PUBKEY_A = 'a'.repeat(64);
 const SIG_A    = '1'.repeat(128);
@@ -89,7 +90,10 @@ function makeResultRow(overrides = {}) {
 }
 
 // A fresh mock indexer, action context and XCALL handler, rebuilt before every case.
-function freshXcall() {
+function freshXcall(options = {}) {
+    if(typeof contractWork.active.restore !== 'function')
+        sinon.stub(contractWork, 'active');
+    contractWork.active.returns(options.contractWorkActive === true);
     const indexer = createMockIndexer();
     addXcallDbStubs(indexer.indexerDb);
     const executeStub = { parse: sinon.stub().resolves() };

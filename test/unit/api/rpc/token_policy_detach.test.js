@@ -34,7 +34,7 @@ function buildRpc(tokenInfo, listAtBlock){
 }
 
 function assertOriginRead(db){
-    sinon.assert.calledOnceWithExactly(db.getTokenInfo, TICK, BLOCK);
+    sinon.assert.calledOnceWithExactly(db.getTokenInfo, TICK, BLOCK, undefined, { supply: false });
     sinon.assert.calledOnceWithExactly(db.isTickSleepingAtBlock, TICK, BLOCK);
 }
 

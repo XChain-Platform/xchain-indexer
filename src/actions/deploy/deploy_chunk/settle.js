@@ -24,10 +24,7 @@
 const { getLogger } = require('../../../observability/index.js');
 const { logField } = require('../../../util/log_field.js');
 
-// The strict server rounds a fractional bind to the nearest integer, so an INT UNSIGNED
-// column takes exactly the values inside these two half-unit boundaries.
-const U32_ROUNDED_MIN_EXCLUSIVE = -0.5;
-const U32_ROUNDED_MAX_EXCLUSIVE = 4294967295.5;
+const U32_MAX = '4294967295';
 
 /**
  * Log the carrier's verdict and persist its slice.
@@ -38,8 +35,7 @@ const U32_ROUNDED_MAX_EXCLUSIVE = 4294967295.5;
  */
 async function recordCarrier(carrier, data, slice){
     let { chunkIndex, totalChunks, partBytes, status } = slice;
-    let storesInU32 = (value) => Number.isFinite(value) &&
-        value > U32_ROUNDED_MIN_EXCLUSIVE && value < U32_ROUNDED_MAX_EXCLUSIVE;
+    let storesInU32 = (value) => carrier.util.storesInIntegerColumn(value, '0', U32_MAX);
     // Print status message
     getLogger().info("\t DEPLOY v4 : hash=" + logField(data['CODE_HASH']) + ' : ' + logField(chunkIndex) + '/' + logField(totalChunks) +
         ' : bytes=' + logField(partBytes) + ' : ' + logField(data['STATUS']));

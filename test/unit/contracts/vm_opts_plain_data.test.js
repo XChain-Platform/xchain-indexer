@@ -29,6 +29,11 @@ const { bignumber } = require('mathjs');
 const { functionField } = require('xchain-vm/src/process_executor/opts_guard.js');
 const { buildRequestIdPreimage, buildCallIdPreimage } = require('xchain-vm/src/gateway-emit.js');
 const { vmPlainData }   = require('../../../src/consensus/vm_plain_data.js');
+const gateRegistry = require('../../../src/consensus/gate_registry.js');
+const {
+    CONTRACT_LOAD_BUDGET_GATE, checkDeployLoadBudget, quotedDeployLoadError,
+} = require('../../../src/actions/contract_load_budget.js');
+const contractOraclePolicy = require('../../../src/db/prices/oracle_preload_causality_gate.js');
 const { listSrcTreeFiles } = require('../../helpers/src_tree_files.js');
 const { PATHS, tokenInfos, buildVmRail, recordingVm } = require('../../helpers/vm_opts_rail.js');
 
@@ -72,7 +77,15 @@ function withOwnKeys(value, fn){
 
 async function optsOf(name, off, ownKeys, railOptions = {}){
     const vm = recordingVm();
-    await withOwnKeys(ownKeys, () => buildVmRail({ vm, off, ...railOptions })[name]());
+    // This suite inspects the populated snapshot shape. The release-policy table
+    // separately drives the active null snapshot through all eight entry routes.
+    const decide = contractOraclePolicy.isContractOracleRefused;
+    contractOraclePolicy.isContractOracleRefused = () => false;
+    try {
+        await withOwnKeys(ownKeys, () => buildVmRail({ vm, off, ...railOptions })[name]());
+    } finally {
+        contractOraclePolicy.isContractOracleRefused = decide;
+    }
     assert.strictEqual(vm.seen.length, 1, name + ' ran the VM once');
     return vm.seen[0];
 }
@@ -108,8 +121,8 @@ describe('VM options are plain data on every path @regression @tier1', function 
     });
 
     it('keeps historical EXECUTE index types below native depth and normalizes from its height', async function () {
-        const below = { network: 'mainnet', coin: 'BTC', blockIndex: 982199 };
-        const active = { ...below, blockIndex: 982200 };
+        const below = { network: 'mainnet', coin: 'BTC', blockIndex: 982271 };
+        const active = { ...below, blockIndex: 982272 };
         const wireBelow = await optsOf('execute', [], '0', { ...below, contractIndex: '5' });
         const injectedBelow = await optsOf('execute', [], '0', { ...below, contractIndex: 5 });
         assert.strictEqual(wireBelow.contractIndex, '5');
@@ -155,12 +168,36 @@ describe('VM options are plain data on every path @regression @tier1', function 
         assert.strictEqual(vmPlainData(undefined), undefined);
     });
 
+    it('passes plain load options through both block and quote contract-load paths', async function () {
+        const config = { NETWORK: 'mainnet', COIN: 'BTC', CHAIN: 'BTC' };
+        const blockIndex = gateRegistry.get(CONTRACT_LOAD_BUDGET_GATE)['BTC:mainnet'];
+        const data = { ACTION_INDEX: 61, BLOCK_INDEX: blockIndex, BLOCK_TIME: 1900000000 };
+        const code = 'module.exports={run:function(){return 1}};';
+        const blockVm = recordingVm();
+        await checkDeployLoadBudget({ config, actions: { config, vm: blockVm } }, {
+            data, code, error: null, heldVerdict: null,
+        });
+        const quoteVm = recordingVm();
+        await quotedDeployLoadError({ config, dryRunVm: quoteVm }, code, blockIndex, data.BLOCK_TIME);
+
+        for(const [name, opts] of [['block load', blockVm.seen[0]], ['quote load', quoteVm.seen[0]]]){
+            assert.ok(opts, name + ' ran the VM once');
+            assert.strictEqual(functionField(opts), null, name + ' function field');
+            assert.strictEqual(typeof opts.contractIndex, 'number', name + ' contractIndex');
+            for(const [field, value] of Object.entries(opts))
+                assert.strictEqual(unplain(value, field), null, name + ' ' + field);
+        }
+    });
+
     it('the walked paths are the only callers of the VM', function () {
         const root = path.resolve(__dirname, '../../../src');
-        const calls = (pattern) => listSrcTreeFiles(root).filter((file) => fs.readFileSync(path.join(root, file), 'utf8')
+        const walked = Array.from(new Set(listSrcTreeFiles(root)
+            .concat('actions/contract_load_budget.js'))).sort();
+        const calls = (pattern) => walked.filter((file) => fs.readFileSync(path.join(root, file), 'utf8')
             .split('\n').some((line) => pattern.test(line) && !/^\s*(\/\/|\*)/.test(line)));
         assert.deepStrictEqual(calls(/\.execute\(/),
-            ['actions/deploy/constructor_run.js', 'actions/execute/controller_guard.js', 'actions/execute/run_vm.js']);
+            ['actions/contract_load_budget.js', 'actions/deploy/constructor_run.js',
+                'actions/execute/controller_guard.js', 'actions/execute/run_vm.js']);
         // The manifest reader takes the network, the address and the block height and time only.
         assert.deepStrictEqual(calls(/\.readManifest\(/), ['actions/deploy/manifest.js', 'actions/vote/binding_callback.js']);
     });

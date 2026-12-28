@@ -46,7 +46,8 @@ module.exports = Object.assign({
     },
 
     // Record the action_index of the EXECUTE that VOTE v2 injected for a binding
-    // poll's callback. Cleared on rollback re-open so a re-synthesized v2 re-fires.
+    // poll's callback. Zero is the fixed terminal marker for a callback suppressed
+    // at contract-work activation. Rollback clears either value for deterministic replay.
     async setPollCallbackIndex(pollIndex, executeActionIndex){
         await this.doQuery(`UPDATE polls SET callback_execute_action_index=? WHERE action_index=?`, [executeActionIndex, pollIndex]);
     },

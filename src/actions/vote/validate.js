@@ -65,7 +65,7 @@ async function validateCreateSource(data, error){
         if(this.util.isNull(data['TICK']))
             error = 'invalid: TICK (missing)';
         else {
-            tokenInfo = await this.indexerDb.getTokenInfo(data['TICK'], block_index, action_index);
+            tokenInfo = await this.indexerDb.getTokenInfo(data['TICK'], block_index, action_index, { supply: false });
             if(this.util.isNull(tokenInfo))
                 error = 'invalid: TICK (unknown)';
         }
@@ -217,7 +217,7 @@ async function validateCreateDeposit(data, error){
     // Funding check: SOURCE must hold the DEPOSIT in GAS, read at
     // (block, action) so accept/reject is identical across validators.
     if(!error && this.util.bcgt(deposit, 0)){
-        let gasInfo  = await this.indexerDb.getTokenInfo(gas, block_index, action_index);
+        let gasInfo  = await this.indexerDb.getTokenInfo(gas, block_index, action_index, { supply: false });
         let balances = await this.indexerDb.getAddressBalances(data['SOURCE'], null, block_index, action_index);
         if(!gasInfo || !this.util.hasBalance(balances, gasInfo['TICK_ID'], deposit))
             error = 'invalid: insufficient funds (DEPOSIT)';
@@ -246,7 +246,8 @@ async function validateBallotPoll(data, error){
     if(!error){
         // POLL_REF is a poll's own action_index, so a ballot for a poll that does not exist
         // is rejected rather than parked: there is nothing to attach the vote to.
-        if(!this.util.isNumeric(data['POLL_REF']))
+        // Refuse numeric text parseInt reads as no finite number, before the lookup.
+        if(!this.util.isNumeric(data['POLL_REF']) || !Number.isFinite(parseInt(data['POLL_REF'])))
             error = 'invalid: POLL_REF (format)';
         else {
             poll = await this.indexerDb.getPoll(parseInt(data['POLL_REF']));

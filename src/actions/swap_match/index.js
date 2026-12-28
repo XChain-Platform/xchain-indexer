@@ -23,9 +23,11 @@ const matchPart  = require('./match.js');
 const settlePart = require('./settle.js');
 const marketExpiration = require('../../db/market_expiration');
 const gateRegistry = require('../../consensus/gate_registry');
+const contractWork = require('../../consensus/contract_work_limit.js');
 
 const SWAP_EDIT_REMATCH_KEY = 'swap_edit_rematch_activation.SWAP_EDIT_REMATCH_ACTIVATION';
 const MATCH_ORIGIN_OPEN_KEY = 'match_origin_open_activation.MATCH_ORIGIN_OPEN_ACTIVATION';
+const MATCH_PAGE_SIZE = 128;
 
 class Swap_Match {
 
@@ -67,27 +69,57 @@ class Swap_Match {
             this.config['COIN'], data['BLOCK_INDEX'], null) ? swapInfo : data;
         if(marketExpiration.active(this.config, data))
             matchSwap = { ...matchSwap, BLOCK_INDEX: data['BLOCK_INDEX'], BLOCK_TIME: data['BLOCK_TIME'] };
-        let matches = await this.indexerDb.findSwapMatches(matchSwap);
+        let sqlPolicy = typeof this.indexerDb.prepareSwapMatchPolicy === 'function'
+            ? await this.indexerDb.prepareSwapMatchPolicy(matchSwap, data) : null;
+        if(sqlPolicy && sqlPolicy.impossible)
+            return;
+        let matchContext = await this.prepareSwapMatchOrigin(data, swap, swapInfo,
+            sqlPolicy && sqlPolicy.matchContext);
+        if(!matchContext)
+            return;
+        let afterActionIndex = 0;
+        while(true){
+            let pageLimit = contractWork.orderReadCapacity(this, data, MATCH_PAGE_SIZE);
+            if(pageLimit < 1)
+                contractWork.chargeOrderReads(this, data, 1, 0);
+            contractWork.chargeOrderReads(this, data, pageLimit, 0);
+            let matches = sqlPolicy
+                ? await this.indexerDb.findSwapMatches(matchSwap,
+                    afterActionIndex, pageLimit, sqlPolicy)
+                : await this.indexerDb.findSwapMatches(matchSwap,
+                    afterActionIndex, pageLimit);
+            let rowsRead = Number(matches && matches.readCount);
+            if(!Number.isSafeInteger(rowsRead) || rowsRead < 0 || rowsRead > pageLimit)
+                rowsRead = matches && Array.isArray(matches) ? matches.length : 0;
+            contractWork.refundOrderReads(this, data, pageLimit - rowsRead);
+            if(!matches || matches.length === 0)
+                break;
+            let pageCursor = Number(matches.pageCursor);
+            if(!Number.isSafeInteger(pageCursor))
+                pageCursor = Number(matches[matches.length - 1]['ACTION_INDEX']);
 
-        // Filter for ownership compatibility: an ownership-side and a balance-side
-        // never match; both sides' GIVE_OWNERSHIP / GET_OWNERSHIP must mirror.
-        if(matches){
+            // SQL applies the ownership mirror before paging. Keep this defense in depth so a
+            // custom database adapter cannot admit a balance side against an ownership side.
             matches = matches.filter(m =>
                 Number(m['GIVE_OWNERSHIP']||0) === Number(swapInfo['GET_OWNERSHIP']||0) &&
                 Number(m['GET_OWNERSHIP']||0)  === Number(swapInfo['GIVE_OWNERSHIP']||0)
             );
-            if(matches.length === 0) matches = false;
-        }
 
-        if(matches){
-
-            // The first candidate that passes reciprocity and the allow/block lists (swap_match/match.js)
-            let matchInfo = await this.findSwapMatch(data, swap, swapInfo, matches);
-
-            // Process the swap match
-            // Swap matching is single-chain only; multi-chain swaps depend on xchain-hub support
-            if(matchInfo)
+            // The first candidate that passes reciprocity and the allow/block lists
+            // (swap_match/match.js) wins in the same ascending action-index order as before.
+            let matchInfo = matches.length
+                ? await this.findSwapMatch(data, swap, swapInfo, matches, matchContext) : false;
+            if(matchInfo){
+                // A contract can emit SWAP. Charge its single settlement exactly as ORDER
+                // charges one fill, before any settlement row is written.
+                contractWork.chargeOrderMatch(this, data, 1);
                 await this.settleSwapMatch(data, swapInfo, matchInfo);   // swap_match/settle.js
+                break;
+            }
+
+            if(rowsRead < pageLimit)
+                break;
+            afterActionIndex = pageCursor;
         }
 
     }

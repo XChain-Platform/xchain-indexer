@@ -72,11 +72,14 @@ const { resolveSlashDestination, validateStakingConfig, validateSlashDestination
 const { obtainCode } = require('./code_source.js');
 const { assertExecutorAvailable, lintContractCode } = require('./lint.js');
 const { readContractManifest } = require('./manifest.js');
-const { priceDeployment, validateFeePayment, debitBaseFee } = require('./fees.js');
+const { priceDeployment, validateFeePayment, debitBaseFee, releaseUnusedNativeBudget,
+    refuseDeferredNativeConstructor } = require('./fees.js');
 const { deriveContractIdentity, determineStatus, writeContractRows } = require('./contract_rows.js');
 const { planConstructor, executeConstructor } = require('./constructor_run.js');
 const { applyConstructorEffects } = require('./constructor_effects.js');
 const { settleGas, writeExecutionRecord, writeLedger } = require('./settle.js');
+const contractWork = require('../../consensus/contract_work_limit.js');
+const { checkDeployLoadBudget } = require('../contract_load_budget.js');
 
 /**
  * The run state every deployment step reads and writes: the DEPLOY's wire parameters, the
@@ -100,7 +103,8 @@ function startRun(data, wire, error, options){
     return {
         data, code, isChunked, gasLimit, constructorParams, cooldownBlocks, slashDestination,
         skipBaseFee, skipSleeping, assemblerActionIndex, paidFeePaymentMode, pendingDebits,
-        pendingCodeHash, deferredError, chunkGroupMarker, error, heldVerdict, landedPending, vmRan
+        pendingCodeHash, deferredError, chunkGroupMarker,
+        error, heldVerdict, landedPending, vmRan
     };
 }
 
@@ -271,7 +275,8 @@ class Deploy {
             this.config['NETWORK'], this.config['COIN'], Number(data['BLOCK_INDEX']), null);
         checkCodeAndGasLimit(this, run);
 
-        // After activation, require payment before any VM admission work.
+        // After activation, validate payment before VM admission work. No ledger debit
+        // is written until settlement at the end of this method.
         if(run.hardenChunkGroup){
             await priceDeployment(this, run);
             await validateFeePayment(this, run);
@@ -281,6 +286,9 @@ class Deploy {
         }
         assertExecutorAvailable(this, run);
         await lintContractCode(this, run);
+        // Refuse code that an ordinary call cannot load before manifest admission or
+        // any storage-fee debit. Earlier payment and syntax errors win without this run.
+        await checkDeployLoadBudget(this, run);
         await readContractManifest(this, run);
 
         // Preserve historical verdict order and balance projection below activation.
@@ -292,12 +300,14 @@ class Deploy {
 
         // The sleeping check, then the held chunk verdict it must not pre-empt (validate.js)
         await checkSourceAwake(this, run);
+        await refuseDeferredNativeConstructor(this, run);
         landHeldVerdict(run);
 
         // The code hash and derived address, then the constructor (contract_rows.js,
         // constructor_run.js)
         await deriveContractIdentity(this, run);
         await planConstructor(this, run);
+        releaseUnusedNativeBudget(this, run);
         await executeConstructor(this, run);
 
         // The verdict and contract rows, the constructor's state and emissions, then the gas
@@ -307,6 +317,8 @@ class Deploy {
         await writeContractRows(this, run);
         await applyConstructorEffects(this, run);
         settleGas(this, run);
+        if(run.vmRan)
+            contractWork.finishRootRun(this, data, run.workTicket, run.workGas);
         await writeExecutionRecord(this, run);
         await writeLedger(this, run);
     }

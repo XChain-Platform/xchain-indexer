@@ -114,6 +114,8 @@ const REPLACED_STEMS = Object.freeze([
 // Kept apart from REPLACED_STEMS so that list stays the W4 and W5 census.
 const REGISTRY_ONLY_STEMS = Object.freeze([
     'attest_chain_response_activation',
+    'contract_work_limit_activation',
+    'contract_bulk_emission_refusal_activation',
     'archive_body_digest_activation',
     'deploy_chunk_group_activation',
     'dispatch_quorum',
@@ -187,6 +189,7 @@ const REGISTRY_ONLY_STEMS = Object.freeze([
     'json_stringify_reentry_heights',
     'native_stack_terminal_heights',
     'order_match_price_cross_activation',
+    'order_match_waiting_price_activation',
     'remote_token_admission_activation',
     'return_oversize_heights',
     'metered_size_limit_heights',
@@ -256,6 +259,9 @@ const REGISTRY_ONLY_STEMS = Object.freeze([
     'price_landed_median_bound_activation',
     'sweep_list_sleep_activation',
     'source_payout_list_policy_activation',
+    'cross_chain_offers_closed_activation',
+    'cross_chain_transfers_closed_activation',
+    'attest_contract_request_refusal_activation',
     'bridge_escrow_release_scope_activation',
     'capability_coverage_fail_closed_activation',
     'swap_positive_balance_amounts_activation',

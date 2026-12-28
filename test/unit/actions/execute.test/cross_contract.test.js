@@ -128,7 +128,7 @@ describe('Execute (EXECUTE) @regression @tier2', function () {
             assert.strictEqual(data['STATUS'], 'valid');
             const row = indexer.indexerDb.createContractExecution.firstCall.args[0];
             assert.strictEqual(row['GAS_USED'], 30000, 'billed = 60000 metered - 30000 refunded');
-            assert.strictEqual(row['GAS_LIMIT'], 1000000);
+            assert.strictEqual(row['GAS_LIMIT'], 250000);
             assert.ok(indexer.indexerDb.createContractEmission.calledOnce);
         });
 
@@ -190,14 +190,14 @@ describe('Execute (EXECUTE) @regression @tier2', function () {
             assert.strictEqual(data['STATUS'], 'out_of_resource');
         });
 
-        it('system-injected callbacks (IS_EMISSION without VM_GAS_LIMIT) keep the protocol ceiling', async function () {
+        it('system-injected callbacks use the active release ceiling', async function () {
             const vm = makeVm();
             actionsCtx.vm = vm;
             handler = new Execute(actionsCtx);
 
             const data = executeData({ IS_EMISSION: true, ACTION_INDEX: 17 });
             await handler.parse(['0', String(CONTRACT), 'run', ''], data, null);
-            assert.strictEqual(vm.execute.firstCall.args[0].gasCeiling, 1000000);
+            assert.strictEqual(vm.execute.firstCall.args[0].gasCeiling, 250000);
         });
     });
 });

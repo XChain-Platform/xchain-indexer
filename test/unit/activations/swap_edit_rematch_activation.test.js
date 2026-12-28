@@ -89,7 +89,10 @@ describe('SWAP edit rematch activation @regression @tier2', function () {
 
             sinon.assert.calledWith(indexer.indexerDb.getSwapInfo, 'BTC', RESTING_ACTION_INDEX);
             sinon.assert.calledOnce(indexer.indexerDb.doQuery);
-            assert.deepStrictEqual(indexer.indexerDb.doQuery.firstCall.args[1], [expectedActionIndex, 7, edit.BLOCK_TIME, edit.BLOCK_TIME]);
+            assert.deepStrictEqual(indexer.indexerDb.doQuery.firstCall.args[1],
+                [expectedActionIndex, 7, edit.BLOCK_TIME, edit.BLOCK_TIME,
+                    restingSwap().SOURCE, restingSwap().SOURCE,
+                    restingSwap().SOURCE, restingSwap().SOURCE, 0, 128]);
         });
     }
 });

@@ -106,11 +106,15 @@ module.exports = {
             error = 'invalid: MEMO (length)';
 
         // Verify TICK action is allowed from SOURCE (allow/block lists)
-        if(!error && format==0 && await this.indexerDb.isActionAllowed(data['SOURCE'], data['GIVE_TICK'], data['BLOCK_INDEX']) == false)
+        if(!error && format==0 && await this.indexerDb.isActionAllowed(
+            data['SOURCE'], data['GIVE_TICK'], data['BLOCK_INDEX'],
+            data['CONTRACT_POLICY_POINT_MEMBERSHIP'] === true) == false)
             error = 'invalid: SOURCE (not authorized)';
 
         // Verify TICK action is allowed from GET_ADDRESS (allow/block lists)
-        if(!error && format==0 && await this.indexerDb.isActionAllowed(data['GET_ADDRESS'], data['GIVE_TICK'], data['BLOCK_INDEX']) == false)
+        if(!error && format==0 && await this.indexerDb.isActionAllowed(
+            data['GET_ADDRESS'], data['GIVE_TICK'], data['BLOCK_INDEX'],
+            data['CONTRACT_POLICY_POINT_MEMBERSHIP'] === true) == false)
             error = 'invalid: GET_ADDRESS (not authorized)';
 
     ctx.data = data;

@@ -40,7 +40,7 @@ const BUDGET = 60000;
 const UNCAPPED = {
     processExpirations:   'COINPAY obligation expiry still needs an activated per-block cap',
     processCancellations: 'cancelled-dispenser closes need an activated per-block cap',
-    processVoteFinalizations: 'deferred: due poll finalizations need a gated per-block budget',
+    processVoteFinalizations: 'callback-free results deliberately finalize in their decision block for voting liveness',
     processCooldownCompletions: 'deferred: matured contract unstakes need a gated per-block budget',
     processContractDelegationMaterializations: 'deferred: matured DELEGATE v1 rotations need a gated per-block budget',
 };

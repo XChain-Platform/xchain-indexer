@@ -71,6 +71,26 @@ describe('Deferred chunked DEPLOY assembly @regression @tier2', function () {
             assert.strictEqual(String(ledgerWrites[0].debits[0][1]), '1');   // 100000 * 0.00001
         });
 
+        it('keeps a pending native assembler chosen-limit payment in a batch', async function () {
+            build({ chunkRows: [] });
+            indexer.util.detectFeePaymentMode = () => 'native';
+            sinon.stub(indexer.util, 'validateNativeCoinFee').callsFake(async (data, fees) => {
+                assert.strictEqual(String(fees.NATIVE_FEE_BUDGET_AMOUNT), '2');
+                data.BATCH_VALUE_LEDGER.nativeFeeConsumed = '2.00000000';
+                return { valid: true, nativeCoinAmount: '2.00000000',
+                    baseNativeCoinAmount: '1.00000000', minAcceptableAmount: '0.95000000',
+                    nativeCoin: 'BTC', oracleRound: 7 };
+            });
+            const data = assemblerData({
+                TX_OUTPUTS: [{ address: 'fee', value: '2.00000000' }],
+                BATCH_VALUE_LEDGER: { nativeFeeConsumed: '0.00000000' },
+            });
+            await handler.parse(['2', HASH, '100000', ''], data, null);
+            assert.strictEqual(data.STATUS, 'pending: CODE_HASH (awaiting chunks)');
+            assert.strictEqual(data.BATCH_VALUE_LEDGER.nativeFeeConsumed, '2.00000000');
+            assert.strictEqual(data.NATIVE_COIN_AMOUNT, '2.00000000');
+        });
+
         it('creates no address, no state and no permissions, and runs no VM code', async function () {
             build({ chunkRows: [] });
             await handler.parse(['2', HASH, '100000', 'x'], assemblerData(), null);
@@ -95,6 +115,30 @@ describe('Deferred chunked DEPLOY assembly @regression @tier2', function () {
             await handler.parse(['2', HASH, '100000', 'x'], data, null);
             assert.strictEqual(data['STATUS'], 'invalid: CODE_HASH (duplicate pending)');
             assert.strictEqual(totalDebited(), 0);
+        });
+
+        it('refuses to land pending with parameters its execution row cannot hold, and charges nothing', async function () {
+            build({ chunkRows: [] });
+            const data = assemblerData();
+            await handler.parse(['2', HASH, '100000', 'x'.repeat(65536)], data, null);
+            assert.strictEqual(data['STATUS'], 'invalid: CONSTRUCTOR_PARAMS (exceeds 65535 bytes)');
+            assert.strictEqual(totalDebited(), 0);
+        });
+
+        it('lands pending with parameters of exactly the column size', async function () {
+            build({ chunkRows: [] });
+            const data = assemblerData();
+            await handler.parse(['2', HASH, '100000', 'x'.repeat(65535)], data, null);
+            assert.strictEqual(data['STATUS'], 'pending: CODE_HASH (awaiting chunks)');
+            assert.strictEqual(execRow().INPUT_PARAMS.length, 65535);
+        });
+
+        it('deploys a complete group whatever the size of its parameters', async function () {
+            build({ chunkRows: [carrierChunk({ action_index: 10 })] });
+            const data = assemblerData();
+            await handler.parse(['2', HASH, '100000', 'x'.repeat(65536)], data, null);
+            assert.strictEqual(data['STATUS'], 'valid');
+            assert.strictEqual(ctx.vm.execute.lastCall.args[0].params[0].length, 65536);
         });
 
         it('deploys immediately and records the winning carrier for a complete group', async function () {
@@ -157,7 +201,7 @@ describe('Deferred chunked DEPLOY assembly @regression @tier2', function () {
             indexer.util.detectFeePaymentMode = () => 'native';
             indexer.util.validateNativeCoinFee = async () => ({ valid: true, nativeCoinAmount: '0.001', nativeCoin: 'BTC', oracleRound: 7 });
             const data = assemblerData();
-            await handler.parse(['2', HASH, '100000', 'x'], data, null);
+            await handler.parse(['2', HASH, '100000', ''], data, null);
             assert.strictEqual(data['STATUS'], 'pending: CODE_HASH (awaiting chunks)');
             assert.strictEqual(execRow().FEE_PAYMENT_MODE, 1);
             assert.strictEqual(totalDebited(), 0);   // native: the base rides the tx output, not the ledger
@@ -207,9 +251,9 @@ describe('Deferred chunked DEPLOY assembly @regression @tier2', function () {
             assert.strictEqual(execRow().INPUT_PARAMS, 'a|b');
             assert.strictEqual(Number(contractRow().COOLDOWN_BLOCKS), 50);
             assert.strictEqual(contractRow().SLASH_DESTINATION, 'mjrCrhL4qjKo1oGYJb78Lp8GoBiF6yFTZM');
-            assert.deepStrictEqual(ctx.vm.execute.firstCall.args[0].params, ['a', 'b']);
-            assert.strictEqual(ctx.vm.execute.firstCall.args[0].contractAddress, 'C:BTC:902');
-            assert.strictEqual(ctx.vm.execute.firstCall.args[0].actionIndex, 902);
+            assert.deepStrictEqual(ctx.vm.execute.lastCall.args[0].params, ['a', 'b']);
+            assert.strictEqual(ctx.vm.execute.lastCall.args[0].contractAddress, 'C:BTC:902');
+            assert.strictEqual(ctx.vm.execute.lastCall.args[0].actionIndex, 902);
         });
 
         it('assembles from a bound that INCLUDES the completing carrier and excludes anything above it', async function () {
@@ -241,19 +285,19 @@ describe('Deferred chunked DEPLOY assembly @regression @tier2', function () {
             assert.strictEqual(Number(execRow().GAS_USED), 5580);
         });
 
-        it('rejects at the carrier when the source was drained between the assembler and here', async function () {
-            // Enough for the carrier's own fee, far short of min(GAS_LIMIT, GAS_CEILING) * GAS_PRICE.
+        it('runs at the balance-bought ceiling when the source was drained after assembly', async function () {
             build({ balance: '0.4', chunkRows: [carrierChunk()], pendingAssembler: assemblerRow() });
             const data = carrierData();
             await handler.parse(['4', HASH, '0', '1', B64], data, null);
-            assert.strictEqual(contractRow().STATUS, 'invalid: insufficient funds (GAS)');
-            assert.strictEqual(ctx.vm.execute.callCount, 0);         // the constructor never ran
+            assert.strictEqual(contractRow().STATUS, 'valid');
+            assert.strictEqual(ctx.vm.execute.callCount, 2);
+            assert.strictEqual(ctx.vm.execute.lastCall.args[0].gasCeiling, 38620);
+            assert.strictEqual(execRow().GAS_USED, 5580);
             assert.strictEqual(execRow().ASSEMBLER_ACTION_INDEX, 700); // the assembler is still consumed
-            // Only the carrier's own fee is debited, and it is one the source actually holds:
-            // a debit it never had would drop the ledger supply and trip the SanityError.
             assert.strictEqual(ledgerWrites.length, 1);
-            assert.strictEqual(ledgerWrites[0].debits.length, 1);
+            assert.strictEqual(ledgerWrites[0].debits.length, 2);
             assert.strictEqual(String(ledgerWrites[0].debits[0][1]), '0.008');
+            assert.strictEqual(String(ledgerWrites[0].debits[1][1]), '0.0558');
         });
 
         it('consumes the assembler when the assembled bytes do not match the declared hash', async function () {
@@ -291,7 +335,9 @@ describe('Deferred chunked DEPLOY assembly @regression @tier2', function () {
         });
 
         it('never debits XCHAIN when the assembler paid its base natively', async function () {
-            build({ chunkRows: [carrierChunk()], pendingAssembler: assemblerRow({ fee_payment_mode: 1 }) });
+            build({ chunkRows: [carrierChunk()], pendingAssembler: assemblerRow({ fee_payment_mode: 1, input_params: '' }) });
+            const read = await ctx.vm.readManifest();
+            ctx.vm.readManifest.resolves({ ...read, manifest: { ...read.manifest, hasInitialize: false } });
             indexer.util.detectFeePaymentMode = () => 'native';
             indexer.util.validateNativeCoinFee = async () => ({ valid: true, nativeCoinAmount: '0.001', nativeCoin: 'BTC', oracleRound: 7 });
             await handler.parse(['4', HASH, '0', '1', B64], carrierData(), null);

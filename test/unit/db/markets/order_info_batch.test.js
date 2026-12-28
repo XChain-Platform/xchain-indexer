@@ -38,8 +38,16 @@ const INFO_ROWS = [
 ];
 
 const EDIT_ROWS = [
-    { order_action_index: 10, expiration: '120', allow_list: null, block_list: null },
-    { order_action_index: 10, expiration: null, allow_list: '0', block_list: '12' },
+    { action_index: 30, order_action_index: 10, expiration: '120', allow_list: null, block_list: null, status: 'valid' },
+    { action_index: 31, order_action_index: 10, expiration: '999', allow_list: '99', block_list: null, status: 'invalid' },
+    { action_index: 32, order_action_index: 10, expiration: null, allow_list: '0', block_list: null, status: 'valid' },
+    { action_index: 33, order_action_index: 10, expiration: null, allow_list: null, block_list: '98', status: 'rolled_back' },
+    { action_index: 34, order_action_index: 10, expiration: null, allow_list: null, block_list: '12', status: 'valid' },
+    { action_index: 40, order_action_index: 20, expiration: '220', allow_list: '9', block_list: null, status: 'valid' }
+];
+
+const EFFECTIVE_EDIT_ROWS = [
+    { order_action_index: 10, expiration: '120', allow_list: '0', block_list: '12' },
     { order_action_index: 20, expiration: '220', allow_list: '9', block_list: null }
 ];
 
@@ -62,6 +70,8 @@ const MATCH_ROWS = [
 function requestedIndexes(query, args){
     if(/orders o1/.test(query))
         return /o1\.action_index IN/.test(query) ? args : [args[args.length - 1]];
+    if(/FROM\s+\(\s*SELECT \? AS order_action_index/.test(query))
+        return args;
     if(/order_edits o/.test(query))
         return /o\.order_action_index IN/.test(query) ? args.slice(0, -1) : [args[0]];
     if(/order_matches m/.test(query))
@@ -76,8 +86,10 @@ function resultFor(query, args){
         if(/c1\.coin=\?/.test(query)) rows = rows.filter(row => row.get_coin === args[0]);
         return rows;
     }
+    if(/FROM\s+\(\s*SELECT \? AS order_action_index/.test(query))
+        return EFFECTIVE_EDIT_ROWS.filter(row => wanted.has(String(row.order_action_index)));
     if(/order_edits o/.test(query))
-        return EDIT_ROWS.filter(row => wanted.has(String(row.order_action_index)));
+        return EDIT_ROWS.filter(row => wanted.has(String(row.order_action_index)) && row.status === 'valid');
     if(/order_matches m/.test(query))
         return MATCH_ROWS.filter(row => wanted.has(String(row.give_action_index)) || wanted.has(String(row.get_action_index)));
     return OPENING_ROWS.filter(row => wanted.has(String(row.action_index)));
@@ -118,10 +130,10 @@ describe('getOrderInfoBatch() @regression @tier1', function () {
         assert.strictEqual(batchCalls.length, 4);
         assert.strictEqual(sequentialCalls.length, 9);
         assert.deepStrictEqual(batchCalls[0].args, [10, 20]);
-        assert.deepStrictEqual(batchCalls[1].args, [10, 20, 'valid']);
+        assert.deepStrictEqual(batchCalls[1].args, [10, 20]);
         assert.deepStrictEqual(batchCalls[2].args, [10, 20, 'valid']);
         assert.deepStrictEqual(batchCalls[3].args, [10, 20, 10, 20, 'valid', 'pending_coinpay']);
-        for(const call of batchCalls)
+        for(const call of [batchCalls[0], batchCalls[2], batchCalls[3]])
             assert.match(call.query, / IN \(\?, \?\)/);
     });
 
@@ -129,6 +141,33 @@ describe('getOrderInfoBatch() @regression @tier1', function () {
         const calls = [];
         assert.deepStrictEqual(await makeDb(calls).getOrderInfoBatch([]), []);
         assert.deepStrictEqual(calls, []);
+    });
+
+    it('reads one effective edit per field across invalid and rolled-back history in one bounded statement', async function () {
+        const calls = [];
+        const candidates = [
+            { coin: 'DOGE', action_index: 10 },
+            { coin: null, action_index: 20 }
+        ];
+
+        const orders = await makeDb(calls).getOrderInfoBatch(candidates);
+        const editCall = calls[1];
+
+        assert.strictEqual(orders[0].EXPIRATION, 120);
+        assert.strictEqual(orders[0].ALLOW_LIST, 0);
+        assert.strictEqual(orders[0].BLOCK_LIST, 12);
+        assert.strictEqual(orders[1].EXPIRATION, 220);
+        assert.strictEqual(orders[1].ALLOW_LIST, 9);
+        assert.strictEqual(orders[1].BLOCK_LIST, 8);
+        assert.deepStrictEqual(editCall.args, [10, 20]);
+        assert.match(editCall.query, /FROM\s+\(\s*SELECT \? AS order_action_index[\s\S]*UNION ALL\s+SELECT \?/);
+        for(const field of ['expiration', 'allow_list', 'block_list']){
+            assert.match(editCall.query, new RegExp(
+                `o\\.${field} IS NOT NULL[\\s\\S]*ORDER BY o\\.action_index DESC[\\s\\S]*LIMIT 1`));
+        }
+        assert.strictEqual((editCall.query.match(/LIMIT 1/g) || []).length, 3);
+        assert.strictEqual((editCall.query.match(/s\.status='valid'/g) || []).length, 3);
+        assert.doesNotMatch(editCall.query, /ORDER BY\s+o\.order_action_index ASC/);
     });
 
     it('loads matcher candidates through the batch method once', async function () {

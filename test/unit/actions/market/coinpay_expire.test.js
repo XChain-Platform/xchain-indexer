@@ -23,6 +23,7 @@ const BUYER  = '1BuyerAddressXXXXXXXXXXXXXXXXfUzXFr';
 const SWEEP  = '1SweepDestinationXXXXXXXXXXXXXXXXXWA';
 let indexer, actionsCtx, handler;
 const OWNERSHIP_GATE = 'ownership_escrow_holder_activation.OWNERSHIP_ESCROW_HOLDER_ACTIVATION';
+const RESIDUAL_GATE = 'order_complete_residual_refund_activation.ORDER_COMPLETE_RESIDUAL_REFUND_ACTIVATION';
 
 function makeObligation(overrides = {}) {
     return { ACTION_INDEX: 42, COIN_AMOUNT: '0.001', ...overrides };
@@ -114,6 +115,52 @@ describe('Coinpay_Expire (COINPAY_EXPIRE) @regression @tier2', function () {
 
     });
 
+});
+
+describe('Coinpay_Expire coin-side transitions @regression @tier1', function () {
+    beforeEach(setupExpireFixture);
+    afterEach(function () { sinon.restore(); });
+
+    it('finalises a cancelling coin-side order after its last missed payment', async function () {
+        indexer.indexerDb.getOrderInfo.withArgs(sinon.match.any, 11)
+            .resolves(makeCoinOrder({ ORDER_STATUS: 'cancelling' }));
+        indexer.indexerDb.getPendingCoinpayObligationsByOrder.withArgs(11).resolves([]);
+
+        await handler.parse(null, createBaseData({ ACTION: 'COINPAY_EXPIRE', ACTION_INDEX: 42 }), null);
+
+        sinon.assert.calledWith(indexer.indexerDb.createOrderStatus, 99, 11, 'cancelled');
+    });
+
+    it('finalises an expiring coin-side order after its last missed payment', async function () {
+        indexer.indexerDb.getOrderInfo.withArgs(sinon.match.any, 11)
+            .resolves(makeCoinOrder({ ORDER_STATUS: 'expiring' }));
+        indexer.indexerDb.getPendingCoinpayObligationsByOrder.withArgs(11).resolves([]);
+
+        await handler.parse(null, createBaseData({ ACTION: 'COINPAY_EXPIRE', ACTION_INDEX: 42 }), null);
+
+        sinon.assert.calledWith(indexer.indexerDb.createOrderStatus, 99, 11, 'expired');
+    });
+
+    it('keeps a coin-side order transitional while another payment remains', async function () {
+        indexer.indexerDb.getOrderInfo.withArgs(sinon.match.any, 11)
+            .resolves(makeCoinOrder({ ORDER_STATUS: 'expiring' }));
+        indexer.indexerDb.getPendingCoinpayObligationsByOrder.withArgs(11).resolves([43]);
+
+        await handler.parse(null, createBaseData({ ACTION: 'COINPAY_EXPIRE', ACTION_INDEX: 42 }), null);
+
+        assert.ok(!indexer.indexerDb.createOrderStatus.calledWith(99, 11, 'expired'));
+    });
+
+    it('does not add coin-side finalisation below activation', async function () {
+        indexer.indexerDb.getOrderInfo.withArgs(sinon.match.any, 11)
+            .resolves(makeCoinOrder({ ORDER_STATUS: 'cancelling' }));
+        indexer.indexerDb.getPendingCoinpayObligationsByOrder.withArgs(11).resolves([]);
+        stubGate(sinon, RESIDUAL_GATE, false);
+
+        await handler.parse(null, createBaseData({ ACTION: 'COINPAY_EXPIRE', ACTION_INDEX: 42 }), null);
+
+        assert.ok(!indexer.indexerDb.createOrderStatus.calledWith(99, 11, 'cancelled'));
+    });
 });
 
 describe('Coinpay_Expire (COINPAY_EXPIRE) @regression @tier2', function () {

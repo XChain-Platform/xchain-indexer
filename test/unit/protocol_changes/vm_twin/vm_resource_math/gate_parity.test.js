@@ -19,8 +19,8 @@ const VM_ROOT = process.env.XCHAIN_VM_DIR || path.resolve(__dirname, '../../../.
 const math = require(path.join(VM_ROOT, 'src/index/height_gates/math_exact_arith.js'));
 
 const HEIGHTS = {
-    'BTC:mainnet': 982200, 'LTC:mainnet': 3238700, 'DOGE:mainnet': 6519700,
-    'BTC:testnet': 168720, 'LTC:testnet': 5175540, 'DOGE:testnet': 68215100,
+    'BTC:mainnet': 982272, 'LTC:mainnet': 3238988, 'DOGE:mainnet': 6520420,
+    'BTC:testnet': 169121, 'LTC:testnet': 5206175, 'DOGE:testnet': 68219171,
 };
 
 function check(rowName, map, predicate) {

@@ -22,6 +22,7 @@
  ********************************************************************/
 
 const { exceedsCodePoints } = require('../../db/column_text.js');
+const { textOf } = require('../../util/json_text.js');
 
 // Installed onto Bet.prototype by index.js; each method runs with `this` bound to the
 // handler, exactly as the class method it was.
@@ -237,7 +238,9 @@ module.exports = {
             if(!Array.isArray(list) || list.length !== outcomeLabels.length)
                 return 'invalid: DETAILS (outcomes mismatch)';
             for(let i = 0; i < list.length; i++){
-                if(String(list[i]).trim() !== outcomeLabels[i])
+                // Verify the label has a text and that the text is the outcome's
+                let label = textOf(list[i]);
+                if(label === null || label.trim() !== outcomeLabels[i])
                     return 'invalid: DETAILS (outcomes mismatch)';
             }
         }
@@ -246,7 +249,8 @@ module.exports = {
 
     // Nesting depth of a parsed JSON value (objects and arrays count one level each)
     jsonDepth(node, depth = 1){
-        if(node === null || typeof node !== 'object')
+        // Past the cap the answer is already known, so nothing deeper is walked
+        if(node === null || typeof node !== 'object' || depth > this.config['MAX_BET_DETAILS_DEPTH'])
             return depth;
         let max = depth;
         // Early exit once past the cap: bounded work on adversarial input

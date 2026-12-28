@@ -26,6 +26,7 @@ const path    = require('path');
 // keyed '<COIN>:<network>' so the coin goes with the height.
 const gateRegistry = require('../../consensus/gate_registry');
 const { PENDING_ASSEMBLY_STATUS } = require('../../actions/deploy/constants.js');
+const { exceedsText } = require('../column_text.js');
 const STATE_KEY_COLLATION_KEY = 'state_key_collation_activation.STATE_KEY_COLLATION_ACTIVATION';
 const U64_MAX = '18446744073709551615';   // BIGINT UNSIGNED
 
@@ -222,7 +223,8 @@ module.exports = {
         let action_index = data['ACTION_INDEX'];
         let contract_index = data['CONTRACT_INDEX'];
         let method_name  = data['METHOD_NAME'];
-        let input_params = data['INPUT_PARAMS'];
+        // Store NULL for parameters past the TEXT column. The column enters no block-hash preimage.
+        let input_params = exceedsText(data['INPUT_PARAMS']) ? null : data['INPUT_PARAMS'];
         let gas_used     = data['GAS_USED'];
         let gas_limit    = storableGasLimit(this.util, data);
         let error_message = data['ERROR_MESSAGE'];

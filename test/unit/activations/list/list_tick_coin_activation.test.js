@@ -108,7 +108,7 @@ function registerOwnCoinLookupTests(){
         await createTickList(handler, data, ['BTC:FOO']);
 
         assert.strictEqual(data.STATUS, 'valid');
-        sinon.assert.calledOnceWithExactly(indexer.indexerDb.getTokenInfo, 'FOO');
+        sinon.assert.calledOnceWithExactly(indexer.indexerDb.getTokenInfo, 'FOO', undefined, undefined, { supply: false });
         assert.deepStrictEqual(storedItems(indexer), ['FOO']);
         assert.deepStrictEqual(editItems(indexer), [['FOO', 'valid']]);
     });
@@ -120,7 +120,7 @@ function registerOwnCoinLookupTests(){
         await createTickList(handler, data, ['BTC:FOO']);
 
         assert.strictEqual(data.STATUS, 'valid');
-        sinon.assert.calledOnceWithExactly(indexer.indexerDb.getTokenInfo, 'FOO');
+        sinon.assert.calledOnceWithExactly(indexer.indexerDb.getTokenInfo, 'FOO', undefined, undefined, { supply: false });
         assert.deepStrictEqual(invalidItems(indexer), [['FOO', 'invalid: TICK (unknown)']]);
     });
 
@@ -132,7 +132,7 @@ function registerOwnCoinLookupTests(){
         await createTickList(handler, data, ['BTC:^5']);
 
         assert.strictEqual(data.STATUS, 'valid');
-        sinon.assert.calledOnceWithExactly(indexer.indexerDb.getTokenInfo, '^5');
+        sinon.assert.calledOnceWithExactly(indexer.indexerDb.getTokenInfo, '^5', undefined, undefined, { supply: false });
         assert.deepStrictEqual(storedItems(indexer), ['^5']);
     });
 }

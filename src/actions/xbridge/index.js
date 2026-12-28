@@ -207,7 +207,7 @@ class XBridge {
         // Reads, only on a path that has passed every wire-only guard.
         let preferences = null;
         if(!error){
-            ctx.tokenInfo     = await this.indexerDb.getTokenInfo(ctx.tick, data['BLOCK_INDEX'], data['ACTION_INDEX']);
+            ctx.tokenInfo     = await this.indexerDb.getTokenInfo(ctx.tick, data['BLOCK_INDEX'], data['ACTION_INDEX'], { supply: false });
             ctx.sourceBalance = await this.indexerDb.getAddressBalances(data['SOURCE'], null, data['BLOCK_INDEX'], data['ACTION_INDEX']);
             preferences       = await this.indexerDb.getAddressPreferences(data['SOURCE'], data['BLOCK_INDEX'], data['ACTION_INDEX']);
         }

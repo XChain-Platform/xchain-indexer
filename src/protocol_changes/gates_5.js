@@ -316,7 +316,7 @@ addGate('execute_fee_cap_activation.EXECUTE_FEE_CAP_ACTIVATION', 'height', {
 });
 
 addGate('execute_native_metered_gas_activation.EXECUTE_NATIVE_METERED_GAS_ACTIVATION', 'height', {
-    mainnet: 0, 'BTC:testnet': 168980, 'LTC:testnet': 5176000, 'DOGE:testnet': 68218100,
+    mainnet: 0, 'BTC:testnet': 169381, 'LTC:testnet': 5206635, 'DOGE:testnet': 68222171,
     testnet: UNARMED, regtest: UNPINNED });
 
 // vote_v3_tick_existence_activation

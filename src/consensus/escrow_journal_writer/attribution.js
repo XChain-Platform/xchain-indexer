@@ -50,7 +50,13 @@ const SELF_ATTRIBUTING = new Set([
     // locker here too, even though the staker is NOT the action's SOURCE (the submitter
     // collecting the bounty). Admitted wholesale only because SLASH has one escrow site;
     // EXECUTE, the VM's generic entry point, gets a verifying resolver instead.
-    'SLASH'
+    'SLASH',
+    // A poll's deposit and callback gas are locked and released on the creator's address
+    // (vote/settle.js), wherever the released deposit is credited.
+    'VOTE',
+    // A request fee is locked and released on the FEE_PAYER's address (attest/fees.js,
+    // attest/settle.js), who is the EXECUTE caller and not the row action's SOURCE.
+    'ATTEST'
 ]);
 
 // The DISPENSER family resolves through the DISPENSER ROW for every action,

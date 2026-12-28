@@ -33,7 +33,7 @@ const LIST_EDIT = 90;
 function assertTokenListQuery(sql, args){
     const normalized = sql.replace(/\s+/g, ' ');
     const kind = normalized.includes('FROM orders m') ? 'order' : 'swap';
-    assert.match(normalized, /WITH RECURSIVE list_refs\(action_index\) AS \( SELECT \?/);
+    assert.match(normalized, /WITH RECURSIVE list_refs\(action_index\) AS \( SELECT action_index FROM lists WHERE action_index=\?/);
     assert.match(normalized, /UNION DISTINCT SELECT ed\.action_index FROM lists ed/);
     assert.match(normalized, /INNER JOIN list_refs parent ON \(ed\.list_action_index=parent\.action_index\)/);
     const latestStatus = `ms\\.action_index=\\(SELECT MAX\\(l\\.action_index\\) ` +

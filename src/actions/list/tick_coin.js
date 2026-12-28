@@ -17,7 +17,7 @@ const LIST_TICK_COIN_KEY = 'list_tick_coin_activation.LIST_TICK_COIN_ACTIVATION'
 
 async function lookupTick(item){
     let status = 'valid';
-    let tokenInfo = await this.indexerDb.getTokenInfo(item);
+    let tokenInfo = await this.indexerDb.getTokenInfo(item, undefined, undefined, { supply: false });
     if(!tokenInfo) status = 'invalid: TICK (unknown)';
     return { item, status };
 }

@@ -30,25 +30,25 @@ const HUB_ROOT = process.env.XCHAIN_HUB_DIR
 const START_KEY = 'attest_chain_response_activation.ATTEST_CHAIN_RESPONSE_ACTIVATION';
 const END_KEY = 'attest_chain_response_activation.ATTEST_CHAIN_RESPONSE_END';
 const MIRROR_KEY = 'attest_response_mirror_activation.ATTEST_RESPONSE_MIRROR_ACTIVATION';
-const END = 168720;
-const MAINNET_BLOCKS = [981500, 982199, 982200, 1100000];
+const END = 169121;
+const MAINNET_BLOCKS = [981500, 982271, 982272, 1100000];
 
 // [network, request block, judged the Bitcoin way]
 const CASES = [
     ['testnet', 166299, false],
     ['testnet', 166300, true],
-    ['testnet', 168719, true],
-    ['testnet', 168720, false],
+    ['testnet', 169120, true],
+    ['testnet', 169121, false],
     ['testnet', 400000, false],
     ['mainnet', 0, false],
     ['mainnet', 166300, false],
-    ['mainnet', 168720, false],
+    ['mainnet', 169121, false],
     ['mainnet', 981500, false],
-    ['mainnet', 982199, false],
-    ['mainnet', 982200, false],
+    ['mainnet', 982271, false],
+    ['mainnet', 982272, false],
     ['mainnet', 1100000, false],
     ['regtest', 0, true],
-    ['regtest', 168720, true],
+    ['regtest', 169121, true],
     ['regtest', 400000, true],
 ];
 
@@ -58,12 +58,12 @@ const BARRIER_CASES = [
     ['testnet', 166300, false],
     ['testnet', 166399, false],
     ['testnet', 166400, true],
-    ['testnet', 168719, true],
-    ['testnet', 168720, false],
+    ['testnet', 169120, true],
+    ['testnet', 169121, false],
     ['testnet', 400000, false],
     ['mainnet', 981500, false],
-    ['mainnet', 982199, false],
-    ['mainnet', 982200, false],
+    ['mainnet', 982271, false],
+    ['mainnet', 982272, false],
     ['mainnet', 982300, false],
     ['mainnet', 1100000, false],
     ['regtest', 99, false],

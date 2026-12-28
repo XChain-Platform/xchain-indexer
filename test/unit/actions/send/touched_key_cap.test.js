@@ -55,6 +55,15 @@ describe('SEND touched-key cap @regression @tier1', function () {
         assert.strictEqual(insertsInto(result, 'credits'), 2);
     });
 
+    it('records a SEND of more legs than a stored position can count', async function () {
+        this.timeout(30000);
+        const params = ['1', 'TEST'];
+        for(let i = 0; i < 65538; i++) params.push('', 'x');
+        const result = await runCappedSend([], { network: 'mainnet', height: 981500, params: params.concat('') });
+        assert.strictEqual(result.rows.length, 65538);
+        assert.deepStrictEqual(result.rows.slice(65533).map((row) => row.ordinal), [65533, 65534, 65535, 65535, 65535]);
+    });
+
     it('refuses a SEND one leg over the cap as a whole, recording one refused leg', async function () {
         const result = await runCappedSend(destinations(limit() + 1), CAPPED);
         assert.strictEqual(result.status, 'invalid: SEND (too many legs)');

@@ -31,6 +31,7 @@
 const { resolveRootDiscriminator } = require('../../consensus/batch_root_discriminator.js');
 const gateRegistry = require('../../consensus/gate_registry');
 const { AMOUNT_MAX_INTEGER_DIGITS } = require('../../utility/validation/amount_representability_gate.js');
+const contractWork = require('../../consensus/contract_work_limit.js');
 
 const VM_EMISSION_AMOUNT_FORMAT_KEY = 'vm_emission_amount_format_activation.VM_EMISSION_AMOUNT_FORMAT_ACTIVATION';
 
@@ -228,7 +229,8 @@ async function createEmissionActionIndex(action, executionData, prepared){
 }
 
 // Build the data object that action handlers expect
-function buildEmissionData(executionData, position, prepared, bounds, routing, emissionActionIndex){
+function buildEmissionData(executionData, position, prepared, bounds, routing,
+    emissionActionIndex, contractPolicyPointMembership){
     return {
         ACTION_INDEX:       emissionActionIndex,
         SOURCE:             prepared.contractAddress,
@@ -240,6 +242,7 @@ function buildEmissionData(executionData, position, prepared, bounds, routing, e
         TX_VOUT:            executionData['TX_VOUT'],
         FORMAT:             prepared.emissionFormat,
         IS_EMISSION:        true,
+        DRY_RUN:            executionData['DRY_RUN'] === true,
         // Propagated from a guard run's emission context (false for normal EXECUTE emissions,
         // which ARE still subject to their token's controller). Lets maybeRunControllerGuard
         // skip re-guarding a controller's emission of its own controlled token.
@@ -251,6 +254,9 @@ function buildEmissionData(executionData, position, prepared, bounds, routing, e
         // in issue.js. Undefined on any context that never passed through a transaction
         // (issue.js then enforces nothing, which is the pre-flag behaviour).
         ISSUANCE_LIMIT_LEDGER: executionData['ISSUANCE_LIMIT_LEDGER'],
+        EMISSION_LIMIT_LEDGER: executionData['EMISSION_LIMIT_LEDGER'],
+        CONTRACT_CALL_WORK_LEDGER: executionData['CONTRACT_CALL_WORK_LEDGER'],
+        CONTRACT_POLICY_POINT_MEMBERSHIP: contractPolicyPointMembership,
         EMITTER:            executionData['CONTRACT_ACTION_INDEX'],
         EMITTER_POSITION:   position,   // index within this EXECUTE's emission list; used by ATTEST v0 (request) to verify deterministic request_id
         // The EMITTING execution's call-path. Disambiguates nested runs of the same
@@ -304,6 +310,7 @@ async function processEmission(emission, executionData, position, limits){
     let action = emission.action;
     let params = emission.params;
 
+    contractWork.refuseBlockedEmission(this, executionData, action);
     await assertEmissionPermitted.call(this, executionData, action);
     assertEmitterPosition(action, position);
     // EXECUTE is stamped depth + 1 either way, so the gate is only read for the other emissions.
@@ -314,11 +321,17 @@ async function processEmission(emission, executionData, position, limits){
             this.config['COIN'], Number(executionData['BLOCK_INDEX']), null))
         depthExecuteOnly = false;
     let bounds  = validateEmissionBounds(action, params, executionData, limits, depthExecuteOnly);
+    // VOTE retains its per-option/per-selection work. Bulk actions are refused above
+    // their own activation before this function performs any state read.
+    let items = contractWork.active(this.config, executionData)
+        ? await contractWork.countEmissionItems(this, action, params, executionData) : null;
+    contractWork.reserveEmission(this, executionData, items);
     let routing = await deriveEmissionRouting.call(this, executionData, position);
 
     let prepared = await prepareEmissionParams.call(this, action, params, executionData);
     let emissionActionIndex = await createEmissionActionIndex.call(this, action, executionData, prepared);
-    let emissionData = buildEmissionData(executionData, position, prepared, bounds, routing, emissionActionIndex);
+    let emissionData = buildEmissionData(executionData, position, prepared, bounds, routing,
+        emissionActionIndex, contractWork.active(this.config, executionData));
 
     await dispatchEmission.call(this, emission, action, prepared.actionParams, emissionData);
 }
