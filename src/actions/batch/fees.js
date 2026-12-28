@@ -101,7 +101,7 @@ function installFeeTables(){
 // shared instance flag set and make a later block's createAddress return null.
 async function probeTokenInfo(tick, data){
     return await runResolveOnly(() =>
-        this.indexerDb.getTokenInfo(tick, data['BLOCK_INDEX'], data['ACTION_INDEX']));
+        this.indexerDb.getTokenInfo(tick, data['BLOCK_INDEX'], data['ACTION_INDEX'], { supply: false }));
 }
 
 // Nominal gas cost of ONE new-tick ISSUE, reproduced from the SAME shared helper and the

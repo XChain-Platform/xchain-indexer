@@ -114,6 +114,23 @@ describe('Dispenser_Close action handler @regression @tier2', function () {
         assert.ok(Object.keys(addresses).includes(SWEEP_DEST), 'Sweep destination should be tracked');
     });
 
+    it('refunds a list-blocked sweep balance to the dispenser SOURCE', async function () {
+        const dispenser = makeDispenser({ GIVE_REMAINING: '150', GIVE_OWNERSHIP: 0 });
+        indexer.indexerDb.getDispenserInfo.resolves(dispenser);
+        indexer.indexerDb.getSweepDestination.resolves(SWEEP);
+        indexer.indexerDb.isActionAllowed.callsFake(async (address, tick) =>
+            !(address === SWEEP && tick === 'TEST'));
+        const capture = sinon.stub(indexer.util, 'processTransactionLedgerChanges').resolves();
+        const data = createBaseData({
+            ACTION: 'DISPENSER_CLOSE', DISPENSER_ACTION_INDEX: 50,
+            BLOCK_INDEX: 200, DISPENSER_STATUS: 'closed',
+        });
+        await handler.parse(null, data, null);
+        const credits = capture.getCall(0).args[2];
+        assert.ok(credits.some(row => row[0] === 'TEST' && row[2] === SOURCE));
+        assert.ok(!credits.some(row => row[0] === 'TEST' && row[2] === SWEEP));
+    });
+
     it('calls updateBalances after processing', async function () {
         const dispenser = makeDispenser();
         indexer.indexerDb.getDispenserInfo.resolves(dispenser);

@@ -66,7 +66,7 @@ CREATE TABLE polls (
     callback_params         MEDIUMTEXT,                 -- JSON array of developer params echoed to the callback
     callback_on             ENUM('pass','always'),      -- pass = only on a finalized win; always = every finalization
     gas_escrow              VARCHAR(60) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci,                -- XCHAIN escrowed at v0 to back the callback EXECUTE (refunded at finalize)
-    callback_execute_action_index BIGINT UNSIGNED,      -- action_index of the EXECUTE v2 injected (set when fired)
+    callback_execute_action_index BIGINT UNSIGNED,      -- injected EXECUTE action_index; 0 = suppressed at contract-work activation
     callback_delay_blocks   BIGINT UNSIGNED,            -- v0 CALLBACK_DELAY_BLOCKS timelock (honored at/after the VOTE_CALLBACK_TIMELOCK flag-day; null/0 = fire at finalize)
     callback_due_block      BIGINT UNSIGNED,            -- block the deferred callback fires (resolved_block + delay; stamped by v2, null = immediate)
     -- action validation

@@ -129,8 +129,8 @@ describe('armed_map/manifest: completeness guard', function () {
                 'mainnet_launch_activation', 'prelaunch_seed_sources']);
         const unexported = [...keys].filter((k) => !k.startsWith('protocol_changes.') && !k.startsWith('xchain-vm.') && !exported.has(k));
         const replaced = [...keys].filter((k) => stems.includes(k.slice(0, k.lastIndexOf('.'))));
-        assert.strictEqual(replaced.length, stems.length + 3,
-            'the predicate rows plus the price-landing, AIRDROP leg-cap and touched-key cap constants are registry-only');
+        assert.strictEqual(replaced.length, stems.length + 4,
+            'the predicate rows plus the price-landing, AIRDROP leg-cap, touched-key cap and second chain-response rows are registry-only');
         assert.deepStrictEqual(unexported, replaced, 'rows no shim exports, beyond the W4-replaced set: ' +
             unexported.filter((k) => !replaced.includes(k)).join(', '));
     });
@@ -144,7 +144,7 @@ describe('armed_map/manifest: the row list', function () {
         const keys = manifest.ENTRIES.map((e) => e[0]);
         assert.deepStrictEqual(keys.slice(0, registryKeys.length), registryKeys);
         assert.deepStrictEqual(keys.slice(registryKeys.length), manifest.VM_EXPORT_NAMES.concat(manifest.VM_ACCESSORS_EXPORT_NAMES).map((n) => 'xchain-vm.' + n));
-        assert.strictEqual(manifest.VM_EXPORT_NAMES.length, 28);
+        assert.strictEqual(manifest.VM_EXPORT_NAMES.length, 31);
         assert.deepStrictEqual(manifest.VM_ACCESSORS_EXPORT_NAMES, ['ACCESSOR_OWN_KEY_ACTIVATION']);
     });
 

@@ -129,9 +129,23 @@ class Bet {
 
         error = await this.validateFeePayment(data, format, fees, balances, feedTokenInfo, error);
 
+        let guardFee = 0;
+        if(!error && format==2 && feedInfo && feedTokenInfo){
+            let address = await this.util.maybeRunFullControlAddressGuard(this.actions, this.indexerDb, {
+                actionType: 'BET', actionClass: 'stake', tick: feedInfo['TICK'],
+                from: data['SOURCE'], to: '', amount: data['AMOUNT'], data: data,
+                gasBalances: balances,
+                gasSpend: String(feedInfo['TICK']) === String(this.config['GAS']) ? data['AMOUNT'] : 0
+            });
+            if(address.error)
+                error = 'invalid: ' + address.error;
+            else
+                guardFee = address.guardFee;
+        }
+
         let status = await this.storeBetRows(data, format, feedInfo, outcomeLabels, error);
 
-        await this.settleBet(data, format, status, feedInfo, feedTokenInfo, fees);
+        await this.settleBet(data, format, status, feedInfo, feedTokenInfo, fees, guardFee);
     }
 
     // The feed row, the wagered token's info and the source's balances and fee object,
@@ -142,7 +156,7 @@ class Bet {
         // the other formats read it off the feed row below)
         let tokenInfo = false;
         if(format==0 && !this.util.isNull(data['TICK']))
-            tokenInfo = await this.indexerDb.getTokenInfo(data['TICK'], data['BLOCK_INDEX'], data['ACTION_INDEX']);
+            tokenInfo = await this.indexerDb.getTokenInfo(data['TICK'], data['BLOCK_INDEX'], data['ACTION_INDEX'], { supply: false });
 
         // Get information on the feed by its action_index (cancel / place / resolve / edit)
         let feedInfo = false;
@@ -153,7 +167,7 @@ class Bet {
         // settlement floors at its DECIMALS)
         let feedTokenInfo = false;
         if(feedInfo && format!=4)
-            feedTokenInfo = await this.indexerDb.getTokenInfo(feedInfo['TICK'], data['BLOCK_INDEX'], data['ACTION_INDEX']);
+            feedTokenInfo = await this.indexerDb.getTokenInfo(feedInfo['TICK'], data['BLOCK_INDEX'], data['ACTION_INDEX'], { supply: false });
 
         // Get source address balances and preferences
         let balances    = await this.indexerDb.getAddressBalances(data['SOURCE'], null, data['BLOCK_INDEX'], data['ACTION_INDEX']);

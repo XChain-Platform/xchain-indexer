@@ -47,8 +47,9 @@ const ADDRESS = addressFor('regtest', 'BTC');
 
 // Text each slot is replaced with. Each one has halted a block somewhere: amount text the
 // legacy format check accepts but mathjs cannot parse, digit runs and exponents that Number()
-// turns into Infinity, non-finite words, text past every VARCHAR and TEXT width, and an empty
-// field, which a strict session refuses in an integer column.
+// turns into Infinity, non-finite words, text past every VARCHAR and TEXT width, an empty
+// field and an exponent a strict session refuses in an integer column, a fraction parseInt
+// cannot read, malformed decimals, a fraction below zero and an index Number() rounds past 64 bits.
 const HOSTILE = Object.freeze({
     unparsable_amount: '1.+5',
     digits_309:        '9'.repeat(309),
@@ -60,6 +61,12 @@ const HOSTILE = Object.freeze({
     text_70000:        'B'.repeat(70000),
     astral:            '\u{1F600}'.repeat(3),
     empty:             '',
+    tiny_exponent:     '1e-400',
+    zero_exponent:     '0e999',
+    leading_dot:       '.5',
+    negative_places:   '-1,0',
+    negative_fraction: '-0.4',
+    near_u64:          '18446744073709551615',
 });
 
 const BASELINE_RULES = [

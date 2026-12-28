@@ -20,8 +20,69 @@
  *
  ********************************************************************/
 
+const MATCH_PRICE_KEY_LENGTH = 320;
+const MATCH_PRICE_EXPONENT_WIDTH = 4;
+const MATCH_PRICE_DIGIT_WIDTH = MATCH_PRICE_KEY_LENGTH - MATCH_PRICE_EXPONENT_WIDTH;
+const MATCH_PRICE_EXPONENT_BIAS = 1000;
+const MATCH_PRICE_BACKFILL_BATCH = 512;
+const MATCH_PRICE_ZERO_KEY = ''.padStart(MATCH_PRICE_KEY_LENGTH, '0');
+
+function effectiveMatchAmount(amount, ownership){
+    return Number(ownership) === 1 ? '1' : amount;
+}
+
+function matchPriceKey(util, giveAmount, getAmount, giveOwnership=false, getOwnership=false){
+    let numerator = effectiveMatchAmount(giveAmount, giveOwnership);
+    let denominator = effectiveMatchAmount(getAmount, getOwnership);
+    if(!util.bcparses(numerator) || !util.bcparses(denominator) ||
+       !util.bcgt(numerator, 0) || !util.bcgt(denominator, 0))
+        return MATCH_PRICE_ZERO_KEY;
+    let price = util.bcstr(util.getPrice(numerator, denominator));
+    if(!util.bcgt(price, 0))
+        return MATCH_PRICE_ZERO_KEY;
+    let [integer, fraction=''] = price.split('.');
+    integer = integer.replace(/^0+/, '');
+    let exponent;
+    let digits;
+    if(integer.length > 0){
+        exponent = integer.length - 1;
+        digits = integer + fraction;
+    } else {
+        let first = fraction.search(/[1-9]/);
+        if(first < 0) return MATCH_PRICE_ZERO_KEY;
+        exponent = -(first + 1);
+        digits = fraction.slice(first);
+    }
+    if(exponent + MATCH_PRICE_EXPONENT_BIAS < 0 ||
+       exponent + MATCH_PRICE_EXPONENT_BIAS >= 10 ** MATCH_PRICE_EXPONENT_WIDTH)
+        throw new Error('ORDER match price exponent is out of range');
+    if(digits.length > MATCH_PRICE_DIGIT_WIDTH)
+        throw new Error('ORDER match price precision is out of range');
+    return String(exponent + MATCH_PRICE_EXPONENT_BIAS).padStart(MATCH_PRICE_EXPONENT_WIDTH, '0') +
+        digits.padEnd(MATCH_PRICE_DIGIT_WIDTH, '0');
+}
+
+function orderMatchPriceKey(util, data){
+    try {
+        return matchPriceKey(util, data['GIVE_AMOUNT'], data['GET_AMOUNT'],
+            data['GIVE_OWNERSHIP'], data['GET_OWNERSHIP']);
+    } catch(e){
+        return MATCH_PRICE_ZERO_KEY;
+    }
+}
+
+function orderGivePriceKey(util, data){
+    try {
+        return matchPriceKey(util, data['GET_AMOUNT'], data['GIVE_AMOUNT'],
+            data['GET_OWNERSHIP'], data['GIVE_OWNERSHIP']);
+    } catch(e){
+        return MATCH_PRICE_ZERO_KEY;
+    }
+}
+
 // The UPDATE half of createOrder's upsert. Its column list alone would carry the method
 // past the function limit, so the statement lives here, its text unchanged.
+
 const ORDER_UPDATE_SQL = `UPDATE
                         orders
                     SET
@@ -39,7 +100,8 @@ const ORDER_UPDATE_SQL = `UPDATE
                         block_list=?,
                         memo_id=?,
                         status_id=?,
-                        payout_legs=?
+                        payout_legs=?,
+                        match_price_key=?
                     WHERE
                         action_index=?`;
 
@@ -49,6 +111,42 @@ const ORDER_UPDATE_SQL = `UPDATE
 const ORDER_INTEGER_FIELDS = Object.freeze(['EXPIRATION', 'ALLOW_LIST', 'BLOCK_LIST']);
 
 module.exports = {
+
+    async backfillOrderMatchPriceKeys(batchSize=MATCH_PRICE_BACKFILL_BATCH){
+        let limit = Number(batchSize);
+        if(!Number.isSafeInteger(limit) || limit < 1 || limit > 1000)
+            throw new Error('invalid ORDER match price-key backfill batch size');
+        let total = 0;
+        while(true){
+            let rows = await this.doQuery(`SELECT
+                            action_index,
+                            give_amount,
+                            give_ownership,
+                            get_amount,
+                            get_ownership
+                        FROM orders
+                        WHERE match_price_key IS NULL
+                        ORDER BY action_index ASC
+                        LIMIT ?`, [limit]);
+            if(rows.length === 0) return total;
+            let keyed = rows.map(row => {
+                let key = orderMatchPriceKey(this.util, {
+                    GIVE_AMOUNT: row.give_amount,
+                    GIVE_OWNERSHIP: row.give_ownership,
+                    GET_AMOUNT: row.get_amount,
+                    GET_OWNERSHIP: row.get_ownership,
+                });
+                return [row.action_index, key];
+            });
+            let cases = keyed.map(() => 'WHEN ? THEN ?').join(' ');
+            let marks = keyed.map(() => '?').join(', ');
+            let args = keyed.flat().concat(keyed.map(pair => pair[0]));
+            await this.doQuery(`UPDATE orders
+                        SET match_price_key=CASE action_index ${cases} ELSE match_price_key END
+                        WHERE action_index IN (${marks}) AND match_price_key IS NULL`, args);
+            total += keyed.length;
+        }
+    },
 
     // Create/Update record in `orders` table
     async createOrder(data){
@@ -71,6 +169,7 @@ module.exports = {
         // Programmable policy: JSON [{to,bps}] royalty/fee split of the seller's proceeds (set as a
         // string by the handler from the create-side guard's payoutLegs; NULL = no split).
         let payout_legs    = (this.util.isNull(data['PAYOUT_LEGS'])) ? null : String(data['PAYOUT_LEGS']);
+        let match_price_key = orderMatchPriceKey(this.util, data);
         // Check if record already exists for this order
         let query  = `SELECT
                             action_index
@@ -86,11 +185,11 @@ module.exports = {
         if(exists){
             // UPDATE record
             query = ORDER_UPDATE_SQL;
-            args = [give_coin_id, give_tick_id, give_amount, give_ownership, get_coin_id, get_tick_id, get_amount, get_ownership, get_address_id, expiration, allow_list, block_list, memo_id, status_id, payout_legs, action_index];
+            args = [give_coin_id, give_tick_id, give_amount, give_ownership, get_coin_id, get_tick_id, get_amount, get_ownership, get_address_id, expiration, allow_list, block_list, memo_id, status_id, payout_legs, match_price_key, action_index];
         } else {
             // INSERT record
-            query = `INSERT INTO orders (give_coin_id, give_tick_id, give_amount, give_ownership, get_coin_id, get_tick_id, get_amount, get_ownership, get_address_id, expiration, allow_list, block_list, memo_id, status_id, payout_legs, action_index) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
-            args = [give_coin_id, give_tick_id, give_amount, give_ownership, get_coin_id, get_tick_id, get_amount, get_ownership, get_address_id, expiration, allow_list, block_list, memo_id, status_id, payout_legs, action_index];
+            query = `INSERT INTO orders (give_coin_id, give_tick_id, give_amount, give_ownership, get_coin_id, get_tick_id, get_amount, get_ownership, get_address_id, expiration, allow_list, block_list, memo_id, status_id, payout_legs, match_price_key, action_index) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+            args = [give_coin_id, give_tick_id, give_amount, give_ownership, get_coin_id, get_tick_id, get_amount, get_ownership, get_address_id, expiration, allow_list, block_list, memo_id, status_id, payout_legs, match_price_key, action_index];
         }
         results = await this.doQuery(query, args);
     },
@@ -250,3 +349,12 @@ module.exports = {
     },
 
 };
+
+// Keep pure key helpers available to the matching reader without installing them as
+// Database methods when orders/index.js merges this mixin with Object.assign.
+Object.defineProperties(module.exports, {
+    MATCH_PRICE_KEY_LENGTH: { value: MATCH_PRICE_KEY_LENGTH },
+    matchPriceKey: { value: matchPriceKey },
+    orderMatchPriceKey: { value: orderMatchPriceKey },
+    orderGivePriceKey: { value: orderGivePriceKey },
+});

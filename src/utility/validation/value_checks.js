@@ -43,6 +43,52 @@ function roundToStoredInteger(raw){
     return mathjs.bignumber(raw).toDecimalPlaces(0, mathjs.BigNumber.ROUND_HALF_UP);
 }
 
+// Whether an unsigned column refuses this Number although it rounds to 0 (errno 1264). A
+// Number without an exponent binds as a decimal literal, whose sign the server reads before
+// it rounds; the same digits bound as text store 0.
+function refusedNegativeFraction(value, min){
+    return typeof value === 'number' && value < 0 && value > -0.5 && min === '0' && !String(value).includes('e');
+}
+
+// The decimal parts the server reads: its own whitespace around a sign, digits and exponent.
+const SERVER_DECIMAL = /^[ \t\n\v\f\r]*[+-]?(\d*)(?:\.(\d*))?(?:e([+-]?)(\d+))?[ \t\n\v\f\r]*$/i;
+
+// The 64-bit accumulator the server fills with digits: the last value that takes one more
+// digit, and the largest final digit it takes there (2^64 - 1 is 18446744073709551615).
+const ACCUMULATOR_CUTOFF = 1844674407370955161n;
+const ACCUMULATOR_LAST_DIGIT = 5n;
+
+// Whether a strict session refuses this text in an integer column although the number it
+// names is in range (errno 1264, 1265 or 1366). The server gives up on an exponent more than
+// 20 places from the digits it kept, before it reads the rest, and strips ASCII whitespace
+// only. Every such exponent names a number that rounds to 0. A Number or a bigint binds as a
+// numeric literal, which the server evaluates, so only a string can be refused this way
+// (see refusedNegativeFraction for the one a Number can).
+function refusedDecimalSpelling(value){
+    if(typeof value !== 'string') return false;
+    let parts = SERVER_DECIMAL.exec(value);
+    if(parts === null) return DECIMAL_SPELLING.test(value.trim());
+    let [, whole, fraction = '', sign, exponent] = parts;
+    if(exponent === undefined) return false;
+    // The decimal places between the accumulator's last digit and the units digit.
+    let digits = whole + fraction, accumulator = 0n, kept = 0;
+    while(kept < digits.length){
+        let digit = BigInt(digits[kept]);
+        if(accumulator > ACCUMULATOR_CUTOFF || (accumulator === ACCUMULATOR_CUTOFF && digit > ACCUMULATOR_LAST_DIGIT)) break;
+        accumulator = accumulator * 10n + digit;
+        kept++;
+    }
+    // At the cutoff the server also consumes the digit that did not fit.
+    if(kept < digits.length && accumulator === ACCUMULATOR_CUTOFF) kept++;
+    let shift = whole.length - kept;
+    let read = 0;
+    for(let digit of exponent){
+        if((sign === '-' ? read - shift : read + shift) > 20) return true;
+        read = read * 10 + Number(digit);
+    }
+    return false;
+}
+
 // Installed onto Utility.prototype by ../utility.js, non-enumerable; each method runs with
 // `this` bound to the Utility instance, exactly as the class method it was.
 module.exports = {
@@ -121,7 +167,8 @@ module.exports = {
     // before still binds the identical value and stores the identical integer. A decimal
     // spelling outside the range becomes the nearest bound, the integer a permissive
     // session stores for it. A prefixed literal stores the integer JavaScript read it as,
-    // bounded the same way. Anything else returns null and the caller picks its own
+    // bounded the same way, and a decimal spelling the server refuses for a number in range
+    // stores that number. Anything else returns null and the caller picks its own
     // placeholder. null, undefined and '' pass through unchanged.
     //
     // Only for columns that enter no block-hash or state-hash preimage: the caller owns
@@ -140,6 +187,8 @@ module.exports = {
         if(!rounded.isFinite()) return rounded.isNegative() ? min : max;
         if(rounded.lt(mathjs.bignumber(min))) return min;
         if(rounded.gt(mathjs.bignumber(max))) return max;
+        if(refusedDecimalSpelling(value)) return rounded.isZero() ? '0' : rounded.toFixed();
+        if(refusedNegativeFraction(value, min)) return '0';
         return value;
     },
 
@@ -152,14 +201,15 @@ module.exports = {
         return this.fitIntegerColumn(value, min, max) === value;
     },
 
-    // Whether storage normalization leaves this integer wire value as a hexadecimal, binary
-    // or octal literal: the one spelling isNumeric and isInteger accept that a strict session
-    // refuses in an integer column (errno 1265). normalizeDataValues nulls a literal past
+    // Whether storage normalization leaves this integer wire value in a spelling isNumeric
+    // and isInteger accept and a strict session refuses in an integer column (errno 1264,
+    // 1265 or 1366): a hexadecimal, binary or octal literal, or a decimal the server gives up
+    // on (see refusedDecimalSpelling). normalizeDataValues nulls a literal past
     // `max` (a decimal string, config['INTEGER_FIELDS']), and that NULL stores, so such a
     // literal answers false.
     keepsPrefixedSpelling(value, max){
         if(this.isNull(value)) return false;
-        if(!PREFIXED_SPELLING.test(String(value).trim())) return false;
+        if(!PREFIXED_SPELLING.test(String(value).trim()) && !refusedDecimalSpelling(value)) return false;
         return !this.exceedsUnsignedColumn(value, max);
     },
 
@@ -177,9 +227,16 @@ module.exports = {
         }
     },
 
+    // Whether a numeric wire amount is longer than its VARCHAR(250) column. The server cuts
+    // excess trailing spaces, and normalization stores non-numeric text as NULL.
+    exceedsAmountColumn(value){
+        return !this.isNull(value) && this.isNumeric(value) &&
+               Array.from(String(value).replace(/ +$/, '')).length > 250;
+    },
+
     // Whether a numeric wire value needs the target NOT NULL column's zero placeholder:
     // empty, non-numeric or longer than an amount VARCHAR(250), or, for an integer field,
-    // refused by the existing unsigned normalizer or by the database's base-prefix rules.
+    // refused by the existing unsigned normalizer or by the database's spelling rules.
     storesAsNull(value, max){
         if(this.isNull(value) || !this.isNumeric(value))
             return true;
@@ -192,6 +249,7 @@ module.exports = {
         // MariaDB does not accept JavaScript's hexadecimal, binary or octal prefixes
         // when the driver binds them as strings to an integer column.
         if(/^[-+]?0[xbo]/i.test(raw)) return true;
+        if(refusedDecimalSpelling(value)) return true;
         return this.exceedsUnsignedColumn(value, max);
     },
 

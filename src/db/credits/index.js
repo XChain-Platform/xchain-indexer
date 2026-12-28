@@ -68,20 +68,52 @@ module.exports = {
     // during forward processing, so a strictly-higher MAX means a new input row landed; an
     // unchanged tuple proves no input changed and the tally is byte-identical. action_index (not
     // block_index) is used so the fingerprint moves even for multiple input rows within one block.
-    async getPollTallyInputWatermark(pollIndex, tick_id){
-        // The vote probes use poll_action and tick_action; the ledger probes use their
-        // (tick_id, action_index, amount) covering indexes. A UNION would materialize history.
+    // Each lookup uses the end of its covering index. Keep these as ordered LIMIT probes: joining
+    // and grouping the ledger tables here would materialize each token's full history every block.
+    async getPollTallyInputWatermarks(polls){
+        polls = (polls || []).map(p => ({ pollIndex: p.action_index, tickId: p.tick_id }));
+        if(!polls.length) return new Map();
+        const inputJson = JSON.stringify(polls.map(p => ({
+            poll_index: String(p.pollIndex), tick_id: String(p.tickId),
+        })));
         let rows = await this.doQuery(
-            `SELECT
-                (SELECT COALESCE(MAX(action_index),0) FROM votes WHERE poll_index=?)            AS v,
-                (SELECT COALESCE(MAX(action_index),0) FROM vote_delegations WHERE tick_id=?)     AS d,
-                GREATEST(
-                    (SELECT COALESCE(MAX(action_index),0) FROM credits WHERE tick_id=?),
-                    (SELECT COALESCE(MAX(action_index),0) FROM debits  WHERE tick_id=?)
-                )                                                                                 AS l`,
-            [pollIndex, tick_id, tick_id, tick_id]);
-        let r = (rows && rows[0]) ? rows[0] : {};
-        return String(r.v || 0) + ':' + String(r.d || 0) + ':' + String(r.l || 0);
+            `WITH poll_inputs AS (
+                SELECT poll_index, tick_id FROM JSON_TABLE(?, '$[*]' COLUMNS(
+                    poll_index BIGINT UNSIGNED PATH '$.poll_index',
+                    tick_id BIGINT UNSIGNED PATH '$.tick_id'
+                )) AS input_rows
+            ), tick_inputs AS (
+                SELECT DISTINCT tick_id FROM poll_inputs
+            ), tick_max AS (
+                SELECT i.tick_id,
+                       COALESCE((SELECT d.action_index FROM vote_delegations d FORCE INDEX (tick_action)
+                                  WHERE d.tick_id = i.tick_id
+                                  ORDER BY d.action_index DESC LIMIT 1), 0) AS d,
+                       COALESCE((SELECT c.action_index FROM credits c FORCE INDEX (credits_tick_action_amount)
+                                  WHERE c.tick_id = i.tick_id
+                                  ORDER BY c.action_index DESC LIMIT 1), 0) AS c,
+                       COALESCE((SELECT x.action_index FROM debits x FORCE INDEX (debits_tick_action_amount)
+                                  WHERE x.tick_id = i.tick_id
+                                  ORDER BY x.action_index DESC LIMIT 1), 0) AS x
+                  FROM tick_inputs i
+            )
+             SELECT p.poll_index, p.tick_id,
+                    COALESCE((SELECT v.action_index FROM votes v FORCE INDEX (poll_action)
+                               WHERE v.poll_index = p.poll_index
+                               ORDER BY v.action_index DESC LIMIT 1), 0) AS v,
+                    t.d,
+                    GREATEST(t.c, t.x) AS l
+               FROM poll_inputs p
+               INNER JOIN tick_max t ON t.tick_id = p.tick_id`, [inputJson]);
+        return new Map(rows.map(r => [String(r.poll_index),
+            String(r.v || 0) + ':' + String(r.d || 0) + ':' + String(r.l || 0)]));
+    },
+
+    async getPollTallyInputWatermark(pollIndex, tick_id){
+        const watermarks = await this.getPollTallyInputWatermarks([
+            { action_index: pollIndex, tick_id },
+        ]);
+        return watermarks.get(String(pollIndex)) || '0:0:0';
     },
 
     // Get token supply from credits/debits table (credits - debits + escrows = supply)
@@ -248,11 +280,11 @@ module.exports = {
     // balance*blocks_held, summed and divided by the window length. All mathjs
     // fixed-precision; same-block events have zero-length segments so intra-block
     // ordering never affects the result (deterministic). Returns {address: avg}.
-    async getTimeWeightedBalances(tick, startBlock, endBlock){
+    async getTimeWeightedBalances(tick, startBlock, endBlock, startBal=null){
         startBlock = Number(startBlock);
         endBlock   = Number(endBlock);
         let windowLen = endBlock - startBlock;
-        let startBal  = await this.getHolders(tick, startBlock, null);
+        if(startBal === null) startBal = await this.getHolders(tick, startBlock, null);
         let tick_id   = await this.createTicker(tick);
         // Signed balance-change events in (startBlock, endBlock], oldest first.
         let rows = await this.doQuery(

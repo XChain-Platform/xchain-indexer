@@ -50,7 +50,7 @@ function assertSqlColumnsExist(sql){
     }
 }
 
-async function runCheck({ active = true, sourceId = 17, rows = [] } = {}){
+async function runCheck({ active = true, sourceId = 17, rows = [], hash = 'hash' } = {}){
     const indexerDb = {
         getAddressId: sinon.stub().resolves(sourceId),
         doQuery: sinon.stub().resolves(rows),
@@ -64,7 +64,7 @@ async function runCheck({ active = true, sourceId = 17, rows = [] } = {}){
     const result = await obtainCode({
         config: { NETWORK: 'regtest', COIN: 'BTC' }, indexerDb, chunkStore,
     }, {
-        SOURCE: 'source', BLOCK_INDEX: 11, ACTION_INDEX: 29, CODE_HASH_PARAM: 'hash',
+        SOURCE: 'source', BLOCK_INDEX: 11, ACTION_INDEX: 29, CODE_HASH_PARAM: hash,
     }, true, null);
     return { result, indexerDb, chunkStore };
 }
@@ -82,6 +82,12 @@ describe('DEPLOY chunk-group consumption SQL schema @regression @tier1', functio
         const run = await runCheck({ sourceId: null });
         sinon.assert.calledOnce(run.indexerDb.getAddressId);
         sinon.assert.notCalled(run.indexerDb.doQuery);
+    });
+
+    it('skips the lookup for a hash its column cannot hold', async function () {
+        const run = await runCheck({ hash: 'a'.repeat(63) + '\u{1F600}' });
+        sinon.assert.notCalled(run.indexerDb.doQuery);
+        sinon.assert.calledOnce(run.chunkStore.assembleCode);
     });
 
     it('reports a consumed group from a matching execution row', async function () {

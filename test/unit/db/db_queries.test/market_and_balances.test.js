@@ -210,6 +210,16 @@ describe('Database token escrow methods @regression @tier1', function () {
         assert.match(sql, /UPDATE tokens/i);
         assert.match(sql, /NULL/);
     });
+
+    it('clearTokenEscrow binds the expected holder when one is supplied', async function () {
+        const db   = makeDb();
+        const stub = sinon.stub(db, 'doQuery');
+        stub.onCall(0).resolves([{ id: 3 }]);
+        stub.onCall(1).resolves({ affectedRows: 0 });
+        await db.clearTokenEscrow('PEPE', 55);
+        assert.match(stub.getCall(1).args[0], /escrow_action_index=\?/);
+        assert.deepStrictEqual(stub.getCall(1).args[1], [3, 55]);
+    });
 });
 
 // ---------------------------------------------------------------------------
@@ -303,6 +313,18 @@ describe('Database.getAddressEscrows() @regression @tier1', function () {
         assert.deepStrictEqual(escrows, []);
         // 3 queries: orders, swaps, dispensers
         assert.strictEqual(dq.callCount, 3);
+    });
+
+    it('sweep scan excludes completed orders with residual escrow', async function () {
+        const db = makeDb();
+        sinon.stub(db, 'createAddress').resolves(1);
+        const dq = sinon.stub(db, 'doQuery').resolves([]);
+
+        await db.getAddressEscrows('addr1');
+
+        const orderSql = dq.firstCall.args[0];
+        assert.ok(orderSql.includes("s2.status='open'"));
+        assert.ok(!orderSql.includes("s2.status='complete'"));
     });
 
     it('collects order and swap escrows', async function () {

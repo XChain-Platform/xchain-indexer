@@ -14,7 +14,7 @@
  **********************************************************************
  *
  * Print the EXPLAIN plan and per-query wall time of the per-block expiry scans
- * (getExpiredItems and findCancelledDispensers) against the indexer DB named by the
+ * (getExpiredItems, getExpiredCoinpayObligations and findCancelledDispensers) against the indexer DB named by the
  * INDEXER_DB_* settings, plus whether the cancelled-dispenser latest-status probe reads
  * the dispenser_action_action index. Read-only: every statement goes through
  * src/db/probes/expiry_scan.js, which refuses anything but a SELECT, and this script

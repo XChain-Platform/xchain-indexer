@@ -345,7 +345,7 @@ describe('ATTEST v0 request rows bind only what their columns store @regression 
         await handler.parse(v0Params({ redundancy: '300', deadline: '-999' }), data, null);
         assert.strictEqual(data.STATUS, 'invalid: ATTEST v0 must originate from VM emission');
         assert.strictEqual(data.REQUEST_STATUS, 'rejected');
-        assert.ok(indexer.indexerDb.createAttestationRequest.calledOnce);
+        sinon.assert.notCalled(indexer.indexerDb.createAttestationRequest);
     });
 });
 

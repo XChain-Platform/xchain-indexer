@@ -33,6 +33,17 @@ const { CROSS_SETTLE_MAX_PER_BLOCK,
 const gateRegistry = require('../consensus/gate_registry');
 const SETTLEMENT_BOUNDS_KEY = 'settlement_bounds_activation.SETTLEMENT_BOUNDS_ACTIVATION';
 const ORDER_EXPIRY_CAP_KEY = 'order_expiry_cap_activation.ORDER_EXPIRY_CAP_ACTIVATION';
+const SLOT_BOUND_GATE =
+    'contract_delegation_slot_bound_activation.CONTRACT_DELEGATION_SLOT_BOUND_ACTIVATION';
+
+function activationHeight(config, key){
+    let table = gateRegistry.get(key);
+    let network = config['NETWORK'];
+    let coinKey = String(config['COIN']) + ':' + network;
+    if(Object.prototype.hasOwnProperty.call(table, coinKey)) return Number(table[coinKey]);
+    return Object.prototype.hasOwnProperty.call(table, network)
+        ? Number(table[network]) : Number.NaN;
+}
 
 // Installed onto Utility.prototype by ../utility.js, non-enumerable; each method runs with
 // `this` bound to the Utility instance, exactly as the class method it was.
@@ -79,6 +90,15 @@ module.exports = {
     async processContractDelegationMaterializations(actions, db, block_index){
         if(!(await actions.protocolChanges.isEnabled('CONTRACT_DELEGATION_MATERIALIZE', block_index)))
             return [];
+        let block = Number(block_index);
+        if(block === activationHeight(this.config, SLOT_BOUND_GATE)){
+            let staking = this.config['STAKING'];
+            let delay = Number(staking && staking['ACTIVATION_DELAY_BLOCKS']
+                ? staking['ACTIVATION_DELAY_BLOCKS'] : this.config['ACTIVATION_DELAY_BLOCKS']);
+            let validId = await db.getStatusId('valid');
+            if(validId !== null)
+                await db.collapseContractDelegationSlots(validId, block, block + delay);
+        }
         let rotateInWindow = await actions.protocolChanges.isEnabled('DELEGATION_ROTATE_IN_WINDOW', block_index);
         return await db.materializeContractDelegations(block_index, undefined, rotateInWindow);
     },

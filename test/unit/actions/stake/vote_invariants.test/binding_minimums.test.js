@@ -95,6 +95,22 @@ describe('Vote invariants (escrow conservation + callback metering) @regression 
 });
 
 describe('Vote invariants (escrow conservation + callback metering) @regression @tier1', function () {
+    afterEach(restoreStubs);
+
+    describe('contract-work asynchronous admission', function () {
+        it('refuses a new callback-bearing poll when the contract-work rule is active', async function () {
+            ({ indexer, actionsCtx, handler } = freshVote({ contractWorkActive: true }));
+            stubCreate();
+            const data = await runCreate(createParams({ quorum: '0.1', minVoters: '3' }));
+            assert.strictEqual(data.STATUS,
+                'invalid: CALLBACK_CONTRACT (contract callbacks disabled)');
+            assert.ok(indexer.indexerDb.getContract.notCalled,
+                'the closed path is refused before probing or reserving callback work');
+        });
+    });
+});
+
+describe('Vote invariants (escrow conservation + callback metering) @regression @tier1', function () {
     beforeEach(freshHandler);
     afterEach(restoreStubs);
 

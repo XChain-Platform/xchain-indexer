@@ -18,7 +18,7 @@ const PLACES = 18;
 const SCALE = 10n ** 18n;
 const DECIMAL = /^([+-]?)(\d+)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/;
 
-function scaled(value){
+function scaled(value, quantize){
     if(typeof value === 'bigint') return value * SCALE;
     const source = String(value);
     const match = DECIMAL.exec(source);
@@ -37,8 +37,9 @@ function scaled(value){
         const places = -shift;
         if(places > 100000n) throw new RangeError('Decimal exponent is too small');
         const divisor = 10n ** places;
-        if(digits % divisor !== 0n) throw new RangeError('Decimal has more than 18 places');
-        digits /= divisor;
+        const remainder = digits % divisor;
+        if(remainder !== 0n && !quantize) throw new RangeError('Decimal has more than 18 places');
+        digits = digits / divisor + (quantize && remainder * 2n >= divisor ? 1n : 0n);
     }
     return sign * digits;
 }
@@ -54,6 +55,10 @@ function format(value){
 
 function toFixed18(value){
     return format(scaled(value));
+}
+
+function quantize18(value){
+    return format(scaled(value, true));
 }
 
 function add(left, right){
@@ -73,4 +78,4 @@ function isPositive(value){
     return scaled(value) > 0n;
 }
 
-module.exports = { toFixed18, add, sub, cmp, isPositive };
+module.exports = { toFixed18, quantize18, add, sub, cmp, isPositive };

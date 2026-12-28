@@ -25,3 +25,4 @@ CREATE INDEX address_id   ON debits (address_id);
 CREATE INDEX tick_id      ON debits (tick_id);
 CREATE INDEX debits_tick_action_amount ON debits (tick_id, action_index, amount);
 CREATE INDEX debits_address_tick_amount ON debits (address_id, tick_id, amount);
+CREATE INDEX debits_address_action_tick ON debits (address_id, action_index, tick_id);

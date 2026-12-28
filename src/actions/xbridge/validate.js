@@ -28,6 +28,7 @@
 
 // The two bridge flag days are registry rows read by literal key (W5).
 const gateRegistry = require('../../consensus/gate_registry');
+const { crossChainTransfersClosed } = require('../../consensus/cross_chain/transfers_closed.js');
 const XCHAIN_BRIDGE_KEY = 'xchain_bridge_activation.XCHAIN_BRIDGE_ACTIVATION';
 const TOKEN_BRIDGE_KEY  = 'token_bridge_activation.TOKEN_BRIDGE_ACTIVATION';
 const BRIDGE_TICK_HARDENING_KEY =
@@ -101,6 +102,10 @@ function validateFormat(data, ctx){
         : gateRegistry.activeAt(XCHAIN_BRIDGE_KEY, ctx.network, ctx.coin, ctx.blockIndex, null);
     if(!active)
         return { valid: false, verdict: VERDICTS.BEFORE_ACTIVATION };
+
+    if((format === 0 || format === 3) &&
+       crossChainTransfersClosed({ NETWORK: ctx.network, COIN: ctx.coin }, ctx.blockIndex))
+        return { valid: false, verdict: VERDICTS.NEW_TRANSFERS_CLOSED };
 
     // A BROADCAST of a mirror-injected version. IS_SYNTHETIC is stamped only by the
     // indexer's own injection passes, never by a decoded transaction, so this is the

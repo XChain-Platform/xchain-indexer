@@ -29,6 +29,9 @@
 const Genesis = require('../../chain/genesis.js');
 const { SETTLE_REASON, BRIDGE_TX_PREFIX, isNull } = require('./reasons.js');
 const { resolveTransferOrigin } = require('../bridge_checkpoint_check/origin.js');
+const gateRegistry = require('../gate_registry');
+
+const ESCROW_SCOPE_KEY = 'bridge_escrow_release_scope_activation.BRIDGE_ESCROW_RELEASE_SCOPE_ACTIVATION';
 
 async function injectBridgedToken(ctx, params){
     const genesis = new Genesis(ctx.actions, ctx.indexerDb, ctx.config, ctx.util);
@@ -103,13 +106,16 @@ async function buildOutLegEffects(deps, row, ctx, f, amount, addresses){
     const escrow = addresses['BRIDGE_' + f.srcChain];
     if(isNull(escrow))
         return { reason: SETTLE_REASON.ESCROW_MISSING };
-    const info = await db.getTokenInfo(localTick, ctx.blockIndex);
+    const info = await db.getTokenInfo(localTick, ctx.blockIndex, undefined, { supply: false });
     if(!info)
         return { reason: SETTLE_REASON.TOKEN_ROW };
     // An escrow that would go NEGATIVE is a protocol violation, not a user error: apply
     // nothing and log exactly one line naming the transfer. A remote checkpoint can add
     // nothing here, because the local ledger IS the authority on a local balance.
-    const balances = await db.getAddressBalances(escrow, null, ctx.blockIndex);
+    const scoped = gateRegistry.activeAt(ESCROW_SCOPE_KEY, ctx.network, ctx.coin, ctx.blockIndex, null);
+    const balances = scoped
+        ? await db.getAddressBalancesAtActionBlock(escrow, null, ctx.blockIndex)
+        : await db.getAddressBalances(escrow, null, ctx.blockIndex);
     if(!ctx.util.hasBalance(balances, info['TICK_ID'], amount)){
         warnOnce('XBRIDGE', f.id, SETTLE_REASON.ESCROW_SHORT,
                   SETTLE_REASON.ESCROW_SHORT + ' at ' + escrow + ' : skipping');

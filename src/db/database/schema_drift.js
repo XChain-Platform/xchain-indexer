@@ -30,6 +30,7 @@ const fs      = require('fs');
 const path    = require('path');
 const { getLogger } = require('../../observability/index.js');
 const { tableNameOf } = require('./schema/table_files.js');
+const { deferManualObject } = require('./schema/manual_migration_objects.js');
 // Module-level state and pure helpers that the split keeps in one place, so the class
 // and every mixin read the same instance of each.
 const { recordShapeDrift } = require('../shared.js');
@@ -38,13 +39,12 @@ const { recordShapeDrift } = require('../shared.js');
 // the source definition, at the position the source gives it.
 async function addMissingColumn(db, table, expected, i, liveByName, shapeDrift){
     const exp = expected[i];
-    // BLIND SPOT, stated so migration prose stops assuming otherwise: this
-    // branch also swallows AUTO_INCREMENT / PRIMARY KEY columns, because
-    // parseExpectedColumns reads both as NOT NULL with no DEFAULT. Such an add
-    // is actually safe (the engine backfills the sequence), but the parsed
-    // shape cannot express that, so the reconciler is NOT a convergence path
-    // for a surrogate key - only a dated migration is. A migration that adds
-    // one must never be squashed or baselined as "the reconciler already did
+    if(deferManualObject(shapeDrift, table, 'columns', exp.name,
+        table + '.' + exp.name + ': column')) return;
+    // BLIND SPOT: AUTO_INCREMENT / PRIMARY KEY columns parse as NOT NULL with no
+    // DEFAULT. Adding one is safe, but the parsed shape cannot express that, so
+    // only a dated migration may converge a missing surrogate key. Such a migration
+    // must never be squashed or baselined as "the reconciler already did
     // it" (attest_validator_stats.id, 2026-08-19). Pinned by
     // test/unit/migration/schema_drift_column_order.test.js.
     if(exp.notNull && !exp.hasDefault){
@@ -69,7 +69,6 @@ async function addMissingColumn(db, table, expected, i, liveByName, shapeDrift){
     await db.query('ALTER TABLE `' + table + '` ADD COLUMN ' + exp.definition + placement);
     liveByName.set(exp.name.toLowerCase(), { COLUMN_NAME: exp.name, IS_NULLABLE: exp.notNull ? 'NO' : 'YES', COLUMN_TYPE: '', COLUMN_KEY: '', EXTRA: '' });
 }
-
 // alterTableForDrift, a column live as NOT NULL that the source declares nullable: relaxed
 // only when the bare MODIFY that does it would lose nothing.
 async function relaxNullability(db, table, exp, cur, shapeDrift){
@@ -111,7 +110,6 @@ async function relaxNullability(db, table, exp, cur, shapeDrift){
         await db.query('ALTER TABLE `' + table + '` MODIFY `' + exp.name + '` ' + cur.COLUMN_TYPE + collate + ' NULL');
     }
 }
-
 // Name the declared live columns outside the longest run that follows source order (undeclared
 // ones ignored); on a tie the run ending earliest live is kept, so a tail block is the one named.
 function outOfOrderColumns(expected, live){
@@ -132,7 +130,6 @@ function outOfOrderColumns(expected, live){
     // Name the misplaced columns with the source's spelling, in live order.
     return declared.filter((r, i) => !kept.has(i)).map(r => expected[r].name);
 }
-
 module.exports = {
 
     // Parse a CREATE TABLE statement to extract expected column nullability.

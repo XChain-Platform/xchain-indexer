@@ -16,7 +16,18 @@ process.env.INDEXER_COIN = 'BTC';
 process.env.INDEXER_NETWORK = 'regtest';
 
 const assert = require('assert');
+const sinon = require('sinon');
 const { VALID_PUBKEY, SOURCE, delegateData, useDelegateHarness } = require('./helpers/delegate_harness.js');
+const { stubActiveAt } = require('../../../../helpers/gate_modules.js');
+const SLOT_BOUND_GATE =
+    'contract_delegation_slot_bound_activation.CONTRACT_DELEGATION_SLOT_BOUND_ACTIVATION';
+const PRIOR_ACTION = 77;
+
+// The slot's newest earlier delegation reads back still open; every other lookup finds a row.
+function openPriorRow(sql) {
+    return /ORDER BY activation_block DESC, action_index DESC LIMIT 1/.test(sql)
+        ? [{ action_index: PRIOR_ACTION, deactivation_block: null }] : [{ 1: 1 }];
+}
 
 // The harness under test. useDelegateHarness rebuilds it before every test and
 // restores sinon after it; bind copies it into the names the tests read.
@@ -102,6 +113,34 @@ describe('Delegate (DELEGATE) @regression @tier2', function () {
             await handler.parse(['1', VALID_PUBKEY, '5', 'TEST'], data, null);
             assert.strictEqual(data['STATUS'], 'valid');
             assert.ok(indexer.indexerDb.createContractDelegation.calledOnce);
+        });
+
+        it('retires the prior slot delegation at the replacement activation height', async function () {
+            indexer.indexerDb.getAddressId.resolves(1);
+            indexer.indexerDb.getTickerId.resolves(2);
+            indexer.indexerDb.doQuery.callsFake(async sql => openPriorRow(sql));
+            const data = v1Data();
+
+            await handler.parse(['1', VALID_PUBKEY, '5', 'TEST'], data, null);
+
+            const update = indexer.indexerDb.doQuery.getCalls()
+                .find(call => /UPDATE contract_delegations SET deactivation_block/.test(call.args[0]));
+            assert.ok(update, 'the prior live row is retired');
+            assert.deepStrictEqual(update.args[1], [data.ACTIVATION_BLOCK, PRIOR_ACTION]);
+            assert.ok(update.callId < indexer.indexerDb.createContractDelegation.firstCall.callId,
+                'the prior row is capped before the replacement is inserted');
+        });
+
+        it('keeps replacement retirement byte-identical below the slot-bound gate', async function () {
+            stubActiveAt(sinon, SLOT_BOUND_GATE, false);
+            indexer.indexerDb.getAddressId.resolves(1);
+            indexer.indexerDb.getTickerId.resolves(2);
+            indexer.indexerDb.doQuery.callsFake(async sql => openPriorRow(sql));
+
+            await handler.parse(['1', VALID_PUBKEY, '5', 'TEST'], v1Data(), null);
+
+            assert.ok(!indexer.indexerDb.doQuery.getCalls()
+                .some(call => /UPDATE contract_delegations SET deactivation_block/.test(call.args[0])));
         });
 
         it('stake-existence check requires a fully-active stake, not a mid-unstake slot', async function () {

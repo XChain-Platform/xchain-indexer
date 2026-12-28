@@ -20,6 +20,17 @@
  *
  ********************************************************************/
 
+const { checkedDecimals } = require('./decimal_value');
+
+const U64_MAX = '18446744073709551615';
+
+// The list index to bind. parseInt reads only the leading digits of an exponent spelling;
+// such a spelling binds the index it names, the one the issues row already stored.
+function listIndex(util, value){
+    let index = parseInt(value);
+    return util.storesInIntegerColumn(index, '0', U64_MAX) ? index : util.fitIntegerColumn(value, '0', U64_MAX);
+}
+
 module.exports = {
 
     // Create/Update record in `tokens` table
@@ -64,9 +75,9 @@ const tokenRecord = {
         let mint_start_block   = (!db.util.isNull(data['MINT_START_BLOCK']) &&     db.util.isNumeric(data['MINT_START_BLOCK'])) ? data['MINT_START_BLOCK'] : 0;
         let mint_stop_block    = (!db.util.isNull(data['MINT_STOP_BLOCK']) &&      db.util.isNumeric(data['MINT_STOP_BLOCK'])) ? data['MINT_STOP_BLOCK'] : 0;
         let callback_amount    = (!db.util.isNull(data['CALLBACK_AMOUNT']) &&      db.util.isNumeric(data['CALLBACK_AMOUNT'])) ? data['CALLBACK_AMOUNT'] : 0;
-        let allow_list         = (!db.util.isNull(data['ALLOW_LIST']) &&           db.util.isNumeric(data['ALLOW_LIST'])) ? parseInt(data['ALLOW_LIST']) : null;
-        let block_list         = (!db.util.isNull(data['BLOCK_LIST']) &&           db.util.isNumeric(data['BLOCK_LIST'])) ? parseInt(data['BLOCK_LIST']) : null;
-        let decimals           = (!db.util.isNull(data['DECIMALS']) &&             db.util.isNumeric(data['DECIMALS'])) ? parseInt(data['DECIMALS']) : 0;
+        let allow_list         = (!db.util.isNull(data['ALLOW_LIST']) &&           db.util.isNumeric(data['ALLOW_LIST'])) ? listIndex(db.util, data['ALLOW_LIST']) : null;
+        let block_list         = (!db.util.isNull(data['BLOCK_LIST']) &&           db.util.isNumeric(data['BLOCK_LIST'])) ? listIndex(db.util, data['BLOCK_LIST']) : null;
+        let decimals           = checkedDecimals(db, data);
         // Token-bridge opt-in, PARSED state (the issues row above keeps the raw wire text).
         // The '-' sentinel is the wire spelling of "no destination chains" and lands here as
         // NULL, so this column always reads as the effective destination list: empty means

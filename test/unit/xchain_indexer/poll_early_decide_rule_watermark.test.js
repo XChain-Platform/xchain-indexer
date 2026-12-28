@@ -61,8 +61,8 @@ function makeNode(network) {
     sinon.stub(db, 'getActiveDelegations').resolves({});
     sinon.stub(db, 'getLatestBlockIndex').resolves(ARM_HEIGHT);
     // The ballot rows, and an input-row watermark that never moves near the height.
-    sinon.stub(db, 'doQuery').callsFake(async (sql) => /COALESCE\(MAX/.test(sql)
-        ? [{ v: 5, d: 0, l: 9 }]
+    sinon.stub(db, 'doQuery').callsFake(async (sql) => /WITH poll_inputs/.test(sql)
+        ? [{ poll_index: 42, tick_id: 7, v: 5, d: 0, l: 9 }]
         : ['0', '1', '2'].map((c) => ({ address: 'alice', choice: Number(c), share: '1' })));
     const actions = { processAction: sinon.stub().resolves(), actionVote: { processDueCallbacks: sinon.stub().resolves() } };
     // The poll stays armed until this node's own early-decide finalizes it.

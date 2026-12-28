@@ -20,18 +20,18 @@
  *
  ********************************************************************/
 
-const { fitColumnText } = require('../column_text.js');
+const { fitRefusedText } = require('../column_text.js');
 
 // The issues columns (VARCHAR, utf8mb4) a refused ISSUE fills with a wire value no rule
 // bounded. A refused row is never read back (every issues reader selects valid rows), so
 // its value is clipped to the column; a valid row's values are bounded by the handler.
 const REFUSED_TEXT_WIDTHS = Object.freeze({
-    decimals: 2, callback_block: 15, mint_start_block: 15, mint_stop_block: 15,
+    description: 250, decimals: 2, callback_block: 15, mint_start_block: 15, mint_stop_block: 15,
     bridge_chains: 250, min_depth: 15, lock_bridge: 1
 });
 
 function fitRefused(status, column, value){
-    return (status === 'valid') ? value : fitColumnText(value, REFUSED_TEXT_WIDTHS[column], false);
+    return fitRefusedText(status, value, REFUSED_TEXT_WIDTHS[column]);
 }
 
 // issues.allow_list and block_list are BIGINT UNSIGNED, and a refused ISSUE binds them as
@@ -72,7 +72,7 @@ const issueRecord = {
     async fields(db, data){
         data                   = db.fitRefusedIntegerFields(db.normalizeDataValues(data), ISSUE_INTEGER_FIELDS);
         let action_index       = data['ACTION_INDEX'];
-        let description        = data['DESCRIPTION'];
+        let description        = fitRefused(data['STATUS'], 'description', data['DESCRIPTION']);
         let max_supply         = data['MAX_SUPPLY'];
         let max_mint           = data['MAX_MINT'];
         let mint_supply        = data['MINT_SUPPLY'];

@@ -24,6 +24,7 @@
 'use strict';
 
 const gateRegistry = require('../../consensus/gate_registry');
+const ownershipEscrow = require('../../consensus/ownership_escrow_gate.js');
 const tallyScaleActivation = require('./dispense_payment_tally_scale_gate.js');
 const { readAddressList } = require('../../db/database/tick_list_policy/address_list.js');
 
@@ -40,7 +41,11 @@ module.exports = {
             let error = false;
 
             // Get full dispenser info including GIVE_REMAINING
-            let dispenser = await this.indexerDb.getDispenserInfo(this.config['COIN'], action_index, data['BLOCK_TIME'], data['BLOCK_INDEX']);
+            let dispenser = ctx.dispenserPage
+                ? ctx.dispenserPage.get(Number(action_index)) : null;
+            if(!dispenser)
+                dispenser = await this.indexerDb.getDispenserInfo(
+                    this.config['COIN'], action_index, data['BLOCK_TIME'], data['BLOCK_INDEX']);
 
             // Unknown dispenser: no dispenserInfo entry exists to settle against, so
             // skip this action_index entirely rather than pushing a dispense record
@@ -213,12 +218,26 @@ module.exports = {
         if(!error){
 
                 // Get information on the tokens involved in the dispense
-                let getTokenInfo  = await this.indexerDb.getTokenInfo(dispenser['GET_TICK'],  data['BLOCK_INDEX'], data['ACTION_INDEX']);
-                let giveTokenInfo = await this.indexerDb.getTokenInfo(dispenser['GIVE_TICK'], data['BLOCK_INDEX'], data['ACTION_INDEX']);
+                let loadToken = typeof this.getDispenseTokenInfo === 'function'
+                    ? tick => this.getDispenseTokenInfo(ctx, tick)
+                    : tick => this.indexerDb.getTokenInfo(
+                        tick, data['BLOCK_INDEX'], data['ACTION_INDEX'], { supply: false });
+                let getTokenInfo  = await loadToken(dispenser['GET_TICK']);
+                let giveTokenInfo = await loadToken(dispenser['GIVE_TICK']);
+
+                if(!await ownershipEscrow.canSettleOffer(this.indexerDb, this.config, data,
+                    dispenser, giveTokenInfo)) error = 'invalid: ownership escrow holder';
 
                 // Share one address-id cache across this dispenser's six lists
-                const addressIds = new Map();
-                const readList = (list) => readAddressList(this.indexerDb, list, data['BLOCK_INDEX'], this.config, addressIds);
+                let addressLists = ctx.addressLists || new Map();
+                let addressIds = ctx.addressIds || new Map();
+                const readList = (list) => {
+                    let key = String(list);
+                    if(!addressLists.has(key))
+                        addressLists.set(key, readAddressList(
+                            this.indexerDb, list, data['BLOCK_INDEX'], this.config, addressIds));
+                    return addressLists.get(key);
+                };
                 // List of addresses allowed or blocked from holding GET_TICK
                 let getTokenAllowList = (getTokenInfo && !this.util.isNull(getTokenInfo['ALLOW_LIST'])) ? await readList(getTokenInfo['ALLOW_LIST']) : [];
                 let getTokenBlockList = (getTokenInfo && !this.util.isNull(getTokenInfo['BLOCK_LIST'])) ? await readList(getTokenInfo['BLOCK_LIST']) : [];
@@ -237,6 +256,14 @@ module.exports = {
         }
 
         row.error = error;
+    },
+
+    async getDispenseTokenInfo(ctx, tick){
+        let key = String(tick);
+        if(!ctx.tokenInfo.has(key))
+            ctx.tokenInfo.set(key, this.indexerDb.getTokenInfo(
+                tick, ctx.data['BLOCK_INDEX'], ctx.data['ACTION_INDEX'], { supply: false }));
+        return await ctx.tokenInfo.get(key);
     },
 
     // The allow/block-list and escrow checks, with the lists the caller resolved.

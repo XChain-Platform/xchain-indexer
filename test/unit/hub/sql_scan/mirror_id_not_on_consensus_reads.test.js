@@ -38,6 +38,8 @@ const INDIRECT_SITES = [
     // Diagnostic pass labels only (noteMirrorBacklogRead), never SQL.
     'bridge_settlements/index.js',
     'contracts/delegation_rotation.js',
+    // The only interpolated table choices are the local credits and debits ledgers.
+    'database/address_balance_block_cache.js',
     'database/controllers_vm.js',
     'database/migration_tables.js',
     'database/startup_assertions.js',

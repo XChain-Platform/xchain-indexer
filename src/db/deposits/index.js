@@ -19,6 +19,8 @@
  *
  ********************************************************************/
 
+const { leafTickId } = require('../leaf_tick.js');
+
 module.exports = {
 
     // Create record in `deposits` table
@@ -27,7 +29,7 @@ module.exports = {
         data             = this.nullRefusedPrefixedFields(this.normalizeDataValues(data), ['CONTRACT_ACTION_INDEX']);
         let status_id    = await this.createStatus(data['STATUS']);
         let source_id    = await this.getAddressId(data['SOURCE']);
-        let tick_id      = await this.createTicker(data['TICK']);
+        let tick_id      = await leafTickId(this, await this.createTicker(data['TICK']), data);
         let action_index = data['ACTION_INDEX'];
         let contract_index = data['CONTRACT_ACTION_INDEX'];
         let amount       = data['AMOUNT'];

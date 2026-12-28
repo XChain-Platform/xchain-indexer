@@ -30,7 +30,7 @@ const { executionVm } = require('../actions_class/dry_run_vm.js');
  *
  * @param {Deploy} deploy  the DEPLOY handler (actions, config)
  * @param {object} run     the deployment's run state (mutated: error, declaredPermissions,
- *                         declaredMaxTakeBps, hasInitialize, declaredMeta)
+ *                         declaredMaxTakeBps, hasInitialize, sourceGas, declaredMeta)
  */
 async function readContractManifest(deploy, run){
 
@@ -56,10 +56,13 @@ async function readContractManifest(deploy, run){
     run.declaredPermissions = null;   // string[] | null
     run.declaredMaxTakeBps  = null;   // number   | null
     run.hasInitialize       = false;  // contract exports a callable constructor (DEPLOY_INIT_STRICT)
+    run.sourceGas           = 0;      // gas for the source, billed when no constructor runs
     run.declaredMeta        = null;   // { name, description, version, json } | null (CONTRACT_META_REQUIRED)
     // Read the contract's declared permissions, royalty cap and metadata from its code
     if(!run.error && !run.heldVerdict && deploy.actions.vm){
         let manifestRead = await readManifestUnderBlock(deploy, run.data, run.code);
+        // What the VM asks for the source where the rule that prices it is on; absent below it.
+        run.sourceGas = (manifestRead && manifestRead.sourceGas) || 0;
         applyManifestPolicy(run, manifestRead);
         await applyContractMeta(deploy, run, manifestRead);
     }

@@ -74,7 +74,7 @@ module.exports = {
         let tickDecimals    = 8;
         if(!error && params.length > 4 && await this.actions.protocolChanges.isEnabled('PARTIAL_UNSTAKE_COLLECT', data['BLOCK_INDEX'])){
             let amountStr = String(params[4]);
-            let tickTokenInfo = await this.indexerDb.getTokenInfo(data['TICK'], data['BLOCK_INDEX'], data['ACTION_INDEX']);
+            let tickTokenInfo = await this.indexerDb.getTokenInfo(data['TICK'], data['BLOCK_INDEX'], data['ACTION_INDEX'], { supply: false });
             if(tickTokenInfo && tickTokenInfo['DECIMALS'] !== undefined && tickTokenInfo['DECIMALS'] !== null)
                 tickDecimals = Number(tickTokenInfo['DECIMALS']);
             if(!/^[0-9]+(\.[0-9]+)?$/.test(amountStr)){

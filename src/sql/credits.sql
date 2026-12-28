@@ -25,3 +25,4 @@ CREATE INDEX address_id   ON credits (address_id);
 CREATE INDEX tick_id      ON credits (tick_id);
 CREATE INDEX credits_tick_action_amount ON credits (tick_id, action_index, amount);
 CREATE INDEX credits_address_tick_amount ON credits (address_id, tick_id, amount);
+CREATE INDEX credits_address_action_tick ON credits (address_id, action_index, tick_id);

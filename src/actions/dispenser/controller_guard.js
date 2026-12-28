@@ -70,8 +70,20 @@ module.exports = {
             });
             if(result.error)
                 error = 'invalid: ' + result.error;
-            else
+            else {
                 guardFee = result.guardFee;
+                let address = await this.util.maybeRunFullControlAddressGuard(this.actions, this.indexerDb, {
+                    actionType: 'DISPENSER_REFILL', actionClass: 'trade',
+                    tick: dispenserInfo['GIVE_TICK'], from: data['SOURCE'], to: '',
+                    amount: data['GIVE_ESCROW'], price: dispenserInfo['GET_AMOUNT'],
+                    proceedsTick: dispenserInfo['GET_TICK'], data: data, gasInfo: gasInfo,
+                    gasBalances: balances, priorGuardFee: guardFee
+                });
+                if(address.error)
+                    error = 'invalid: ' + address.error;
+                else
+                    guardFee = this.util.bcadd(guardFee, address.guardFee, 8);
+            }
         }
 
         if(!error && format==0 && giveTokenInfo){
@@ -90,8 +102,19 @@ module.exports = {
             });
             if(result.error)
                 error = 'invalid: ' + result.error;
-            else
+            else {
                 guardFee = result.guardFee;
+                let address = await this.util.maybeRunFullControlAddressGuard(this.actions, this.indexerDb, {
+                    actionType: 'DISPENSER_CREATE', actionClass: 'trade', tick: data['GIVE_TICK'],
+                    from: data['SOURCE'], to: '', amount: isOwnershipGive ? '' : data['GIVE_ESCROW'],
+                    price: data['GET_AMOUNT'], proceedsTick: data['GET_TICK'], data: data,
+                    gasInfo: gasInfo, gasBalances: balances, priorGuardFee: guardFee
+                });
+                if(address.error)
+                    error = 'invalid: ' + address.error;
+                else
+                    guardFee = this.util.bcadd(guardFee, address.guardFee, 8);
+            }
         }
 
     ctx.data = data;

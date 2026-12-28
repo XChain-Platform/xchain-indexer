@@ -72,7 +72,7 @@ function insertTicker(args, context, clientState){
 
 function queryHandler(context, clientState){
     return async function doQuery(sql, args = []){
-        if(/SELECT id FROM index_tickers WHERE LOWER\(tick\)=\? ORDER BY id ASC LIMIT 1/.test(sql))
+        if(/SELECT id FROM index_tickers WHERE tick_lower=\? ORDER BY id ASC LIMIT 1/.test(sql))
             return await findTicker(args, context, clientState);
         if(/SELECT id FROM index_tickers ORDER BY id DESC LIMIT 1/.test(sql))
             return await readLatestTickerId(sql, context, clientState);

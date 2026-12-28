@@ -217,47 +217,45 @@ addGate('malformed_send_bulk_activation.MALFORMED_SEND_BULK_ACTIVATION', 'height
 });
 
 // Merge staged credits, debits and escrows by their stored tick and address ids, so two
-// spellings of one token or address land in one row. Read at the chain's own block;
-// mainnet and testnet stay UNARMED until the release names their heights.
+// spellings of one token or address land in one row. Read at the chain's own v1.0.13 height.
 addGate('ledger_key_merge_activation.LEDGER_KEY_MERGE_ACTIVATION', 'height', {
-    mainnet: UNARMED,
-    'BTC:mainnet': UNARMED,
-    'LTC:mainnet': UNARMED,
-    'DOGE:mainnet': UNARMED,
-    'BTC:testnet': UNARMED,
-    'LTC:testnet': UNARMED,
-    'DOGE:testnet': UNARMED,
-    testnet: UNARMED,
+    mainnet: UNARMED, 'BTC:mainnet': 982272, 'LTC:mainnet': 3238988, 'DOGE:mainnet': 6520420,
+    testnet: UNARMED, 'BTC:testnet': 169121, 'LTC:testnet': 5206175, 'DOGE:testnet': 68219171,
+    regtest: 0,
+});
+
+// Replay valid ISSUE rows from their actions record even when no transaction carried the
+// action. This makes synthetic ownership transfers and injected ISSUE actions visible to
+// owner checks and rollback rebuilds. Public chains use the v1.0.13 heights.
+addGate('issue_no_tx_replay_activation.ISSUE_NO_TX_REPLAY_ACTIVATION', 'height', {
+    mainnet: UNARMED, 'BTC:mainnet': 982272, 'LTC:mainnet': 3238988, 'DOGE:mainnet': 6520420,
+    testnet: UNARMED, 'BTC:testnet': 169121, 'LTC:testnet': 5206175, 'DOGE:testnet': 68219171,
+    regtest: 0,
+});
+
+// Charge a GAS-paying DEPLOY whose constructor reached the VM and then failed. The debit
+// is capped at the source's held GAS; pre-VM rejections and native-fee deployments keep
+// their prior settlement. Read at the processing chain's own block index.
+addGate('deploy_failed_run_fee_activation.DEPLOY_FAILED_RUN_FEE_ACTIVATION', 'height', {
+    mainnet: UNARMED, 'BTC:mainnet': 982272, 'LTC:mainnet': 3238988, 'DOGE:mainnet': 6520420,
+    testnet: UNARMED, 'BTC:testnet': 169121, 'LTC:testnet': 5206175, 'DOGE:testnet': 68219171,
     regtest: 0,
 });
 
 // Refuse a SEND leg, top-level or in a BATCH, with no TICK, AMOUNT or DESTINATION, and a
-// contract-emitted leg with an empty DESTINATION. Read at the chain's own block; mainnet and
-// testnet stay UNARMED until the release names their heights.
+// contract-emitted leg with an empty DESTINATION. Read at the chain's own v1.0.13 height.
 addGate('send_required_fields_activation.SEND_REQUIRED_FIELDS_ACTIVATION', 'height', {
-    mainnet: UNARMED,
-    'BTC:mainnet': UNARMED,
-    'LTC:mainnet': UNARMED,
-    'DOGE:mainnet': UNARMED,
-    'BTC:testnet': UNARMED,
-    'LTC:testnet': UNARMED,
-    'DOGE:testnet': UNARMED,
-    testnet: UNARMED,
+    mainnet: UNARMED, 'BTC:mainnet': 982272, 'LTC:mainnet': 3238988, 'DOGE:mainnet': 6520420,
+    testnet: UNARMED, 'BTC:testnet': 169121, 'LTC:testnet': 5206175, 'DOGE:testnet': 68219171,
     regtest: 0,
 });
 
 // PRICE batch admission tightening: from this height a coin pushes a PRICE batch to the hub only
 // if it is in the network's price_fee_batch_landed_activation set. Read per coin at its block
-// index; mainnet and testnet stay UNARMED until the release names their heights.
+// index at the chain's v1.0.13 height.
 addGate('price_batch_admission_activation.PRICE_BATCH_ADMISSION_ACTIVATION', 'height', {
-    mainnet: UNARMED,
-    'BTC:mainnet': UNARMED,
-    'LTC:mainnet': UNARMED,
-    'DOGE:mainnet': UNARMED,
-    'BTC:testnet': UNARMED,
-    'LTC:testnet': UNARMED,
-    'DOGE:testnet': UNARMED,
-    testnet: UNARMED,
+    mainnet: UNARMED, 'BTC:mainnet': 982272, 'LTC:mainnet': 3238988, 'DOGE:mainnet': 6520420,
+    testnet: UNARMED, 'BTC:testnet': 169121, 'LTC:testnet': 5206175, 'DOGE:testnet': 68219171,
     regtest: 0,
 });
 
@@ -291,3 +289,94 @@ addGate('launch_validator_set.MAINNET_LAUNCH_VALIDATOR_PUBKEYS', 'constant', [
     '7c5bc075de5a401873efc349696d8d448e37430d3d4b0a0b5e0cee4a50d53005',
     '7c0ed53b32fde969a44e03e6538f95994de32c27ecdb69409a287e5e3026ca36',
 ]);
+
+// Cap settled deployment fees at available GAS after constructor and carrier debits.
+addGate('deploy_fee_cap_activation.DEPLOY_FEE_CAP_ACTIVATION', 'height', {
+    mainnet: UNARMED, 'BTC:mainnet': 982272, 'LTC:mainnet': 3238988, 'DOGE:mainnet': 6520420,
+    testnet: UNARMED, 'BTC:testnet': 169121, 'LTC:testnet': 5206175, 'DOGE:testnet': 68219171,
+    regtest: 0,
+});
+
+// Share the running amount and guard-fee balance across SEND and DESTROY legs.
+addGate('guard_gas_single_view_activation.GUARD_GAS_SINGLE_VIEW_ACTIVATION', 'height', {
+    mainnet: UNARMED, 'BTC:mainnet': 982272, 'LTC:mainnet': 3238988, 'DOGE:mainnet': 6520420,
+    testnet: UNARMED, 'BTC:testnet': 169121, 'LTC:testnet': 5206175, 'DOGE:testnet': 68219171,
+    regtest: 0,
+});
+
+// Invalidate transaction memos after a savepoint rollback at the v1.0.13 processing height.
+addGate('savepoint_cache_invalidation_activation.SAVEPOINT_CACHE_INVALIDATION_ACTIVATION', 'height', {
+    mainnet: UNARMED, 'BTC:mainnet': 982272, 'LTC:mainnet': 3238988, 'DOGE:mainnet': 6520420,
+    testnet: UNARMED, 'BTC:testnet': 169121, 'LTC:testnet': 5206175, 'DOGE:testnet': 68219171,
+    regtest: 0,
+});
+
+// Return a completed order's unused GIVE escrow to its source.
+addGate('order_complete_residual_refund_activation.ORDER_COMPLETE_RESIDUAL_REFUND_ACTIVATION', 'height', {
+    mainnet: UNARMED, 'BTC:mainnet': 982272, 'LTC:mainnet': 3238988, 'DOGE:mainnet': 6520420,
+    testnet: UNARMED, 'BTC:testnet': 169121, 'LTC:testnet': 5206175, 'DOGE:testnet': 68219171,
+    regtest: 0,
+});
+
+// Settle a local ORDER match at the indexed candidate's price.
+addGate('order_match_waiting_price_activation.ORDER_MATCH_WAITING_PRICE_ACTIVATION', 'height', {
+    mainnet: UNARMED, 'BTC:mainnet': 982272, 'LTC:mainnet': 3238988, 'DOGE:mainnet': 6520420,
+    testnet: UNARMED, 'BTC:testnet': 169121, 'LTC:testnet': 5206175, 'DOGE:testnet': 68219171,
+    regtest: 0,
+});
+// Scope bridge escrow reads through action blocks so synthetic releases are included.
+addGate('bridge_escrow_release_scope_activation.BRIDGE_ESCROW_RELEASE_SCOPE_ACTIVATION', 'height', {
+    mainnet: UNARMED, 'BTC:mainnet': 982272, 'LTC:mainnet': 3238988, 'DOGE:mainnet': 6520420,
+    testnet: UNARMED, 'BTC:testnet': 169121, 'LTC:testnet': 5206175, 'DOGE:testnet': 68219171,
+    regtest: 0,
+});
+
+// Keep sleeping or list-restricted balance ticks at their source on every SWEEP route.
+addGate('sweep_list_sleep_activation.SWEEP_LIST_SLEEP_ACTIVATION', 'height', {
+    mainnet: UNARMED, 'BTC:mainnet': 982272, 'LTC:mainnet': 3238988, 'DOGE:mainnet': 6520420,
+    testnet: UNARMED, 'BTC:testnet': 169121, 'LTC:testnet': 5206175, 'DOGE:testnet': 68219171,
+    regtest: 0,
+});
+
+// Apply a payout tick's allow and block lists to DIVIDEND and CALLBACK sources.
+addGate('source_payout_list_policy_activation.SOURCE_PAYOUT_LIST_POLICY_ACTIVATION', 'height', {
+    mainnet: UNARMED, 'BTC:mainnet': 982272, 'LTC:mainnet': 3238988, 'DOGE:mainnet': 6520420,
+    testnet: UNARMED, 'BTC:testnet': 169121, 'LTC:testnet': 5206175, 'DOGE:testnet': 68219171,
+    regtest: 0,
+});
+
+// Close new cross-chain ORDER and SWAP offers on public networks. The row stays when offers reopen:
+// a later row names the reopening height, so blocks between the two keep their verdicts.
+addGate('cross_chain_offers_closed_activation.CROSS_CHAIN_OFFERS_CLOSED_ACTIVATION', 'height', {
+    mainnet: UNARMED, 'BTC:mainnet': 982272, 'LTC:mainnet': 3238988, 'DOGE:mainnet': 6520420,
+    testnet: UNARMED, 'BTC:testnet': 169121, 'LTC:testnet': 5206175, 'DOGE:testnet': 68219171,
+    regtest: UNARMED,
+});
+
+addGate('cross_chain_transfers_closed_activation.CROSS_CHAIN_TRANSFERS_CLOSED_ACTIVATION', 'height', {
+    mainnet: UNARMED, 'BTC:mainnet': 982272, 'LTC:mainnet': 3238988, 'DOGE:mainnet': 6520420,
+    testnet: UNARMED, 'BTC:testnet': 169121, 'LTC:testnet': 5206175, 'DOGE:testnet': 68219171,
+    regtest: UNARMED,
+});
+
+addGate('attest_contract_request_refusal_activation.ATTEST_CONTRACT_REQUEST_REFUSAL_ACTIVATION', 'height', {
+    mainnet: UNARMED, 'BTC:mainnet': 982272, 'LTC:mainnet': 3238988, 'DOGE:mainnet': 6520420,
+    testnet: UNARMED, 'BTC:testnet': 169121, 'LTC:testnet': 5206175, 'DOGE:testnet': 68219171,
+    regtest: 0,
+});
+
+// Bound contract work and close creation of asynchronous work that cannot share that
+// bound. Legacy poll callbacks become terminal without executing at this height.
+addGate('contract_work_limit_activation.CONTRACT_WORK_LIMIT_ACTIVATION', 'height', {
+    mainnet: UNARMED, 'BTC:mainnet': 982272, 'LTC:mainnet': 3238988, 'DOGE:mainnet': 6520420,
+    testnet: UNARMED, 'BTC:testnet': 169121, 'LTC:testnet': 5206175, 'DOGE:testnet': 68219171,
+    regtest: 0,
+});
+
+// Keep bulk handlers closed to contracts until bounded state access permits reopening them.
+// Wallet actions do not use this row.
+addGate('contract_bulk_emission_refusal_activation.CONTRACT_BULK_EMISSION_REFUSAL_ACTIVATION', 'height', {
+    mainnet: UNARMED, 'BTC:mainnet': 982272, 'LTC:mainnet': 3238988, 'DOGE:mainnet': 6520420,
+    testnet: UNARMED, 'BTC:testnet': 169121, 'LTC:testnet': 5206175, 'DOGE:testnet': 68219171,
+    regtest: 0,
+});

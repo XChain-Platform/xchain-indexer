@@ -25,6 +25,7 @@
 
 const gateRegistry = require('../../../consensus/gate_registry');
 const CHAIN_RESPONSE_KEY = 'attest_chain_response_activation.ATTEST_CHAIN_RESPONSE_ACTIVATION';
+const CHAIN_RESPONSE_END_KEY = 'attest_chain_response_activation.ATTEST_CHAIN_RESPONSE_END';
 // Hold the largest provider deadline_window_blocks as a literal (this file is vendored into
 // the explorer, which carries no provider registry; attest_response_barrier.test.js pins it).
 const MAX_PROVIDER_DEADLINE_WINDOW = 100;
@@ -33,6 +34,8 @@ function chainResponseBarrierRetired(network, blockHeight){
     if(blockHeight === null || blockHeight === undefined) return false;
     let block = Number(blockHeight);
     if(!Number.isFinite(block)) return false;
+    // From the end of the Bitcoin-answer era the mirror serves responses again, so the barrier is back on.
+    if(gateRegistry.activeAt(CHAIN_RESPONSE_END_KEY, network, 'BTC', block, null)) return false;
     let row = gateRegistry.get(CHAIN_RESPONSE_KEY);
     let raw = row['BTC:' + network];
     if(raw === undefined) raw = row[network];

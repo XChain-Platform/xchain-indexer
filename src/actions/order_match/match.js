@@ -1,12 +1,15 @@
 const { getLogger } = require('../../observability/index.js');
 const gateRegistry = require('../../consensus/gate_registry');
+const ownershipEscrow = require('../../consensus/ownership_escrow_gate.js');
 const { tokenPolicyRejects } = require('../../consensus/order_swap_payout_policy/token_policy');
 const { logField } = require('../../util/log_field.js');
+const contractWork = require('../../consensus/contract_work_limit.js');
 
 const EMPTY_ALLOW_LIST_KEY = 'empty_allow_list_denies_activation.EMPTY_ALLOW_LIST_DENIES';
 const PAYOUT_POLICY_KEY = 'order_swap_payout_policy_activation.ORDER_SWAP_PAYOUT_POLICY_PER_TOKEN';
 const MARKET_LIST_SOURCE_KEY = 'market_list_source_activation.MARKET_LIST_SOURCE_ACTIVATION';
 const PRICE_CROSS_KEY = 'order_match_price_cross_activation.ORDER_MATCH_PRICE_CROSS_ACTIVATION';
+const WAITING_PRICE_KEY = 'order_match_waiting_price_activation.ORDER_MATCH_WAITING_PRICE_ACTIVATION';
 const SAME_TOKEN_REFUSAL_KEY = 'same_token_offer_refusal_activation.SAME_TOKEN_OFFER_REFUSAL_ACTIVATION';
 /*********************************************************************
  *
@@ -76,11 +79,24 @@ function isNonZeroFill(fill){
 
 // Ownership orders are single-fill: amounts must exactly equal the order's
 // canonical sides (no partials). The counter-order must offer the full price.
-function isOwnershipFillExact(orderInfo, matchInfo, fill){
+function isOwnershipFillExact(orderInfo, matchInfo, fill, data){
     let { give_amount, get_amount } = fill;
     let orderIsOwnership = (Number(orderInfo['GIVE_OWNERSHIP']||0)==1 || Number(orderInfo['GET_OWNERSHIP']||0)==1);
     let matchIsOwnership = (Number(matchInfo['GIVE_OWNERSHIP']||0)==1 || Number(matchInfo['GET_OWNERSHIP']||0)==1);
     if(orderIsOwnership || matchIsOwnership){
+        let waitingPrice = gateRegistry.activeAt(WAITING_PRICE_KEY, this.config['NETWORK'],
+            this.config['COIN'], Number(data['BLOCK_INDEX']), null);
+        if(waitingPrice){
+            let giveMustBeOne = Number(orderInfo['GIVE_OWNERSHIP']||0) === 1 ||
+                Number(matchInfo['GET_OWNERSHIP']||0) === 1;
+            let getMustBeOne = Number(orderInfo['GET_OWNERSHIP']||0) === 1 ||
+                Number(matchInfo['GIVE_OWNERSHIP']||0) === 1;
+            let exactOwnershipUnits = (!giveMustBeOne || (!this.util.bcgt(give_amount, 1) && !this.util.bclt(give_amount, 1))) &&
+                (!getMustBeOne || (!this.util.bcgt(get_amount, 1) && !this.util.bclt(get_amount, 1)));
+            if(!exactOwnershipUnits && this.debug)
+                getLogger().info('Skipping ownership match: ownership amount must be one', give_amount, get_amount);
+            return exactOwnershipUnits;
+        }
         let expectedGive = (Number(orderInfo['GIVE_OWNERSHIP']||0)==1) ? '1' : orderInfo['GIVE_AMOUNT'];
         let expectedGet  = (Number(orderInfo['GET_OWNERSHIP']||0)==1)  ? '1' : orderInfo['GET_AMOUNT'];
         // Equality is written as "not greater and not less" because these amounts are
@@ -106,8 +122,8 @@ module.exports = {
     async loadOrderLists(data, orderInfo){
 
         // Get information on the tokens involved in the order
-        let getTokenInfo  = await this.indexerDb.getTokenInfo(orderInfo['GET_TICK'],  data['BLOCK_INDEX'], data['ACTION_INDEX']);
-        let giveTokenInfo = await this.indexerDb.getTokenInfo(orderInfo['GIVE_TICK'], data['BLOCK_INDEX'], data['ACTION_INDEX']);
+        let getTokenInfo  = await this.indexerDb.getTokenInfo(orderInfo['GET_TICK'],  data['BLOCK_INDEX'], data['ACTION_INDEX'], { supply: false });
+        let giveTokenInfo = await this.indexerDb.getTokenInfo(orderInfo['GIVE_TICK'], data['BLOCK_INDEX'], data['ACTION_INDEX'], { supply: false });
 
         // List of addresses allowed or blocked from holding GET_TICK
         let getTokenAllowList = (getTokenInfo && !this.util.isNull(getTokenInfo['ALLOW_LIST'])) ? await this.indexerDb.getList(getTokenInfo['ALLOW_LIST'], data['BLOCK_INDEX']) : null;
@@ -128,7 +144,13 @@ module.exports = {
     // One candidate: every gate in the order the matching loop runs them, then the fill
     // amounts and settlement. A failed gate returns with no effect, where the loop body
     // this came from would `continue` to the next candidate.
-    async fillMatch(data, orderInfo, matchInfo, order, match, lists){
+    async fillMatch(data, orderInfo, matchInfo, order, match, lists, settledMatches=0){
+
+        if(!await ownershipEscrow.canSettleOffer(this.indexerDb, this.config, data,
+            orderInfo, lists.giveTokenInfo) ||
+           !await ownershipEscrow.canSettleOffer(this.indexerDb, this.config, data,
+            matchInfo, lists.getTokenInfo))
+            return;
 
         // Skip a pre-activation offer whose canonical GIVE and GET token ids are equal.
         if(lists.giveTokenInfo && lists.getTokenInfo &&
@@ -159,16 +181,20 @@ module.exports = {
             return;
 
         // Both fill amounts at precision 64, snapped onto each side's tick grid (order_match.js)
-        let fill = this.computeFillAmounts(orderInfo, matchInfo, order, lists);
+        let fill = this.computeFillAmounts(orderInfo, matchInfo, order, lists, data);
         if(!isNonZeroFill.call(this, fill))
             return;
-        if(!isOwnershipFillExact.call(this, orderInfo, matchInfo, fill))
+        if(!isOwnershipFillExact.call(this, orderInfo, matchInfo, fill, data))
             return;
         if(!(await this.isListAllowed(data, orderInfo, matchInfo, lists)))
             return;
 
+        // The first fill is covered by the emission base. Every later fill pays its
+        // measured 15,000-unit increment before it can write settlement rows.
+        contractWork.chargeOrderMatch(this, data, settledMatches);
         // Book and settle the fill (order_match/settle.js)
         await this.settleFill(data, orderInfo, matchInfo, order, match, fill);
+        return true;
     },
 
     // Native-coin (COINPay) reciprocity: the mirror of the bothTokenLegs gate for the

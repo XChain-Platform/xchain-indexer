@@ -48,7 +48,7 @@ function harness(extraRows=[]){
                 const row = rows.find(candidate => candidate.tick === args[0]);
                 return row ? [{ id: row.id }] : [];
             }
-            if(sql === 'SELECT id FROM index_tickers WHERE LOWER(tick)=? ORDER BY id ASC LIMIT 1'){
+            if(sql === 'SELECT id FROM index_tickers WHERE tick_lower=? ORDER BY id ASC LIMIT 1'){
                 const matches = rows
                     .filter(candidate => candidate.tick.toLowerCase() === args[0])
                     .sort((left, right) => left.id - right.id);
@@ -112,7 +112,7 @@ describe('LIST tick-coin exact-case storage @unit @regression', function () {
         assert.strictEqual(await db.getTickerId('doge:pepe'), 40);
         const lookup = queries[queries.length - 1];
         assert.strictEqual(lookup.sql,
-            'SELECT id FROM index_tickers WHERE LOWER(tick)=? ORDER BY id ASC LIMIT 1');
+            'SELECT id FROM index_tickers WHERE tick_lower=? ORDER BY id ASC LIMIT 1');
         assert.deepStrictEqual(lookup.args, ['doge:pepe']);
     });
 

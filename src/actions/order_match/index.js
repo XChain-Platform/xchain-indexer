@@ -25,9 +25,24 @@ const matchPart  = require('./match.js');
 const settlePart = require('./settle.js');
 const marketExpiration = require('../../db/market_expiration');
 const gateRegistry = require('../../consensus/gate_registry');
+const contractWork = require('../../consensus/contract_work_limit.js');
 
 const MATCH_ORIGIN_OPEN_KEY = 'match_origin_open_activation.MATCH_ORIGIN_OPEN_ACTIVATION';
 const EQUAL_PRICE_OLDEST_FIRST_KEY = 'match_equal_price_oldest_first_activation.MATCH_EQUAL_PRICE_OLDEST_FIRST';
+const PRICE_CROSS_KEY = 'order_match_price_cross_activation.ORDER_MATCH_PRICE_CROSS_ACTIVATION';
+const WAITING_PRICE_KEY = 'order_match_waiting_price_activation.ORDER_MATCH_WAITING_PRICE_ACTIVATION';
+const ORDER_MATCH_PAGE_LIMIT = 128;
+
+function mulDivCeil(util, amount, numerator, denominator, decimals){
+    let places = parseInt(decimals);
+    let floored = util.bcmuldivfloor(amount, numerator, denominator, places);
+    let required = util.bcnum(amount).times(util.bcnum(numerator));
+    let covered = util.bcnum(floored).times(util.bcnum(denominator));
+    if(covered.gte(required))
+        return floored;
+    let unit = places === 0 ? '1' : `0.${'0'.repeat(places - 1)}1`;
+    return util.bcadd(floored, unit, places);
+}
 
 class Order_Match {
 
@@ -75,6 +90,17 @@ class Order_Match {
         let matchOrder = marketExpiration.active(this.config, data)
             ? { ...orderInfo, BLOCK_INDEX: data['BLOCK_INDEX'], BLOCK_TIME: data['BLOCK_TIME'] }
             : orderInfo;
+        let pagedMethods = typeof this.indexerDb.getOrderMatchCandidatePage === 'function' &&
+            typeof this.indexerDb.getOrderMatchBookKey === 'function';
+        let exactNativePair = pagedMethods && oldestEqualPriceFirst &&
+            await this.actions.protocolChanges.isEnabled('COINPAY_NATIVE_RECIPROCITY', data['BLOCK_INDEX']);
+        if(exactNativePair){
+            matchOrder['MATCH_BOOK_KEY'] = await this.indexerDb.getOrderMatchBookKey(orderIndex);
+            if(!matchOrder['MATCH_BOOK_KEY'])
+                throw new Error('ORDER match book key is missing');
+            await this.parseMatchPages(data, orderInfo, matchOrder, oldestEqualPriceFirst);
+            return;
+        }
         let matches = oldestEqualPriceFirst
             ? await this.indexerDb.findOrderMatches(matchOrder, true)
             : await this.indexerDb.findOrderMatches(matchOrder);
@@ -101,6 +127,7 @@ class Order_Match {
             // Set get/give remaining amounts for this order
             order['GIVE_REMAINING'] = orderInfo['GIVE_REMAINING'];
             order['GET_REMAINING']  = orderInfo['GET_REMAINING'];
+            let settledMatches = 0;
 
             // Loop through matches and determine if we have a valid match
             for(let matchInfo of matches){
@@ -114,8 +141,72 @@ class Order_Match {
                     break;
 
                 // Gate, size and settle this candidate (order_match/match.js)
-                await this.fillMatch(data, orderInfo, matchInfo, order, match, lists);
+                if(await this.fillMatch(data, orderInfo, matchInfo, order, match, lists,
+                    settledMatches))
+                    settledMatches++;
             }
+        }
+    }
+
+    async parseMatchPages(data, orderInfo, matchOrder, oldestEqualPriceFirst){
+        let order = {
+            GIVE_REMAINING: orderInfo['GIVE_REMAINING'],
+            GET_REMAINING: orderInfo['GET_REMAINING'],
+        };
+        let match = {};
+        let lists = null;
+        let settledMatches = 0;
+        let cursor = {};
+        let priceCross = gateRegistry.activeAt(PRICE_CROSS_KEY, this.config['NETWORK'],
+            this.config['COIN'], Number(data['BLOCK_INDEX']), null);
+
+        while(true){
+            let pageLimit = contractWork.orderReadCapacity(this, data, ORDER_MATCH_PAGE_LIMIT);
+            if(pageLimit < 1)
+                contractWork.chargeOrderReads(this, data, 1, 0);
+            contractWork.chargeOrderReads(this, data, pageLimit, 0);
+            let candidates = await this.indexerDb.getOrderMatchCandidatePage(matchOrder, {
+                limit: pageLimit,
+                priceCross,
+                oldestEqualPriceFirst,
+                ...cursor,
+            });
+            candidates = candidates || [];
+            contractWork.refundOrderReads(this, data, pageLimit - candidates.length);
+            let fills = candidates.reduce((total, row) =>
+                total + (Number(row.fill_count) || 0), 0);
+            contractWork.chargeOrderReads(this, data, 0, fills);
+            if(!candidates || candidates.length === 0) break;
+
+            let exhausted = this.util.bclte(order['GIVE_REMAINING'], 0) ||
+                this.util.bclte(order['GET_REMAINING'], 0);
+            if(!exhausted){
+                let matches = await this.indexerDb.getOrderInfoBatch(candidates);
+                matches = matches.filter(matchInfo => matchInfo &&
+                    Number(matchInfo['GIVE_OWNERSHIP'] || 0) === Number(orderInfo['GET_OWNERSHIP'] || 0) &&
+                    Number(matchInfo['GET_OWNERSHIP'] || 0) === Number(orderInfo['GIVE_OWNERSHIP'] || 0));
+                if(matches.length > 0 && lists === null)
+                    lists = await this.loadOrderLists(data, orderInfo);
+
+                for(let matchInfo of matches){
+                    this.util.resetLists();
+                    if(this.util.bclte(order['GIVE_REMAINING'], 0) ||
+                       this.util.bclte(order['GET_REMAINING'], 0))
+                        break;
+                    if(await this.fillMatch(data, orderInfo, matchInfo, order, match, lists, settledMatches))
+                        settledMatches++;
+                }
+            }
+            if(this.util.bclte(order['GIVE_REMAINING'], 0) ||
+               this.util.bclte(order['GET_REMAINING'], 0))
+                break;
+            if(candidates.length < pageLimit)
+                break;
+            let last = candidates[candidates.length - 1];
+            cursor = {
+                afterPriceKey: last.match_price_key,
+                afterActionIndex: last.action_index,
+            };
         }
     }
 
@@ -135,7 +226,7 @@ class Order_Match {
     //
     // Kept in this file rather than order_match/: the DEX fill-quantization parity suite
     // reads this file's source and pins both clamp multiplications and both tick snaps.
-    computeFillAmounts(orderInfo, matchInfo, order, lists){
+    computeFillAmounts(orderInfo, matchInfo, order, lists, data){
         let { giveTokenInfo, getTokenInfo } = lists;
         let max_give = this.util.bclt(matchInfo['GET_REMAINING'], order['GIVE_REMAINING'])
             ? matchInfo['GET_REMAINING']
@@ -166,6 +257,22 @@ class Order_Match {
         let getDecimals  = getTokenInfo  ? getTokenInfo['DECIMALS']  : this.config['COIN_DECIMALS'];
         give_amount = this.util.bcround(give_amount, giveDecimals);
         get_amount  = this.util.bcround(get_amount,  getDecimals);
+
+        let waitingPrice = data && gateRegistry.activeAt(WAITING_PRICE_KEY,
+            this.config['NETWORK'], this.config['COIN'], Number(data['BLOCK_INDEX']), null);
+        let completePrice = !this.util.isNull(matchInfo['GIVE_AMOUNT']) &&
+            !this.util.isNull(matchInfo['GET_AMOUNT']);
+        if(!waitingPrice || !completePrice)
+            return { give_amount, get_amount, giveDecimals, getDecimals };
+
+        let affordableGet = this.util.bcmuldivfloor(max_give, matchInfo['GIVE_AMOUNT'],
+            matchInfo['GET_AMOUNT'], getDecimals);
+        let waitingGive = this.util.bcmulfloor(matchInfo['GIVE_REMAINING'], 1, getDecimals);
+        get_amount = this.util.bclt(affordableGet, waitingGive) ? affordableGet : waitingGive;
+        if(this.util.bclte(max_get, get_amount))
+            get_amount = max_get;
+        give_amount = mulDivCeil(this.util, get_amount, matchInfo['GET_AMOUNT'],
+            matchInfo['GIVE_AMOUNT'], giveDecimals);
 
         return { give_amount, get_amount, giveDecimals, getDecimals };
     }

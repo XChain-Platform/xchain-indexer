@@ -231,12 +231,9 @@ module.exports = [
     // token and breaks from-genesis replay byte-identity. Keyed on block_TIME for the
     // reasons stated at DEPLOY_BASE64_CODE above.
     //
-    // MAINNET IS UNARMED (see UNCAPPED_MAX_SUPPLY_ZERO_MAINNET_TIME above), and it is
-    // the ONE gate the 2026-09-09 genesis-arm ruling deliberately held back: about
-    // 168,000 mainnet ISSUEs carry MAX_SUPPLY=0, so unlike its siblings this rule has
-    // real history to reinterpret and its instant is T, the mainnet launch instant,
-    // which only the operator names. testnet/regtest activate at genesis (all zeros) so
-    // the exemption is in force from block 0 there and in the unit/e2e suites.
+    // Mainnet is armed from genesis (0) under the 2026-11-30 operator ruling.
+    // Testnet and regtest are also active from genesis, so the exemption is in force
+    // from block 0 on every network and in the unit/e2e suites.
     ['UNCAPPED_MAX_SUPPLY_ZERO', '0.2.0',UNCAPPED_MAX_SUPPLY_ZERO_MAINNET_TIME,0,0,0,0,0],
 
     // Per-block cap on the CROSS_SETTLE pass

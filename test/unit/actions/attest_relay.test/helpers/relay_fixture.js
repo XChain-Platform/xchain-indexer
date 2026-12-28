@@ -29,6 +29,8 @@ const RELAY_KEY = 'attest_relay_activation.ATTEST_RELAY_ACTIVATION';
 const RELAY_RESPONSE_DEADLINE_KEY = 'attest_relay_response_deadline_activation.ATTEST_RELAY_RESPONSE_DEADLINE_ACTIVATION';
 const RESPONSE_MIRROR_KEY = 'attest_response_mirror_activation.ATTEST_RESPONSE_MIRROR_ACTIVATION';
 const CHAIN_RESPONSE_KEY = 'attest_chain_response_activation.ATTEST_CHAIN_RESPONSE_ACTIVATION';
+const CONTRACT_REQUEST_REFUSAL_KEY =
+    'attest_contract_request_refusal_activation.ATTEST_CONTRACT_REQUEST_REFUSAL_ACTIVATION';
 const ed25519      = require('../../../../../src/consensus/ed25519.js');
 
 const PUBKEY_A = 'a'.repeat(64);
@@ -154,8 +156,10 @@ function setupRelay() {
     // Gate ON by default; the inertness describe drives it OFF explicitly.
     const gateStub = stubGate(sinon, RELAY_KEY, true);
     const deadlineGate = stubGate(sinon, RELAY_RESPONSE_DEADLINE_KEY, true);
+    const refusalGate = stubGate(sinon, CONTRACT_REQUEST_REFUSAL_KEY, false);
 
-    return { indexer, actionsCtx, handler, executeStub, gateStub, deadlineGate, protocolGates };
+    return { indexer, actionsCtx, handler, executeStub, gateStub, deadlineGate,
+        refusalGate, protocolGates };
 }
 
 module.exports = {

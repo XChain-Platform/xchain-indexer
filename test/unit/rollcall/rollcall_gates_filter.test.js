@@ -34,8 +34,10 @@ const ENV_KEY     = 'XC_ROLLCALL_GATES_REGTEST_ACTIVATION';
 // The digest and burial seams are deliberately NOT busted: the armed filter must
 // share the very instances used here, or `needed` in a test would not be the
 // `needed` the filter compared against.
-const { activeGatesAt } = require('../../../src/consensus_rules_digest.js');
+const { activeGatesAt, knownGateKeys } = require('../../../src/consensus_rules_digest.js');
 const srb = require('../../../src/consensus/snapshot_reorg_buffer.js');
+
+const CHAIN_RESPONSE_END_KEY = 'attest_chain_response_activation.ATTEST_CHAIN_RESPONSE_END';
 
 function reload(envValue){
     if(envValue === undefined) delete process.env[ENV_KEY];
@@ -125,6 +127,36 @@ describe('rollcall_gates_filter: the rules-aware attestation capability filter @
             assert.deepStrictEqual(out.map(v => v.pubkey), [PK_C, PK_A], 'order must be the input order');
             assert.deepStrictEqual(out[0], { pubkey: PK_C, source: 'S3', weight: '30' },
                 'the whole capability row must survive, weight and source included');
+        });
+    });
+});
+
+describe('rollcall_gates_filter: the rules-aware attestation capability filter @regression @tier1', function () {
+    armFilter();
+
+    describe('the v1.0.12 testnet roll remains valid across the Bitcoin-answer end height', function () {
+        it('drops nobody at 169120, 169121 or 169344 for the list signed at epoch 168336', async function () {
+            // v1.0.12 signed every shared rule it knew, before the end row was added.
+            // Keep that historical list fixed when a newer build adds the row locally,
+            // so putting the name back into SHARED_GATES makes this regression fail.
+            const v1012Rules = knownGateKeys().filter(key => key !== CHAIN_RESPONSE_END_KEY);
+            assert.strictEqual(v1012Rules.length, 51, 'the v1.0.12 signed rule-list size moved');
+            assert.ok(!v1012Rules.includes(CHAIN_RESPONSE_END_KEY));
+
+            const rows = [{ pubkey: PK_A }, { pubkey: PK_B }];
+            for (const requestBlock of [169120, 169121, 169344]) {
+                const db = dbDouble(epochRow(168336, 168516, [
+                    [PK_A, v1012Rules], [PK_B, v1012Rules],
+                ]));
+                const stats = {};
+                const out = await armed.filterByRolledGates({
+                    db, validators: rows, requestBlock, network: 'testnet', stats });
+
+                assert.strictEqual(out, rows, requestBlock + ': no validator may be dropped');
+                assert.strictEqual(stats.dropped, 0, requestBlock + ': dropped count');
+                assert.strictEqual(stats.epochHeight, 168336, requestBlock + ': signed epoch');
+                assert.strictEqual(stats.closeBlock, 168516, requestBlock + ': epoch close');
+            }
         });
     });
 });

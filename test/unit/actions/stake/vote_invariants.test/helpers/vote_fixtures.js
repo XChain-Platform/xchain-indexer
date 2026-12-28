@@ -25,10 +25,14 @@ const { createMockIndexer } = require('../../../../../fixtures/mocks');
 const Vote = require('../../../../../../src/actions/vote/index.js');
 const callbackProbeVm = require('../../../../../../src/actions/vote/callback_probe_vm.js');
 const { MAX_CODE_SIZE } = require('../../../../../../src/protocol/constants.js');
+const contractWork = require('../../../../../../src/consensus/contract_work_limit.js');
 
 // A fresh mock indexer, action context and VOTE handler, rebuilt before every
 // case, with the savepoint and poll-write stubs every block relies on.
-function freshVote() {
+function freshVote(options = {}) {
+    if(typeof contractWork.active.restore !== 'function')
+        sinon.stub(contractWork, 'active');
+    contractWork.active.returns(options.contractWorkActive === true);
     const indexer = createMockIndexer();
     const gas     = indexer.config['GAS'];
     const donate1 = indexer.config['ADDRESS']['DONATE1'];

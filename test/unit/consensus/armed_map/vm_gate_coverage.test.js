@@ -15,8 +15,13 @@
 'use strict';
 
 const assert = require('assert');
+const path = require('path');
 
-const XChainVM = require('xchain-vm');
+const XChainVM = process.env.XCHAIN_VM_DIR
+    ? require(path.join(process.env.XCHAIN_VM_DIR, 'src/index.js'))
+    : require('xchain-vm');
+if (process.env.XCHAIN_VM_DIR)
+    require.cache[require.resolve('xchain-vm')] = { exports: XChainVM };
 const manifest = require('../../../../src/consensus/armed_map/manifest.js');
 const ProtocolChanges = require('../../../../src/protocol_changes.js');
 const { UNARMED } = require('../../../../src/protocol_changes/shared_rows.js');
@@ -29,6 +34,8 @@ const ALIASES = {
 };
 
 const REGISTRY_TWINS = {
+    ALLOCATION_METER_ACTIVATION: 'vm_allocation_meter_activation.VM_ALLOCATION_METER_ACTIVATION',
+    NATIVE_DEPTH_ACTIVATION: 'vm_native_depth_activation.VM_NATIVE_DEPTH_ACTIVATION',
     BIGINT_SURFACE_STRIP_ACTIVATION: 'bigint_surface_strip_heights.BIGINT_SURFACE_STRIP_ACTIVATION',
     GAS_CEILING_EXHAUSTED_ACTIVATION: 'gas_ceiling_exhausted_heights.GAS_CEILING_EXHAUSTED_ACTIVATION',
     HOST_ERROR_STACK_STRIP_ACTIVATION: 'host_error_stack_strip_heights.HOST_ERROR_STACK_STRIP_ACTIVATION',
@@ -37,8 +44,11 @@ const REGISTRY_TWINS = {
     LINT_OPTIONAL_CHAIN_ACTIVATION: 'vm_lint_optional_chain_heights.VM_LINT_OPTIONAL_CHAIN_ACTIVATION',
     JSON_STRINGIFY_REENTRY_ACTIVATION: 'json_stringify_reentry_heights.JSON_STRINGIFY_REENTRY_ACTIVATION',
     LINT_SYNTAX_DEPTH_ACTIVATION: 'vm_lint_syntax_depth_heights.VM_LINT_SYNTAX_DEPTH_ACTIVATION',
+    METERED_SIZE_LIMIT_ACTIVATION: 'metered_size_limit_heights.METERED_SIZE_LIMIT_ACTIVATION',
     NATIVE_STACK_TERMINAL_ACTIVATION: 'native_stack_terminal_heights.NATIVE_STACK_TERMINAL_ACTIVATION',
+    RETURN_OVERSIZE_ACTIVATION: 'return_oversize_heights.RETURN_OVERSIZE_ACTIVATION',
     RESOURCE_FAULT_SIGNAL_ACTIVATION: 'resource_fault_signal_heights.RESOURCE_FAULT_SIGNAL_ACTIVATION',
+    VM_PAYABLE_ADDRESS_ACTIVATION: 'vm_payable_address_heights.VM_PAYABLE_ADDRESS_ACTIVATION',
 };
 
 // A gap is a gate whose indexer twin has not landed yet; the twin moves it out of this map.

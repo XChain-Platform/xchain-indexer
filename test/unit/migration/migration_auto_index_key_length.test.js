@@ -60,6 +60,7 @@ const MIG_DIR = path.join(SQL_DIR, 'migrations');
 // database. utf8mb4 is 4 bytes per character at worst, which is what the engine budgets.
 const LEGACY_KEY_LIMIT_BYTES = 767;
 const UTF8MB4_BYTES_PER_CHAR = 4;
+const ADD_INDEX_SCAN_FRONTIER = '2026-12-26-ledger-address-action-index.sql';
 
 // The real runner's own parsers, not re-implementations: mode detection and statement
 // splitting must not be able to drift from what actually decides an unattended apply.
@@ -95,7 +96,8 @@ const EXEMPTIONS = [
     },
 ];
 
-const exemptionKey = (v) => v.file + ':' + v.table + '.' + v.column + ':' + v.bytes;
+const exemptionKey = (v) => v.file + ':' + v.table + '.' +
+    (v.column || ('index:' + v.index)) + ':' + v.bytes;
 const EXEMPT_KEYS  = new Set(EXEMPTIONS.map(exemptionKey));
 
 /**
@@ -150,15 +152,17 @@ function declaredIndexColumns(rawDefinitions){
  * Returns [] for anything that does not auto-apply, so a mode=manual file (which an
  * operator runs with the row-format pre-check in hand) is deliberately out of scope.
  *
- * Two statement shapes set utf8mb4 on a column:
+ * Three statement shapes can create a key past the legacy limit:
  *   MODIFY <col> VARCHAR(n) ... CHARACTER SET utf8mb4   - per column, n from the clause
  *   ALTER TABLE <t> CONVERT TO CHARACTER SET utf8mb4    - every column of the table,
  *                                                         widths from the definition file
+ *   ADD INDEX <name> (<columns>)                    - the complete composite key
  * The second form carries no column list at all, which is exactly why it is scanned:
  * it would otherwise be the way around this guard.
  */
-function scanMigration(name, raw, indexedByTable, definitionWidths){
+function scanMigration(name, raw, indexedByTable, definitionWidths, definitionKeys){
     if(migrationMode(raw) !== 'auto') return [];
+    definitionKeys = definitionKeys || {};
     const violations = [];
     const record = (table, column, chars) => {
         const indexed = indexedByTable[table];
@@ -187,6 +191,15 @@ function scanMigration(name, raw, indexedByTable, definitionWidths){
             if(!varchar) continue;   // TEXT/MEDIUMTEXT are only indexable with an explicit prefix
             record(table, m[1].toLowerCase(), Number(varchar[1]));
         }
+
+        if(name >= ADD_INDEX_SCAN_FRONTIER){
+            for(const m of stmt.matchAll(
+                /\bADD\s+(?:UNIQUE\s+)?(?:INDEX|KEY)\s+(?:IF\s+NOT\s+EXISTS\s+)?`?(\w+)`?\s*\(([^()]*(?:\([^)]*\)[^()]*)*)\)/gi)){
+                const bytes = addedIndexBytes(table, m[2], definitionKeys);
+                if(bytes !== null && bytes > LEGACY_KEY_LIMIT_BYTES)
+                    violations.push({ file: name, table, index: m[1].toLowerCase(), bytes });
+            }
+        }
     }
     return violations;
 }
@@ -211,13 +224,76 @@ function definitionVarcharWidths(){
     return out;
 }
 
+function definitionIndexKeyWidths(){
+    const out = {};
+    for(const file of fs.readdirSync(SQL_DIR).filter(f => f.endsWith('.sql'))){
+        const raw = fs.readFileSync(path.join(SQL_DIR, file), 'utf8');
+        const createTable = raw.match(/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?`?(\w+)`?/i);
+        if(!createTable) continue;
+        const table = createTable[1].toLowerCase();
+        const charsetMatch = /(?:DEFAULT\s+)?CHARSET\s*=\s*(\w+)/i.exec(raw);
+        const tableCharset = charsetMatch ? charsetMatch[1].toLowerCase() : 'utf8mb4';
+        const columns = (out[table] || (out[table] = {}));
+        const parsed = Database.prototype.parseExpectedColumns.call(
+            { stripSqlLineComments: Database.prototype.stripSqlLineComments }, raw);
+        for(const column of (parsed || []))
+            columns[column.name.toLowerCase()] = { definition: String(column.definition || ''), tableCharset };
+    }
+    return out;
+}
+
+function charsetWidth(name){
+    const charset = String(name || '').toLowerCase();
+    if(charset === 'utf8mb4') return 4;
+    if(charset === 'utf8' || charset === 'utf8mb3') return 3;
+    if(charset === 'ucs2') return 2;
+    return 1;
+}
+
+function indexColumnBytes(spec, prefix){
+    const definition = spec.definition;
+    const characterSet = /CHARACTER\s+SET\s+(\w+)/i.exec(definition);
+    const charBytes = charsetWidth(characterSet ? characterSet[1] : spec.tableCharset);
+    let match = /\b(?:VAR)?CHAR\s*\(\s*(\d+)\s*\)/i.exec(definition);
+    if(match) return Math.min(prefix === null ? Number(match[1]) : prefix, Number(match[1])) * charBytes;
+    match = /\b(?:VAR)?BINARY\s*\(\s*(\d+)\s*\)/i.exec(definition);
+    if(match) return Math.min(prefix === null ? Number(match[1]) : prefix, Number(match[1]));
+    if(/\b(?:TINY|MEDIUM|LONG)?TEXT\b/i.test(definition)) return prefix === null ? null : prefix * charBytes;
+    if(/\b(?:TINY|MEDIUM|LONG)?BLOB\b/i.test(definition)) return prefix;
+    if(/\bBIGINT\b/i.test(definition)) return 8;
+    if(/\bMEDIUMINT\b/i.test(definition)) return 3;
+    if(/\bSMALLINT\b/i.test(definition)) return 2;
+    if(/\bTINYINT\b/i.test(definition)) return 1;
+    if(/\bINT(?:EGER)?\b/i.test(definition)) return 4;
+    if(/\bDOUBLE\b|\bREAL\b/i.test(definition)) return 8;
+    if(/\bFLOAT\b/i.test(definition)) return 4;
+    if(/\bDATE\b/i.test(definition)) return 3;
+    if(/\bDATETIME\b|\bTIMESTAMP\b/i.test(definition)) return 8;
+    return null;
+}
+
+function addedIndexBytes(table, columnList, definitions){
+    const columns = definitions[table];
+    if(!columns) return null;
+    let bytes = 0;
+    for(const part of String(columnList).split(',')){
+        const parsed = /^\s*`?(\w+)`?\s*(?:\(\s*(\d+)\s*\))?/.exec(part);
+        if(!parsed || !columns[parsed[1].toLowerCase()]) return null;
+        const width = indexColumnBytes(columns[parsed[1].toLowerCase()], parsed[2] ? Number(parsed[2]) : null);
+        if(width === null) return null;
+        bytes += width;
+    }
+    return bytes;
+}
+
 function scanTree(){
     const indexed = declaredIndexColumns();
     const widths  = definitionVarcharWidths();
+    const keys    = definitionIndexKeyWidths();
     const found   = [];
     for(const file of fs.readdirSync(MIG_DIR).filter(f => f.endsWith('.sql')).sort()){
         const raw = fs.readFileSync(path.join(MIG_DIR, file), 'utf8');
-        found.push(...scanMigration(file, raw, indexed, widths));
+        found.push(...scanMigration(file, raw, indexed, widths, keys));
     }
     return found;
 }
@@ -232,7 +308,8 @@ describe('mode=auto migrations never widen an indexed column past the legacy key
     // exercise the same collectors the tree scan uses.
     const indexed = declaredIndexColumns();
     const widths  = definitionVarcharWidths();
-    const scan    = (name, raw) => scanMigration(name, raw, indexed, widths);
+    const keys    = definitionIndexKeyWidths();
+    const scan    = (name, raw) => scanMigration(name, raw, indexed, widths, keys);
 
     // NEGATIVE CONTROLS. A guard that lands green on day one proves nothing until it has
     // been shown to go red, so each arm the tree scan depends on is driven to a hit and
@@ -294,6 +371,16 @@ describe('mode=auto migrations never widen an indexed column past the legacy key
         assert.deepStrictEqual(scan('2099-01-01-synthetic-convert.sql', raw),
             [{ file: '2099-01-01-synthetic-convert.sql', table: 'files', column: 'name', bytes: 1000 }]);
     });
+
+    it('control: a composite ADD INDEX over the legacy key limit is FLAGGED', function () {
+        const raw = AUTO_HEADER +
+            'ALTER TABLE credits ADD INDEX synthetic_wide_key ' +
+            '(address_id, action_index, tick_id, amount);\n';
+        assert.deepStrictEqual(scan('2099-01-01-synthetic-composite.sql', raw), [{
+            file: '2099-01-01-synthetic-composite.sql', table: 'credits',
+            index: 'synthetic_wide_key', bytes: 774,
+        }]);
+    });
 });
 
 describe('mode=auto migrations never widen an indexed column past the legacy key limit @regression', function () {
@@ -308,7 +395,8 @@ describe('mode=auto migrations never widen an indexed column past the legacy key
             'fleet-wide, with no operator in the loop. Ship the column as a dated mode=manual file ' +
             'carrying the row-format pre-check, the way 2026-08-19-utf8mb4-index-memos-memo.sql ' +
             'does:\n  ' + offenders.map(v =>
-                v.file + ': ' + v.table + '.' + v.column + ' = ' + v.bytes + ' bytes').join('\n  '));
+                v.file + ': ' + v.table + '.' + (v.column || ('index:' + v.index)) +
+                ' = ' + v.bytes + ' bytes').join('\n  '));
     });
 
     // An exemption is a record of an already-applied file, so it must stay pinned to a

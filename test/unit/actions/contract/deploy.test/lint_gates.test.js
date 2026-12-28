@@ -112,10 +112,10 @@ describe('Deploy (DEPLOY) @regression @tier2', function () {
     // pattern that execute accepts. The gate table is stubbed here, so these pin the
     // WIRING (flag present, resolved from that change, for this block), not the instant.
     describe('REST_PATTERN_METER deploy-lint gate threading (banned-rest)', function () {
-        it('threads exactly the thirteen enforce* flags validateSyntax reads', async function () {
+        it('threads exactly the fourteen enforce* flags validateSyntax reads', async function () {
             const { opts } = await optsFor('regtest', 'BTC', 0);
             assert.deepStrictEqual(Object.keys(opts).sort(), [
-                'enforceBannedAsync', 'enforceBannedGenerator', 'enforceBannedRest',
+                'enforceAllocationSyntax', 'enforceBannedAsync', 'enforceBannedGenerator', 'enforceBannedRest',
                 'enforceBannedWasm', 'enforceBannedWith', 'enforceLintDestructure', 'enforceLintGlobalAlias',
                 'enforceLintHardening', 'enforceLintNestingDepth', 'enforceLintOptionalChain',
                 'enforceLintRegexGroupDepth', 'enforceLintSyntaxDepth',
@@ -149,6 +149,47 @@ describe('Deploy (DEPLOY) @regression @tier2', function () {
             actionsCtx.protocolChanges.isEnabled.withArgs('REST_PATTERN_METER', sinon.match.any).resolves(true);
             const { opts } = await optsFor('mainnet', 'BTC', 900000);
             assert.strictEqual(opts.enforceBannedRest, true);
+        });
+    });
+
+    // The allocation meter's closed syntax table is opt-in in validateSyntax: only a flag that is
+    // exactly true refuses, so below the gate the historical verdict replays unchanged.
+    describe('VM allocation meter deploy-lint gate threading', function () {
+        const REFUSAL = 'unsupported syntax under the allocation meter';
+
+        it('is ON on regtest from genesis for every coin', async function () {
+            for (const coin of ['BTC', 'LTC', 'DOGE'])
+                assert.strictEqual((await optsFor('regtest', coin, 0)).opts.enforceAllocationSyntax, true, coin);
+        });
+
+        it('is OFF below each public v1.0.13 height and ON at it', async function () {
+            const heights = {
+                mainnet: { BTC: 982272, LTC: 3238988, DOGE: 6520420 },
+                testnet: { BTC: 169121, LTC: 5206175, DOGE: 68219171 },
+            };
+            for (const [network, coins] of Object.entries(heights)) {
+                for (const [coin, height] of Object.entries(coins)) {
+                    const below = await optsFor(network, coin, height - 1);
+                    assert.strictEqual(below.opts.enforceAllocationSyntax, false, coin + ' ' + network + ' below');
+                    assert.strictEqual(below.data['STATUS'], 'valid', 'the gate-off deploy verdict must be unchanged');
+                    assert.strictEqual((await optsFor(network, coin, height)).opts.enforceAllocationSyntax,
+                        true, coin + ' ' + network + ' at');
+                }
+            }
+        });
+
+        it('writes the VM refusal as the stable CODE_ENCODING verdict', async function () {
+            actionsCtx.config['NETWORK'] = 'regtest';
+            actionsCtx.config['COIN']    = 'BTC';
+            const vm = makeVm();
+            vm.validateSyntax = sinon.stub().callsFake((code, opts) =>
+                (opts.enforceAllocationSyntax === true ? { valid: false, error: REFUSAL } : { valid: true }));
+            actionsCtx.vm = vm;
+            handler = new Deploy(actionsCtx);
+            const data = deployData({ FORMAT: 0, BLOCK_INDEX: 0 });
+            await handler.parse(['0', VALID_CODE_B64, '100', ''], data, null);
+            assert.strictEqual(data['STATUS'], 'invalid: CODE_ENCODING (' + REFUSAL + ')');
+            sinon.assert.notCalled(vm.execute);
         });
     });
 

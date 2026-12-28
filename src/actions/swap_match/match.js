@@ -1,10 +1,12 @@
 const gateRegistry = require('../../consensus/gate_registry');
+const ownershipEscrow = require('../../consensus/ownership_escrow_gate.js');
 const { tokenPolicyRejects } = require('../../consensus/order_swap_payout_policy/token_policy');
 
 const EMPTY_ALLOW_LIST_KEY = 'empty_allow_list_denies_activation.EMPTY_ALLOW_LIST_DENIES';
 const PAYOUT_POLICY_KEY = 'order_swap_payout_policy_activation.ORDER_SWAP_PAYOUT_POLICY_PER_TOKEN';
 const MARKET_LIST_SOURCE_KEY = 'market_list_source_activation.MARKET_LIST_SOURCE_ACTIVATION';
 const SAME_TOKEN_REFUSAL_KEY = 'same_token_offer_refusal_activation.SAME_TOKEN_OFFER_REFUSAL_ACTIVATION';
+const POSITIVE_BALANCE_AMOUNTS_KEY = 'swap_positive_balance_amounts_activation.SWAP_POSITIVE_BALANCE_AMOUNTS_ACTIVATION';
 
 /*********************************************************************
  *
@@ -31,11 +33,18 @@ const SAME_TOKEN_REFUSAL_KEY = 'same_token_offer_refusal_activation.SAME_TOKEN_O
 module.exports = {
 
     // Token info for both ticks and the allow/block lists every candidate is checked against
-    async loadSwapLists(data, swap, swapInfo){
+    async loadSwapLists(data, swap, swapInfo, ctx = {}){
+
+        if(ctx.swapListsLoaded)
+            return ctx;
 
         // Get information on the tokens involved in the swap
-        let getTokenInfo  = await this.indexerDb.getTokenInfo(swapInfo['GET_TICK'],  swap['BLOCK_INDEX'], swap['ACTION_INDEX']);
-        let giveTokenInfo = await this.indexerDb.getTokenInfo(swapInfo['GIVE_TICK'], swap['BLOCK_INDEX'], swap['ACTION_INDEX']);
+        let getTokenInfo = Object.prototype.hasOwnProperty.call(ctx, 'getTokenInfo')
+            ? ctx.getTokenInfo
+            : await this.indexerDb.getTokenInfo(swapInfo['GET_TICK'], swap['BLOCK_INDEX'], swap['ACTION_INDEX'], { supply: false });
+        let giveTokenInfo = Object.prototype.hasOwnProperty.call(ctx, 'giveTokenInfo')
+            ? ctx.giveTokenInfo
+            : await this.indexerDb.getTokenInfo(swapInfo['GIVE_TICK'], swap['BLOCK_INDEX'], swap['ACTION_INDEX'], { supply: false });
 
         // List of addresses allowed or blocked from holding GET_TICK
         let getTokenAllowList  = (getTokenInfo  && !this.util.isNull(getTokenInfo['ALLOW_LIST']))  ? await this.indexerDb.getList(getTokenInfo['ALLOW_LIST'], data['BLOCK_INDEX'])  : null;
@@ -49,8 +58,9 @@ module.exports = {
         let swapInfoAllowList = (!this.util.isNull(swapInfo['ALLOW_LIST'])) ? await this.indexerDb.getList(swapInfo['ALLOW_LIST'], data['BLOCK_INDEX']) : null;
         let swapInfoBlockList = (!this.util.isNull(swapInfo['BLOCK_LIST'])) ? await this.indexerDb.getList(swapInfo['BLOCK_LIST'], data['BLOCK_INDEX']) : null;
 
-        return { getTokenInfo, giveTokenInfo, getTokenAllowList, getTokenBlockList, giveTokenAllowList,
-                 giveTokenBlockList, swapInfoAllowList, swapInfoBlockList };
+        return Object.assign(ctx, { getTokenInfo, giveTokenInfo, getTokenAllowList, getTokenBlockList,
+            giveTokenAllowList, giveTokenBlockList, swapInfoAllowList, swapInfoBlockList,
+            swapListsLoaded: true });
     },
 
     // Token-leg reciprocity gate (defense-in-depth for the findSwapMatches reverse-leg
@@ -66,6 +76,16 @@ module.exports = {
         return !(bothTokenLegs &&
                (String(swapInfo['GIVE_TICK']) !== String(match['GET_TICK'])  || String(swapInfo['GIVE_COIN']) !== String(match['GET_COIN']) ||
                 String(swapInfo['GET_TICK'])  !== String(match['GIVE_TICK']) || String(swapInfo['GET_COIN'])  !== String(match['GIVE_COIN'])));
+    },
+
+    // Ownership sides deliberately store NULL amounts. Every other side must carry a
+    // positive amount once the gate is active, including offers opened before activation.
+    swapBalanceAmountsArePositive(offer){
+        let givePositive = Number(offer['GIVE_OWNERSHIP'] || 0) === 1 ||
+            this.util.bcgt(offer['GIVE_AMOUNT'], 0);
+        let getPositive = Number(offer['GET_OWNERSHIP'] || 0) === 1 ||
+            this.util.bcgt(offer['GET_AMOUNT'], 0);
+        return givePositive && getPositive;
     },
 
     // Whether every allow/block list and payout policy admits this candidate; reads the
@@ -104,11 +124,30 @@ module.exports = {
            (checkCounterpartySource && matchInfoBlockList && matchInfoBlockList.length &&  matchInfoBlockList.includes(swapInfo['SOURCE'])));
     },
 
-    // The first candidate that passes reciprocity and the allow/block lists, or false
-    async findSwapMatch(data, swap, swapInfo, matches){
-        let ctx = await this.loadSwapLists(data, swap, swapInfo);
-        ctx.perTokenPolicy = gateRegistry.activeAt(PAYOUT_POLICY_KEY, this.config['NETWORK'], this.config['COIN'], data['BLOCK_INDEX'], null);
-        ctx.checkCounterpartySource = gateRegistry.activeAt(MARKET_LIST_SOURCE_KEY, this.config['NETWORK'], this.config['COIN'], data['BLOCK_INDEX'], null);
+    // Resolve candidate-independent refusals once, before any candidate page is read.
+    async prepareSwapMatchOrigin(data, swap, swapInfo, ctx = {}){
+        ctx = ctx || {};
+        let hasGetToken = Object.prototype.hasOwnProperty.call(ctx, 'getTokenInfo');
+        let hasGiveToken = Object.prototype.hasOwnProperty.call(ctx, 'giveTokenInfo');
+        if((!hasGetToken || !hasGiveToken) && typeof this.indexerDb.getTokenInfo !== 'function')
+            return ctx;
+        if(!Object.prototype.hasOwnProperty.call(ctx, 'getTokenInfo'))
+            ctx.getTokenInfo = await this.indexerDb.getTokenInfo(swapInfo['GET_TICK'],
+                swap['BLOCK_INDEX'], swap['ACTION_INDEX'], { supply: false });
+        if(!Object.prototype.hasOwnProperty.call(ctx, 'giveTokenInfo'))
+            ctx.giveTokenInfo = await this.indexerDb.getTokenInfo(swapInfo['GIVE_TICK'],
+                swap['BLOCK_INDEX'], swap['ACTION_INDEX'], { supply: false });
+        let requirePositiveAmounts = gateRegistry.activeAt(POSITIVE_BALANCE_AMOUNTS_KEY,
+            this.config['NETWORK'], this.config['COIN'], data['BLOCK_INDEX'], null);
+        ctx.requirePositiveAmounts = requirePositiveAmounts;
+
+        // An old origin can be re-matched by an edit or list change after activation.
+        if(requirePositiveAmounts &&
+           !module.exports.swapBalanceAmountsArePositive.call(this, swapInfo))
+            return false;
+        if(!await ownershipEscrow.canSettleOffer(this.indexerDb, this.config, data,
+            swapInfo, ctx.giveTokenInfo))
+            return false;
 
         // Skip a pre-activation offer whose canonical GIVE and GET token ids are equal.
         if(ctx.giveTokenInfo && ctx.getTokenInfo &&
@@ -119,8 +158,27 @@ module.exports = {
                this.config['COIN'], data['BLOCK_INDEX'], null))
             return false;
 
+        return ctx;
+    },
+
+    // The first candidate that passes reciprocity and the allow/block lists, or false
+    async findSwapMatch(data, swap, swapInfo, matches, ctx = null){
+        if(!ctx)
+            ctx = await module.exports.prepareSwapMatchOrigin.call(this, data, swap, swapInfo);
+        if(!ctx)
+            return false;
+        ctx = await this.loadSwapLists(data, swap, swapInfo, ctx);
+        ctx.perTokenPolicy = gateRegistry.activeAt(PAYOUT_POLICY_KEY, this.config['NETWORK'], this.config['COIN'], data['BLOCK_INDEX'], null);
+        ctx.checkCounterpartySource = gateRegistry.activeAt(MARKET_LIST_SOURCE_KEY, this.config['NETWORK'], this.config['COIN'], data['BLOCK_INDEX'], null);
+
         // Loop through matches and take the first valid one
         for(let match of matches){
+            if(!await ownershipEscrow.canSettleOffer(this.indexerDb, this.config, data,
+                match, ctx.getTokenInfo))
+                continue;
+            if(ctx.requirePositiveAmounts &&
+               !module.exports.swapBalanceAmountsArePositive.call(this, match))
+                continue;
             let reciprocal = module.exports.swapCandidateIsReciprocal.call(this, swapInfo, match);
             let allowed = await module.exports.swapCandidateAllowed.call(this, data, swapInfo, match, ctx);
             if(reciprocal && allowed){

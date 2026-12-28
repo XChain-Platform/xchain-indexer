@@ -125,8 +125,8 @@ class Dividend {
             await this.indexerDb.getHolders(data['TICK'], data['BLOCK_INDEX'], data['ACTION_INDEX']);
 
         // Get token information on TICK and DIVIDEND_TICK
-        let tokenInfo         = await this.indexerDb.getTokenInfo(data['TICK'], data['BLOCK_INDEX'], data['ACTION_INDEX']);
-        let dividendTokenInfo = await this.indexerDb.getTokenInfo(data['DIVIDEND_TICK'], data['BLOCK_INDEX'], data['ACTION_INDEX']);
+        let tokenInfo         = await this.indexerDb.getTokenInfo(data['TICK'], data['BLOCK_INDEX'], data['ACTION_INDEX'], { supply: false });
+        let dividendTokenInfo = await this.indexerDb.getTokenInfo(data['DIVIDEND_TICK'], data['BLOCK_INDEX'], data['ACTION_INDEX'], { supply: false });
 
         // Controller-bound token gas context. If DIVIDEND_TICK's `transfer` class is bound to a
         // controller, the aggregate outbound distribution runs that contract's `guard` before
@@ -134,7 +134,7 @@ class Dividend {
         // `balances` before the per-tx fee check so the two GAS charges are cumulative. Pre-flag-day
         // the guard is a strict no-op.
         let gasTick = this.config['GAS'];
-        let gasInfo = await this.indexerDb.getTokenInfo(gasTick, data['BLOCK_INDEX'], data['ACTION_INDEX']);
+        let gasInfo = await this.indexerDb.getTokenInfo(gasTick, data['BLOCK_INDEX'], data['ACTION_INDEX'], { supply: false });
 
         return { balances, preferences, holders, tokenInfo, dividendTokenInfo, gasTick, gasInfo };
     }

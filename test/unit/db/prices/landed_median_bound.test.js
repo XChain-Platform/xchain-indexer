@@ -26,7 +26,7 @@ const { rethrowIfInfraFault } = require('../../../../src/consensus/fault_guard.j
 const { MEDIAN_BOUND_GATE, medianBound } = require('../../../../src/db/prices/landed_median_bound.js');
 
 const S = 1797000000;
-const HEIGHT = { mainnet: 6600000, testnet: 68200000 };
+const HEIGHT = { mainnet: 6520419, testnet: 68200000 };
 
 // Blocks h-11 .. h one minute apart, with block h `lead` seconds ahead of its slot.
 function stamps(h, lead) {

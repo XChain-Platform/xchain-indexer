@@ -332,7 +332,8 @@ describe('Rollback @regression @tier3', function () {
     it('calls sanityCheck after rollback', async function () {
         indexer.indexerDb.doQuery.resolves([]);
         await rollback.rollback(100);
-        assert.ok(indexer.indexerDb.sanityCheck.calledOnce);
+        assert.ok(indexer.indexerDb.sanityCheckTicks.calledOnce);
+        assert.ok(indexer.indexerDb.sanityCheck.notCalled);
     });
 });
 

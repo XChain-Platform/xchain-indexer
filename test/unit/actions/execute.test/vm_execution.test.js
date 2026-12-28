@@ -153,7 +153,7 @@ describe('Execute (EXECUTE) @regression @tier2', function () {
             const data = executeData({ FORMAT: 0 });
             await handler.parse(['0', String(CONTRACT), 'run', ''], data, null);
             assert.strictEqual(data['STATUS'], 'valid');
-            assert.strictEqual(data['VM_GAS_BILLED'], 1000000);
+            assert.strictEqual(data['VM_GAS_BILLED'], 250000);
         });
     });
 });

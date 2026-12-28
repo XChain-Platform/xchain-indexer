@@ -66,8 +66,18 @@ async function runListingGuard(handler, st){
             error = 'invalid: ' + result.error;
         } else {
             guardFee = result.guardFee;
+            let address = await handler.util.maybeRunFullControlAddressGuard(handler.actions, handler.indexerDb, {
+                actionType: 'SWAP_CREATE', actionClass: 'trade', tick: data['GIVE_TICK'],
+                from: data['SOURCE'], to: '', amount: isOwnershipGive ? '' : data['GIVE_AMOUNT'],
+                price: data['GET_AMOUNT'], proceedsTick: data['GET_TICK'], data: data,
+                gasInfo: gasInfo, gasBalances: balances, priorGuardFee: guardFee
+            });
+            if(address.error)
+                error = 'invalid: ' + address.error;
+            else
+                guardFee = handler.util.bcadd(guardFee, address.guardFee, 8);
             // Deny a royalty-bearing cross-chain listing the proceeds chain cannot honour
-            if(result.payoutLegs && isCrossChain){
+            if(!error && result.payoutLegs && isCrossChain){
                 let denial = await crossChainRoyaltyError(handler, data, result.payoutLegs);
                 if(denial)
                     error = denial;

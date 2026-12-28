@@ -314,3 +314,52 @@ describe('Utility.fitIntegerColumn rounds the exact decimal at each bound @tier1
         });
     }
 });
+
+// The verdict column was measured on MariaDB 10.11 in the indexer's strict session.
+describe('one shared check covers every decimal spelling a strict session refuses @regression @tier1', function () {
+    const REFUSED = ['1e-400', '-1e-400', '5E-300', '0e999', '0.0e-400', '123456789012345678901234567890e-600',
+        '\u00a01', '1\u3000'];
+    const STORED = ['1e-19', '1e-30', '5E-99', '5e-1', '0e25', '0.' + '0'.repeat(400) + '1', '1' + '0'.repeat(300) + 'e-300',
+        '1e3', ' 7\t', '+5', '.5'];
+
+    for(const value of REFUSED)
+        it('refuses ' + JSON.stringify(value) + ' and fits it to the number it names', function () {
+            const util = new Utility();
+            const named = /1$|1\s$/.test(value) && !/e/i.test(value) ? '1' : '0';
+            assert.strictEqual(util.storesInIntegerColumn(value, '0', U64_MAX), false);
+            assert.strictEqual(util.fitIntegerColumn(value, '0', U64_MAX), named);
+            assert.strictEqual(util.keepsPrefixedSpelling(value, U64_MAX), true);
+            assert.strictEqual(util.storesAsNull(value, U64_MAX), true);
+        });
+
+    for(const value of STORED)
+        it('leaves ' + JSON.stringify(value.length > 30 ? value.slice(0, 12) + '...' + value.slice(-4) : value) + ' as given', function () {
+            const util = new Utility();
+            assert.strictEqual(util.fitIntegerColumn(value, '0', U64_MAX), value);
+            assert.strictEqual(util.keepsPrefixedSpelling(value, U64_MAX), false);
+            assert.strictEqual(util.storesAsNull(value, U64_MAX), false);
+        });
+
+    it('leaves a number that is not text alone, since it binds as a numeric literal', function () {
+        const util = new Utility();
+        for(const value of [1e-300, 5n, 0]){
+            assert.strictEqual(util.fitIntegerColumn(value, '0', U64_MAX), value);
+            assert.strictEqual(util.keepsPrefixedSpelling(value, U64_MAX), false);
+        }
+    });
+
+    it('fits a negative fraction bound as a number to 0 in an unsigned column only', function () {
+        const util = new Utility();
+        for(const value of [-0.4, -0.000001, -0.4999999]){
+            assert.strictEqual(util.storesInIntegerColumn(value, '0', U64_MAX), false);
+            assert.strictEqual(util.fitIntegerColumn(value, '0', U64_MAX), '0');
+            assert.strictEqual(util.fitIntegerColumn(value, '-2147483648', '2147483647'), value);
+        }
+        for(const value of [-1e-7, 0.4, -0])
+            assert.strictEqual(util.fitIntegerColumn(value, '0', U64_MAX), value);
+    });
+
+    it('keeps the sign of a value fitted to a signed column', function () {
+        assert.strictEqual(new Utility().fitIntegerColumn('\u00a0-5', '-2147483648', '2147483647'), '-5');
+    });
+});

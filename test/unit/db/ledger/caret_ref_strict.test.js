@@ -208,6 +208,8 @@ async function runMint({ destination, strict }){
         updateTokens:                async () => {},
         getAddressBalances:                  async () => [],
         getTickerId:                         async () => null,
+        // No address here has a controller, so the account guard finds nothing to run.
+        getAddressId:                        async () => null,
         getEffectiveTokenControllerForGuard: async () => null
     };
     const action = {

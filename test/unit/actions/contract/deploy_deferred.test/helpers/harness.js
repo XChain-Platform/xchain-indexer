@@ -82,6 +82,8 @@ function buildHarness({ gateOn = true, balance = '1000', chunkRows = [], pending
 }
 
 function makeContext(indexer, db, isEnabled, ctorGas) {
+    const vmResult = () => ({ success: true, gasUsed: ctorGas, stateChanges: [],
+        stateDeletes: [], emittedActions: [] });
     return {
         config: indexer.config, util: indexer.util, mapper: indexer.mapper,
         decoderDb: indexer.decoderDb, indexerDb: db,
@@ -92,8 +94,9 @@ function makeContext(indexer, db, isEnabled, ctorGas) {
             // CONTRACT_META_REQUIRED is genesis-active on regtest, so the stubbed manifest must
             // carry a conforming meta or every deploy here reads 'meta required'.
             readManifest: sinon.stub().resolves({ success: true, manifest: { hasInitialize: true, permissionsType: 'undefined', maxTakeBpsType: 'undefined', metaType: 'object', metaJson: JSON.stringify({ name: 'Unit Fixture', description: 'A unit-test contract fixture.', version: '1.0.0' }), metaError: false, metaOversize: false } }),
-            execute: sinon.stub().resolves({ success: true, gasUsed: ctorGas, stateChanges: [], stateDeletes: [], emittedActions: [] })
-        }
+            execute: sinon.stub().callsFake(async () => vmResult())
+        },
+        dryRunVm: { execute: sinon.stub().callsFake(async () => vmResult()) }
     };
 }
 

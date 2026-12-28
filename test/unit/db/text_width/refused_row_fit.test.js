@@ -68,7 +68,20 @@ const WRITER_CASES = [
     { name: 'a refused BET feed', write: 'createBetFeed', table: 'bet_feeds',
       data: { ACTION: 'BET', ACTION_INDEX: 9, STATUS: 'invalid: LABEL (length)', FEED_STATUS: 'invalid',
               LABEL: 'L'.repeat(251), OUTCOMES: 'yes,' + ' '.repeat(1100) + 'no', FEE: '000000000005' },
-      expect: { label: 'L'.repeat(250), outcomes: ('yes,' + ' '.repeat(1100)).substring(0, 1100), fee: '00000000000' } }
+      expect: { label: 'L'.repeat(250), outcomes: ('yes,' + ' '.repeat(1100)).substring(0, 1100), fee: '00000000000' } },
+    // An emitted action carries no ACTION, so nothing cut its text before the writer.
+    { name: 'a refused BROADCAST a contract emitted', write: 'createBroadcast', table: 'broadcasts',
+      data: { ACTION_INDEX: 9, STATUS: 'invalid: MESSAGE (length)', MESSAGE: EMOJI.repeat(251), VALUE: '1'.repeat(26) },
+      expect: { message: EMOJI.repeat(250), value: '1'.repeat(25) } },
+    { name: 'a valid BROADCAST a contract emitted', write: 'createBroadcast', table: 'broadcasts',
+      data: { ACTION_INDEX: 9, STATUS: 'valid', MESSAGE: EMOJI.repeat(250), VALUE: '1'.repeat(25) },
+      expect: { message: EMOJI.repeat(250), value: '1'.repeat(25) } },
+    { name: 'a refused FILE a contract emitted', write: 'createFile', table: 'files',
+      data: { ACTION_INDEX: 9, STATUS: 'invalid: NAME (length)', NAME: 'n'.repeat(251), TITLE: 't'.repeat(300) },
+      expect: { name: 'n'.repeat(250), title: 't'.repeat(250) } },
+    { name: 'a refused ISSUE a contract emitted', write: 'createIssue', table: 'issues',
+      data: { ACTION_INDEX: 9, STATUS: 'invalid: DESCRIPTION (length)', TICK: 'T', DECIMALS: '8', DESCRIPTION: 'd'.repeat(251) },
+      expect: { description: 'd'.repeat(250), decimals: '8' } }
 ];
 
 async function internsWithReplacement(method, table){

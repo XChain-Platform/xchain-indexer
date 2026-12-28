@@ -30,6 +30,7 @@ const fs      = require('fs');
 const path    = require('path');
 const { getLogger } = require('../../observability/index.js');
 const { tableNameOf } = require('./schema/table_files.js');
+const { deferManualObject } = require('./schema/manual_migration_objects.js');
 // Module-level state and pure helpers that the split keeps in one place, so the class
 // and every mixin read the same instance of each.
 const { isAutoDedupAllowed, recordShapeDrift } = require('../shared.js');
@@ -127,6 +128,8 @@ function warnNameCollision(table, key, idx, byName){
 // A declared index absent live: added the way the source declares it, deduping first when
 // duplicate rows block a UNIQUE index on a table the auto-dedup allow-list names.
 async function addDeclaredIndex(self, db, table, idx, key){
+    if(deferManualObject(self.schemaShapeDrift, table, 'indexes', idx.name,
+        table + ': index ' + idx.name + ' (' + key + ')')) return;
     // Rebuild the index the way the source DECLARES it. Dropping the (len) prefix
     // turns UNIQUE tick(200) into a full-column index on a TEXT column, which
     // MariaDB rejects (errno 1170) and the catch below only logs, so the table

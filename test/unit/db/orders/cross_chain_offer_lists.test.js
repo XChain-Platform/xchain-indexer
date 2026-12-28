@@ -93,11 +93,11 @@ describe('effective lists in open cross-chain orders', function(){
             { allow_list: 1, block_list: 2 }
         );
         sinon.assert.notCalled(view.applyEffectiveOpenCrossChainOfferLists);
-        sinon.assert.calledOnceWithExactly(gateRegistry.activeAt, GATE, 'regtest', 'BTC', 80, null);
+        sinon.assert.calledOnceWithExactly(gateRegistry.activeAt.withArgs(GATE), GATE, 'regtest', 'BTC', 80, null);
     });
 
     it('exports edited list ids at and above the export gate', async function(){
-        sinon.stub(gateRegistry, 'activeAt').returns(true);
+        sinon.stub(gateRegistry, 'activeAt').returns(false).withArgs(GATE).returns(true);
         let offers = [
             { kind: 'order', action_index: 11, give_tick: null, allow_list: 1, block_list: 2 },
             { kind: 'swap', action_index: 12, give_tick: null, allow_list: 3, block_list: 4 }
@@ -119,6 +119,6 @@ describe('effective lists in open cross-chain orders', function(){
         sinon.assert.calledOnceWithExactly(view.applyEffectiveOpenCrossChainOfferLists, offers);
         sinon.assert.calledOnceWithExactly(readers.getOrderEdits, 11);
         sinon.assert.calledOnceWithExactly(readers.getSwapEdits, 12);
-        sinon.assert.calledOnceWithExactly(gateRegistry.activeAt, GATE, 'regtest', 'BTC', 80, null);
+        sinon.assert.calledOnceWithExactly(gateRegistry.activeAt.withArgs(GATE), GATE, 'regtest', 'BTC', 80, null);
     });
 });

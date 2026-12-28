@@ -18,6 +18,7 @@ const acorn = require('acorn');
 const REPO = path.resolve(__dirname, '..', '..', '..');
 const SRC = path.join(REPO, 'src');
 const PINNED_CALL_SITES = [
+    'src/actions/contract_load_budget.js',
     'src/actions/deploy/constructor_run.js',
     'src/actions/execute/controller_guard.js',
     'src/actions/execute/run_vm.js',

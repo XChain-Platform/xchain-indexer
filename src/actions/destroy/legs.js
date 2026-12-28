@@ -83,7 +83,7 @@ async function loadTicks(destroys, data){
     for(let destroy of destroys){
         let tick = destroy[0];
         if(ticks[tick] === undefined)
-            ticks[tick] = await this.indexerDb.getTokenInfo(tick, data['BLOCK_INDEX'], data['ACTION_INDEX']);
+            ticks[tick] = await this.indexerDb.getTokenInfo(tick, data['BLOCK_INDEX'], data['ACTION_INDEX'], { supply: false });
     }
     return ticks;
 }

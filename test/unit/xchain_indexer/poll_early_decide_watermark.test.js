@@ -68,7 +68,7 @@ describe('early-decide tally watermark', function () {
         const getPollTally = sinon.stub(db, 'getPollTally').resolves(nonCrossingTally());
         // Watermark probe: unchanged tuple across the first two blocks, then a new vote lands.
         let wm = { v: 3, d: 0, l: 9 };
-        sinon.stub(db, 'doQuery').callsFake(async () => [{ v: wm.v, d: wm.d, l: wm.l }]);
+        sinon.stub(db, 'doQuery').callsFake(async () => [{ poll_index: 42, tick_id: 7, v: wm.v, d: wm.d, l: wm.l }]);
 
         // Block N: first sight -> full tally, no early-decide, watermark cached.
         await util.processVoteFinalizations(actions, db, 100, 1700000000);
@@ -94,7 +94,7 @@ describe('early-decide tally watermark', function () {
             { action_index: 42, tick_id: 7, weight_mode: 'time_weighted', decide_threshold: '0.5' },
         ]);
         const getPollTally = sinon.stub(db, 'getPollTally').resolves(nonCrossingTally());
-        const doQuery      = sinon.stub(db, 'doQuery').resolves([{ v: 1, d: 1, l: 1 }]);
+        const doQuery      = sinon.stub(db, 'doQuery').resolves([{ poll_index: 42, tick_id: 7, v: 1, d: 1, l: 1 }]);
 
         await util.processVoteFinalizations(actions, db, 100, 1700000000);
         await util.processVoteFinalizations(actions, db, 101, 1700000600);
@@ -117,7 +117,7 @@ describe('early-decide tally watermark', function () {
         ]);
         // Crossing tally: leader 60 of supply 100 = 0.6 >= 0.5.
         sinon.stub(db, 'getPollTally').resolves({ options: [{ weight: '60' }], supply: '100', quorum_met: true, min_voters_met: true });
-        sinon.stub(db, 'doQuery').resolves([{ v: 1, d: 0, l: 2 }]);
+        sinon.stub(db, 'doQuery').resolves([{ poll_index: 42, tick_id: 7, v: 1, d: 0, l: 2 }]);
 
         await util.processVoteFinalizations(actions, db, 100, 1700000000);
 
@@ -143,16 +143,35 @@ describe('early-decide tally watermark', function () {
 
     it('getPollTallyInputWatermark fingerprints MAX(action_index) of the three input tables', async function () {
         const { db } = makeDb();
-        const doQuery = sinon.stub(db, 'doQuery').resolves([{ v: 12, d: 4, l: 30 }]);
+        const doQuery = sinon.stub(db, 'doQuery').resolves([{ poll_index: 42, tick_id: 7, v: 12, d: 4, l: 30 }]);
         const fp = await db.getPollTallyInputWatermark(42, 7);
         assert.strictEqual(fp, '12:4:30');
         const [sql, args] = doQuery.firstCall.args;
-        assert.ok(/FROM votes WHERE poll_index=\?/.test(sql), 'votes probe keyed by poll');
-        assert.ok(/FROM vote_delegations WHERE tick_id=\?/.test(sql), 'delegations probe keyed by tick');
-        assert.ok(/FROM credits WHERE tick_id=\?/.test(sql) && /FROM debits  WHERE tick_id=\?/.test(sql), 'ledger probe over credits+debits');
+        assert.ok(/JSON_TABLE\(\?/.test(sql), 'selected polls travel in one bounded parameter');
+        assert.match(sql, /poll_index BIGINT UNSIGNED/,
+            'JSON poll keys match the indexed schema type');
+        assert.match(sql, /tick_id BIGINT UNSIGNED/,
+            'JSON token keys match the indexed schema type');
+        assert.match(sql, /WHERE v\.poll_index = p\.poll_index\s+ORDER BY v\.action_index DESC LIMIT 1/,
+            'votes use their poll index endpoint');
+        assert.match(sql, /WHERE d\.tick_id = i\.tick_id\s+ORDER BY d\.action_index DESC LIMIT 1/,
+            'delegations use their token index endpoint');
+        assert.match(sql, /WHERE c\.tick_id = i\.tick_id\s+ORDER BY c\.action_index DESC LIMIT 1/,
+            'credits use their token index endpoint');
+        assert.match(sql, /WHERE x\.tick_id = i\.tick_id\s+ORDER BY x\.action_index DESC LIMIT 1/,
+            'debits use their token index endpoint');
+        assert.match(sql, /votes v FORCE INDEX \(poll_action\)/,
+            'ballots keep the endpoint covering index');
+        assert.match(sql, /vote_delegations d FORCE INDEX \(tick_action\)/,
+            'delegations keep the endpoint covering index');
+        assert.match(sql, /credits c FORCE INDEX \(credits_tick_action_amount\)/,
+            'credits keep the endpoint covering index');
+        assert.match(sql, /debits x FORCE INDEX \(debits_tick_action_amount\)/,
+            'debits keep the endpoint covering index');
+        assert.doesNotMatch(sql, /LEFT JOIN (?:votes|vote_delegations|credits|debits)/,
+            'ledger probe does not materialize full histories');
         assert.ok(/GREATEST\(/.test(sql), 'ledger maxima use index-end probes');
-        assert.ok(!/UNION/i.test(sql), 'ledger probe does not materialize full histories');
-        assert.deepStrictEqual(args, [42, 7, 7, 7]);
+        assert.deepStrictEqual(JSON.parse(args[0]), [{ poll_index: '42', tick_id: '7' }]);
 
         const sqlDir = path.resolve(__dirname, '../../../src/sql');
         const votes = fs.readFileSync(path.join(sqlDir, 'votes.sql'), 'utf8');

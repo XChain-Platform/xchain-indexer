@@ -28,22 +28,27 @@ const dryRunSupport = require('./dry_run_support.js');
 const quoteAnswers  = require('./quote_answers.js');
 const dryRunVm      = require('./dry_run_vm.js');
 const { isUsableFeeDestination, usableFeeDestination } = require('../../config/fee_destination.js');
-const { executeNativeMeteredGasActive } = require('../execute/native_metered_gas.js');
+const { executeNativeMeteredGasActive, contractGasCeilingAt } =
+    require('../execute/native_metered_gas.js');
+const { contractLoadBudgetActive } = require('../contract_load_budget.js');
 const { syntheticDryRunTx, sourceFeeBalanceOrNull, quietAbandonedRun, readDryRunVerdict, dryRunOutcome } = dryRunSupport;
 const { launchGateAdmits, rollbackPreservingError, NOT_ADMITTED_BEFORE_LAUNCH } = dryRunSupport;
-const { normalizeQuoteRequest, batchRequestWire, feeQuoteBase, exemptFeeQuote, feeQuoteLockBusy, feeQuoteNoVerdict, isIncompleteDryRun, dryRunVerdictQuote } = quoteAnswers;
+const { normalizeQuoteRequest, nonCanonicalActionAnswer, rawRequestWire, feeQuoteBase, exemptFeeQuote, feeQuoteLockBusy, feeQuoteNoVerdict, isIncompleteDryRun, dryRunVerdictQuote } = quoteAnswers;
 const { malformedActionAnswer } = quoteAnswers;
 const { resolvePreflightFeeMode, preflightGateAnswer, preflightLockBusy, preflightNoVerdict, preflightResult } = quoteAnswers;
 
 const EXECUTE_QUOTE_GAS_SAFETY_MARGIN_PERCENT = 20;
-const EXECUTE_GAS_CEILING = 1000000;
+// The next-block target plus eleven blocks deliberately returns the higher amount
+// twelve tip blocks early. Overpayment below activation is accepted; underpayment at
+// or above activation loses the fee, so clients need an explicit disclosure field.
+const DEPLOY_RULE_QUOTE_LOOKAHEAD_BLOCKS = 11;
 
-function executeQuoteGas(actions, xchainFee){
+function executeQuoteGas(actions, xchainFee, blockIndex){
     let baseGas = Number(actions.util.vmGasCost(actions.config['GAS_SCHEDULE'] || {}, 'EXECUTE', 0));
     let estimated = actions.util.bcfloor(actions.util.bcdiv(
         xchainFee, actions.config['GAS_PRICE'], 18));
     let withMargin = Math.ceil(estimated * (100 + EXECUTE_QUOTE_GAS_SAFETY_MARGIN_PERCENT) / 100);
-    return Math.min(EXECUTE_GAS_CEILING, Math.max(baseGas, withMargin));
+    return Math.min(contractGasCeilingAt(actions.config, blockIndex), Math.max(baseGas, withMargin));
 }
 
 // Convert one sequential BATCH run's staged fees into the same quote inputs used by ordinary
@@ -111,6 +116,22 @@ function isTxLockBusy(e){
     return !!(e && e.code === 'TX_LOCK_BUSY');
 }
 
+function feeQuoteVmBusy(base, timeoutMs, detail){
+    return Object.assign(base, {
+        valid: false,
+        busy: true,
+        retryable: true,
+        retryAfterMs: timeoutMs,
+        error: 'fee quote busy (the isolated contract load check did not finish' +
+            (detail ? ': ' + detail : '') + '); retry shortly',
+    });
+}
+
+function isQuoteVmUnavailable(e){
+    return !!(e && (e.code === 'QUOTE_VM_UNAVAILABLE' ||
+        /^Watchdog timeout:/.test(String(e.message || e))));
+}
+
 // Run the REAL action handler for a proposed action against current committed state inside
 // a forced-rollback transaction, and extract the handler's verdict plus the
 // XCHAIN-denominated fee it staged (the `fees` row, read back before rollback discards it).
@@ -138,7 +159,7 @@ function isTxLockBusy(e){
 // no transaction opened and nothing to unwind.
 //
 // `rawData` (optional) is the caller's literal wire, dry-run in place of the string rebuilt
-// from `action` and `params`; set for a BATCH only (see batchRequestWire).
+// from `action` and `params`; set for handlers that inspect raw TX_DATA (see rawRequestWire).
 //
 // Returns dryRunOutcome's { blockIndex, blockTime, status, error, xchainFee, guardGasFee, sourceFeeBalance,
 // subCommands, legs, oracleFeesOwed, nativeFeeOwed, coinPaymentsOwed, nativeFeeLegs }: xchainFee is the
@@ -147,6 +168,7 @@ function isTxLockBusy(e){
 // batchFees: each BATCH sub-command's staged fee after it runs in sequence).
 async function dryRunAction({ action, params, source, feeOutputs, probeFeeDestination, timeoutMs, acquireTimeoutMs, label, guardInert, feeProbe, batchFeeQuote, batchFeeQuoteExact, feeBalanceTick, rawData }){
     let dryRunError = null, sourceFeeBalance = null;
+    let cancellation = dryRunVm.quoteCancellationMark();
     // Seed BATCH subcommand and multi-leg SEND disclosures: subCommands, legs and
     // the three owed totals stay null for other actions and decoded transactions.
     let verdict = { status: null, feeRecord: null, guardGasFee: null, subCommands: null, legs: null, batchFees: null,
@@ -207,7 +229,7 @@ async function dryRunAction({ action, params, source, feeOutputs, probeFeeDestin
         // hang; on timeout the catch+finally roll back and release the lock within the
         // caller's bounded window instead.
         let dryRunProcessing = this.indexerDb.runInDryRunEpoch(dryRunEpoch,
-            () => this.processTransaction(syntheticTx));
+            () => this.processTransaction(syntheticTx), cancellation);
         dryRunProcessingSettled = false;
         dryRunProcessing.then(
             () => { dryRunProcessingSettled = true; },
@@ -225,7 +247,10 @@ async function dryRunAction({ action, params, source, feeOutputs, probeFeeDestin
         // a block waiting on it stamps its own height the moment it gets it.
         try {
             this.indexerDb.blockIndex = previousBlockIndex;
-            if(!dryRunProcessingSettled) await dryRunVm.discardDryRunVm(this);
+            if(!dryRunProcessingSettled){
+                dryRunVm.cancelQuote(cancellation);
+                await dryRunVm.discardDryRunVm(this, cancellation.vm);
+            }
         } finally {
             await this.indexerDb.rollbackTransaction();
         }
@@ -240,11 +265,11 @@ async function dryRunAction({ action, params, source, feeOutputs, probeFeeDestin
 // worded for the chain it is answering on (advising "pay it in XCHAIN" on LTC/DOGE, which have
 // no XCHAIN fee lane, is what made those actions unpayable rather than merely unverified).
 //
-// The engine is never invoked on this path, so `valid` is deliberately null, not true: a
-// sized fee is not a verdict. The one verdict this path CAN reach is a negative one (a caller-
-// supplied output below the band's minimum, or an input the handler rejects before the VM),
-// and those stay valid:false because they are computed, not assumed.
-async function staticFeeQuote(policy, base, action, params, feeOutputSats, source){
+// A DEPLOY runs only the bounded load-admission probe on this path. `valid` is deliberately
+// null, not true: a sized fee is not a complete verdict. The negative verdicts this path can
+// reach stay valid:false because they are computed, not assumed.
+async function staticFeeQuote(policy, base, action, params, feeOutputSats, source, knownBlockIndex,
+                              cancellation){
     // Refuse a name dispatch would re-split into another action (the classifier denies it)
     let malformed = malformedActionAnswer(base, action, false);
     if(malformed) return malformed;
@@ -256,14 +281,24 @@ async function staticFeeQuote(policy, base, action, params, feeOutputSats, sourc
                     : ' (pay the fee in XCHAIN)') });
 
     let quoteDb    = this.indexerDb.apiView();
-    let blockIndex = await quoteDb.getLatestBlockIndex();
+    let blockIndex = knownBlockIndex == null
+        ? await quoteDb.getLatestBlockIndex() : knownBlockIndex;
+    dryRunVm.assertQuoteActive(cancellation);
     let blockTime  = await quoteDb.getBlockTime(blockIndex);
+    dryRunVm.assertQuoteActive(cancellation);
     base.blockIndex = blockIndex;
     base.blockTime  = blockTime;
+    // A DEPLOY cannot enter the committed tip. Price its height-gated work for the
+    // earliest block that can contain it while keeping oracle reads anchored to the tip.
+    let pricingBlockIndex = action === 'DEPLOY' ? Number(blockIndex) + 1 : blockIndex;
 
     // A schedule that cannot price the action (a key missing or mistyped) fails CLOSED, back
     // to the refusal: quoting a fee from a half-read schedule is how an output gets under-sized.
-    let staticFee = await this.staticProtocolFee(action, params, blockIndex, source, 'native');
+    let staticFee = await this.staticProtocolFee(
+        action, params, pricingBlockIndex, source, 'native',
+        action === 'DEPLOY' ? DEPLOY_RULE_QUOTE_LOOKAHEAD_BLOCKS : 0,
+        blockTime, cancellation);
+    dryRunVm.assertQuoteActive(cancellation);
     if(staticFee === null)
         return Object.assign(base, { supported: false, valid: false, denied: true,
             error: action === 'EXECUTE'
@@ -276,15 +311,105 @@ async function staticFeeQuote(policy, base, action, params, feeOutputSats, sourc
         return Object.assign(base, { valid: false, error: staticFee.error, xchainFee: null });
 
     base.gasCost = staticFee.gasCost;
+    if(staticFee.sourceGas !== undefined) base.sourceGas = staticFee.sourceGas;
     if(staticFee.gasTokenAbsent) base.gasTokenAbsent = true;
     let quote = await this.priceFeeQuote(base, staticFee.xchainFee, feeOutputSats);
+    dryRunVm.assertQuoteActive(cancellation);
+    let xchainSettlement = staticFee.xchainSettlement || staticFee;
+    if(staticFee.xchainSettlement){
+        quote.nativeFeeXchain = quote.xchainFee;
+        quote.xchainFee = this.util.bcformat(
+            this.util.bcnum(xchainSettlement.xchainFee), 8);
+        quote.xchainGasCost = xchainSettlement.gasCost;
+    }
     if(quote.valid === true) quote.valid = null;
+    if(staticFee.constructorLimitXchainFee !== undefined){
+        let chosen = await this.priceFeeQuote({
+            blockIndex: base.blockIndex, blockTime: base.blockTime,
+        }, staticFee.constructorLimitXchainFee, null);
+        dryRunVm.assertQuoteActive(cancellation);
+        let allCases = await this.priceFeeQuote({
+            blockIndex: base.blockIndex, blockTime: base.blockTime,
+        }, staticFee.constructorCeilingXchainFee, null);
+        dryRunVm.assertQuoteActive(cancellation);
+        Object.assign(quote, {
+            leastGasCost: staticFee.leastGasCost,
+            leastXchainFee: xchainSettlement.leastXchainFee,
+            constructorGasLimit: staticFee.constructorGasLimit,
+            constructorLimitGasCost: staticFee.constructorLimitGasCost,
+            constructorLimitXchainFee: xchainSettlement.constructorLimitXchainFee,
+            constructorLimitRequiredFeeNative: chosen.requiredFeeNative,
+            constructorLimitRequiredFeeSatsExact: chosen.requiredFeeSatsExact,
+            constructorGasCeiling: staticFee.constructorGasCeiling,
+            constructorCeilingGasCost: staticFee.constructorCeilingGasCost,
+            constructorCeilingXchainFee: xchainSettlement.constructorCeilingXchainFee,
+            constructorCeilingRequiredFeeNative: allCases.requiredFeeNative,
+            constructorCeilingRequiredFeeSatsExact: allCases.requiredFeeSatsExact,
+        });
+        quote.constructorFees = {
+            least: {
+                gasCost: staticFee.leastGasCost,
+                xchain: xchainSettlement.leastXchainFee,
+                native: quote.requiredFeeNative,
+                nativeSatsExact: quote.requiredFeeSatsExact,
+            },
+            chosenLimit: {
+                gasLimit: staticFee.constructorGasLimit,
+                gasCost: staticFee.constructorLimitGasCost,
+                xchain: xchainSettlement.constructorLimitXchainFee,
+                native: chosen.requiredFeeNative,
+                nativeSatsExact: chosen.requiredFeeSatsExact,
+            },
+            allCases: {
+                gasLimit: staticFee.constructorGasCeiling,
+                gasCost: staticFee.constructorCeilingGasCost,
+                xchain: xchainSettlement.constructorCeilingXchainFee,
+                native: allCases.requiredFeeNative,
+                nativeSatsExact: allCases.requiredFeeSatsExact,
+            },
+        };
+        if(staticFee.constructorRuleLookahead)
+            quote.constructorRuleLookahead = true;
+    }
     quote.note = staticFee.gasTokenAbsent
         ? action + ' carries no protocol fee at this block because the GAS token does not exist; no native fee output is required.'
-        : action + ' is priced from the gas schedule without a dry-run: the fee is the ' +
+        : action + ' is priced from the gas schedule without running a contract method: the fee is the ' +
           'protocol fee the chain checks the native-coin output against, but on-chain validity ' +
-          'is NOT pre-judged (the public pre-flight never runs caller-supplied VM code).';
+          'is NOT pre-judged. DEPLOY only checks that the module loads within the call budget, ' +
+          'using the isolated dry-run VM.';
+    if(quote.constructorFees)
+        quote.note += ' The least amount covers deployment and source only; chosenLimit funds the requested constructor limit, and allCases covers the protocol ceiling.';
+    if(quote.constructorRuleLookahead)
+        quote.note += ' This is the higher post-activation amount quoted twelve tip blocks early: overpayment below activation is accepted, while underpayment at or above activation loses the fee.';
     return quote;
+}
+
+async function boundedDeployFeeQuote(policy, base, action, params, feeOutputSats,
+                                     source, tipBlockIndex){
+    let maxPending = parseInt(policy.CONFIG_ENV.INDEXER_FEEQUOTE_MAX_PENDING, 10) || 8;
+    if((this._feeQuotePending || 0) >= maxPending)
+        return Object.assign(base, { valid: false, busy: true, retryable: true,
+            error: 'fee quote busy (' + maxPending + ' quotes already pending); retry shortly' });
+
+    let timeoutMs = feeQuoteRunTimeoutMs(policy.CONFIG_ENV, true);
+    this._feeQuotePending = (this._feeQuotePending || 0) + 1;
+    let cancellation = dryRunVm.quoteCancellationMark();
+    try {
+        let quoteBase = Object.assign({}, base);
+        return await this.util.withTimeout(
+            this.staticFeeQuote(quoteBase, action, params, feeOutputSats, source, tipBlockIndex,
+                cancellation),
+            timeoutMs,
+            'feequote DEPLOY load probe');
+    } catch(e){
+        if(!isQuoteVmUnavailable(e)) throw e;
+        dryRunVm.cancelQuote(cancellation);
+        await dryRunVm.discardDryRunVm(this, cancellation.vm);
+        return feeQuoteVmBusy(base, timeoutMs,
+            e.code === 'QUOTE_VM_UNAVAILABLE' ? 'dry-run VM unavailable' : 'time limit exceeded');
+    } finally {
+        this._feeQuotePending--;
+    }
 }
 
 // Static and exempt answers skip dryRunAction, so apply the block loop's launch gate here.
@@ -324,15 +449,17 @@ async function computeFeeQuote(policy, { action, params, source, feeOutputSats }
     let feeDestination = this.config['ADDRESS'] ? this.config['ADDRESS']['FEE_DESTINATION'] : null;
     let rawAction = action, rawParams = params;
     ({ action, params } = normalizeQuoteRequest(this.actionAliases, action, params));
-    let rawData = batchRequestWire(action, rawAction, rawParams);
+    let rawData = rawRequestWire(action, rawAction, rawParams);
     let base = feeQuoteBase(this, action, feeDestination);
+    let spellingRefusal = nonCanonicalActionAnswer(base, this.actionAliases, rawAction, action);
+    if(spellingRefusal) return spellingRefusal;
 
     // Native-coin fees are off unless a real FEE_DESTINATION is configured.
     if(!isUsableFeeDestination(feeDestination))
         return Object.assign(base, { supported: false, valid: false, error: 'native coin fee not enabled (no FEE_DESTINATION configured)' });
     let batchNativeQuote = action === 'BATCH' && this.nativeFeeMandatory();
     let quoteDb = this.indexerDb.apiView();
-    let tipBlockIndex = (action === 'EXECUTE' || batchNativeQuote)
+    let tipBlockIndex = (action === 'EXECUTE' || action === 'DEPLOY' || batchNativeQuote)
         ? await quoteDb.getLatestBlockIndex() : null;
     // Only the API-key-gated feequoteexact may run a metered EXECUTE in the VM. The keyless
     // feequote falls to staticFeeQuote, whose pricer refuses metered EXECUTE without an amount.
@@ -349,8 +476,16 @@ async function computeFeeQuote(policy, { action, params, source, feeOutputSats }
         let launchRefusal = await mainnetLaunchRefusal(this, base, action, params, source, tipBlockIndex);
         if(launchRefusal) return launchRefusal;
     }
-    if(feeClass === 'denied' && !meteredExecuteQuote && !batchNativeQuote)
-        return await this.staticFeeQuote(base, action, params, feeOutputSats, source);
+    if(feeClass === 'denied' && !meteredExecuteQuote && !batchNativeQuote){
+        let deployLoadQuote = action === 'DEPLOY' && contractLoadBudgetActive(
+            this.config,
+            Number(tipBlockIndex) + 1 + DEPLOY_RULE_QUOTE_LOOKAHEAD_BLOCKS);
+        if(deployLoadQuote)
+            return await boundedDeployFeeQuote.call(this, policy, base, action, params,
+                feeOutputSats, source, tipBlockIndex);
+        return await this.staticFeeQuote(base, action, params, feeOutputSats, source,
+            tipBlockIndex);
+    }
     if(feeClass === 'exempt')
         return exemptFeeQuote(base, action);
     if(batchNativeQuote){
@@ -446,7 +581,7 @@ async function computeFeeQuote(policy, { action, params, source, feeOutputSats }
             base.estimatedGasCost = this.util.bcfloor(this.util.bcdiv(
                 run.xchainFee, this.config['GAS_PRICE'], 18));
             base.gasSafetyMarginPercent = EXECUTE_QUOTE_GAS_SAFETY_MARGIN_PERCENT;
-            base.gasCost = executeQuoteGas(this, run.xchainFee);
+            base.gasCost = executeQuoteGas(this, run.xchainFee, run.blockIndex);
             quote = await this.priceFeeQuote(base,
                 this.util.bcmul(base.gasCost, this.config['GAS_PRICE'], 8), feeOutputSats);
             quote.note = 'EXECUTE fee includes a ' + EXECUTE_QUOTE_GAS_SAFETY_MARGIN_PERCENT +
@@ -516,13 +651,15 @@ async function computePreflight(policy, { action, params, source, feeMode }){
     let feeTick        = this.config['GAS'];
     let resolvedMode   = resolvePreflightFeeMode(this, feeMode, probeDest);
     let rawAction      = action, rawParams = params;
-    // Normalize identically to computeFeeQuote / dispatch (trim, uppercase, de-alias).
+    // Normalize for classification and routing; exact wire spelling is checked below.
     ({ action, params } = normalizeQuoteRequest(this.actionAliases, action, params));
-    // A BATCH is dry-run on the caller's literal wire (see batchRequestWire). The gate below
-    // judges the normalized form; batch/index.js dispatchSubCommands re-checks each name the wire
-    // really dispatches.
-    let rawData = batchRequestWire(action, rawAction, rawParams);
+    // Raw-wire handlers are dry-run on the caller's literal wire (see rawRequestWire). The
+    // BATCH gate below judges the normalized form; batch/index.js dispatchSubCommands re-checks
+    // each name the wire really dispatches.
+    let rawData = rawRequestWire(action, rawAction, rawParams);
     let base = { supported: true, action: action, coin: coin };
+    let spellingRefusal = nonCanonicalActionAnswer(base, this.actionAliases, rawAction, action);
+    if(spellingRefusal) return spellingRefusal;
 
     // Same classification path as the fee-quote gate (deny-before-exempt).
     let feeClass = policy.classifyFeeQuoteAction(action);
@@ -532,7 +669,7 @@ async function computePreflight(policy, { action, params, source, feeMode }){
     // Verdict memo keyed on (action, params, source, blockIndex, feeMode). A new tip
     // changes the key; so does the settlement mode, whose verdicts genuinely differ.
     let blockIndex = await this.indexerDb.apiView().getLatestBlockIndex();
-    // Keyed on the literal wire for a BATCH, whose verdict depends on bytes normalization drops
+    // Keyed on the literal wire for raw-wire handlers, whose verdict depends on bytes normalization drops
     let memoKey    = this._preflightMemo.key(action, (rawData === null) ? params : rawData, source, blockIndex, resolvedMode);
     let cached     = this._preflightMemo.get(memoKey);
     if(cached) return Object.assign({}, cached, { cached: true });
@@ -592,8 +729,9 @@ async function computePreflight(policy, { action, params, source, feeMode }){
 function quoteSurfaceMethods(policy){
     return {
         dryRunAction,
-        staticFeeQuote(base, action, params, feeOutputSats, source){
-            return staticFeeQuote.call(this, policy, base, action, params, feeOutputSats, source);
+        staticFeeQuote(base, action, params, feeOutputSats, source, knownBlockIndex, cancellation){
+            return staticFeeQuote.call(this, policy, base, action, params, feeOutputSats, source,
+                knownBlockIndex, cancellation);
         },
         computeFeeQuote(request, exact){ return computeFeeQuote.call(this, policy, request, exact); },
         computeFeeQuoteExact(request){ return computeFeeQuoteExact.call(this, policy, request); },

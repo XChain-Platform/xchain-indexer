@@ -57,11 +57,13 @@ async function seed(conn) {
         await conn.query('INSERT INTO transactions (tx_index, block_index, tx_hash_id) VALUES (?, ?, ?)', [i, 100 + i, i]);
         await conn.query('INSERT INTO actions (action_index, block_index, tx_index, action_id) VALUES (?, ?, ?, 1)', [i, 100 + i, i]);
     }
+    await conn.query('INSERT INTO actions (action_index, block_index, tx_index, action_id) VALUES (9, 108, NULL, 1)');
     const credits = [[1, SOURCE, GAS_ID, '5'], [2, SOURCE, GAS_ID, '0.25'], [3, SOURCE, TOKEN_ID, '100'],
                      [4, OTHER, GAS_ID, '99'], [8, SOURCE, GAS_ID, '1000']];
     for (const row of credits)
         await conn.query('INSERT INTO credits (action_index, address_id, tick_id, amount) VALUES (?, ?, ?, ?)', row);
-    const debits = [[5, SOURCE, GAS_ID, '1.5'], [6, SOURCE, TOKEN_ID, '40']];
+    const debits = [[5, SOURCE, GAS_ID, '1.5'], [6, SOURCE, TOKEN_ID, '40'],
+                    [9, SOURCE, GAS_ID, '2']];
     for (const row of debits)
         await conn.query('INSERT INTO debits (action_index, address_id, tick_id, amount) VALUES (?, ?, ?, ?)', row);
 }
@@ -125,5 +127,12 @@ describe('getAddressBalances tick_id filter against MariaDB @integration', funct
         assert.deepStrictEqual(other, { [TOKEN_ID]: '60' });
         const late = plain(ctx.util, await ctx.db.getAddressBalances(SOURCE, GAS_ID, null, 9));
         assert.deepStrictEqual(late, { [GAS_ID]: '1003.75' });
+    });
+
+    it('includes transactionless synthetic releases in the action-block balance', async function () {
+        const legacy = plain(ctx.util, await ctx.db.getAddressBalances(SOURCE, GAS_ID, 109));
+        const scoped = plain(ctx.util, await ctx.db.getAddressBalancesAtActionBlock(SOURCE, GAS_ID, 108));
+        assert.deepStrictEqual(legacy, { [GAS_ID]: '1003.75' });
+        assert.deepStrictEqual(scoped, { [GAS_ID]: '1001.75' });
     });
 });

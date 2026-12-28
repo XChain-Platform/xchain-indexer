@@ -93,7 +93,9 @@ module.exports = {
         data['BLOCK_INDEX'] = (!this.util.isNull(data['BLOCK_INDEX'])) ? data['BLOCK_INDEX'] : null;
         data['TX_INDEX']    = (!this.util.isNull(data['TX_INDEX'])) ? data['TX_INDEX'] : null;
         data['TX_VOUT']     = (!this.util.isNull(data['TX_VOUT'])) ? data['TX_VOUT'] : null;
-        data['FORMAT']      = (!this.util.isNull(data['FORMAT'])) ? data['FORMAT'] : null;
+        // A version action_format (an unsigned byte) cannot hold is stored as unreadable (NULL),
+        // before the lookup below.
+        data['FORMAT']      = this.util.storesInIntegerColumn(data['FORMAT'], '0', '255') ? data['FORMAT'] : null;
         // Check if the action index already exists. LOAD-BEARING NULL-blindness: for
         // synthetic/injected rows block_index/tx_index/tx_vout are NULL, and SQL `col = NULL`
         // matches nothing, so this probe never fires and every injected CROSS_SETTLE / XEXEC /

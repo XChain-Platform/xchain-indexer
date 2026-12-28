@@ -467,6 +467,8 @@ module.exports = {
             // Manual migrations stay gated for an explicit operator run.
             const migrationResult = await runStartupMigrations.call(this);
             if(migrationResult.lockSkipped && this.stopFlag) return;
+            if(typeof this.indexerDb.backfillOrderMatchPriceKeys === 'function')
+                await this.indexerDb.backfillOrderMatchPriceKeys();
             if(this.indexerDb instanceof database ||
                typeof this.indexerDb.recordConsensusGateBoot === 'function')
                 await this.recordConsensusGateBoot();

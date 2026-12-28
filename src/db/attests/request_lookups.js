@@ -29,14 +29,16 @@ module.exports = {
     // utf8mb3, so no stored row holds a supplementary-plane character, and binding one threw
     // errno 1267 rather than missing. A SLASH resolving an XATTEST slot passes its ROUND_ID here
     // with no format rule ahead of it, which halted the block; such an id is answered absent.
-    async getAttestationRequestById(requestId){
+    // Above the refused-v0-slot gate, prefer an admitted row to an older rejection that named
+    // the same public id. Below the gate, action_index order remains byte-for-byte legacy.
+    async getAttestationRequestById(requestId, preferAdmitted = false){
         if(!fitsUtf8mb3(String(requestId || '')))
             return null;
         let query = `SELECT ar.*, ia.address AS fee_payer
                      FROM attests ar
                      LEFT JOIN index_addresses ia ON ia.id = ar.fee_payer_id
                      WHERE ar.request_id = ? AND ar.version = 0
-                     ORDER BY ar.action_index ASC
+                     ORDER BY ${preferAdmitted ? "(ar.request_status = 'rejected') ASC, " : ''}ar.action_index ASC
                      LIMIT 1`;
         let rows = await this.doQuery(query, [String(requestId || '').toLowerCase()]);
         return rows.length > 0 ? rows[0] : null;
@@ -44,13 +46,15 @@ module.exports = {
 
     // Whether createAttestationRequest (row_writers.js) would write a row for this v0, by the
     // same two reads in the same order: a row already at this action_index is updated in place,
-    // and otherwise a v0 row of any status already holding the lower-cased request_id makes the
-    // writer skip the insert. Strict, because the answer is a verdict input: a DB fault rolls
+    // and otherwise a slot-holding v0 row with the lower-cased request_id makes the writer skip
+    // the insert. Rejected rows stop holding that slot only when the caller's activation is on.
+    // Strict, because the answer is a verdict input: a DB fault rolls
     // the block back and retries it rather than reading as "no row".
-    async attestationRequestRowWrites(requestId, actionIndex){
+    async attestationRequestRowWrites(requestId, actionIndex, ignoreRejectedV0 = false){
         let at = await this.doQueryStrict("SELECT action_index FROM attests WHERE action_index=? LIMIT 1", [actionIndex]);
         if(at.length > 0) return true;
-        let prior = await this.doQueryStrict("SELECT action_index FROM attests WHERE request_id=? AND version=0 LIMIT 1",
+        let prior = await this.doQueryStrict("SELECT action_index FROM attests WHERE request_id=? AND version=0" +
+            (ignoreRejectedV0 ? " AND request_status <> 'rejected'" : '') + " LIMIT 1",
             [String(requestId || '').toLowerCase()]);
         return prior.length === 0;
     },
@@ -163,12 +167,16 @@ module.exports = {
     // when that block reorgs (covers the v1-response AND v2-expiry paths - the old
     // v1-only self-join reset left a reorged expiry stuck terminal, and replay then
     // skipped re-synthesizing the v2 row: reorged-node vs fresh-sync divergence).
-    async updateAttestationRequestStatus(requestId, newStatus, resolvedBlock){
+    // Above the refused-slot activation the caller supplies the admitted request's
+    // action_index, so an older rejected row under the same public id stays unchanged.
+    // A missing action_index preserves the legacy request_id-wide update exactly.
+    async updateAttestationRequestStatus(requestId, newStatus, resolvedBlock, actionIndex = null){
+        const targetByAction = actionIndex !== null && actionIndex !== undefined;
         let query = `UPDATE attests
                      SET request_status = ?, resolved_block = ?
-                     WHERE request_id = ? AND version = 0`;
-        await this.doQuery(query, [newStatus, (resolvedBlock != null ? resolvedBlock : null),
-                                   String(requestId || '').toLowerCase()]);
+                     WHERE ${targetByAction ? 'action_index = ?' : 'request_id = ? AND version = 0'}`;
+        const target = targetByAction ? actionIndex : String(requestId || '').toLowerCase();
+        await this.doQuery(query, [newStatus, (resolvedBlock != null ? resolvedBlock : null), target]);
     },
 
 };

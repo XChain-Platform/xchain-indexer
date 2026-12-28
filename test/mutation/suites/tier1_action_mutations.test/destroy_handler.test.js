@@ -86,6 +86,9 @@ describe('Guard dependency: Tier 1: Destroy Handler @tier1', function () {
         it('SDL-202: Balance check deleted in destroy : zero balance', async function () {
             operators.SDL.skipBalanceCheck(indexer.util);
             indexer.indexerDb.getAddressBalances.resolves(makeBalances(1, 0));
+            // GAS is a separate token here; a burn of GAS itself has a second funds check.
+            indexer.indexerDb.getTokenInfo.withArgs(indexer.config.GAS)
+                .resolves(makeToken({ TICK: indexer.config.GAS, TICK_ID: 99 }));
 
             const params = ['0', 'TEST', '100', ''];
             const data = createBaseData({ ACTION: 'DESTROY', FORMAT: 0, SOURCE });

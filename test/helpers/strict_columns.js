@@ -36,6 +36,26 @@ function columnSpec(table, column){
     return col.definition;
 }
 
+const U64_MAX = (1n << 64n) - 1n;
+
+// Whether the server gives up on a decimal's exponent before converting it, measured on
+// MariaDB 10.11: it keeps the leading digits that fit 64 bits (consuming one more at the
+// 19-digit cutoff) and refuses once the exponent read so far is over 20 places from them.
+function exponentRefused(raw){
+    const parts = /^[+-]?(\d*)\.?(\d*)e([+-]?)(\d+)$/i.exec(raw);
+    if(parts === null) return false;
+    const digits = parts[1] + parts[2];
+    let kept = digits.length;
+    while(kept > 0 && BigInt(digits.slice(0, kept)) > U64_MAX) kept--;
+    if(kept < digits.length && BigInt(digits.slice(0, kept) || 0) === U64_MAX / 10n) kept++;
+    const shift = parts[1].length - kept;
+    const sign = parts[3] === '-' ? -1 : 1;
+    for(let i = 0; i < parts[4].length; i++){
+        if(Number(parts[4].slice(0, i)) + sign * shift > 20) return true;
+    }
+    return false;
+}
+
 // Strict-session conversion of a bound value. A Number binds as its JavaScript text
 // (NaN and Infinity unquoted), a string as itself. Integer columns take a plain decimal
 // spelling rounded half away from zero inside the type's range; VARCHAR(n) takes at most
@@ -52,6 +72,8 @@ function columnAccepts(table, column, value){
     assert.ok(type, table + '.' + column + ' is neither an integer nor a VARCHAR column');
     const bits = { TINYINT: 8, SMALLINT: 16, MEDIUMINT: 24, INT: 32, BIGINT: 64 }[type[1].toUpperCase()];
     if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(raw))
+        return false;
+    if(typeof value === 'string' && exponentRefused(raw))
         return false;
     // The exact decimal against the half-units past each bound: rounding half away from
     // zero lands inside [lo, hi] exactly when lo - 0.5 < n < hi + 0.5. The construction keeps
@@ -71,4 +93,4 @@ function storedInteger(raw){
     return mathjs.bignumber(String(raw).trim()).toDecimalPlaces(0, mathjs.BigNumber.ROUND_HALF_UP);
 }
 
-module.exports = { columnSpec, columnAccepts, storedInteger };
+module.exports = { columnSpec, columnAccepts, exponentRefused, storedInteger };

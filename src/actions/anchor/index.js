@@ -16,7 +16,8 @@
  *
  * On-chain commitment of federation state: the per-network checkpoint BUNDLE
  * (v0), the publisher-bearing cross-chain match archive head (v1), archive
- * continuation chunks (v2), and the folded checkpoint/archive bundle (v3).
+ * continuation chunks (v2), the folded checkpoint/archive bundle (v3), and
+ * checkpoint bundles carrying signed supersession marker fields (v4).
  * Parsed rows land in anchor_actions: the permanent on-chain record that
  * makes every checkpoint + the complete match archive recoverable from a
  * full chain parse alone (bin/recovery.js). Live indexers keep settling
@@ -40,6 +41,7 @@
  *   v1 - VERSION|CHAIN|NETWORK|BLOCK_INDEX|BLOCK_HASH|LEDGER_HASH|ACTIONS_HASH|CONTRACT_HASH|CHECKPOINT_SEQ|SNAPSHOT_BLOCK|MATCH_BATCH_SEQ|MATCH_COUNT|BATCH_CRC32|TOTAL_CHUNKS|ARCHIVE_B64|SIG_COUNT|PUBKEY|SIG|...|PUBLISHER|ATTEST_SIG_COUNT|APUBKEY|ASIG|...
  *   v2 - VERSION|MATCH_BATCH_SEQ|CHUNK_INDEX|TOTAL_CHUNKS|ARCHIVE_B64_CHUNK
  *   v3 - the v0 bundle with ARCHIVE_COUNT and one optional archive section
+ *   v4 - the v0 bundle with a supersession pair on every section slot
  *
  * ACTIVATION. The version set RESTARTS at 0 at ANCHOR_ACTIVATION (see
  * the anchor_activation row in src/protocol_changes/), so the first check in parse() is the anchor's own
@@ -68,6 +70,10 @@ const rewardDerive = require('../../consensus/anchor_reward_derive.js');
 // The ANCHOR and archive-author gates are registry rows read by literal key
 // (W4): no predicate module stands between this file and the row it judges by.
 const gateRegistry = require('../../consensus/gate_registry');
+const { supersedeSuffix } = require('../../consensus/retroactive/checkpoint_supersede.js');
+
+const SUPERSESSION_MARKER_GATE =
+    'anchor_supersession_marker_activation.ANCHOR_SUPERSESSION_MARKER_ACTIVATION';
 
 // The wire families and their shared steps, one part file each.
 const validate     = require('./validate.js');
@@ -169,10 +175,11 @@ class Anchor {
         this.formats[1] = 'VERSION|CHAIN|NETWORK|BLOCK_INDEX|BLOCK_HASH|LEDGER_HASH|ACTIONS_HASH|CONTRACT_HASH|CHECKPOINT_SEQ|SNAPSHOT_BLOCK|MATCH_BATCH_SEQ|MATCH_COUNT|BATCH_CRC32|TOTAL_CHUNKS|ARCHIVE_B64|SIG_COUNT|PUBKEY|SIG|...|PUBLISHER|ATTEST_SIG_COUNT|APUBKEY|ASIG|...';
         this.formats[2] = 'VERSION|MATCH_BATCH_SEQ|CHUNK_INDEX|TOTAL_CHUNKS|ARCHIVE_B64_CHUNK';
         this.formats[3] = 'VERSION|NETWORK|SNAPSHOT_BLOCK|SECTION_COUNT|...|ARCHIVE_COUNT|...|PUBLISHER|ATTEST_SIG_COUNT|...';
+        this.formats[4] = 'VERSION|NETWORK|SNAPSHOT_BLOCK|SECTION_COUNT|...|PUBLISHER|ATTEST_SIG_COUNT|...';
     }
 
     // Match the hub checkpoint bytes for every row admitted to an ANCHOR bundle.
-    // Preserve FORMAT 0's unconditional roots and absent SUPERSEDE leg below.
+    // Preserve FORMAT 0's unconditional roots; FORMAT 4 adds its signed SUPERSEDE leg.
     canonical(d){
         let base = ['XCHECKPOINT', d['CHAIN'], d['NETWORK'], String(d['BLOCK_INDEX_CHECKPOINTED']),
                     d['BLOCK_HASH'], d['LEDGER_HASH'], d['ACTIONS_HASH'], d['CONTRACT_HASH'],
@@ -189,7 +196,7 @@ class Anchor {
             // is attested separately via rewardCanonical).
             base += archiveCanonicalSuffix(d);
             roundId += '|' + d['MATCH_BATCH_SEQ'];
-        } else if(Number(d['FORMAT']) === 0){
+        } else if(Number(d['FORMAT']) === 0 || Number(d['FORMAT']) === 4){
             // Append the root suffix UNCONDITIONALLY. Of the seven checkpoint-family
             // builders, this one and bridge_proof_client/checkpoint_source.js do; the hub
             // (checkpointRootSuffix), SDK, sync, explorer and bin/recovery.js gate it on
@@ -215,6 +222,10 @@ class Anchor {
             // its own SECTION_SNAPSHOT_BLOCK, the block its signatures were produced over.
             base += '|' + [String(d['STATE_ROOT'] || '').toLowerCase(), String(d['STATE_ROOT_VERSION']),
                            String(d['BLOCK_MERKLE_ROOT'] || '').toLowerCase(), String(d['BLOCK_MERKLE_VERSION'])].join('|');
+            if(Number(d['FORMAT']) === 4) base += supersedeSuffix({
+                supersedes_from: d['SUPERSEDES_FROM'] === '' ? null : d['SUPERSEDES_FROM'],
+                rules_digest: d['RULES_DIGEST'] === '' ? null : d['RULES_DIGEST']
+            });
             if(signsExtendedCanonical(d['SECTION_INDEX'], d['FOLD_ARCHIVE'])){
                 roundId += '|' + d['FOLD_ARCHIVE']['MATCH_BATCH_SEQ'];
                 if(d['FOLD_ARCHIVE']['ROW_ROOT'] != null) roundId += '|R';
@@ -261,10 +272,12 @@ class Anchor {
         let foldActive = format === 3 && gateRegistry.activeAt(
             'anchor_fold_activation.ANCHOR_FOLD_ACTIVATION', this.config['NETWORK'],
             this.config['COIN'], Number(data['BLOCK_INDEX']), null);
+        const markerActive = format === 4 && gateRegistry.activeAt(
+            SUPERSESSION_MARKER_GATE, this.config['NETWORK'], 'BTC', Number(params[2]), null);
 
         // Verify VERSION is one this parser knows (the table in the constructor is the whole wire set)
         if(!error && (format === null || this.formats[format] === undefined ||
-            (format === 3 && !foldActive)))
+            (format === 3 && !foldActive) || (format === 4 && !markerActive)))
             error = 'invalid: VERSION (unknown)';
 
         // ANCHOR is valid only on the anchor chain: DOGE (all networks).
@@ -280,6 +293,7 @@ class Anchor {
         // legacy alias, which LEGACY_ANCHOR_REWARD_PIN switches off (legacyDropped).
         if(format === 2) return await this.parseContinuation(params, data, error);
         if(format === 3 && foldActive) return await this.parseFold(params, data, error);
+        if(format === 4 && markerActive) return await this.parseMarkerBundle(params, data, error);
         if(format === 0) return await this.parseBundle(params, data, error);
         return await this.parseCheckpoint(params, data, error, format);
     }
@@ -294,6 +308,10 @@ class Anchor {
     // chain checkpointed this cycle. The body lives in bundle.js.
     async parseBundle(params, data, error){
         return await bundle.parseBundleAction(this, params, data, error);
+    }
+
+    async parseMarkerBundle(params, data, error){
+        return await bundle.parseBundleAction(this, params, data, error, true);
     }
 
     async parseFold(params, data, error){

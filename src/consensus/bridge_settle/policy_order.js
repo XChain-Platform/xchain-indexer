@@ -146,7 +146,8 @@ async function selectArmed(rows, ctx, opts){
         if(!copies.has(key)){
             let has = false;
             const copyTick = origin + '.' + name;
-            if(!isNull(await db.getTickerId(copyTick)) && await db.getTokenInfo(copyTick, ctx.blockIndex)) has = true;
+            if(!isNull(await db.getTickerId(copyTick)) &&
+               await db.getTokenInfo(copyTick, ctx.blockIndex, undefined, { supply: false })) has = true;
             if(!has){
                 const mirror = db.mirrorDb();
                 if(inLegs === null)

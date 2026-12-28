@@ -23,9 +23,12 @@
  ********************************************************************/
 
 const { foldLegVerdicts } = require('../send/leg_verdicts.js');
+const { checkMultipartBatch, EMPTY_PART_ERROR } = require('../file_multipart_validate.js');
 
 const DISPENSE_UNJUDGED_NOTE =
     'payment-triggered DISPENSE is not judged on the public pre-flight (the pre-flight transaction pays no dispenser address)';
+const FILE_PAYLOAD_UNJUDGED_NOTE =
+    'FILE part bytes are not sent to a dry-run, so the payload is not judged';
 
 // Seed the probe-local collectors on `data`; returns whether this run is the probe.
 function seedProbeCollectors(data){
@@ -64,6 +67,18 @@ function recordSubVerdict(data, action, batchPosition, matchSnapshot){
         (status) => this.util.isGuardInertError(status));
     let raw       = matchSnapshot ? matchSnapshot.status : (folded ? folded.status : data['STATUS']);
     let subStatus = (raw === undefined) ? null : raw;
+    // Empty-part is the final field check for FILE v2, but a real BATCH part carries bytes
+    // and then reaches checkMultipartBatch. Ask that validator for the chain's next verdict
+    // instead of telling a composer to supply bytes that cannot make FILE v2 legal in BATCH.
+    let filePayloadUnjudged = false;
+    if(action === 'FILE' && subStatus === EMPTY_PART_ERROR){
+        let withBytes = checkMultipartBatch(data, null);
+        if(withBytes) subStatus = withBytes;
+        else {
+            subStatus = null;
+            filePayloadUnjudged = true;
+        }
+    }
     // A sub-command whose bound controller's guard the probe declines to enter is
     // UNJUDGED, not rejected. The refusal arrives here as an ordinary
     // `invalid: FEE_QUOTE_CONTROLLER_UNSUPPORTED ...` status, and every consumer
@@ -83,7 +98,8 @@ function recordSubVerdict(data, action, batchPosition, matchSnapshot){
         action:   action,
         status:   inert ? null : subStatus,
         refused:  inert ? this.util.describeGuardInert(subStatus)
-                        : (dispenseUnjudged ? DISPENSE_UNJUDGED_NOTE : null)
+                        : (filePayloadUnjudged ? FILE_PAYLOAD_UNJUDGED_NOTE
+                        : (dispenseUnjudged ? DISPENSE_UNJUDGED_NOTE : null))
     };
     if(folded) row.legs = folded.legs;
     data['PROBE_SUB_VERDICTS'].push(row);

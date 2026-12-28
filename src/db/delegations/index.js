@@ -247,4 +247,92 @@ module.exports = {
             [deactivationBlock, targetContractIndex, pubkeyId, tickId, validId]);
     },
 
+    // Cap the prior row on a slot when its replacement activates. The action-index tiebreak
+    // handles multiple DELEGATE v1 actions carried by one block. Under the slot bound only
+    // the newest earlier row can still be open: every row before it was capped when that row
+    // was accepted, or by the activation sweep, so one index-ordered row is read per action.
+    async retireSupersededContractDelegations(deactivationBlock, targetContractIndex,
+        sourceId, tickId, validId, replacementActionIndex){
+        let rows = await this.doQuery(
+            `SELECT action_index, deactivation_block FROM contract_delegations
+                 WHERE target_contract_index=? AND source_id=? AND tick_id=? AND status_id=?
+                   AND (activation_block < ? OR
+                        (activation_block = ? AND action_index < ?))
+                 ORDER BY activation_block DESC, action_index DESC LIMIT 1`,
+            [targetContractIndex, sourceId, tickId, validId,
+                deactivationBlock, deactivationBlock, replacementActionIndex]);
+        if(!openAfter(rows[0], deactivationBlock)) return 0;
+        return affected(await this.doQuery(
+            'UPDATE contract_delegations SET deactivation_block=? WHERE action_index=?',
+            [deactivationBlock, rows[0].action_index]));
+    },
+
+    // Retire the slot only after no undeactivated stake remains. This deliberately sees
+    // pending synthetic residual rows, which keep a partial-unstake slot backed. As above,
+    // only the slot's newest row can still be open under the slot bound.
+    async retireContractDelegationsIfUnbacked(deactivationBlock, targetContractIndex,
+        sourceId, tickId, validId){
+        let rows = await this.doQuery(
+            `SELECT action_index, deactivation_block FROM contract_delegations
+                 WHERE target_contract_index=? AND source_id=? AND tick_id=? AND status_id=?
+                 ORDER BY activation_block DESC, action_index DESC LIMIT 1`,
+            [targetContractIndex, sourceId, tickId, validId]);
+        if(!openAfter(rows[0], deactivationBlock)) return 0;
+        return affected(await this.doQuery(
+            `UPDATE contract_delegations d SET d.deactivation_block=?
+                 WHERE d.action_index=?
+                   AND NOT EXISTS (
+                       SELECT 1 FROM contract_stakes s
+                       WHERE s.target_contract_index=d.target_contract_index
+                         AND s.source_id=d.source_id AND s.tick_id=d.tick_id
+                         AND s.status_id=? AND s.deactivation_block IS NULL)`,
+            [deactivationBlock, rows[0].action_index, validId]));
+    },
+
+    // At the gate, retire every open row on a slot with no undeactivated stake left, and
+    // chain every surviving legacy row to its successor, neither earlier than the floor.
+    // Matured duplicates retire after one activation delay; a future row creates no gap.
+    async collapseContractDelegationSlots(validId, currentBlock, retirementFloor){
+        let unbacked = await this.doQuery(
+            `UPDATE contract_delegations d SET d.deactivation_block=?
+                 WHERE d.status_id=? AND d.tick_id IS NOT NULL AND d.deactivation_block IS NULL
+                   AND NOT EXISTS (
+                       SELECT 1 FROM contract_stakes s
+                       WHERE s.target_contract_index=d.target_contract_index
+                         AND s.source_id=d.source_id AND s.tick_id=d.tick_id
+                         AND s.status_id=? AND s.deactivation_block IS NULL)`,
+            [retirementFloor, validId, validId]);
+        return affected(unbacked) + affected(await this.doQuery(
+            `UPDATE contract_delegations d
+                 JOIN (
+                     SELECT action_index, GREATEST(?, next_activation_block) AS retire_block
+                     FROM (
+                         SELECT action_index, activation_block,
+                                LEAD(activation_block) OVER (
+                                    PARTITION BY target_contract_index, source_id, tick_id
+                                    ORDER BY activation_block ASC, action_index ASC
+                                ) AS next_activation_block
+                         FROM contract_delegations
+                         WHERE status_id=? AND tick_id IS NOT NULL
+                           AND (deactivation_block IS NULL OR deactivation_block > ?)
+                     ) ordered_rows
+                     WHERE next_activation_block IS NOT NULL
+                 ) retirements ON retirements.action_index=d.action_index
+                 SET d.deactivation_block=CASE
+                     WHEN d.deactivation_block IS NULL OR
+                          d.deactivation_block > retirements.retire_block
+                     THEN retirements.retire_block ELSE d.deactivation_block END`,
+            [retirementFloor, validId, currentBlock]));
+    },
+
 };
+
+// True when the row is still open after `height`: never deactivated, or deactivating later.
+function openAfter(row, height){
+    return !!row && (row.deactivation_block === null ||
+        Number(row.deactivation_block) > Number(height));
+}
+
+function affected(result){
+    return result && result.affectedRows !== undefined ? Number(result.affectedRows) : 0;
+}

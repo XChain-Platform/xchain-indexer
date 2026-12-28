@@ -54,17 +54,13 @@ class Dispense {
         // fields, the matching dispensers, the settlement-value tally and its scale.
         let ctx = await this.prepareDispenseContext(data);
 
-        // Loop through dispensers and generate a list of valid DISPENSE actions
-        // Note: Dispense transactions which do not match an valid dispenser are ignored
-        for(let action_index of ctx.action_indexes)
-            await this.priceDispenseForDispenser(ctx, action_index);
+        await this.priceMatchingDispensers(ctx);
 
         // Flag-day gate: at/above the activation the auto-close threshold is the
         // dispenser's PER-UNIT price; below it the legacy aggregate-purchase
         // comparison applies so historical replay stays byte-identical.
         ctx.perUnitClose = await this.actions.protocolChanges.isEnabled('DISPENSER_CLOSE_PER_UNIT', ctx.block_index);
 
-        // Loop through dispenses and process each
         for(let idx in ctx.dispenses)
             await this.settleDispense(ctx, idx);
     }

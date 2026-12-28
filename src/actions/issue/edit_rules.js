@@ -23,6 +23,8 @@
 
 'use strict';
 
+const { invalidDecimals } = require('../../db/tokens/decimal_value');
+
 // Fields a set LOCK_MAX_SUPPLY, LOCK_MAX_MINT, LOCK_DESCRIPTION or LOCK_CALLBACK freezes,
 // and the DESCRIPTION length.
 function validateLockedEdits(ctx){
@@ -172,4 +174,11 @@ function validateStoredMintWindow(ctx){
     }
 }
 
-module.exports = { validateLockedEdits, validateCallbackAndListFields, validateMintWindowAndMemo, validateStoredCallbackBlock, validateStoredMintWindow };
+// Only the still-valid path reaches token storage. Keep all earlier rejection statuses,
+// and refuse only a normalized value whose token conversion cannot bind an integer.
+function validateStoredDecimals(ctx){
+    if(!ctx.error && invalidDecimals(this, ctx.data))
+        ctx.error = 'invalid: DECIMALS (format)';
+}
+
+module.exports = { validateLockedEdits, validateCallbackAndListFields, validateMintWindowAndMemo, validateStoredCallbackBlock, validateStoredMintWindow, validateStoredDecimals };

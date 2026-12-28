@@ -78,7 +78,7 @@ function tokenPolicyRpc({ indexer }){
             let t  = tickParam.value;
             let db = indexer.indexerDb.apiView();
             try {
-                let info = await db.getTokenInfo(t, block);
+                let info = await db.getTokenInfo(t, block, undefined, { supply: false });
                 if(!info)
                     return { error: 'tick has no native row on this chain' };
                 let [allowList, blockList, sleeping] = await Promise.all([
@@ -142,7 +142,7 @@ function appliedPolicyRpc({ indexer }){
             let t  = tickParam.value;
             let db = indexer.indexerDb.apiView();
             try {
-                let info = await db.getTokenInfo(t, null);
+                let info = await db.getTokenInfo(t, null, undefined, { supply: false });
                 if(!info)
                     return { error: 'tick has no local row on this chain' };
                 let copy    = indexer.util.parseBridgedTick(t);

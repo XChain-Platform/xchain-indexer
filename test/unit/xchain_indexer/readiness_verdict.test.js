@@ -120,6 +120,7 @@ describe('readinessVerdict()', function(){
         assert.strictEqual(nextBehindSince(null, 1, NOW, null), NOW);
         assert.strictEqual(nextBehindSince(NOW - MIN, 2, NOW, NOW - 2 * MIN), NOW - MIN);
         assert.strictEqual(nextBehindSince(NOW - MIN, null, NOW, null), NOW - MIN);
+        assert.strictEqual(nextBehindSince(NOW - MIN, null, NOW, NOW - 1000), null);
         assert.strictEqual(nextBehindSince(NOW - MIN, 0, NOW, null), null);
         assert.strictEqual(nextBehindSince(NOW - MIN, 1, NOW, NOW - 1000), NOW);
     });

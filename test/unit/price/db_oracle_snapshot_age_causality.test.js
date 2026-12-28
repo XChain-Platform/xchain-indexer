@@ -74,13 +74,13 @@ describe('VM oracle snapshot-age causality gate (getOracleDataForVM age query) @
     blockCountAge();
     describe('gate: which age query is emitted', function () {
 
-        it('regtest (genesis-armed) causally caps the age query at the processing block', async function () {
-            const db = dbFor('regtest');
-            await db.getOracleDataForVM(500, 1700000000, 0);
+        it('an active mainnet height below contract launch causally caps the age query', async function () {
+            const db = dbFor('mainnet', 'BTC');
+            await db.getOracleDataForVM(961000, 1700000000, 0);
             const c = ageCall(db);
             assert.match(c.query.replace(/\s+/g, ' '), /WHERE status = 'finalized' AND reference_block <= \?/,
                 'active: age query must carry the causal cap');
-            assert.deepStrictEqual(c.args, [500], 'cap bound to the block being processed (blockCap = blockIndex)');
+            assert.deepStrictEqual(c.args, [961000], 'cap bound to the block being processed (blockCap = blockIndex)');
         });
 
         it('mainnet BELOW its per-coin height is INERT: age query stays uncapped (byte-identical replay)', async function () {

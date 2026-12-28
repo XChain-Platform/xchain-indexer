@@ -105,10 +105,14 @@ describe('Provider deadline-window overlay parity (VM injection) @regression @ti
         await handler.parse(['0', String(CONTRACT), 'run', ''], data, null);
 
         assert.ok(vm.execute.called, 'the VM was never invoked, so the injected map was not exercised');
-        const injected = vm.execute.firstCall.args[0].providerDeadlines;
+        const injected = vm.execute.lastCall.args[0].providerDeadlines;
         assert.strictEqual(injected.http_get, 7,  'overridden provider window must reach the VM');
         assert.strictEqual(injected.weather,  13, 'config-registered provider must reach the VM');
         assert.strictEqual(injected.llm,      20, 'un-overridden default must survive the overlay');
+        const requestBytes = vm.execute.lastCall.args[0].providerRequestBytes;
+        assert.strictEqual(requestBytes.http_get, 2048);
+        assert.strictEqual(requestBytes.weather, 1024);
+        assert.strictEqual(requestBytes.llm, 8192);
     });
 });
 
@@ -141,7 +145,7 @@ describe('Provider deadline-window overlay parity (VM injection) @regression @ti
             checkFloatWarnings: sinon.stub().returns([]),
             // A conforming meta, because CONTRACT_META_REQUIRED is genesis-active on regtest and a
             // null manifest would read 'manifest read failed' before the VM ever ran.
-            readManifest:       sinon.stub().resolves({ success: true, manifest: { hasInitialize: false, permissionsType: 'undefined', maxTakeBpsType: 'undefined', metaType: 'object', metaJson: JSON.stringify({ name: 'Unit Fixture', description: 'A unit-test contract fixture.', version: '1.0.0' }), metaError: false, metaOversize: false }, error: null }),
+            readManifest:       sinon.stub().resolves({ success: true, manifest: { hasInitialize: true, permissionsType: 'undefined', maxTakeBpsType: 'undefined', metaType: 'object', metaJson: JSON.stringify({ name: 'Unit Fixture', description: 'A unit-test contract fixture.', version: '1.0.0' }), metaError: false, metaOversize: false }, error: null }),
             execute:            sinon.stub().resolves({
                 success: true, gasUsed: 0, stateChanges: [], stateDeletes: [], emittedActions: []
             })
@@ -164,11 +168,17 @@ describe('Provider deadline-window overlay parity (VM injection) @regression @ti
         const data = createBaseData({ ACTION: 'DEPLOY', FORMAT: 0, SOURCE, BLOCK_INDEX: 100 });
         await handler.parse(['0', code, '100000', 'seed'], data, null);
 
-        assert.ok(vm.execute.called, 'the VM was never invoked, so the injected map was not exercised');
-        const injected = vm.execute.firstCall.args[0].providerDeadlines;
+        const constructorCall = vm.execute.getCalls()
+            .find(call => call.args[0].method === 'initialize');
+        assert.ok(constructorCall, 'the constructor VM run was not exercised');
+        const injected = constructorCall.args[0].providerDeadlines;
         assert.strictEqual(injected.http_get, 7,  'overridden provider window must reach the VM');
         assert.strictEqual(injected.weather,  13, 'config-registered provider must reach the VM');
         assert.strictEqual(injected.llm,      20, 'un-overridden default must survive the overlay');
+        const requestBytes = constructorCall.args[0].providerRequestBytes;
+        assert.strictEqual(requestBytes.http_get, 2048);
+        assert.strictEqual(requestBytes.weather, 1024);
+        assert.strictEqual(requestBytes.llm, 8192);
     });
 
 });

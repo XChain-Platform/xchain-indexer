@@ -15,8 +15,8 @@
  * XChain Indexer - Actions class: native-coin fee pricing
  *
  * priceFeeQuote, nativeFeeMandatory, decodeDeployCodeBytes and staticProtocolFee, mixed
- * into Actions.prototype by actions/index.js. Pure pricing and the gas-schedule-only fee
- * for DEPLOY/EXECUTE; nothing here runs a handler or holds the transaction mutex.
+ * into Actions.prototype by actions/index.js. Pricing and the gas-schedule fee for
+ * DEPLOY/EXECUTE; the DEPLOY load-budget check runs no handler and holds no transaction mutex.
  *
  ********************************************************************/
 
@@ -27,6 +27,22 @@ const { DEPLOY_CHUNK_GROUP_HARDENING_GATE } = require('../deploy/constants.js');
 const { maxPriceAgeSecondsAt } = require('../../utility/price_age/oracle_price_age.js');
 const { usableFeeDestination } = require('../../config/fee_destination.js');
 const { executeNativeMeteredGasActive } = require('../execute/native_metered_gas.js');
+const { contractGasCeilingAt, constructorBudgetActive, constructorQuoteAmounts } =
+    require('../execute/native_metered_gas.js');
+const { quotedDeployLoadError } = require('../contract_load_budget.js');
+const { assertQuoteActive } = require('./dry_run_vm.js');
+
+const DEPLOY_SOURCE_PRICE_GATE =
+    'vm_allocation_meter_activation.VM_ALLOCATION_METER_ACTIVATION';
+
+// Use the vendored VM's pure source pricer. Requiring it lazily preserves the indexer's
+// explicit VM-unavailable boot error while keeping quotes byte-identical to execution.
+function quotedDeploySourceGas(actions, code, ruleBlockIndex){
+    if(!gateRegistry.activeAt(DEPLOY_SOURCE_PRICE_GATE, actions.config['NETWORK'],
+        actions.config['COIN'], Number(ruleBlockIndex), null))
+        return 0;
+    return require('xchain-vm/src/metering/source_price.js').sourceGas(code);
+}
 
 // The zero-fee answer priceFeeQuote returns when there is no protocol fee to price.
 function zeroFeeQuote(base){
@@ -195,8 +211,9 @@ module.exports = {
     // Decode a DEPLOY's inline CODE_ENCODING to its UTF-8 source byte count, byte-identically to
     // deploy.js (same DEPLOY_BASE64_CODE flag-day gate, same canonical-base64 round-trip, same
     // lenient pre-activation hex). Only the SIZE is wanted, but the decode has to match exactly:
-    // codeBytes is multiplied by VM_DEPLOY_PER_BYTE, so a decode that differs from the handler's
-    // would quote a fee the chain does not accept. Returns { bytes } or { error } with the
+    // codeBytes is multiplied by VM_DEPLOY_PER_BYTE, and code is priced by the VM source meter,
+    // so a decode that differs from the handler's
+    // would quote a fee the chain does not accept. Returns { bytes, code } or { error } with the
     // handler's own verbatim reject string.
     async decodeDeployCodeBytes(encoded, blockIndex){
         if(this.util.isNull(encoded))
@@ -228,7 +245,7 @@ module.exports = {
         let bytes = Buffer.byteLength(code, 'utf8');
         if(bytes > deploy.MAX_CODE_SIZE)
             return { error: 'invalid: CODE_ENCODING (exceeds max size)' };
-        return { bytes: bytes };
+        return { bytes: bytes, code: code };
     },
 
     // Gas-schedule-only price for a FEE_QUOTE_STATIC action: the XCHAIN-denominated
@@ -245,33 +262,68 @@ module.exports = {
     // those handlers calls, so a term added to one is added to this quote too.
     // Returns { gasCost, xchainFee }, { error } for an input the handler would reject outright,
     // or null when the action has no statically knowable fee.
-    async staticProtocolFee(action, params, blockIndex, source, feeMode = 'xchain'){
+    async staticProtocolFee(action, params, blockIndex, source, feeMode = 'xchain', ruleLookahead = 0,
+                            blockTime = 0, cancellation){
         let schedule = this.config['GAS_SCHEDULE'] || {};
         let gasCost  = null;
+        let sourceGas = 0;
+        let deployFormat = null;
+        let loadCode = null;
+        let xchainChunkByteGas = 0;
+        let ruleBlockIndex = Number(blockIndex) + Math.max(0, Number(ruleLookahead) || 0);
+        let constructorRuleLookahead = false;
 
         if(action === 'EXECUTE'){
             // A base-only price underfunds a metered EXECUTE, which keeps the fee when it runs out of gas.
             if(executeNativeMeteredGasActive(this, blockIndex)) return null;
             gasCost = this.util.vmGasCost(schedule, 'EXECUTE', 0);
         } else if(action === 'DEPLOY'){
-            let format = this.util.getFormatVersion(params[0]);
+            let format = deployFormat = this.util.getFormatVersion(params[0]);
             if(format === 0 || format === 1){
                 let decoded = await this.decodeDeployCodeBytes(params[1], blockIndex);
+                assertQuoteActive(cancellation);
                 if(decoded.error) return { error: decoded.error };
                 gasCost = this.util.vmGasCost(schedule, 'DEPLOY_INLINE', decoded.bytes);
+                loadCode = decoded.code;
+                sourceGas = quotedDeploySourceGas(this, decoded.code, ruleBlockIndex);
+                gasCost += sourceGas;
             } else if(format === 2 || format === 3){
                 gasCost = this.util.vmGasCost(schedule, 'DEPLOY_CHUNKED', 0);
-                if(feeMode !== 'native' && gateRegistry.activeAt(DEPLOY_CHUNK_GROUP_HARDENING_GATE,
-                    this.config['NETWORK'], this.config['COIN'], Number(blockIndex), null)){
-                    if(this.util.isNull(source)) return null;
-                    const chunkStore = new DeployChunk({ indexerDb: this.indexerDb.apiView() });
-                    const assembly = await chunkStore.assembleCode(source, params[1], Number.MAX_SAFE_INTEGER);
-                    if(assembly.error && !assembly.incomplete) return { error: assembly.error };
-                    if(!assembly.incomplete){
-                        const bytes = Buffer.byteLength(assembly.code, 'utf8');
-                        if(bytes > deploy.MAX_CODE_SIZE)
-                            return { error: 'invalid: CODE_ENCODING (exceeds max size)' };
-                        gasCost += this.util.vmGasCost(schedule, 'DEPLOY_CARRIER', bytes);
+                let hardenChunkGroup = gateRegistry.activeAt(DEPLOY_CHUNK_GROUP_HARDENING_GATE,
+                    this.config['NETWORK'], this.config['COIN'], Number(blockIndex), null);
+                let sourcePriceActive = gateRegistry.activeAt(DEPLOY_SOURCE_PRICE_GATE,
+                    this.config['NETWORK'], this.config['COIN'], ruleBlockIndex, null);
+                // Hardened groups need one assembly read to disclose their XCHAIN byte charge.
+                // Before source pricing, keep the native quote's historical admission verdict.
+                if(sourcePriceActive || hardenChunkGroup){
+                    const preserveLegacyNative = feeMode === 'native' && !sourcePriceActive;
+                    if(this.util.isNull(source)){
+                        if(!preserveLegacyNative) return null;
+                    } else {
+                        const chunkStore = new DeployChunk({ indexerDb: this.indexerDb.apiView() });
+                        const assembly = await chunkStore.assembleCode(
+                            source, params[1], Number.MAX_SAFE_INTEGER);
+                        assertQuoteActive(cancellation);
+                        if(assembly.error && !assembly.incomplete){
+                            if(!preserveLegacyNative) return { error: assembly.error };
+                        }
+                        if(!assembly.incomplete){
+                            const bytes = Buffer.byteLength(assembly.code, 'utf8');
+                            if(bytes > deploy.MAX_CODE_SIZE){
+                                if(!preserveLegacyNative)
+                                    return { error: 'invalid: CODE_ENCODING (exceeds max size)' };
+                            } else if(!assembly.error){
+                                if(sourcePriceActive || feeMode !== 'native') loadCode = assembly.code;
+                                if(hardenChunkGroup){
+                                    xchainChunkByteGas = this.util.vmGasCost(
+                                        schedule, 'DEPLOY_CARRIER', bytes);
+                                    if(feeMode !== 'native') gasCost += xchainChunkByteGas;
+                                }
+                                sourceGas = quotedDeploySourceGas(
+                                    this, assembly.code, ruleBlockIndex);
+                                gasCost += sourceGas;
+                            }
+                        }
                     }
                 }
             } else if(format === 4){
@@ -285,8 +337,53 @@ module.exports = {
 
         if(gasCost === null || !Number.isFinite(Number(gasCost)))
             return null;
-        if(!await this.gasTokenPresent(blockIndex, null))
-            return { gasCost: 0, xchainFee: '0.00000000', gasTokenAbsent: true };
-        return { gasCost: gasCost, xchainFee: this.util.bcmul(gasCost, this.config['GAS_PRICE'], 8) };
+        if(loadCode !== null){
+            let loadError = await quotedDeployLoadError(
+                this, loadCode, ruleBlockIndex, blockTime, cancellation);
+            assertQuoteActive(cancellation);
+            if(loadError) return { error: loadError };
+        }
+        let priced = action === 'DEPLOY' ? { sourceGas: sourceGas } : {};
+        let gasTokenPresent = await this.gasTokenPresent(blockIndex, null);
+        assertQuoteActive(cancellation);
+        if(!gasTokenPresent)
+            return Object.assign(priced, { gasCost: 0, xchainFee: '0.00000000', gasTokenAbsent: true });
+        // The displayed XCHAIN total uses the same lookahead as the native amount because
+        // a transaction quoted now can confirm after the source-price rule starts.
+        let xchainSettlementGasCost = gasCost +
+            (feeMode === 'native' ? xchainChunkByteGas : 0);
+        // The bounded load probe does not use the manifest it reads to learn whether
+        // initialize exists. Existing fields remain the least base-and-source
+        // payment; these conditional constructor fields let every DEPLOY caller cover a
+        // zero-argument constructor too, while a constructor-less deploy still pays only
+        // the least amount on chain.
+        if(action === 'DEPLOY' && deployFormat >= 0 && deployFormat <= 3 &&
+           constructorBudgetActive(this, ruleBlockIndex)){
+            constructorRuleLookahead = ruleBlockIndex > Number(blockIndex) &&
+                !constructorBudgetActive(this, blockIndex);
+            Object.assign(priced, constructorQuoteAmounts(this.util, {
+                leastGas: gasCost,
+                chosenGas: params[2],
+                ceilingGas: contractGasCeilingAt(this.config, ruleBlockIndex),
+                gasPrice: this.config['GAS_PRICE'],
+            }));
+            if(xchainSettlementGasCost !== gasCost)
+                priced.xchainSettlement = constructorQuoteAmounts(this.util, {
+                    leastGas: xchainSettlementGasCost,
+                    chosenGas: params[2],
+                    ceilingGas: contractGasCeilingAt(this.config, ruleBlockIndex),
+                    gasPrice: this.config['GAS_PRICE'],
+                });
+            if(constructorRuleLookahead) priced.constructorRuleLookahead = true;
+        }
+        if(xchainSettlementGasCost !== gasCost){
+            priced.xchainSettlement = Object.assign(priced.xchainSettlement || {}, {
+                gasCost: xchainSettlementGasCost,
+                xchainFee: this.util.bcmul(
+                    xchainSettlementGasCost, this.config['GAS_PRICE'], 8),
+            });
+        }
+        return Object.assign(priced,
+            { gasCost: gasCost, xchainFee: this.util.bcmul(gasCost, this.config['GAS_PRICE'], 8) });
     }
 };

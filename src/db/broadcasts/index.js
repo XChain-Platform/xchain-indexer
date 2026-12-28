@@ -19,6 +19,8 @@
  *
  ********************************************************************/
 
+const { fitRefusedText } = require('../column_text.js');
+
 // broadcasts.broadcast_action_index is BIGINT UNSIGNED; a refused row fits the wire value to
 // it (see fitRefusedIntegerFields). No reader brings the column into a verdict or a hash.
 const BROADCAST_INTEGER_FIELDS = Object.freeze(['BROADCAST_ACTION_INDEX']);
@@ -32,8 +34,8 @@ module.exports = {
         let status_id              = await this.createStatus(data['STATUS']);
         let action_index           = data['ACTION_INDEX'];
         let broadcast_action_index = data['BROADCAST_ACTION_INDEX'];
-        let message                = data['MESSAGE'];
-        let value                  = data['VALUE'];
+        let message                = fitRefusedText(data['STATUS'], data['MESSAGE'], 250);
+        let value                  = fitRefusedText(data['STATUS'], data['VALUE'], 25);
         let fee                    = data['FEE'];
         // Check if record already exists for this broadcast
         let query  = `SELECT

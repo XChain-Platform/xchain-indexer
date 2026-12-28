@@ -266,6 +266,12 @@ module.exports = {
     // historical backfill is never falsely flagged stale. maxAgeSeconds <= 0 disables the guard.
     async getOracleDataForVM(blockIndex, blockTime, maxAgeSeconds){
         this.assertPriceBarrierNotSkipped('getOracleDataForVM');
+        // The VM's established unavailable-oracle shape is null: getPrice and
+        // getPriceAtRound each charge VM_ORACLE_READ then return null, while
+        // getSnapshotAge returns MAX_SAFE_INTEGER. Decide before any row read so
+        // known and unknown prices receive exactly the same refusal.
+        if(preloadCausality.isContractOracleRefused(
+            blockIndex, this.config['NETWORK'], this.config['COIN'])) return null;
         let self = this;
         let refTime = parseInt(blockTime);
         let maxAge  = parseInt(maxAgeSeconds);

@@ -18,6 +18,10 @@
  *
  ********************************************************************/
 
+const gateRegistry = require('../../consensus/gate_registry');
+
+const SOURCE_PAYOUT_LIST_POLICY_KEY = 'source_payout_list_policy_activation.SOURCE_PAYOUT_LIST_POLICY_ACTIVATION';
+
 // Installed onto Dividend.prototype by index.js; each method runs with `this` bound to the
 // handler, exactly as the class method it was.
 module.exports = {
@@ -56,6 +60,12 @@ module.exports = {
         // Verify DIVIDEND_TICK is not sleeping
         if(!error && await this.indexerDb.isActionAllowed(null, data['DIVIDEND_TICK'], data['BLOCK_INDEX']) == false)
             error = 'invalid: DIVIDEND_TICK (sleeping)';
+
+        // Apply the payout tick's allow and block lists to the address being debited.
+        if(!error && gateRegistry.activeAt(SOURCE_PAYOUT_LIST_POLICY_KEY,
+            this.config['NETWORK'], this.config['COIN'], data['BLOCK_INDEX'], null) &&
+            await this.indexerDb.isActionAllowed(data['SOURCE'], data['DIVIDEND_TICK'], data['BLOCK_INDEX']) == false)
+            error = 'invalid: SOURCE (not authorized)';
 
         // Verify no pipe in MEMO (pipe is field delimiter)
         if(!error && !this.util.isNull(data['MEMO']) && String(data['MEMO']).indexOf('|')!=-1)

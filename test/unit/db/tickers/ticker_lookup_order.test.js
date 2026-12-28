@@ -45,7 +45,7 @@ function prefixKeyDb(rows){
         blockIndex: 11,
         suppressIndexIdCreation: false,
         async doQuery(sql, args){
-            if(sql.includes('WHERE LOWER(tick)=?')){
+            if(sql.includes('WHERE tick_lower=?')){
                 const row = rows.find(item => padEq(item.tick.toLowerCase(), args[0]));
                 return row ? [{ id: row.id }] : [];
             }
@@ -138,6 +138,7 @@ describe('Database getTickerId lookup order @unit @regression', function () {
         assert.deepStrictEqual(ids, [7, 7, 7, 11, 11]);
         assert.deepStrictEqual(seen.map(call => call.args[0]),
             ['alpha', 'alpha', 'alpha', 'parent.child', 'parent.child']);
+        assert.ok(seen.every(call => call.sql.includes('WHERE tick_lower=?')));
         assert.ok(seen.every(call => call.sql.includes('ORDER BY id ASC LIMIT 1')));
     });
 
@@ -154,7 +155,7 @@ describe('Database getTickerId lookup order @unit @regression', function () {
 
         assert.strictEqual(await db.getTickerId('DOGE:PEPE'), 7);
         assert.deepStrictEqual(queries, [{
-            sql: 'SELECT id FROM index_tickers WHERE LOWER(tick)=? ORDER BY id ASC LIMIT 1',
+            sql: 'SELECT id FROM index_tickers WHERE tick_lower=? ORDER BY id ASC LIMIT 1',
             args: ['doge:pepe'],
         }]);
     });
@@ -164,7 +165,7 @@ describe('Database getTickerId lookup order @unit @regression', function () {
 
         assert.strictEqual(await db.getTickerId('DOGE:PEPE'), null);
         assert.deepStrictEqual(queries, [{
-            sql: 'SELECT id FROM index_tickers WHERE LOWER(tick)=? ORDER BY id ASC LIMIT 1',
+            sql: 'SELECT id FROM index_tickers WHERE tick_lower=? ORDER BY id ASC LIMIT 1',
             args: ['doge:pepe'],
         }]);
     });

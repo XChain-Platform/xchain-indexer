@@ -78,7 +78,8 @@ describe('Send isActionAllowed memoization @regression', function () {
         const destChecks = ia.getCalls().filter(c => (c.args[0] === DEST1 || c.args[0] === DEST2) && c.args[1] === 'TEST');
         assert.strictEqual(destChecks.length, 0, 'destination checks reuse the loaded policy');
         const policyReads = indexer.indexerDb.getTokenInfo.getCalls()
-            .filter(c => c.args.length === 2 && c.args[0] === 'TEST' && c.args[1] === 100);
+            .filter(c => c.args.length === 4 && c.args[0] === 'TEST' && c.args[1] === 100 &&
+                c.args[2] === undefined && c.args[3].supply === false);
         assert.strictEqual(policyReads.length, 1, 'one policy read serves both destinations');
     });
 });

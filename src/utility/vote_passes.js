@@ -36,7 +36,7 @@ function tallyRuleSuffix(db, block_index){
 // not changed since the last block tallied it, otherwise tally it at this block and, when the
 // leader crosses the decide threshold and the gates pass, inject the early-decide VOTE v2.
 // Split out of the sweep's loop, so each `return` here is the `continue` it was there.
-async function evaluateArmedPoll(util, actions, db, poll, block_index, block_time){
+async function evaluateArmedPoll(util, actions, db, poll, block_index, block_time, shared){
     let pollIndex = poll.action_index;
     // Watermark short-circuit: re-tallying every armed poll from full
     // ledger/vote/delegation history on every block is the dominant per-block cost here.
@@ -50,16 +50,16 @@ async function evaluateArmedPoll(util, actions, db, poll, block_index, block_tim
     // by a row-presence watermark; those polls always take the full tally, exactly as before.
     let watermark = null;
     if(poll.weight_mode !== 'time_weighted'){
-        watermark = (await db.getPollTallyInputWatermark(pollIndex, poll.tick_id)) + tallyRuleSuffix(db, block_index);
+        watermark = (shared.watermarks.get(String(pollIndex)) || '0:0:0') + tallyRuleSuffix(db, block_index);
         if(db.pollTallyWatermarkMatches(pollIndex, watermark))
-            return;
+            return false;
     }
-    let tally = await db.getPollTally(pollIndex, block_index);
+    let tally = await db.getPollTally(pollIndex, block_index, shared);
     if(!tally){
         // No tally (e.g. poll vanished mid-block); record the watermark so a stable poll is
         // not re-probed to the same dead end every block. Cleared on any input change.
         if(watermark !== null) db.setPollTallyWatermark(pollIndex, watermark);
-        return;
+        return false;
     }
     // Leading option weight as a fraction of total TICK supply at this block.
     let leader = '0';
@@ -85,12 +85,18 @@ async function evaluateArmedPoll(util, actions, db, poll, block_index, block_tim
         // watermark too (defensive: keeps a reused action_index from ever matching a stale
         // fingerprint after a reorg re-opens a poll at the same index).
         db.clearPollTallyWatermarkEntry(pollIndex);
+        return true;
     } else if(watermark !== null){
         // Did NOT early-decide at this fingerprint. Cache it so the next block skips the
         // full re-tally unless an input row lands. time_weighted polls (watermark null) are
         // intentionally never cached, so they keep tallying every block as before.
         db.setPollTallyWatermark(pollIndex, watermark);
     }
+    return false;
+}
+
+async function armedWatermarks(db, polls){
+    return db.getPollTallyInputWatermarks(polls.filter(p => p.weight_mode !== 'time_weighted'));
 }
 
 // Installed onto Utility.prototype by ../utility.js, non-enumerable; each method runs with
@@ -130,8 +136,14 @@ module.exports = {
         //    cross wins; evaluated after the block is fully processed, so it is
         //    deterministic across nodes.
         let armed = await db.getArmedPolls(block_index);
-        for(let poll of armed)
-            await evaluateArmedPoll(this, actions, db, poll, block_index, block_time);
+        const shared = { holders: new Map(), watermarks: await armedWatermarks(db, armed) };
+        for(let i = 0; i < armed.length; i++){
+            const wroteLedger = await evaluateArmedPoll(this, actions, db, armed[i], block_index, block_time, shared);
+            if(wroteLedger){
+                shared.holders.clear();
+                shared.watermarks = await armedWatermarks(db, armed.slice(i + 1));
+            }
+        }
 
         // 3. Timelocked binding callbacks: polls finalized in an earlier
         //    block whose CALLBACK_DELAY_BLOCKS window elapses at THIS block fire

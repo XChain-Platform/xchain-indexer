@@ -20,6 +20,10 @@
  *
  ********************************************************************/
 
+const gateRegistry = require('../../consensus/gate_registry.js');
+
+const ISSUE_NO_TX_REPLAY_GATE = 'issue_no_tx_replay_activation.ISSUE_NO_TX_REPLAY_ACTIVATION';
+
 module.exports = {
 
     // Handle getting token information using issues table
@@ -32,13 +36,14 @@ module.exports = {
             args = [];
         // Only query database if we actually have a tick or tick_id passed
         if(!this.util.isNull(tick)){
+            let includeNoTx = issueReplay.noTxActive(this, block_index);
             // Get the tick_id for the given ticker
             let tick_id = await this.createTicker(tick);
             // Add tick_id to SQL query arguments
             args.push(tick_id);
             // If a block_index was given, only lookup tokens created before or in given block_index
             if(!this.util.isNull(block_index) && this.util.isNumeric(block_index)){
-                sql += " AND t1.block_index <= ?";
+                sql += includeNoTx ? " AND a1.block_index <= ?" : " AND t1.block_index <= ?";
                 args.push(parseInt(block_index));
             }
             // If a action_index was given, only lookup tokens created before given action_index
@@ -47,7 +52,7 @@ module.exports = {
                 args.push(parseInt(action_index));
             }
             // Build out SQL query based on search params
-            let query = issueReplay.rowsQuery(sql);
+            let query = issueReplay.rowsQuery(sql, includeNoTx);
             let results = await this.doQuery(query, args);
             if(results.length > 0){
                 // Define data object
@@ -80,6 +85,16 @@ module.exports = {
 // the running token state.
 const issueReplay = {
 
+    // Current-state reads use the block the indexer is processing. Historical reads use their
+    // explicit bound, so crossing the activation does not rewrite pre-gate replay semantics.
+    noTxActive(db, block_index){
+        let height = (!db.util.isNull(block_index) && db.util.isNumeric(block_index))
+            ? Number(block_index) : db.blockIndex;
+        let config = db.config || {};
+        return gateRegistry.activeAt(ISSUE_NO_TX_REPLAY_GATE,
+            config['NETWORK'], config['COIN'], height, null);
+    },
+
     // True when an applied XBRIDGE v3 lock exists for the native tick. An orphaned first
     // lock takes its xbridges row with it, so the bit falls back to 0 on rollback.
     // The optional bounds match the ISSUE replay's, so an as-of read sees only earlier locks.
@@ -105,7 +120,9 @@ const issueReplay = {
 
     // `sql` carries the optional block_index / action_index bounds, appended after the
     // tick_id filter so the caller's argument order matches the placeholders.
-    rowsQuery(sql){
+    rowsQuery(sql, includeNoTx){
+        let blockColumn = includeNoTx ? 'a1.block_index AS block_index' : 't1.block_index';
+        let transactionJoin = includeNoTx ? 'LEFT  JOIN' : 'INNER JOIN';
         return `SELECT 
                             i.max_supply,
                             i.max_mint,
@@ -129,7 +146,7 @@ const issueReplay = {
                             i.min_depth,
                             i.lock_bridge,
                             i.action_index,
-                            t1.block_index,
+                            ${blockColumn},
                             t2.tick,
                             t3.tick as callback_tick,
                             a2.address as owner,
@@ -137,7 +154,7 @@ const issueReplay = {
                         FROM
                             issues i
                             INNER JOIN actions            a1 ON (a1.action_index=i.action_index)
-                            INNER JOIN transactions       t1 ON (t1.tx_index=a1.tx_index)
+                            ${transactionJoin} transactions       t1 ON (t1.tx_index=a1.tx_index)
                             INNER JOIN index_tickers      t2 ON (t2.id=i.tick_id)
                             INNER JOIN index_addresses    a2 ON (a2.id=a1.source_id)
                             INNER JOIN index_statuses     s1 ON (s1.id=i.status_id)

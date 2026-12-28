@@ -67,10 +67,15 @@ const ATTESTED_VERSIONS = [0, 1, 3, 4, 5, 6, 7];
 // once the archive fold-term gate arms (the indexer proof client's archiveRowTerminated and
 // the BTC derive's rowGatesActive enforce it), and isBundleSectionRow below keeps a fold's
 // archive row from standing in for one of its chain sections.
+//
+// Byte 4 is outside this map because it names two wires: a retired per-chain anchor, and the
+// bundle whose sections carry supersession markers. It proves a bundle reward only under
+// markerSections, the caller's reading of the marker gate at the reward's BTC snapshot block.
 const REWARD_FAMILY_VERSIONS = {
     archive: [1, 6],
     bundle:  [0, 3, 7]
 };
+const MARKER_SECTION_VERSION = 4;
 
 // Can this bundle-family row be a checkpoint SECTION? A v3 fold writes its chain sections
 // and its archive head under one action_index, and the archive row inherits the fold's
@@ -97,9 +102,11 @@ function rewardFamily(rewardType){
 }
 
 // The dropped form is for use above the legacy reward pin gate; 6 and 7 stay in ATTESTED_VERSIONS.
-function rewardFamilyVersions(family, { legacyDropped = false } = {}){
+// Only an exact markerSections true adds the marker bundle's byte, and only to the bundle family.
+function rewardFamilyVersions(family, { legacyDropped = false, markerSections = false } = {}){
     if(!Object.prototype.hasOwnProperty.call(REWARD_FAMILY_VERSIONS, family)) return null;
     let list = REWARD_FAMILY_VERSIONS[family].slice();
+    if(markerSections === true && family === 'bundle') list.push(MARKER_SECTION_VERSION);
     return legacyDropped === true ? list.filter(v => v !== 6 && v !== 7) : list;
 }
 
@@ -299,7 +306,8 @@ function judgeAnchors(anchors, e){
         family:    family,
         isArchive: family === 'archive',
         // Only an exact true drops the pre-restart wires; any other value changes nothing.
-        versions:  rewardFamilyVersions(family, { legacyDropped: e.legacyDropped === true }),
+        versions:  rewardFamilyVersions(family, { legacyDropped: e.legacyDropped === true,
+                                                  markerSections: e.markerSections === true }),
         // Only an exact true reads the stale-replay statuses as node-class verdicts.
         replayNodeClass: e.replayNodeClass === true
     };

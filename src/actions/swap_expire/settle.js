@@ -18,6 +18,8 @@
  *
  ********************************************************************/
 
+const ownershipEscrow = require('../../consensus/ownership_escrow_gate.js');
+
 // Installed onto Swap_Expire.prototype by index.js; each method runs with `this`
 // bound to the handler, exactly as the class method it was.
 module.exports = {
@@ -32,7 +34,8 @@ module.exports = {
 
         if(swapInfo['GIVE_OWNERSHIP']==1){
             // Release ownership escrow back to the seller (tokens.owner_id is unchanged)
-            await this.indexerDb.clearTokenEscrow(swapInfo['GIVE_TICK']);
+            await ownershipEscrow.clearForOffer(this.indexerDb, this.config, data,
+                swapInfo['GIVE_TICK'], swapInfo['ACTION_INDEX']);
         } else {
             // Debit GIVE_TICK from escrows and credit it to the SOURCE address.
             // BigNumber-space negation, not JS unary minus (float truncation).

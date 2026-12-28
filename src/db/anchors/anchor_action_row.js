@@ -117,4 +117,9 @@ function anchorActionRow(data, status_id){
     return { section_index, args };
 }
 
-module.exports = { anchorActionRow };
+// The signed supersession pair of a marker bundle section, bound after the row above.
+function anchorMarkerValues(data){
+    return [intOrNull(data['SUPERSEDES_FROM'], U64), strOrNull(data['RULES_DIGEST'], 64)];
+}
+
+module.exports = { anchorActionRow, anchorMarkerValues };

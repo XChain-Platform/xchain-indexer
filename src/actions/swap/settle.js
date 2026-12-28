@@ -1,5 +1,6 @@
 const { getLogger } = require('../../observability/index.js');
 const { logField } = require('../../util/log_field.js');
+const ownershipEscrow = require('../../consensus/ownership_escrow_gate.js');
 /*********************************************************************
  *
  * Copyright © 2025–2026 Dankest, LLC
@@ -24,6 +25,11 @@ const { logField } = require('../../util/log_field.js');
 // Decide the final status, log it, and write the row the action's format calls for.
 async function recordSwap(handler, st){
     let { format, data, error, swap, swapInfo } = st;
+
+    // Refuse a GET_AMOUNT longer than its column, which no check covers when the GET token
+    // is on another chain. Last, so every earlier refusal keeps its stored status.
+    if(!error && format==0 && handler.util.exceedsAmountColumn(swap['GET_AMOUNT']))
+        error = 'invalid: GET_AMOUNT (format)';
 
     // Determine final status
     let status = (error) ? error : 'valid';
@@ -100,7 +106,8 @@ async function escrowOrRelease(handler, st, credits, debits, escrows){
     if(format==1){
         if(swapInfo['GIVE_OWNERSHIP']==1){
             // Release ownership escrow back to the seller (tokens.owner_id is unchanged)
-            await handler.indexerDb.clearTokenEscrow(swapInfo['GIVE_TICK']);
+            await ownershipEscrow.clearForOffer(handler.indexerDb, handler.config, data,
+                swapInfo['GIVE_TICK'], swapInfo['ACTION_INDEX']);
         } else {
             // Debit token from escrows.
             // BigNumber-space negation, not JS unary minus (float truncation).

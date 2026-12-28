@@ -36,8 +36,11 @@ const {
     FAIL, HEX64
 } = require('./constants.js');
 const {
-    fail, decodeCanonicalBase64, crc32Hex, attestBatchRowFields, requireAdmissionEra
+    fail, decodeCanonicalBase64, textOf, numberOf, crc32Hex, attestBatchRowFields, requireAdmissionEra
 } = require('./primitives.js');
+
+// The body fields read as a number and held against the wire header.
+const BODY_NUMBER_FIELDS = ['window_start', 'window_end', 'btc_block_height', 'row_count'];
 
 /**
  * Order a chunk set into slots 1..totalChunks-1, or null when coverage is
@@ -141,14 +144,15 @@ function checkBodyAgainstHead(head, parsed, admissionEra){
     // The header the wire declares and the body the quorum signed must describe
     // one batch. A disagreement is refused rather than resolved in either
     // direction: the header keys the gates, the body carries the rows, and
-    // letting them differ would let a publisher choose which one a node reads.
-    if(String(parsed.network) !== head.network ||
-       Number(parsed.window_start) !== head.windowStart ||
-       Number(parsed.window_end) !== head.windowEnd ||
-       Number(parsed.btc_block_height) !== head.btcBlockHeight ||
-       Number(parsed.row_count) !== head.rowCount)
+    // letting them differ would let a publisher choose which one a node reads. A
+    // value with no text matches nothing, so it is refused as any other mismatch.
+    if(textOf(parsed.network) !== head.network ||
+       numberOf(parsed.window_start) !== head.windowStart ||
+       numberOf(parsed.window_end) !== head.windowEnd ||
+       numberOf(parsed.btc_block_height) !== head.btcBlockHeight ||
+       numberOf(parsed.row_count) !== head.rowCount)
         return fail(FAIL.STRUCTURE, 'body header does not match the wire header');
-    if(Number(parsed.row_count) !== parsed.rows.length) return fail(FAIL.ROW_COUNT, 'row_count does not match rows.length');
+    if(numberOf(parsed.row_count) !== parsed.rows.length) return fail(FAIL.ROW_COUNT, 'row_count does not match rows.length');
 
     const fields = attestBatchRowFields(head.network, head.btcBlockHeight, admissionEra);
     for(const r of parsed.rows){
@@ -158,10 +162,24 @@ function checkBodyAgainstHead(head, parsed, admissionEra){
     }
     for(const s of parsed.sigs){
         if(!s || typeof s !== 'object') return fail(FAIL.ROW_FIELD, 'sig entry');
-        if(!HEX64.test(String(s.pubkey || '').toLowerCase())) return fail(FAIL.ROW_FIELD, 'sig pubkey');
-        if(!/^[0-9a-f]{128}$/.test(String(s.sig || '').toLowerCase())) return fail(FAIL.ROW_FIELD, 'sig value');
+        // Verify both values read as hex of the right length; one with no text reads as empty
+        if(!HEX64.test((textOf(s.pubkey || '') || '').toLowerCase())) return fail(FAIL.ROW_FIELD, 'sig pubkey');
+        if(!/^[0-9a-f]{128}$/.test((textOf(s.sig || '') || '').toLowerCase())) return fail(FAIL.ROW_FIELD, 'sig value');
     }
     return null;
+}
+
+// Step 5: a header or signature value spelled as a list is replaced by the text or number it
+// was just checked as, so no later reader converts the list again. Other spellings stay.
+function plainListValues(parsed){
+    if(Array.isArray(parsed.network)) parsed.network = textOf(parsed.network);
+    for(const f of BODY_NUMBER_FIELDS)
+        if(Array.isArray(parsed[f])) parsed[f] = numberOf(parsed[f]);
+    for(const s of parsed.sigs){
+        if(Array.isArray(s.pubkey)) s.pubkey = textOf(s.pubkey);
+        if(Array.isArray(s.sig)) s.sig = textOf(s.sig);
+    }
+    return parsed;
 }
 
 /**
@@ -197,7 +215,7 @@ function reassembleAttestBatch(head, chunks, admissionEra){
 
     return {
         ok:              true,
-        batch:           decoded.parsed,
+        batch:           plainListValues(decoded.parsed),
         inflatedBytes:   body.inflated.length,
         compressedBytes: body.compressed.length
     };

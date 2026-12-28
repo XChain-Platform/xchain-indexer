@@ -112,10 +112,8 @@ module.exports = {
         await this.doQuery(query, args);
     },
 
-    // The pending-leg SELECT shared by both paths of getPendingBridgeTransfers, so the
-    // columns, joins, verdict filter and ordering the RPC handler maps stay one text.
-    // `extraWhere` is the path's own predicate (the NOT EXISTS exclusion, or the keyset
-    // cursor) and carries no caller input; its placeholders bind ahead of the LIMIT.
+    // The pending-leg SELECT shared by both paths of getPendingBridgeTransfers.
+    // `extraWhere` is the same-connection exclusion or the separate-connection cursor.
     pendingBridgeTransfersSql(extraWhere){
         return `SELECT
                 x.action_index, x.version, x.block_index, x.amount, x.decimals, x.min_depth,

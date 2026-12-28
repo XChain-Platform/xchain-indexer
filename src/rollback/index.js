@@ -160,7 +160,7 @@ class Rollback {
         // collectAffectedEntities returns this rollback's private address/ticker lists. A
         // concurrent fee-quote dry run uses indexer.util, so it cannot reset or refill them at
         // any await in the entity loop.
-        let { markets, addresses, tickers } = await this.collectAffectedEntities(firstActionIndex);
+        let { markets, addresses, tickers } = await this.collectAffectedEntities(firstActionIndex, block_index);
         let collectedStats = await this.collectStatsScope(block_index);
 
         // The push-generation fence and the durable retraction rows the transaction stages

@@ -151,6 +151,7 @@ function createMockDb() {
         isValidList: sinon.stub().resolves(false),
         getListType: sinon.stub().resolves(false),
         getList: sinon.stub().resolves([]),
+        hasListItemId: sinon.stub().resolves(false),
         getListItemIds: sinon.stub().resolves([]),
         // edit-chain resolution: armed on regtest, so the mock answers true
         // and getListRootIndex is identity unless a test overrides it.
@@ -208,6 +209,8 @@ function createMockDb() {
         // neutral path (not escrowed / no gated keys / no linked ISSUE tick);
         // tests that exercise those features override the stub per-case.
         isOwnershipEscrowed: sinon.stub().resolves(false),
+        getTokenEscrow: sinon.stub().resolves(null),
+        clearTokenEscrow: sinon.stub().resolves(),
         getActiveGatedKeyHashes: sinon.stub().resolves([]),
         // PC-29: packs with thresholds. Default is 'no gated packs', so an ungated
         // SEND needs no per-test setup and never reads a destination balance.
@@ -348,6 +351,7 @@ function createMockDb() {
 
         // Sanity
         sanityCheck: sinon.stub().resolves(),
+        sanityCheckTicks: sinon.stub().resolves(),
     };
     // doQueryStrict shares the doQuery stub so tests that program read results/ordering via
     // db.doQuery (onFirstCall for firstActionIndex, etc.) transparently drive rollback.js's

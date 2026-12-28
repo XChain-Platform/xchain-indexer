@@ -88,7 +88,8 @@ async function testStaticQuoteCommittedView(){
     assert.strictEqual(calls.dryRuns, 0);
     assert.strictEqual(quote.blockIndex, 100);
     assert.strictEqual(quote.blockTime, 1000);
-    assert.strictEqual(quote.requiredFeeSats, 1000100);
+    assert.strictEqual(quote.sourceGas, 1);
+    assert.strictEqual(quote.requiredFeeSats, 1000110);
     assert.strictEqual(raw.suppressIndexIdCreation, false);
     await assert.rejects(() => raw.getLatestBlockIndex(), /raw tip read/);
     assert.throws(() => { raw.suppressIndexIdCreation = true; }, /raw suppression write/);

@@ -168,6 +168,7 @@ describe('Order_Expire action handler @regression @tier2', function () {
         await handler.parse(null, data, null);
 
         assert.ok(indexer.indexerDb.clearTokenEscrow.calledOnce);
+        sinon.assert.calledWith(indexer.indexerDb.clearTokenEscrow, 'TEST', 50);
     });
 
     it('GIVE_OWNERSHIP=1 still creates expired status', async function () {

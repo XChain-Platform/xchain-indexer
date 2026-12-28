@@ -221,7 +221,8 @@ async function guardQuorumAndCopy(deps, row, ctx, f){
     const copyTick = f.origin + '.' + f.name;
     const owner    = ((ctx.config && ctx.config['ADDRESS']) || {})['BRIDGE_' + f.origin];
     let tickId     = await db.getTickerId(copyTick);
-    let info       = isNull(tickId) ? null : await db.getTokenInfo(copyTick, ctx.blockIndex);
+    let info       = isNull(tickId) ? null : await db.getTokenInfo(
+        copyTick, ctx.blockIndex, undefined, { supply: false });
     if(info && !isNull(owner)) return { copyTick: copyTick, owner: owner, info: info };
     if(isNull(owner)) return noCopy(deps, copyTick, 'bridge role address is not configured');
 
@@ -232,7 +233,8 @@ async function guardQuorumAndCopy(deps, row, ctx, f){
     if(!made.ok) return noCopy(deps, copyTick, made.reason);
 
     tickId = await db.getTickerId(copyTick);
-    info = isNull(tickId) ? null : await db.getTokenInfo(copyTick, ctx.blockIndex);
+    info = isNull(tickId) ? null : await db.getTokenInfo(
+        copyTick, ctx.blockIndex, undefined, { supply: false });
     if(!info) return noCopy(deps, copyTick, 'token row creation produced no local row');
     return { copyTick: copyTick, owner: owner, info: info };
 }

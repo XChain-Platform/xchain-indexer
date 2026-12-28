@@ -174,12 +174,21 @@ class ProviderRegistry {
     // Map of provider_id -> deadline_window_blocks, for injection into the VM
     // gateway so attestation.request() rejects an over-limit deadlineBlocks at
     // contract call time instead of letting it land on-chain and then fail the
-    // structural DEADLINE check here (which strands the callback silently).
+    // structural DEADLINE check here (which fails and rolls back the EXECUTE).
     getDeadlineWindows() {
         let windows = {};
         for (let id of Object.keys(this.providers))
             windows[id] = Number(this.providers[id].deadline_window_blocks);
         return windows;
+    }
+
+    // Map of provider_id -> max_request_bytes, injected into the VM gateway so
+    // an oversized request fails at contract call time under the mirrored gate.
+    getRequestByteLimits() {
+        let limits = {};
+        for (let id of Object.keys(this.providers))
+            limits[id] = Number(this.providers[id].max_request_bytes);
+        return limits;
     }
 }
 

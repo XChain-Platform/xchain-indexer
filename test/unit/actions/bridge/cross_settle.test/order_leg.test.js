@@ -98,6 +98,9 @@ describe('Cross_Settle action handler @regression @tier1', function () {
 
         it('ownership order: transfers ownership and completes (single fill)', async function () {
             const { match } = signMatch(orderMatch({ a_ownership: 1 }), 1);
+            indexer.indexerDb.getTokenInfo.callsFake(async (tick) =>
+                ({ TICK: tick, TICK_ID: 1, DECIMALS: 0,
+                    OWNER: '1SrcOrderXXXXXXXXXXXXXXXXXXXXYs6gYt' }));
             indexer.indexerDb.getValidatorsByCapability.resolves(snapFor(match, 1));
             indexer.indexerDb.getOrderAmountsRemaining.resolves(['1', '1']);  // ownership completes regardless
             const data = makeData({ MATCH: match });

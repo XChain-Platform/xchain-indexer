@@ -67,7 +67,7 @@ describe('TICK cache null-prototype activation @regression @tier1', function () 
 
         assert.strictEqual(Object.getPrototypeOf(below), Object.prototype);
         assert.deepStrictEqual(Object.keys(below), []);
-        assertFetchedPrototypeTicks(active, handler);
+        assertFetchedPrototypeTicks(active, handler, [{ supply: false }]);
     });
 
     it('uses a null-prototype TICK cache in AIRDROP at the gate', async function () {
@@ -76,7 +76,7 @@ describe('TICK cache null-prototype activation @regression @tier1', function () 
         const cache = await fetchAirdropTicks.call(
             handler, PROTOTYPE_TICKS.map((tick) => [tick]), DATA);
 
-        assertFetchedPrototypeTicks(cache, handler);
+        assertFetchedPrototypeTicks(cache, handler, [{ supply: false }]);
         assert.strictEqual(gate.calledWith('regtest', 'BTC', BLOCK_INDEX, null), true);
     });
 
@@ -96,7 +96,7 @@ describe('TICK cache null-prototype activation @regression @tier1', function () 
         const cache = await loadTicks.call(
             handler, PROTOTYPE_TICKS.map((tick) => [tick]), DATA);
 
-        assertFetchedPrototypeTicks(cache, handler);
+        assertFetchedPrototypeTicks(cache, handler, [{ supply: false }]);
         assert.strictEqual(gate.calledWith('regtest', 'BTC', BLOCK_INDEX, null), true);
     });
 });

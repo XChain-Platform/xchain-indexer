@@ -153,7 +153,7 @@ class Link {
         if(!error && data['COIN2']==this.config['COIN']){
             let tick = await this.indexerDb.getIssueTick(data['COIN2_ACTION_INDEX']);
             if(tick){
-                let tokenInfo = await this.indexerDb.getTokenInfo(tick, data['BLOCK_INDEX'], data['ACTION_INDEX']);
+                let tokenInfo = await this.indexerDb.getTokenInfo(tick, data['BLOCK_INDEX'], data['ACTION_INDEX'], { supply: false });
                 if(tokenInfo && tokenInfo['OWNER'] !== data['SOURCE'])
                     error = 'invalid: SOURCE (not current TICK owner)';
                 // Verify TICK ownership is not escrowed: an owner mid-sale must not be able to

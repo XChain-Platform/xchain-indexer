@@ -25,6 +25,7 @@
 'use strict';
 
 const { executeNativeMeteredGasActive } = require('./native_metered_gas.js');
+const contractWork = require('../../consensus/contract_work_limit.js');
 
 /*****************************************************************
  * Gas Fee Calculation
@@ -52,8 +53,11 @@ async function payFeeFromNativeCoin(ctx, limits, meteredNativeGas){
             let paidGas = this.util.bcmuldivfloor(
                 validation.nativeCoinAmount, ctx.gasCost,
                 validation.minAcceptableAmount, 0);
+            let paidGasFloor = this.util.bcgte(paidGas, limits.GAS_CEILING)
+                ? limits.GAS_CEILING
+                : this.util.bcfloor(paidGas);
             ctx.paidGasCeiling = Math.min(
-                Math.max(Number(ctx.gasCost), this.util.bcfloor(paidGas)), limits.GAS_CEILING);
+                Math.max(Number(ctx.gasCost), paidGasFloor), limits.GAS_CEILING);
         }
     }
 }
@@ -69,7 +73,8 @@ async function chargeGasFee(ctx, limits){
 
     // Get source address balances
     ctx.gas = this.config['GAS'];
-    ctx.tokenInfo = await this.indexerDb.getTokenInfo(ctx.gas, data['BLOCK_INDEX'], data['ACTION_INDEX']);
+    ctx.tokenInfo = await this.indexerDb.getTokenInfo(
+        ctx.gas, data['BLOCK_INDEX'], data['ACTION_INDEX'], { supply: false });
     ctx.balances = await this.indexerDb.getAddressBalances(data['SOURCE'], null, data['BLOCK_INDEX'], data['ACTION_INDEX']);
 
     // Validate gas fee payment (native coin or XCHAIN balance).
@@ -87,8 +92,13 @@ async function chargeGasFee(ctx, limits){
         } else if(pmMode === 'rejected'){
             ctx.error = 'invalid: insufficient fee (native coin output required)';
         } else {
-            if(!this.util.hasBalance(ctx.balances, ctx.tokenInfo['TICK_ID'], ctx.fee))
+            if(!this.util.hasBalance(ctx.balances, ctx.tokenInfo['TICK_ID'], ctx.fee)){
                 ctx.error = 'invalid: insufficient funds (GAS)';
+            } else if(contractWork.active(this.config, data)){
+                let held = ctx.balances[ctx.tokenInfo['TICK_ID']] || 0;
+                ctx.paidGasCeiling = contractWork.gasBought(
+                    this.util, held, this.config['GAS_PRICE'], limits.GAS_CEILING);
+            }
         }
     }
 

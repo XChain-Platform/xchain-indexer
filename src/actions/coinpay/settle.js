@@ -1,5 +1,7 @@
 const { getLogger } = require('../../observability/index.js');
 const { logField } = require('../../util/log_field.js');
+const residualRefund = require('../../consensus/order_residual_refund_gate.js');
+const { isSweepTickAllowed } = require('../sweep/tick_policy.js');
 /*********************************************************************
  *
  * Copyright © 2025–2026 Dankest, LLC
@@ -20,6 +22,18 @@ const { logField } = require('../../util/log_field.js');
  * obligation and match status writes stay in coinpay.js settleTrade().
  *
  ********************************************************************/
+
+function appendSellerResidualRefund(handler, data, sellerOrder, updated, credits, escrows){
+    if(!residualRefund.active(handler.config, data) || sellerOrder['ORDER_STATUS'] !== 'open' ||
+       Number(sellerOrder['GIVE_OWNERSHIP']||0) === 1 || !updated ||
+       !handler.util.bcgt(updated['GIVE_REMAINING'], 0) ||
+       !handler.util.bclte(updated['GET_REMAINING'], 0))
+        return;
+    let amount = updated['GIVE_REMAINING'];
+    escrows.push([sellerOrder['GIVE_TICK'], handler.util.bcsub(0, amount, 64), sellerOrder['SOURCE']]);
+    credits.push([sellerOrder['GIVE_TICK'], amount, sellerOrder['SOURCE']]);
+    handler.util.addAddressTicker(sellerOrder['SOURCE'], sellerOrder['GIVE_TICK']);
+}
 
 // Installed onto Coinpay.prototype by index.js; each method runs with `this` bound to
 // the handler, exactly as the class method it was.
@@ -135,10 +149,18 @@ module.exports = {
         // Re-fetch order info to get updated GIVE_REMAINING after this settlement
         let updatedSellerOrder = await this.indexerDb.getOrderInfo(this.config['COIN'], sellerOrder['ACTION_INDEX']);
         let updatedCoinOrder   = await this.indexerDb.getOrderInfo(this.config['COIN'], coinOrder['ACTION_INDEX']);
+        let preserveTransition = residualRefund.active(this.config, data);
+        let sellerTransitioning = preserveTransition && updatedSellerOrder &&
+            (updatedSellerOrder['ORDER_STATUS'] == 'cancelling' || updatedSellerOrder['ORDER_STATUS'] == 'expiring');
+        let coinTransitioning = preserveTransition && updatedCoinOrder &&
+            (updatedCoinOrder['ORDER_STATUS'] == 'cancelling' || updatedCoinOrder['ORDER_STATUS'] == 'expiring');
 
-        if(updatedSellerOrder && (this.util.bclte(updatedSellerOrder['GIVE_REMAINING'], 0) || this.util.bclte(updatedSellerOrder['GET_REMAINING'], 0)))
+        appendSellerResidualRefund(this, data, sellerOrder, updatedSellerOrder, credits, escrows);
+        if(updatedSellerOrder && !sellerTransitioning &&
+           (this.util.bclte(updatedSellerOrder['GIVE_REMAINING'], 0) || this.util.bclte(updatedSellerOrder['GET_REMAINING'], 0)))
             await this.indexerDb.createOrderStatus(data['ACTION_INDEX'], sellerOrder['ACTION_INDEX'], 'complete');
-        if(updatedCoinOrder && (this.util.bclte(updatedCoinOrder['GIVE_REMAINING'], 0) || this.util.bclte(updatedCoinOrder['GET_REMAINING'], 0)))
+        if(updatedCoinOrder && !coinTransitioning &&
+           (this.util.bclte(updatedCoinOrder['GIVE_REMAINING'], 0) || this.util.bclte(updatedCoinOrder['GET_REMAINING'], 0)))
             await this.indexerDb.createOrderStatus(data['ACTION_INDEX'], coinOrder['ACTION_INDEX'], 'complete');
 
         // Check if seller's order is in a transitional state and can be finalized
@@ -160,7 +182,9 @@ module.exports = {
                         let refundTo = sellerOrder['SOURCE'];
                         if(sellerStatus == 'cancelling'){
                             let sweepDest = await this.indexerDb.getOrderSweepDestination(sellerOrder['ACTION_INDEX']);
-                            if(sweepDest){
+                            let allowed = sweepDest && await isSweepTickAllowed(this.indexerDb,
+                                this.config, data, sellerOrder['GIVE_TICK'], sellerOrder['SOURCE'], sweepDest);
+                            if(allowed){
                                 refundTo = sweepDest;
                                 this.util.addAddressTicker(refundTo, sellerOrder['GIVE_TICK']);
                             }
@@ -170,6 +194,15 @@ module.exports = {
                         credits.push([sellerOrder['GIVE_TICK'],  updatedSellerOrder['GIVE_REMAINING'], refundTo]);
                     }
                 }
+            }
+        }
+
+        // Finalize a transitional native-coin offer after its last obligation.
+        if(coinTransitioning){
+            let pendingObligations = await this.indexerDb.getPendingCoinpayObligationsByOrder(coinOrder['ACTION_INDEX']);
+            if(pendingObligations.length == 0){
+                let finalStatus = updatedCoinOrder['ORDER_STATUS'] == 'cancelling' ? 'cancelled' : 'expired';
+                await this.indexerDb.createOrderStatus(data['ACTION_INDEX'], coinOrder['ACTION_INDEX'], finalStatus);
             }
         }
     }

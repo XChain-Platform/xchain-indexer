@@ -38,10 +38,12 @@ function missingFieldError(handler, send){
 async function destinationIsAllowed(handler, send, ctx){
     if(handler.util.isNull(send['DESTINATION']))
         return await handler.indexerDb.isActionAllowed(
-            send['DESTINATION'], send['TICK'], send['BLOCK_INDEX']);
+            send['DESTINATION'], send['TICK'], send['BLOCK_INDEX'],
+            send['CONTRACT_POLICY_POINT_MEMBERSHIP'] === true);
     if(!ctx.destTickPolicy.has(send['TICK']))
         ctx.destTickPolicy.set(send['TICK'], await readTickListPolicy(
-            handler.indexerDb, send['TICK'], send['BLOCK_INDEX'], handler.config, handler.util));
+            handler.indexerDb, send['TICK'], send['BLOCK_INDEX'], handler.config, handler.util,
+            { pointMembership: send['CONTRACT_POLICY_POINT_MEMBERSHIP'] === true }));
     return await isAddressAllowedByTickPolicy(
         send['DESTINATION'], ctx.destTickPolicy.get(send['TICK']));
 }
@@ -101,7 +103,9 @@ module.exports = {
         // Verify TICK action is allowed from SOURCE (allow/block lists, memoized per distinct tick)
         if(!error){
             if(ctx.sourceTickAllowed[send['TICK']] === undefined)
-                ctx.sourceTickAllowed[send['TICK']] = await this.indexerDb.isActionAllowed(send['SOURCE'], send['TICK'], send['BLOCK_INDEX']);
+                ctx.sourceTickAllowed[send['TICK']] = await this.indexerDb.isActionAllowed(
+                    send['SOURCE'], send['TICK'], send['BLOCK_INDEX'],
+                    send['CONTRACT_POLICY_POINT_MEMBERSHIP'] === true);
             if(ctx.sourceTickAllowed[send['TICK']] == false)
                 error = 'invalid: SOURCE (not authorized)';
         }

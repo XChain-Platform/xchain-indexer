@@ -58,15 +58,16 @@ module.exports = {
             await this.indexerDb.updateBalances(Object.keys(addresses), true);
 
             // Update token information
-            await this.indexerDb.updateTokens(tickers, true);
+            await this.indexerDb.updateTokens(tickers, true, block_index - 1);
 
             // Update market information as of the surviving tip, the last block left after the
             // delete. block_index itself is orphaned: its row is gone and its time memo is stale.
             // updateMarkets also recomputes every market an orphaned block refreshed.
             await this.indexerDb.updateMarkets(markets, block_index - 1);
 
-            // Do a sanity check to verify that token supplies match data in credits/debits/escrows/balances tables
-            await this.indexerDb.sanityCheck(block_index);
+            // Verify every surviving tick the orphaned range touched. The block-scoped
+            // sanityCheck cannot discover these after the rollback has deleted its actions.
+            await this.indexerDb.sanityCheckTicks(tickers);
 
         } finally {
             this.indexerDb.suppressIndexIdCreation = false;

@@ -165,7 +165,7 @@ describe('Deploy (DEPLOY) @regression @tier2', function () {
             const ctx = wireEmissionDeps([]);
             const data = deployData({ FORMAT: 0, ACTION_INDEX: 7 });
             await handler.parse(['0', VALID_CODE_B64, '100000', 'init'], data, null);
-            const vmArgs = ctx.vm.execute.firstCall.args[0];
+            const vmArgs = ctx.vm.execute.lastCall.args[0];
             assert.strictEqual(vmArgs.txHash, data['TX_HASH']);
             assert.strictEqual(vmArgs.actionIndex, 7);
             assert.strictEqual(vmArgs.callDepth, 0);
@@ -222,14 +222,22 @@ describe('Deploy (DEPLOY) @regression @tier2', function () {
         });
 
         it('routes SLASH emissions to the inline handler (never the generic router)', async function () {
+            actionsCtx.config.NETWORK = 'mainnet';
             const ctx = wireEmissionDeps([{ action: 'SLASH', params: { contractIndex: 10, pubkey: 'a'.repeat(64), token: 'T', amount: '1' } }]);
-            const data = deployData({ FORMAT: 0, ACTION_INDEX: 10 });
+            const data = deployData({ FORMAT: 0, ACTION_INDEX: 10, BLOCK_INDEX: 982271 });
             await handler.parse(['0', VALID_CODE_B64, '100000', 'init'], data, null);
             sinon.assert.calledOnce(slashEmission.processSlashEmission);
             // Called with the DEPLOY handler as the receiver: the writer reads
             // indexerDb/util/config off it, and both handlers alias the same three.
             assert.strictEqual(slashEmission.processSlashEmission.firstCall.thisValue, handler);
             sinon.assert.notCalled(ctx.actionExecute.processEmission);
+
+            slashEmission.processSlashEmission.resetHistory();
+            const armed = deployData({ FORMAT: 0, ACTION_INDEX: 11, BLOCK_INDEX: 982272 });
+            await handler.parse(['0', VALID_CODE_B64, '100000', 'init'], armed, null);
+            sinon.assert.calledOnce(slashEmission.processSlashEmission);
+            assert.strictEqual(armed.STATUS, 'valid');
+            assert.strictEqual(armed.CONTRACT_CALL_WORK_LEDGER.units, 101000);
         });
 
         it('uses a deployment-unique savepoint name (emitted EXECUTEs nest their own)', async function () {

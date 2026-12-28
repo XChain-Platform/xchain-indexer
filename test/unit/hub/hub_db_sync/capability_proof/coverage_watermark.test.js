@@ -9,9 +9,9 @@
 // contact legal@dankest.llc.
 
 // Pin the coverage hold: an advertising hub holds a stake read above its coverage entry or
-// with no entry, bounded by the BTC tip the hub sends on its ready frame and heartbeats and
-// by a maximum hold time; a non-advertising hub, a withdrawn flag or a junk anchor runs the
-// read as before.
+// with no entry, bounded by the BTC tip the hub sends. After activation the elapsed-time
+// boundary raises one alarm but never releases the read; below activation the legacy lapse
+// remains byte-identical.
 
 'use strict';
 
@@ -43,6 +43,8 @@ function makeSync(opts) {
     const o = Object.assign({ advertise: true, tip: BTC_TIP }, opts);
     const hubDb = { doQuery: sinon.stub().resolves([]) };
     const sync = new HubDbSync(hubDb, { hubUrl: 'http://hub.test', network: 'regtest' });
+    sync.network = o.network || 'regtest';
+    sync.coin = o.coin || 'DOGE';
     sync.waitForSnapshotSync = sinon.stub().resolves(true);
     const heights = { attestation_responses: { BTC: TABLE_HEIGHT } };
     const frame = { type: 'ready', hub_instance_id: 'hub-a', max_ids: {}, heights: heights };
@@ -275,15 +277,16 @@ const bound = { clock: null, alarm: null };
 
 async function lapsesAtTheBoundWithOneAlarm() {
     assert.ok(Number.isSafeInteger(COVERAGE_HOLD_MAX_MS) && COVERAGE_HOLD_MAX_MS > 0);
-    const sync = makeSync({ coverage: ANCHOR - 1 });
+    const sync = makeSync({ coverage: ANCHOR - 1, network: 'mainnet' });
     const indexer = makeIndexer(sync);
     const { db, mirror } = makeDb(indexer, []);
-    assert.strictEqual(capabilityReadHeld(sync, 'attestation', ANCHOR), true);
+    assert.strictEqual(capabilityReadHeld(sync, 'attestation', ANCHOR, DOGE_BLOCK), true);
     bound.clock.tick(COVERAGE_HOLD_MAX_MS - 1);
-    assert.strictEqual(capabilityReadHeld(sync, 'price', ANCHOR), true, 'still inside the bound');
+    assert.strictEqual(capabilityReadHeld(sync, 'price', ANCHOR, DOGE_BLOCK), true, 'still inside the bound');
     bound.clock.tick(1);
-    assert.strictEqual(capabilityReadHeld(sync, 'attestation', ANCHOR), false, 'the bound lapses the hold');
-    assert.strictEqual(capabilityReadHeld(sync, 'attestation', ANCHOR), false);
+    assert.strictEqual(capabilityReadHeld(sync, 'attestation', ANCHOR, DOGE_BLOCK), false,
+        'the bound lapses the hold');
+    assert.strictEqual(capabilityReadHeld(sync, 'attestation', ANCHOR, DOGE_BLOCK), false);
     assert.strictEqual(bound.alarm.callCount, 1, 'one alarm per lapse');
     assert.match(String(bound.alarm.firstCall.args[0]), /capability coverage hold/);
     indexer.capabilityProofHeldRead = { block: DOGE_BLOCK, capability: 'attestation', snapshotBlock: ANCHOR };
@@ -291,41 +294,48 @@ async function lapsesAtTheBoundWithOneAlarm() {
     await inBlock(() => db.getCapabilitySnapshotWeights('attestation', ANCHOR));
     assert.strictEqual(mirror.doQueryStrict.callCount, 1, 'the read and the barrier agree after a lapse');
     sync._capabilityProofOverflow = true;
-    assert.strictEqual(capabilityReadHeld(sync, 'attestation', ANCHOR), true,
+    assert.strictEqual(capabilityReadHeld(sync, 'attestation', ANCHOR, DOGE_BLOCK), true,
         'a checkpoint proof hold is never bounded');
 }
 
 function holdsNothingUntilCoverageReachesTheLapsedAnchor() {
-    const sync = makeSync({ coverage: ANCHOR - 1 });
-    assert.strictEqual(capabilityReadHeld(sync, 'attestation', ANCHOR), true);
+    const sync = makeSync({ coverage: ANCHOR - 1, network: 'mainnet' });
+    assert.strictEqual(capabilityReadHeld(sync, 'attestation', ANCHOR, DOGE_BLOCK), true);
     bound.clock.tick(COVERAGE_HOLD_MAX_MS);
-    assert.strictEqual(capabilityReadHeld(sync, 'attestation', ANCHOR), false);
-    assert.strictEqual(capabilityReadHeld(sync, 'attestation', ANCHOR + 1), false, 'a stuck hub costs one bound');
-    sync.adoptReadyFrame({}, { type: 'ready', hub_instance_id: 'hub-a', capability_coverage: 1, btc_tip: BTC_TIP });
+    assert.strictEqual(capabilityReadHeld(sync, 'attestation', ANCHOR, DOGE_BLOCK), false);
+    assert.strictEqual(capabilityReadHeld(sync, 'attestation', ANCHOR + 1, DOGE_BLOCK), false,
+        'a stuck hub costs one bound');
+    sync.adoptReadyFrame({}, { type: 'ready', hub_instance_id: 'hub-a', capability_coverage: 1,
+        btc_tip: BTC_TIP });
     sync.noteHeights(coverageHeights(ANCHOR - 1));
-    assert.strictEqual(capabilityReadHeld(sync, 'attestation', ANCHOR + 1), false, 'a reconnect does not re-arm');
+    assert.strictEqual(capabilityReadHeld(sync, 'attestation', ANCHOR + 1, DOGE_BLOCK), false,
+        'a reconnect does not re-arm');
     sync.noteHeights(coverageHeights(ANCHOR));
-    assert.strictEqual(capabilityReadHeld(sync, 'attestation', ANCHOR + 1), true, 'coverage at the anchor re-arms');
+    assert.strictEqual(capabilityReadHeld(sync, 'attestation', ANCHOR + 1, DOGE_BLOCK), true,
+        'coverage at the anchor re-arms');
     bound.clock.tick(COVERAGE_HOLD_MAX_MS - 1);
-    assert.strictEqual(capabilityReadHeld(sync, 'attestation', ANCHOR + 1), true, 'with a fresh clock');
+    assert.strictEqual(capabilityReadHeld(sync, 'attestation', ANCHOR + 1, DOGE_BLOCK), true,
+        'with a fresh clock');
     assert.strictEqual(bound.alarm.callCount, 1);
 }
 
 function restartsTheClockOnlyAfterAWithdrawal() {
-    const sync = makeSync({ coverage: ANCHOR - 1 });
-    assert.strictEqual(capabilityReadHeld(sync, 'attestation', ANCHOR), true);
+    const sync = makeSync({ coverage: ANCHOR - 1, network: 'mainnet' });
+    assert.strictEqual(capabilityReadHeld(sync, 'attestation', ANCHOR, DOGE_BLOCK), true);
     bound.clock.tick(COVERAGE_HOLD_MAX_MS - 10);
-    assert.strictEqual(capabilityReadHeld(sync, 'price', ANCHOR + 5), true);
+    assert.strictEqual(capabilityReadHeld(sync, 'price', ANCHOR + 5, DOGE_BLOCK), true);
     bound.clock.tick(10);
-    assert.strictEqual(capabilityReadHeld(sync, 'price', ANCHOR + 5), false, 'a second anchor shares the clock');
-    const again = makeSync({ coverage: ANCHOR - 1 });
-    assert.strictEqual(capabilityReadHeld(again, 'attestation', ANCHOR), true);
+    assert.strictEqual(capabilityReadHeld(sync, 'price', ANCHOR + 5, DOGE_BLOCK), false,
+        'a second anchor shares the clock');
+    const again = makeSync({ coverage: ANCHOR - 1, network: 'mainnet' });
+    assert.strictEqual(capabilityReadHeld(again, 'attestation', ANCHOR, DOGE_BLOCK), true);
     bound.clock.tick(COVERAGE_HOLD_MAX_MS - 1);
     heartbeat(again, { btc_tip: BTC_TIP }, ANCHOR - 1);
-    assert.strictEqual(capabilityReadHeld(again, 'attestation', ANCHOR), false);
+    assert.strictEqual(capabilityReadHeld(again, 'attestation', ANCHOR, DOGE_BLOCK), false);
     heartbeat(again, { capability_coverage: 1, btc_tip: BTC_TIP }, ANCHOR - 1);
     bound.clock.tick(1);
-    assert.strictEqual(capabilityReadHeld(again, 'attestation', ANCHOR), true, 'a new advertisement, a new clock');
+    assert.strictEqual(capabilityReadHeld(again, 'attestation', ANCHOR, DOGE_BLOCK), true,
+        'a new advertisement, a new clock');
 }
 
 // A reconnect or a hub restart can drop published coverage after a stall ended; the next
@@ -337,20 +347,20 @@ function reconnect(sync) {
 }
 
 function endsTheClockWhenCoverageReachesTheAnchor() {
-    const sync = makeSync({ coverage: ANCHOR - 1 });
-    assert.strictEqual(capabilityReadHeld(sync, 'attestation', ANCHOR), true);
+    const sync = makeSync({ coverage: ANCHOR - 1, network: 'mainnet' });
+    assert.strictEqual(capabilityReadHeld(sync, 'attestation', ANCHOR, DOGE_BLOCK), true);
     sync.noteHeights(coverageHeights(ANCHOR));
     bound.clock.tick(COVERAGE_HOLD_MAX_MS + 1);
     reconnect(sync);
-    assert.strictEqual(capabilityReadHeld(sync, 'attestation', ANCHOR), true,
+    assert.strictEqual(capabilityReadHeld(sync, 'attestation', ANCHOR, DOGE_BLOCK), true,
         'coverage that reached the anchor ended that stall, so a later regression holds afresh');
     assert.strictEqual(bound.alarm.callCount, 0);
     bound.clock.tick(COVERAGE_HOLD_MAX_MS);
-    assert.strictEqual(capabilityReadHeld(sync, 'attestation', ANCHOR), false);
+    assert.strictEqual(capabilityReadHeld(sync, 'attestation', ANCHOR, DOGE_BLOCK), false);
     assert.strictEqual(bound.alarm.callCount, 1);
     sync.noteHeights(coverageHeights(ANCHOR));
     reconnect(sync);
-    assert.strictEqual(capabilityReadHeld(sync, 'attestation', ANCHOR), true,
+    assert.strictEqual(capabilityReadHeld(sync, 'attestation', ANCHOR, DOGE_BLOCK), true,
         'coverage at the lapsed anchor ends the lapse even with no read in between');
     assert.strictEqual(bound.alarm.callCount, 1);
 }

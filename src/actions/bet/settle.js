@@ -27,7 +27,7 @@ const BET_WRITE_CHUNK = 50;
 module.exports = {
 
     // Lifecycle leg of a VALID bet: escrow or settle, then fees and balances
-    async settleBet(data, format, status, feedInfo, feedTokenInfo, fees){
+    async settleBet(data, format, status, feedInfo, feedTokenInfo, fees, guardFee){
 
         // Array of credits, debits, and escrows
         let credits = [],
@@ -64,6 +64,11 @@ module.exports = {
 
             // Handle any transaction FEE according to the user's ADDRESS preferences
             [credits, debits] = await this.util.processTransactionFees(this.indexerDb, credits, debits, fees);
+
+            if(this.util.bcgt(guardFee || 0, 0)){
+                this.util.billGuardGas(debits, this.config['GAS'], guardFee, data['SOURCE'], data);
+                this.util.addAddressTicker(data['SOURCE'], this.config['GAS']);
+            }
 
             // Process any transaction ledger changes (credits / debits / escrows)
             await this.util.processTransactionLedgerChanges(this.indexerDb, data, credits, debits, escrows);

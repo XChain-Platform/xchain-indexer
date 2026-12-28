@@ -61,6 +61,21 @@ describe('Xcall (XCALL) @regression @tier3', function () {
     });
 });
 
+describe('Xcall (XCALL) @regression @tier3', function () {
+    afterEach(restoreStubs);
+
+    describe('v0: request', function () {
+        it('refuses a new cross-chain contract call when the contract-work rule is active', async function () {
+            ({ indexer, handler } = freshXcall({ contractWorkActive: true }));
+            const data = v0Data();
+            await handler.parse(v0Params(goodCallId(data)), data, null);
+            assert.strictEqual(data.STATUS, 'invalid: XCALL (cross-chain contract calls disabled)');
+            assert.ok(indexer.indexerDb.createCrossChainCallRequest.calledOnce,
+                'the refusal remains visible as an inert request row');
+        });
+    });
+});
+
 // ── Input-validation rejection paths (pre-quorum; no stake-weighted branch) ──
 // Validation is sequential (first error wins), so each case keeps every earlier
 // field valid and trips exactly one rule. A valid-format CALL_ID ('a'×64) is used

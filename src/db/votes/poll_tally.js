@@ -175,11 +175,18 @@ function decideOutcome(db, poll, counted, optionCount, supply){
     return { winning_option, quorum_met, min_voters_met };
 }
 
+async function sharedHolders(db, cache, tick, block){
+    if(!cache) return db.getHolders(tick, block, null);
+    const key = String(tick) + ':' + String(block);
+    if(!cache.has(key)) cache.set(key, await db.getHolders(tick, block, null));
+    return cache.get(key);
+}
+
 module.exports = {
 
     // Tally a poll at measureBlock (clamped to its end_block): per-option weight and
     // voters, the winner, both validity gates and the resulting status.
-    async getPollTally(pollIndex, measureBlock=null){
+    async getPollTally(pollIndex, measureBlock=null, shared=null){
         let poll = await this.getPoll(pollIndex);
         if(this.util.isNull(poll)) return null;
         let end_block   = Number(poll.end_block);
@@ -192,13 +199,17 @@ module.exports = {
         let weight_mode = poll.weight_mode || 'balance';
         let minVoteBal  = this.util.isNull(poll.min_vote_balance) ? '0' : String(poll.min_vote_balance);
         // Close-block holders (deterministic, address-tiebroken); supply = sum
-        let holders = await this.getHolders(tick, measureBlock, null);
+        const holderCache = shared && shared.holders;
+        let holders = await sharedHolders(this, holderCache, tick, measureBlock);
         // time_weighted maps each voter's close eligibility to their average
         // balance over [creation_block, close]; preloaded once (windowed ledger
         // aggregation, Section 12.2). Other modes derive weight from closeBal.
-        let twBalances = (weight_mode === 'time_weighted')
-            ? await this.getTimeWeightedBalances(tick, Number(poll.block_index), measureBlock)
-            : null;
+        let twBalances = null;
+        if(weight_mode === 'time_weighted'){
+            const startBlock = Number(poll.block_index);
+            const startBal = await sharedHolders(this, holderCache, tick, startBlock);
+            twBalances = await this.getTimeWeightedBalances(tick, startBlock, measureBlock, startBal);
+        }
         let supply  = '0';
         for(let addr in holders) supply = this.util.bcadd(supply, holders[addr], 18);
         let byVoter   = await readCurrentBallots(this, pollIndex);

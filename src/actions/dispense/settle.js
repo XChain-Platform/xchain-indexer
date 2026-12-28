@@ -57,7 +57,7 @@ module.exports = {
 
             // Set flag to determine if we create new ACTION_INDEX or use existing one
             // Note: Use existing ACTION_INDEX for first DISPSENSE on a native COIN trigger (BTC, LTC. DOGE)
-            let createActionIndex = (idx==0 && !this.util.isNull(data['ACTION_INDEX'])) ? false : true;
+            let createActionIndex = (ctx.settlementOrdinal==0 && !this.util.isNull(data['ACTION_INDEX'])) ? false : true;
 
             // Create a record of this DISPENSE action in the actions table (if it does not already exist)
             dispense['ACTION_INDEX'] = (createActionIndex) ? await this.indexerDb.createActionIndex(data, true) : data['ACTION_INDEX'];
@@ -82,6 +82,7 @@ module.exports = {
             await this.indexerDb.createDispense(dispense);
             await this.applyDispenseLedger(ctx, dispense, dispenser, status);
             await this.autoCloseDispenser(ctx, dispense, dispenser, status);
+            ctx.settlementOrdinal++;
     },
 
     // The credits, debits and escrow rows a valid dispense moves, then the balance
@@ -116,13 +117,8 @@ module.exports = {
 
             }
 
-            // Get a list of addresses
             let addresses = Object.keys(this.util.getAddressesList());
-
-            // Update address balances
             await this.indexerDb.updateBalances(addresses);
-
-            // Create action mappings
             await this.mapper.createMappings(dispense);
     },
 

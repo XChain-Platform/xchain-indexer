@@ -34,6 +34,7 @@ const { isAdmissionEra } = require('../../../consensus/gates/mirror_admission_ga
 const { getLogger } = require('../../../observability/index.js');
 const { ATTEST_BATCH_COMPLETION_STAMP } = require('../constants.js');
 const gateRegistry = require('../../../consensus/gate_registry.js');
+const { numberOf } = require('../../../util/json_text.js');
 
 const ATTEST_BATCH_SIG_BOUND_KEY = 'attest_batch_sig_bound_activation.ATTEST_BATCH_SIG_BOUND_ACTIVATION';
 const ATTEST_BATCH_MAX_SIGS = 1000;
@@ -51,6 +52,18 @@ function batchSigWorkError(batch, blockIndex, config){
         pubkeys.add(pubkey);
     }
     return null;
+}
+
+// A carried row as the hub reads it: the signed fields as they are, and an unsigned admission
+// height only as a plain value. Members nobody signed and the hub does not read stay behind.
+function rowForHub(row, signedFields){
+    const out = {};
+    for(const name of Object.keys(row)){
+        if(signedFields.includes(name)) out[name] = row[name];
+        else if(name === 'admit_block_btc')
+            out[name] = (row[name] !== null && typeof row[name] === 'object') ? numberOf(row[name]) : row[name];
+    }
+    return out;
 }
 
 module.exports = {
@@ -124,8 +137,9 @@ module.exports = {
     // exactly these, so a typo fails silently at runtime (an undefined field, a refused
     // batch) rather than loudly at build time. A test pins this key set.
     //
-    // `rows` and `sigs` are the reassembled body verbatim, so the hub re-verifies the same
-    // bytes this node verified rather than a re-serialization of them. `block_time` rides
+    // `rows` and `sigs` carry the values this node verified, unchanged, so the hub re-verifies
+    // the same canonical. Members outside the fields it reads are left out (rowForHub), because
+    // no signature covers them and no check here has looked at them. `block_time` rides
     // along for the same reason the PRICE batch carries it: batching widens the hub/chain
     // skew, and a hub keying anything on time needs the LANDING action's own stamp.
     //
@@ -139,6 +153,7 @@ module.exports = {
     // @param {number} headActionIndex the batch head's action index
     // @returns {Object} the pushattestbatch payload
     buildBatchHubPush(batch, data, pushGeneration, headActionIndex){
+        const signedFields = abw.attestBatchRowFields(batch.network, batch.btc_block_height, isAdmissionEra);
         return {
             source_chain:     data['COIN'],
             network:          batch.network,
@@ -146,8 +161,8 @@ module.exports = {
             window_end:       batch.window_end,
             row_count:        batch.row_count,
             btc_block_height: batch.btc_block_height,
-            rows:             batch.rows,
-            sigs:             batch.sigs,
+            rows:             batch.rows.map((row) => rowForHub(row, signedFields)),
+            sigs:             batch.sigs.map((s) => ({ pubkey: s.pubkey, sig: s.sig })),
             action_index:     headActionIndex,
             block_index:      data['BLOCK_INDEX'],
             block_time:       data['BLOCK_TIME'],

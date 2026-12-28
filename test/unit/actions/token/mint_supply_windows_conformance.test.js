@@ -272,14 +272,14 @@ describe('MINT query and rollback scope @regression @tier1', function () {
             updateBalances: sinon.stub().resolves(),
             updateTokens: sinon.stub().resolves(),
             updateMarkets: sinon.stub().resolves(),
-            sanityCheck: sinon.stub().resolves(),
+            sanityCheckTicks: sinon.stub().resolves(),
         };
         await rollbackCommit.refreshDerivedProjections.call(
             { indexerDb: projectionDb }, 80, { [SOURCE]: ['TEST'] }, ['TEST'], []
         );
         sinon.assert.calledOnceWithExactly(projectionDb.updateBalances, [SOURCE], true);
-        sinon.assert.calledOnceWithExactly(projectionDb.updateTokens, ['TEST'], true);
-        sinon.assert.calledOnceWithExactly(projectionDb.sanityCheck, 80);
+        sinon.assert.calledOnceWithExactly(projectionDb.updateTokens, ['TEST'], true, 79);
+        sinon.assert.calledOnceWithExactly(projectionDb.sanityCheckTicks, ['TEST']);
         assert.strictEqual(projectionDb.suppressIndexIdCreation, false);
     });
 });

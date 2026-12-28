@@ -1,5 +1,7 @@
 const { getLogger } = require('../observability/index.js');
 const { logField } = require('../util/log_field.js');
+const U64_MAX = '18446744073709551615';
+const { controllerLoadError } = require('./contract_load_budget.js');
 /*********************************************************************
  *
  * Copyright © 2025–2026 Dankest, LLC
@@ -90,8 +92,10 @@ class Address {
         // Convert NUMBER fields from string to number so comparisons below are mathematical, not lexical.
         for(let name of this.fieldList['NUMBER']){
             let value = data[name];
+            // Read a value too small for a Number as the 0 every rule below and the column read
+            // it as.
             if(!this.util.isNull(value) && this.util.isNumeric(value))
-                data[name] = this.util.bcnum(value);
+                data[name] = this.util.bcnum(Number(value) === 0 ? 0 : value);
         }
 
         error = this.validatePreferenceFormats(data, error);
@@ -183,11 +187,12 @@ class Address {
     // Controller bind/unbind rules for format 1: the controller must exist and be active, and the
     // bind or unbind must be legal against whatever controller already gates the class.
     async validateControllerBinding(data, format, error){
+        let controllerInfo = null;
 
         // Verify CONTROLLER references an existing, active contract on this chain (BIND only; on UNBIND
         // it is empty and ignored). A missing/throwing guard method is fail-closed at runtime, not here.
         if(!error && format === 1 && !this.util.isNull(data['CONTROLLER'])){
-            let controllerInfo = await this.indexerDb.getContract(data['CONTROLLER']);
+            controllerInfo = await this.indexerDb.getContract(data['CONTROLLER']);
             if(!controllerInfo){
                 error = 'invalid: CONTROLLER (unknown)';
             } else {
@@ -223,9 +228,16 @@ class Address {
                         error = 'invalid: ACTION_CLASS (already bound)';
                     else if(!this.util.isNull(data['COOLDOWN_BLOCKS']) && (!/^\d+$/.test(String(data['COOLDOWN_BLOCKS'])) || Number(data['COOLDOWN_BLOCKS']) > 4294967295))
                         error = 'invalid: COOLDOWN_BLOCKS (format)';
+                    // The contract lookup reads the leading digits of a text the controller
+                    // column refuses, so such a bind is refused here.
+                    else if(!this.util.storesInIntegerColumn(data['CONTROLLER'], '0', U64_MAX))
+                        error = 'invalid: CONTROLLER (format)';
                 }
             }
         }
+
+        if(!error && format === 1 && String(data['UNBIND']) !== '1' && controllerInfo)
+            error = await controllerLoadError(this, data, controllerInfo);
 
         return error;
     }

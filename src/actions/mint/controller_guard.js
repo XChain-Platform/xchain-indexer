@@ -35,7 +35,7 @@ async function runControllerGuard(ctx){
     // Run the token's controller guard, if bound, before the mint settles
     if(!error && tokenInfo){
         let gasTick     = this.config['GAS'];
-        let gasInfo     = await this.indexerDb.getTokenInfo(gasTick, data['BLOCK_INDEX'], data['ACTION_INDEX']);
+        let gasInfo     = await this.indexerDb.getTokenInfo(gasTick, data['BLOCK_INDEX'], data['ACTION_INDEX'], { supply: false });
         let gasBalances = await this.indexerDb.getAddressBalances(data['SOURCE'], gasInfo ? gasInfo['TICK_ID'] : null, data['BLOCK_INDEX'], data['ACTION_INDEX']);
         let result = await this.util.maybeRunControllerGuard(this.actions, this.indexerDb, {
             actionType:  'MINT',
@@ -49,8 +49,20 @@ async function runControllerGuard(ctx){
         });
         if(result.error)
             error = 'invalid: ' + result.error;
-        else
+        else {
             guardFee = result.guardFee;
+            let address = await this.util.maybeRunFullControlAddressGuard(this.actions, this.indexerDb, {
+                actionType: 'MINT', actionClass: 'mint', tick: data['TICK'],
+                from: data['SOURCE'],
+                to: this.util.isNull(data['DESTINATION']) ? data['SOURCE'] : data['DESTINATION'],
+                amount: data['AMOUNT'], data: data, gasInfo: gasInfo,
+                gasBalances: gasBalances, priorGuardFee: guardFee
+            });
+            if(address.error)
+                error = 'invalid: ' + address.error;
+            else
+                guardFee = this.util.bcadd(guardFee, address.guardFee, 8);
+        }
     }
 
     ctx.error = error;

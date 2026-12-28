@@ -326,6 +326,18 @@ describe('Rollback coverage guard @regression', function () {
             });
         }
 
+        it('escrow leaf subtree matches an explicitly patched sync twin byte-for-byte', function () {
+            const patchedSyncRoot = process.env.XCHAIN_SYNC_PATCHED_PATH;
+            if(!patchedSyncRoot){
+                this.skip();
+                return;
+            }
+            assert.strictEqual(
+                fs.readFileSync(path.join(__dirname, '../../../src/consensus/escrow_leaf_subtree.js'), 'utf8'),
+                fs.readFileSync(path.join(path.resolve(patchedSyncRoot), 'src/escrow_leaf_subtree.js'), 'utf8'),
+                'patched xchain-sync escrow leaf subtree must remain a byte-identical twin');
+        });
+
         // Walk the registry's row parts on both sides, so a part added or edited on one
         // side only fails even though the pair list above never named it.
         it('hub/table_lifecycle/ holds the same registry parts with the same bytes in xchain-indexer and xchain-sync (cross-repo twin parts)', function(){

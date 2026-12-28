@@ -62,6 +62,8 @@ CREATE TABLE anchor_actions (
     state_root_version   TINYINT UNSIGNED,                -- merkle.js STATE_ROOT_VERSION (root-bearing rows only)
     block_merkle_root    CHAR(64),                        -- SPV per-block content Merkle root carried by a v0 section; NULL otherwise
     block_merkle_version TINYINT UNSIGNED,                -- merkle.js BLOCK_MERKLE_VERSION (root-bearing rows only)
+    supersedes_from      BIGINT UNSIGNED DEFAULT NULL,    -- v4 marker lower checkpoint height, quorum-signed in the section canonical
+    rules_digest         CHAR(64) DEFAULT NULL,           -- v4 marker rule-set digest paired with supersedes_from
     match_batch_seq      BIGINT UNSIGNED,                 -- archive batch id (v1/v2)
     match_count          INT UNSIGNED,                    -- match records in the batch (v1)
     row_root             CHAR(64) DEFAULT NULL,           -- form-2 Merkle root over off-chain archive rows

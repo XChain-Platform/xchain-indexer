@@ -18,6 +18,7 @@ process.env.INDEXER_NETWORK = 'regtest';
 const assert = require('assert');
 const sinon  = require('sinon');
 const { createBaseData, createTokenInfo } = require('../../../../fixtures/mocks');
+const { stubGate } = require('../../../../helpers/gate_modules.js');
 const {
     BLOCK_TIME, makeOrderInfo, makeMatchInfo, useOrderMatchHarness,
 } = require('./helpers/order_match_harness.js');
@@ -26,6 +27,7 @@ const {
 // the names the test bodies use.
 let indexer, orderMatch;
 const bind = (h) => { ({ indexer, orderMatch } = h); };
+const RESIDUAL_GATE = 'order_complete_residual_refund_activation.ORDER_COMPLETE_RESIDUAL_REFUND_ACTIVATION';
 
 // ─── Full fill ────────────────────────────────────────────────────────
 
@@ -80,6 +82,102 @@ describe('Order_Match action handler @regression @tier2', function () {
         sinon.assert.calledOnce(indexer.indexerDb.createOrderMatch);
         // At least one createOrderStatus call for the match side becoming complete
         sinon.assert.called(indexer.indexerDb.createOrderStatus);
+    });
+});
+
+describe('Order_Match waiting-price multi-fill @regression @tier1', function () {
+    useOrderMatchHarness(bind);
+
+    it('fills different waiting prices, refunds the incoming surplus, and conserves each ledger batch', async function () {
+        indexer.indexerDb.getTokenInfo.withArgs('PEPECASH', sinon.match.any, sinon.match.any)
+            .resolves(createTokenInfo({ TICK: 'PEPECASH', DECIMALS: 8, ALLOW_LIST: null, BLOCK_LIST: null }));
+        indexer.indexerDb.getTokenInfo.withArgs('RAREPEPE', sinon.match.any, sinon.match.any)
+            .resolves(createTokenInfo({ TICK: 'RAREPEPE', DECIMALS: 8, ALLOW_LIST: null, BLOCK_LIST: null }));
+        indexer.indexerDb.getOrderInfo.resolves(makeOrderInfo({
+            GIVE_TICK: 'PEPECASH', GIVE_AMOUNT: '50000', GIVE_REMAINING: '50000',
+            GET_TICK: 'RAREPEPE', GET_AMOUNT: '10', GET_REMAINING: '10',
+            GIVE_PRICE: '0.0002', GET_PRICE: '5000',
+        }));
+        indexer.indexerDb.findOrderMatches.resolves([
+            makeMatchInfo({
+                ACTION_INDEX: 2, GIVE_TICK: 'RAREPEPE', GIVE_AMOUNT: '3', GIVE_REMAINING: '3',
+                GET_TICK: 'PEPECASH', GET_AMOUNT: '900', GET_REMAINING: '900',
+                GIVE_PRICE: '300',
+                GET_PRICE: '0.003333333333333333333333333333333333333333333333333333333333333333',
+            }),
+            makeMatchInfo({
+                ACTION_INDEX: 3, GIVE_TICK: 'RAREPEPE', GIVE_AMOUNT: '7', GIVE_REMAINING: '7',
+                GET_TICK: 'PEPECASH', GET_AMOUNT: '7000', GET_REMAINING: '7000',
+                GIVE_PRICE: '1000', GET_PRICE: '0.001',
+            }),
+        ]);
+        const batches = [];
+        sinon.stub(indexer.util, 'processTransactionLedgerChanges')
+            .callsFake(async (_db, _data, credits, _debits, escrows) => batches.push({ credits, escrows }));
+
+        const data = createBaseData({ ACTION: 'ORDER_MATCH', BLOCK_TIME, ACTION_INDEX: 1 });
+        await orderMatch.parse([], data, false);
+
+        sinon.assert.calledTwice(indexer.indexerDb.createOrderMatch);
+        assert.strictEqual(batches.length, 2);
+        const paid = batches.reduce((sum, batch) => batch.credits
+            .filter((row) => row[0] === 'PEPECASH' && row[2] !== makeOrderInfo().SOURCE)
+            .reduce((part, row) => indexer.util.bcadd(part, row[1], 8), sum), indexer.util.bcnum(0));
+        assert.strictEqual(indexer.util.bcstr(paid), '7900');
+        const refund = batches[1].credits.find((row) => row[0] === 'PEPECASH' &&
+            row[2] === makeOrderInfo().SOURCE && indexer.util.bcstr(row[1]) === '42100');
+        assert.ok(refund, 'unused incoming escrow must return in the completing fill');
+        for(const [batchIndex, batch] of batches.entries()){
+            for(const tick of ['PEPECASH', 'RAREPEPE']){
+                let delta = indexer.util.bcnum(0);
+                for(const row of batch.credits.filter((item) => item[0] === tick))
+                    delta = indexer.util.bcadd(delta, row[1], 64);
+                for(const row of batch.escrows.filter((item) => item[0] === tick))
+                    delta = indexer.util.bcadd(delta, row[1], 64);
+                assert.strictEqual(indexer.util.bcstr(delta), '0', `batch ${batchIndex} ${tick} drifted`);
+            }
+        }
+    });
+});
+
+describe('Order_Match action handler @regression @tier2', function () {
+    useOrderMatchHarness(bind);
+
+    async function settlePriceImprovement(){
+        const orderInfo = makeOrderInfo({
+            GIVE_REMAINING: '100', GET_REMAINING: '100', GIVE_PRICE: '1', GET_PRICE: '1',
+        });
+        const matchInfo = makeMatchInfo({
+            GIVE_REMAINING: '100', GET_REMAINING: '50', GET_PRICE: '0.5',
+        });
+        const order = { GIVE_REMAINING: '100', GET_REMAINING: '100' };
+        const match = { GIVE_REMAINING: '100', GET_REMAINING: '50' };
+        const batches = [];
+        sinon.stub(indexer.util, 'processTransactionLedgerChanges')
+            .callsFake(async (_db, _data, credits, _debits, escrows) => batches.push({ credits, escrows }));
+        const data = createBaseData({ ACTION: 'ORDER_MATCH', BLOCK_INDEX: 200, BLOCK_TIME });
+        await orderMatch.settleFill(data, orderInfo, matchInfo, order, match,
+            { give_amount: '50', get_amount: '100', giveDecimals: 8, getDecimals: 8 });
+        return { orderInfo, batches };
+    }
+
+    it('refunds the unused GIVE escrow when GET exhaustion completes an order', async function () {
+        const { orderInfo, batches } = await settlePriceImprovement();
+        const refundCredit = batches[0].credits.find((row) => row[0] === orderInfo['GIVE_TICK'] &&
+            String(row[1]) === '50' && row[2] === orderInfo['SOURCE']);
+        const refundEscrow = batches[0].escrows.find((row) => row[0] === orderInfo['GIVE_TICK'] &&
+            String(row[1]) === '-50' && row[2] === orderInfo['SOURCE']);
+        assert.ok(refundCredit, 'the residual must return to the order source');
+        assert.ok(refundEscrow, 'the same residual must leave escrow');
+    });
+
+    it('keeps the legacy rows below the residual-refund gate', async function () {
+        stubGate(sinon, RESIDUAL_GATE, false);
+        const { orderInfo, batches } = await settlePriceImprovement();
+        assert.ok(!batches[0].credits.some((row) => row[0] === orderInfo['GIVE_TICK'] &&
+            String(row[1]) === '50' && row[2] === orderInfo['SOURCE']));
+        assert.ok(!batches[0].escrows.some((row) => row[0] === orderInfo['GIVE_TICK'] &&
+            String(row[1]) === '-50' && row[2] === orderInfo['SOURCE']));
     });
 });
 

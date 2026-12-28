@@ -50,10 +50,35 @@ describe('requiredFeeSatsExact', function () {
         let util = makeUtil('BTC', FEE_DEST);
         let { ctx } = makeCtx(util, makeDb({ prices: BTC_PRICES }));
         ctx.computeFeeQuoteDryRun = Actions.prototype.computeFeeQuoteDryRun;
-        let q = await ctx.computeFeeQuoteDryRun.call(ctx, { action: 'send', params: ['0', 'FOO', '1', 'dest'], source: 'src' });
+        let q = await ctx.computeFeeQuoteDryRun.call(ctx, { action: 'SEND', params: ['0', 'FOO', '1', 'dest'], source: 'src' });
         assert.strictEqual(q.feeSupported, true);
         assert.strictEqual(q.requiredFeeSats, 2000);
         assert.strictEqual(q.requiredFeeSatsExact, '2000');
+    });
+
+    it('refuses a non-canonical action spelling before dry-run', async function () {
+        let util = makeUtil('BTC', FEE_DEST);
+        let { ctx, calls } = makeCtx(util, makeDb({ prices: BTC_PRICES }));
+        ctx.computeFeeQuoteDryRun = Actions.prototype.computeFeeQuoteDryRun;
+        let q = await ctx.computeFeeQuoteDryRun.call(ctx, {
+            action: 'send', params: ['0', 'FOO', '1', 'dest'], source: 'src'
+        });
+        assert.strictEqual(q.valid, false);
+        assert.strictEqual(q.nonCanonicalAction, true);
+        assert.strictEqual(q.canonicalAction, 'SEND');
+        assert.strictEqual(calls.dryRuns, 0);
+    });
+
+    it('refuses a non-canonical public fee quote before dry-run', async function () {
+        let util = makeUtil('BTC', FEE_DEST);
+        let { ctx, calls } = makeCtx(util, makeDb({ prices: BTC_PRICES }));
+        let q = await ctx.computeFeeQuote.call(ctx, {
+            action: 'send', params: ['0', 'FOO', '1', 'dest'], source: 'src'
+        });
+        assert.strictEqual(q.valid, false);
+        assert.strictEqual(q.nonCanonicalAction, true);
+        assert.strictEqual(q.canonicalAction, 'SEND');
+        assert.strictEqual(calls.dryRuns, 0);
     });
 
     it('oraclefeequote RPC keeps the exact digits a Number would lose', async function () {
@@ -61,6 +86,7 @@ describe('requiredFeeSatsExact', function () {
         let util = makeUtil('BTC', FEE_DEST);
         // 9007199254740993.00000001 BTC = 900719925474099300000001 sats, not representable as a Number.
         util.quoteOracleFee = async () => ({ valid: true, expectedFee: '9007199254740993.00000001', belowDust: false });
+        util.findSettlementPriceGap = async () => null;
         const db = {
             apiView(){ return this; },
             getLatestBlockIndex: async () => 100,

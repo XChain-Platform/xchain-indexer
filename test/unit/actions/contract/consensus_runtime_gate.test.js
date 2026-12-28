@@ -25,6 +25,8 @@
 'use strict';
 
 const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
 const { assertConsensusRuntime, assertVmConsensusEpoch, EXPECTED_VM_CONSENSUS_VERSION,
     classifyHostPlatform, logHostPlatformNotice } = require('../../../../src/actions/index.js');
 const { skipOrFail } = require('../../../helpers/sibling_checkout.js');
@@ -70,6 +72,14 @@ describe('consensus-runtime gate: fail closed on an off-pin engine @regression @
     it('is inert when the bundled VM predates the checker (no gate to run)', function () {
         assertConsensusRuntime({});
         assertConsensusRuntime(null);
+    });
+
+    it('checks the engine pin before constructing a persistent VM worker', function () {
+        const source = fs.readFileSync(path.join(__dirname, '../../../../src/actions/index.js'), 'utf8');
+        const gate = source.indexOf('assertConsensusRuntime(XChainVM);');
+        const worker = source.indexOf('this.vm = new XChainVM(');
+        assert.ok(gate !== -1 && worker !== -1 && gate < worker,
+            'an off-pin constructor must throw before a worker exists to leak');
     });
 
 });

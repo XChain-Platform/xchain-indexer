@@ -21,8 +21,8 @@ const MATCH_ADDRESS = 'mjrCrhL4qjKo1oGYJb78Lp8GoBiF6yFTZM';
 
 function makeSwapInfo(){
     return {
-        GIVE_COIN: 'BTC', GIVE_TICK: 'GIVE',
-        GET_COIN: 'BTC', GET_TICK: 'GET',
+        GIVE_COIN: 'BTC', GIVE_TICK: 'GIVE', GIVE_AMOUNT: '10', GIVE_OWNERSHIP: 0,
+        GET_COIN: 'BTC', GET_TICK: 'GET', GET_AMOUNT: '5', GET_OWNERSHIP: 0,
         GET_ADDRESS: SWAP_ADDRESS,
         ALLOW_LIST: null, BLOCK_LIST: null,
     };
@@ -30,8 +30,8 @@ function makeSwapInfo(){
 
 function makeMatchInfo(){
     return {
-        GIVE_COIN: 'BTC', GIVE_TICK: 'GET',
-        GET_COIN: 'BTC', GET_TICK: 'GIVE',
+        GIVE_COIN: 'BTC', GIVE_TICK: 'GET', GIVE_AMOUNT: '5', GIVE_OWNERSHIP: 0,
+        GET_COIN: 'BTC', GET_TICK: 'GIVE', GET_AMOUNT: '10', GET_OWNERSHIP: 0,
         GET_ADDRESS: MATCH_ADDRESS,
         ALLOW_LIST: null, BLOCK_LIST: null,
     };

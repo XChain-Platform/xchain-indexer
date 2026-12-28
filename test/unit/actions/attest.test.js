@@ -26,8 +26,10 @@ const sinon = require('sinon');
 const srb = require('../../../src/consensus/snapshot_reorg_buffer.js');
 const gateRegistry = require('../../../src/consensus/gate_registry');
 const { PUBKEY_A, REQ_ID, deriveReqId, GOLDEN_REQUEST_ID, makeRequestRow, setUpAttestHandler, v0Data, v0Params } = require('../../helpers/attest_fixture.js');
+const { stubActiveAt } = require('../../helpers/gate_modules.js');
 
 const ZERO_CONF_KEY = 'attest_zero_conf_activation.ATTEST_ZERO_CONF_ACTIVATION';
+const REFUSED_V0_KEY = 'attest_refused_v0_slot_activation.ATTEST_REFUSED_V0_SLOT_ACTIVATION';
 
 // The handler under test and its mocked indexer, rebuilt before every test.
 let indexer, handler, executeStub;
@@ -239,10 +241,12 @@ describe('Attest (ATTEST) @regression @tier3', function () {
         });
 
         it('rejects a non-emission (user-broadcast) request', async function () {
+            stubActiveAt(sinon, REFUSED_V0_KEY, false);
             const data = v0Data({ IS_EMISSION: false });
             await handler.parse(v0Params(), data, null);
             assert.ok(String(data['STATUS']).includes('VM emission'));
-            assert.ok(indexer.indexerDb.createAttestationRequest.calledOnce, 'invalid request is still recorded');
+            assert.ok(indexer.indexerDb.createAttestationRequest.calledOnce,
+                'below activation the legacy invalid request is still recorded');
         });
 
         it('rejects an unknown PROVIDER_ID', async function () {

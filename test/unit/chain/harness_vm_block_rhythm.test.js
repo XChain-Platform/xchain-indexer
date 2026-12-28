@@ -31,9 +31,11 @@ describe('integration harness VM block rhythm through production\'s passes', fun
         const t = ix.trace.slice(ix.trace.indexOf('db.beginTransaction'));
         const groups = launcher.PASS_GROUPS;
 
-        // The cache is the first thing the block does after its transaction opens,
-        // ahead of the genesis injection and every transaction in the first group.
-        assert.deepStrictEqual(t.slice(0, 3), ['db.beginTransaction', '<' + groups[0], 'vm.beginBlock']);
+        // The ledger boundary is captured immediately after the transaction opens;
+        // the VM cache still opens ahead of genesis and every transaction in the first group.
+        assert.deepStrictEqual(t.slice(0, 4), [
+            'db.beginTransaction', 'db.getNextActionIndex', '<' + groups[0], 'vm.beginBlock'
+        ]);
 
         // Every pass group runs entirely inside the window, so every contract the block
         // executes compiles against this block's cache.

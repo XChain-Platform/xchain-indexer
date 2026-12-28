@@ -69,12 +69,25 @@
 
 'use strict';
 
-const { copy } = require('../../consensus/gate_registry');
+const gateRegistry = require('../../consensus/gate_registry');
 const { isMirrorAdmissionConsumerActive } = require('../../consensus/gates/mirror_admission_gate.js');
 
 const ADMISSION_COLUMNS = Object.freeze({ LTC: 'admit_block_ltc', DOGE: 'admit_block_doge' });
 
-const ORACLE_PRELOAD_CAUSALITY_REFERENCE_COIN = copy('oracle_preload_causality_activation.ORACLE_PRELOAD_CAUSALITY_REFERENCE_COIN');
+const ORACLE_PRELOAD_CAUSALITY_REFERENCE_COIN = gateRegistry.copy(
+    'oracle_preload_causality_activation.ORACLE_PRELOAD_CAUSALITY_REFERENCE_COIN');
+const CONTRACT_ORACLE_POLICY_GATE =
+    'oracle_preload_causality_activation.CONTRACT_ORACLE_CHAIN_POLICY_ACTIVATION';
+const CONTRACT_ORACLE_CHAIN_POLICY_ACTIVATION = gateRegistry.copy(CONTRACT_ORACLE_POLICY_GATE);
+
+// The VM-facing oracle policy at this block. Below the release height the legacy preload
+// remains byte-for-byte unchanged. At and above it every release chain gets no oracle
+// accessor. This decision never inspects price rows or mirror state.
+function isContractOracleRefused(blockIndex, network, coin){
+    let b = Number(blockIndex);
+    return Number.isFinite(b) && gateRegistry.activeAt(
+        CONTRACT_ORACLE_POLICY_GATE, network, coin, b, null) === true;
+}
 
 // Whether the VM oracle preload carries its consensus-time bound. The reference
 // chain is off at every height because its height cap is exact, and a time bound
@@ -112,6 +125,8 @@ function oraclePreloadBound(blockIndex, blockTime, network, coin){
 }
 
 module.exports = {
+    isContractOracleRefused,
+    CONTRACT_ORACLE_CHAIN_POLICY_ACTIVATION,
     isOraclePreloadAdmissionActive,
     oraclePreloadBound,
     ORACLE_PRELOAD_CAUSALITY_REFERENCE_COIN,

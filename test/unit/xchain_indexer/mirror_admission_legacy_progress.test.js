@@ -154,6 +154,7 @@ function buildDb(h, config, util, { network, rows, validators }, record) {
         currentTxEpoch:     () => 1,
         runInTxEpoch:       (epoch, fn) => fn(),
         takeStagedHubPushes: () => [],
+        getNextActionIndex:  async () => 1,
         doQueryStrict:      matchSelect(rows),
         doQuery:            async (sql) => {
             if (/FROM cross_chain_settlements/.test(sql)) return [];

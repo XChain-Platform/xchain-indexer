@@ -24,6 +24,7 @@
 // The admission gate is a registry row read by literal key (W4).
 const gateRegistry = require('../../consensus/gate_registry');
 const attestRequestCap = require('./gates/attest_request_cap_gate.js');
+const refusedV0SlotGate = require('./gates/refused_v0_slot_gate.js');
 // The rules-aware capability filter: drops a validator whose last rolled ROLLCALL
 // gate list does not cover the gates active at the request block. Inert on every
 // network whose ROLLCALL_GATES_ACTIVATION is null, where it never queries.
@@ -31,6 +32,9 @@ const rgf     = require('./gates/rollcall_gates_filter.js');
 const { getLogger } = require('../../observability/index.js');
 const { logField } = require('../../util/log_field.js');
 const { HOME_CHAIN } = require('./constants.js');
+
+const CONTRACT_REQUEST_REFUSAL_KEY =
+    'attest_contract_request_refusal_activation.ATTEST_CONTRACT_REQUEST_REFUSAL_ACTIVATION';
 
 // The v0 wire, field by field. Positional throughout, so the only thing that can
 // move here is the wire itself.
@@ -91,6 +95,11 @@ module.exports = {
         if(!error && !data['IS_EMISSION'])
             error = 'invalid: ATTEST v0 must originate from VM emission';
 
+        if(!error && data['IS_EMISSION'] && this.config['COIN'] !== HOME_CHAIN &&
+           gateRegistry.activeAt(CONTRACT_REQUEST_REFUSAL_KEY, this.config['NETWORK'],
+               this.config['COIN'], data['BLOCK_INDEX'], null))
+            error = 'invalid: ATTEST contract requests are unavailable on this chain';
+
         extractRequestParams.call(this, params, data);
 
         if(!error)
@@ -120,7 +129,11 @@ module.exports = {
 
         error = await this.requestCapError(data, error);
 
-        error = await this.requestFeeWidthError(data, error);
+        const refusedV0SlotActive = refusedV0SlotGate.activeAt(this.config, data['BLOCK_INDEX']);
+        error = await this.requestFeeWidthError(data, error, refusedV0SlotActive);
+
+        let guard = await this.guardRequestFee(data, error, fee.feePresent);
+        error = guard.error;
 
         let status = this.stampRequestStatus(data, error, relayOrigin);
 
@@ -133,9 +146,11 @@ module.exports = {
 
         await this.pinRequestResponsibleSet(data, admission.set);
 
-        await this.indexerDb.createAttestationRequest(data);
+        const withholdRefusal = data['REQUEST_STATUS'] === 'rejected' && refusedV0SlotActive;
+        if(!withholdRefusal)
+            await this.indexerDb.createAttestationRequest(data, { ignoreRejectedV0: refusedV0SlotActive });
 
-        await this.escrowRequestFee(data, status, fee.feePresent);
+        await this.escrowRequestFee(data, status, fee.feePresent, guard.guardFee);
 
         await this.mapper.createMappings(data);
     },
@@ -269,7 +284,7 @@ module.exports = {
         data['STATUS'] = status;
 
         // Terminal request-lifecycle status. A structurally invalid request is
-        // recorded as 'rejected' (preserving the audit row) but NEVER enters the
+        // marked 'rejected' but NEVER enters the
         // 'pending' pool: the hub poll (getPendingAttestationRequests), the
         // deadline-expiry sweep (getExpiredAttestationRequests), and the v1
         // response path all key solely off request_status='pending', so a
@@ -282,13 +297,13 @@ module.exports = {
         // later block's flip (request_status IN ('fulfilled','errored','expired')
         // AND resolved_block >= reorg point), never promotes it back to pending.
         //
-        // NO AUDIT ROW ACTUALLY SURVIVES, though, and this is a fail-safe rather than
-        // the observable behaviour: a v0 exists only as a VM emission, and
-        // execute.processEmission throws on any emission whose STATUS is not 'valid',
-        // which rolls the emitting EXECUTE's savepoint back over this write. Measured
-        // on BTC regtest 2026-09-02 and on the venue's whole history: not one
-        // 'rejected' v0 row has ever existed. Keep the branch anyway - it is what makes
-        // the write safe if a future emission path ever stops throwing.
+        // From the refused-slot activation, no rejected v0 row is stored. This covers
+        // user broadcasts outside an emission savepoint and leaves the request id free;
+        // the single-v0 writer guard counts every stored v0 row regardless of status.
+        // Below activation the legacy audit row remains. A refused VM emission still
+        // rolls that write back with its EXECUTE savepoint, while a refused user
+        // broadcast persists it, preserving historical replay until each network
+        // explicitly arms the new rule.
         data['REQUEST_STATUS'] = (error) ? 'rejected' : 'pending';
 
         // Stamp the origin chain on an admitted relay-eligible request. This is

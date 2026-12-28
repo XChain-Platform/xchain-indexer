@@ -28,6 +28,8 @@ const gateRegistry = require('../../consensus/gate_registry.js');
 
 const SETTLEMENT_EXACT_KEY = 'vote_settlement_exact_activation.VOTE_SETTLEMENT_EXACT_ACTIVATION';
 
+const DECIDE_HORIZON_KEY = 'vote_decide_horizon_activation.VOTE_DECIDE_HORIZON_ACTIVATION';
+
 // The decimal places settle.js locks and releases a poll's GAS escrow at.
 const ESCROW_DECIMALS = 8;
 
@@ -63,7 +65,7 @@ async function validateCreateSource(data, error){
         if(this.util.isNull(data['TICK']))
             error = 'invalid: TICK (missing)';
         else {
-            tokenInfo = await this.indexerDb.getTokenInfo(data['TICK'], block_index, action_index);
+            tokenInfo = await this.indexerDb.getTokenInfo(data['TICK'], block_index, action_index, { supply: false });
             if(this.util.isNull(tokenInfo))
                 error = 'invalid: TICK (unknown)';
         }
@@ -168,6 +170,28 @@ function validateCreateThresholds(data, error){
     return error;
 }
 
+// VOTE v0 phase - how far ahead a poll that can close early may end. A poll carrying
+// DECIDE_THRESHOLD is tallied on every block until it closes, so from
+// vote_decide_horizon_activation its END_BLOCK is at most MAX_DECIDE_POLL_BLOCKS past the
+// creation block. Judged on the integer the end_block column stores ('200.5' stores 201);
+// a spelling the column refuses is left to ./column_fit.js.
+function validateCreateDecideHorizon(data, error){
+    if(error || this.util.isNull(data['DECIDE_THRESHOLD']))
+        return error;
+    let block_index = parseInt(data['BLOCK_INDEX']);
+    let coin        = this.config['COIN'];
+    if(!gateRegistry.activeAt(DECIDE_HORIZON_KEY, this.config['NETWORK'], coin, block_index, null))
+        return error;
+    // A chain with no limit must not read as unlimited.
+    let maxBlocks = this.config['MAX_DECIDE_POLL_BLOCKS'][coin];
+    if(!Number.isSafeInteger(maxBlocks))
+        throw new Error('MAX_DECIDE_POLL_BLOCKS has no limit for ' + coin);
+    let endBlock = this.util.storedIntegerOf(data['END_BLOCK']);
+    if(endBlock !== null && endBlock.gt(block_index + maxBlocks))
+        return 'invalid: END_BLOCK (more than ' + maxBlocks + ' blocks ahead with DECIDE_THRESHOLD)';
+    return error;
+}
+
 // VOTE v0 phase - the anti-spam DEPOSIT: its floor, its funding, and the normalized
 // value carried on the data object for createPoll. Returns the error and the deposit.
 async function validateCreateDeposit(data, error){
@@ -193,7 +217,7 @@ async function validateCreateDeposit(data, error){
     // Funding check: SOURCE must hold the DEPOSIT in GAS, read at
     // (block, action) so accept/reject is identical across validators.
     if(!error && this.util.bcgt(deposit, 0)){
-        let gasInfo  = await this.indexerDb.getTokenInfo(gas, block_index, action_index);
+        let gasInfo  = await this.indexerDb.getTokenInfo(gas, block_index, action_index, { supply: false });
         let balances = await this.indexerDb.getAddressBalances(data['SOURCE'], null, block_index, action_index);
         if(!gasInfo || !this.util.hasBalance(balances, gasInfo['TICK_ID'], deposit))
             error = 'invalid: insufficient funds (DEPOSIT)';
@@ -222,7 +246,8 @@ async function validateBallotPoll(data, error){
     if(!error){
         // POLL_REF is a poll's own action_index, so a ballot for a poll that does not exist
         // is rejected rather than parked: there is nothing to attach the vote to.
-        if(!this.util.isNumeric(data['POLL_REF']))
+        // Refuse numeric text parseInt reads as no finite number, before the lookup.
+        if(!this.util.isNumeric(data['POLL_REF']) || !Number.isFinite(parseInt(data['POLL_REF'])))
             error = 'invalid: POLL_REF (format)';
         else {
             poll = await this.indexerDb.getPoll(parseInt(data['POLL_REF']));
@@ -306,6 +331,7 @@ function parseBallotSelections(poll, data, error){
 
 module.exports = {
     settlementExactAt, exceedsEscrowDecimals, ESCROW_DECIMALS,
-    validateCreateSource, validateCreatePollRules, validateCreateThresholds, validateCreateDeposit,
+    validateCreateSource, validateCreatePollRules, validateCreateThresholds, validateCreateDecideHorizon,
+    validateCreateDeposit,
     validateBallotPoll, parseBallotSelections
 };

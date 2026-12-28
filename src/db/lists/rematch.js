@@ -128,7 +128,7 @@ function tokenListSql(kind){
     if(kind !== 'order' && kind !== 'swap')
         throw new Error('invalid market kind');
     return `WITH RECURSIVE list_refs(action_index) AS (
-                SELECT ?
+                SELECT action_index FROM lists WHERE action_index=?
                 UNION DISTINCT
                 SELECT ed.action_index FROM lists ed
                 INNER JOIN list_refs parent ON (ed.list_action_index=parent.action_index)

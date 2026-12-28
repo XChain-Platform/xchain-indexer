@@ -110,6 +110,23 @@ describe('Order action handler @regression @tier2', function () {
             assert.ok(data['STATUS'].includes('ORDER_ACTION_INDEX'));
         });
 
+        it('completed order cancel does not release a residual escrow', async function () {
+            indexer.indexerDb.getOrderInfo.resolves(makeOrderInfo({
+                ORDER_STATUS: 'complete', GIVE_REMAINING: '50', GET_REMAINING: '0',
+            }));
+            const params = makeParams('1|42|');
+            const data = createBaseData({
+                ACTION: 'ORDER', FORMAT: 1, SOURCE: OWNER_ADDR, BLOCK_TIME, COIN: 'BTC',
+            });
+
+            await order.parse(params, data, false);
+
+            assert.ok(data['STATUS'].includes('order not open'));
+            sinon.assert.notCalled(indexer.indexerDb.createCredit);
+            sinon.assert.notCalled(indexer.indexerDb.createEscrow);
+            sinon.assert.notCalled(indexer.indexerDb.updateBalances);
+        });
+
         it('valid cancel updates action index and creates order cancel record', async function () {
             const params = makeParams('1|42|Closing order');
             const data   = createBaseData({ ACTION: 'ORDER', FORMAT: 1, SOURCE: OWNER_ADDR, BLOCK_TIME, COIN: 'BTC' });
@@ -171,6 +188,7 @@ describe('Order action handler @regression @tier2', function () {
 
             assert.strictEqual(data['STATUS'], 'valid');
             sinon.assert.calledOnce(indexer.indexerDb.clearTokenEscrow);
+            sinon.assert.calledWith(indexer.indexerDb.clearTokenEscrow, 'RAREPEPE', 42);
         });
     });
 });

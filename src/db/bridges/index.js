@@ -21,6 +21,8 @@
 
 const { fitsUtf8mb3 } = require('../utf8mb3.js');
 
+const SEPARATE_MIRROR_SCAN_PAGE_SIZE = 500;
+
 module.exports = {
 
     // Pending XBRIDGE locks (v0/v3) and burns (v1/v4) for the federation relay
@@ -45,12 +47,12 @@ module.exports = {
     // The mirror may be a SEPARATE connection (mirrorDb, a node following a remote hub
     // database), so the exclusion cannot always be one join. Same connection: NOT EXISTS
     // inside the statement, so the LIMIT counts only rows still in flight. Separate
-    // mirror: the local legs are paged by keyset and the mirror is asked which of each
-    // page it already holds, until `limit` in-flight rows are collected or the local
-    // rows run out. Both paths return the same rows, order and LIMIT semantics (the
-    // getEffectiveUnprocessedCallResults split, for the same reason). The mirror is read
-    // through doQueryStrict: doQuery collapses a query error into [], which here would
-    // read as "nothing finalized" and quietly feed the whole history again.
+    // mirror: local legs are walked in fixed-size keyset pages and checked against the
+    // mirror until `limit` in-flight rows are collected. A later retraction is therefore
+    // visible even when the same source leg is also held as finalized. Both
+    // paths return the same rows, order and LIMIT semantics. The mirror is read through
+    // doQueryStrict: doQuery collapses a query error into [], which here would read as
+    // "nothing finalized" and quietly feed the whole history again.
     async getPendingBridgeTransfers(limit){
         let coin   = this.config['COIN'];
         let mirror = this.mirrorDb();
@@ -66,7 +68,8 @@ module.exports = {
         let out    = [];
         let cursor = -1;   // keyset: every page reads x.action_index > cursor
         while(out.length < cap){
-            let page = await this.doQuery(this.pendingBridgeTransfersSql('AND x.action_index > ?'), [cursor, cap]);
+            let page = await this.doQuery(this.pendingBridgeTransfersSql('AND x.action_index > ?'),
+                [cursor, SEPARATE_MIRROR_SCAN_PAGE_SIZE]);
             if(page.length === 0) break;
             let ids  = page.map(r => r.action_index);
             let held = await mirror.doQueryStrict(
@@ -81,7 +84,7 @@ module.exports = {
                 out.push(row);
                 if(out.length >= cap) break;
             }
-            if(page.length < cap) break;
+            if(page.length < SEPARATE_MIRROR_SCAN_PAGE_SIZE) break;
             cursor = page[page.length - 1].action_index;
         }
         return out;
@@ -93,7 +96,7 @@ module.exports = {
     // the mirror handle: on a node whose hub copy lives in a separate database the
     // ledger connection holds no bridge_transfers rows at all.
     async getBridgeTransferById(transfer_id){
-        let rows = await this.mirrorDb().doQuery(
+        let rows = await this.mirrorDb().doQueryStrict(
             `SELECT
                 transfer_id, snapshot_block, network, src_chain, src_action_index, src_address,
                 dest_chain, dest_address, tick, decimals, amount, effective_time, finalizing_view,

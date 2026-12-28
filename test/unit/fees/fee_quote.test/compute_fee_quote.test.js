@@ -46,6 +46,9 @@ describe('native coin fee quote @regression @tier1', function () {
             assert.strictEqual(calls.dryRunArgs.probeFeeDestination, FEE_DEST);
             assert.strictEqual(calls.dryRunArgs.timeoutMs, 10000);
             assert.deepStrictEqual(calls.dryRunArgs.params, ['0', 'FOO', '1', 'dest'], 'pipe-string params split');
+            assert.strictEqual(calls.dryRunArgs.rawData, null);
+            await ctx.computeFeeQuote.call(ctx, { action: 'DISPENSER', params: ' 0 |BTC|1', source: 'src' });
+            assert.strictEqual(calls.dryRunArgs.rawData, 'DISPENSER| 0 |BTC|1');
         });
 
         it('previously-unsupported actions (SEND) now quote through the handler', async function () {
@@ -139,7 +142,7 @@ describe('native coin fee quote @regression @tier1', function () {
 
         it('fee-exempt settlement/lifecycle actions: zero-fee feeExempt result, engine never invoked', async function () {
             let util = makeUtil('DOGE', FEE_DEST);
-            for(let action of ['COINPAY', 'DISPENSE', 'ORDER_MATCH', 'COINPAY_EXPIRE', 'CROSS_SETTLE', 'XCALL', 'coinpay']){
+            for(let action of ['COINPAY', 'DISPENSE', 'ORDER_MATCH', 'COINPAY_EXPIRE', 'CROSS_SETTLE', 'XCALL']){
                 let { ctx, calls } = makeCtx(util, makeDb({ prices: BTC_PRICES }));
                 let q = await ctx.computeFeeQuote.call(ctx, { action, params: ['0', '5'], source: 'src' });
                 assert.strictEqual(q.supported, true, action + ' is answerable');
@@ -149,6 +152,15 @@ describe('native coin fee quote @regression @tier1', function () {
                 assert.strictEqual(q.requiredFeeSats, 0);
                 assert.strictEqual(calls.dryRuns, 0, action + ' must not reach the engine');
             }
+        });
+
+        it('a fee-exempt action in a spelling the chain does not admit is refused, engine never invoked', async function () {
+            let { ctx, calls } = makeCtx(makeUtil('DOGE', FEE_DEST), makeDb({ prices: BTC_PRICES }));
+            let q = await ctx.computeFeeQuote.call(ctx, { action: 'coinpay', params: ['0', '5'], source: 'src' });
+            assert.strictEqual(q.valid, false);
+            assert.strictEqual(q.nonCanonicalAction, true);
+            assert.strictEqual(q.canonicalAction, 'COINPAY');
+            assert.strictEqual(calls.dryRuns, 0);
         });
 
         it('no FEE_DESTINATION configured => supported:false, engine never invoked', async function () {

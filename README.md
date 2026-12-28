@@ -42,6 +42,24 @@ State-processing engine for the XChain Platform. Reads decoded blockchain transa
 - **Hub-facing RPCs**: `getownstake`, `getactivevalidators`, `getactivestakeweights`, `getcapabilityvalidators`, `getstakeweightsbycapability`, `getfullnodeverifiers`, `getpendingattestation_requests`, `getrelayedattestation_requests`, `getopencrosschainorders`, `getpendingcrosschaincalls`, `getcrosschaincall`, `getcrosschaincallresult`, `getactionconfirmations`, `getpricebatches`, `getpricebatchpayload`, `getstakesourcebypubkey`, `getlatestblock`, `getblockhashes`. `pushvalidatorrewards` is retired: it refuses every reward type, because every validator reward is derived from on-chain bytes
 - **Comprehensive test suite**: unit, integration, e2e, boundary, security, fuzz, chaos, mutation, regression, performance, smoke
 
+### Ownership escrow activation audit
+
+Before arming `OWNERSHIP_ESCROW_HOLDER_ACTIVATION` on a live network, run
+`node bin/audit-ownership-escrow.js` read-only in each BTC, LTC, and DOGE indexer
+environment on that network. It prints one JSON line and exits 2 unless all four counts are
+zero: `ticks_with_several_live_offers`, `ticks_with_multiple_pending_commitments`,
+`non_owner_live_offers`, and `ambiguous_pending_commitments`; it exits 1 when it cannot read.
+An ambiguous pending commitment also stops the activation block itself, so a network that
+holds one cannot arm. The activation block selects the offer with a pending
+COINPAY or finalized cross-chain commitment, or the lowest action index when none has a
+commitment, and expires every other live ownership offer before processing transactions.
+
+If several offers still carry commitments, the lowest committed action index wins. A
+later payment for a losing offer is recorded invalid and transfers no ownership. Native
+coin in an already-broadcast losing payment cannot be refunded by the indexer, and a
+finalized losing cross-chain leg records the existing no-op settlement. This is why the
+gate must remain unarmed until every live-network audit reports zero conflicts.
+
 ## Documentation
 
 Full indexer documentation is available in the [xchain-documentation](https://github.com/XChain-Platform/xchain-documentation/tree/master/components/indexer) repository:

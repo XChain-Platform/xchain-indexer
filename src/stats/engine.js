@@ -17,7 +17,7 @@
 const fs = require('fs');
 const path = require('path');
 const { readCounts, setCounts } = require('./store.js');
-const { clearStatsScopes } = require('./rows.js');
+const { SHARED_BUCKET_OWNERS, clearStatsScopes, clearSharedBuckets } = require('./rows.js');
 
 let discovered = null;
 
@@ -77,10 +77,14 @@ function outputTables(family){
         (family.clear && family.clear.tables) || [];
 }
 
-async function resetSet(db, families){
+// Clears what these families wrote and rewinds them. Other families keep their buckets in a
+// shared scope, because nothing would recount them.
+async function resetSet(db, families, wholeScopes){
     const scopes = Array.from(new Set(families.flatMap(outputScopes))).sort();
     const tables = Array.from(new Set(families.flatMap(outputTables))).sort();
-    await clearStatsScopes(db, scopes, tables);
+    const cleared = wholeScopes ? scopes : scopes.filter(scope => !SHARED_BUCKET_OWNERS[scope]);
+    await clearStatsScopes(db, cleared, tables);
+    if(!wholeScopes) await clearSharedBuckets(db, families.map(family => family.name));
     const meta = {};
     for(const family of families){
         meta[family.name + '.cursor'] = '0';
@@ -288,7 +292,7 @@ async function restartFamily(db, name, ctx){
 }
 
 async function restartAll(db, ctx){
-    await resetSet(db, familiesFor(ctx));
+    await resetSet(db, familiesFor(ctx), true);
     await writeMeta(db, { applied_block: '0' }, 0);
 }
 

@@ -72,15 +72,18 @@ module.exports = {
     // halting every indexer on that block. Checked after every other rule and on the value the
     // writer binds (excess trailing spaces the server trims with a note are not counted), and
     // only when the writer would write the row at all: createAttestationRequest skips a v0
-    // whose request_id already has a v0 row of any status (unless a row already sits at this
-    // action_index), so such a request never reached the failing INSERT and stays valid. It
+    // whose request_id already has a slot-holding v0 row (unless a row already sits at this
+    // action_index), so such a request never reached the failing INSERT and stays valid. Above
+    // the refused-v0-slot gate, a historical rejected row no longer holds that slot here or in
+    // the writer. It
     // refuses only a request whose row could never be written: every recorded verdict stands
     // and the rule needs no activation height. The lookup runs only for an over-wide fee.
-    async requestFeeWidthError(data, error){
+    async requestFeeWidthError(data, error, ignoreRejectedV0 = false){
         let fee = data['FEE_AMOUNT'];
         if(!error && !this.util.isNull(fee) && this.util.isNumeric(fee) &&
            exceedsCodePoints(String(fee).replace(/ +$/, ''), FEE_AMOUNT_CHARS) &&
-           await this.indexerDb.attestationRequestRowWrites(data['REQUEST_ID'], data['ACTION_INDEX']))
+           await this.indexerDb.attestationRequestRowWrites(
+               data['REQUEST_ID'], data['ACTION_INDEX'], ignoreRejectedV0))
             error = 'invalid: FEE_AMOUNT (length)';
         return error;
     },
@@ -90,7 +93,7 @@ module.exports = {
         // fee. Read at (BLOCK_INDEX, ACTION_INDEX) so accept/reject is identical
         // across all validators (same determinism rule as COLLECT's pool check).
         if(!error && feePresent){
-            let tokenInfo = await this.indexerDb.getTokenInfo(this.config['GAS'], data['BLOCK_INDEX'], data['ACTION_INDEX']);
+            let tokenInfo = await this.indexerDb.getTokenInfo(this.config['GAS'], data['BLOCK_INDEX'], data['ACTION_INDEX'], { supply: false });
             let balances  = await this.indexerDb.getAddressBalances(data['FEE_PAYER'], null, data['BLOCK_INDEX'], data['ACTION_INDEX']);
             if(!tokenInfo || !this.util.hasBalance(balances, tokenInfo['TICK_ID'], data['FEE_AMOUNT']))
                 error = 'invalid: insufficient funds (FEE_AMOUNT)';
@@ -99,7 +102,24 @@ module.exports = {
         return error;
     },
 
-    async escrowRequestFee(data, status, feePresent){
+    // From the full-control gate the FEE_PAYER's own `transfer` address controller approves
+    // the request fee, which the emitting contract names and FEE_PAYER's balance funds. The
+    // guard's host data carries FEE_PAYER as SOURCE, so the account that pays is the account
+    // whose controller is asked, is the caller the guard sees, and is billed the guard gas.
+    async guardRequestFee(data, error, feePresent){
+        if(error || !feePresent || this.util.isNull(data['FEE_PAYER']))
+            return { error, guardFee: 0 };
+        let result = await this.util.maybeRunFullControlAddressGuard(this.actions, this.indexerDb, {
+            actionType: 'ATTEST_FEE', actionClass: 'transfer', tick: this.config['GAS'],
+            from: data['FEE_PAYER'], to: '', amount: data['FEE_AMOUNT'],
+            data: Object.assign({}, data, { SOURCE: data['FEE_PAYER'] }), gasSpend: data['FEE_AMOUNT']
+        });
+        if(result.error)
+            return { error: 'invalid: ' + result.error, guardFee: 0 };
+        return { error, guardFee: result.guardFee };
+    },
+
+    async escrowRequestFee(data, status, feePresent, guardFee){
         // Escrow the fee from FEE_PAYER (debit + escrow at this v0 action_index;
         // released to the REWARD pool on fulfillment, refunded on expiry/error).
         // Rollback safety is the generic path: escrows/debits delete by
@@ -109,6 +129,8 @@ module.exports = {
             this.util.addAddressTicker(data['FEE_PAYER'], gas);
             let debits  = [[gas, data['FEE_AMOUNT'], data['FEE_PAYER']]];
             let escrows = [[gas, data['FEE_AMOUNT'], data['FEE_PAYER']]];
+            if(this.util.bcgt(guardFee || 0, 0))
+                this.util.billGuardGas(debits, gas, guardFee, data['FEE_PAYER'], data);
             await this.util.processTransactionLedgerChanges(this.indexerDb, data, [], debits, escrows);
             let tickers   = this.util.getTickersList(),
                 addresses = Object.keys(this.util.getAddressesList());

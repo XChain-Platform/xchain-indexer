@@ -45,6 +45,7 @@ describe('XBRIDGE action handler @regression @tier3', function(){
         it('pins every consensus verdict literal', function(){
             let V = XBridge.VERDICTS;
             assert.strictEqual(V.BEFORE_ACTIVATION,   'invalid: XBRIDGE before activation');
+            assert.strictEqual(V.NEW_TRANSFERS_CLOSED,'invalid: XBRIDGE (new cross-chain transfers closed)');
             assert.strictEqual(V.UNKNOWN_VERSION,     'invalid: VERSION (unknown)');
             assert.strictEqual(V.BTC_ONLY,            'invalid: XBRIDGE (BTC only)');
             assert.strictEqual(V.V1_NOT_ON_BTC,       'invalid: XBRIDGE v1 is not valid on BTC');

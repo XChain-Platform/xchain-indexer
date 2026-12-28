@@ -27,6 +27,7 @@ const gateRegistry    = require('../../consensus/gate_registry');
 const { getLogger } = require('../../observability/index.js');
 
 const TOKEN_SUPPLY_REPRESENTATION_KEY = 'token_supply_representation_activation.TOKEN_SUPPLY_REPRESENTATION_ACTIVATION';
+const SANITY_TICK_BATCH_SIZE = 1000;
 
 module.exports = {
 
@@ -77,7 +78,7 @@ module.exports = {
         let tickers  = {};
         let decimals = {};
         await supplyCheck.touchedTicks(this, block_index, tickers, decimals);
-        // Batch the four per-tick aggregates into GROUP BY queries over the block's
+        // Batch the per-tick aggregates into GROUP BY queries over the block's
         // touched-tick set, reusing the tick_id/decimals already selected above (#1842).
         // The former per-tick loop issued getTokenSupply/Token/Balance/Escrow serially,
         // each re-running createTicker + getTokenDecimalPrecision and (getTokenSupply with
@@ -87,37 +88,67 @@ module.exports = {
         // the same DECIMAL(60,d) CAST (grouped by d so the scale stays per-tick-correct),
         // the same action-scoped ledger sums vs unjoined balances/escrow-total sums, the
         // same three-way compare and SanityError messages.
-        let tickList = Object.keys(tickers);
-        if(tickList.length === 0)
+        await supplyCheck.checkTickSet(this, tickers, decimals);
+    },
+
+    // Validate the surviving tokens named by a rollback's pre-delete read phase. Resolve
+    // names directly without createTicker because rollback projection refresh suppresses
+    // index-id creation and orphan-only names are expected not to resolve.
+    async sanityCheckTicks(tickNames){
+        let names = Array.isArray(tickNames) ? tickNames : [];
+        names = [...new Set(names
+            .filter(tick => tick !== null && tick !== undefined && String(tick).length > 0)
+            .map(tick => String(tick)))];
+        if(names.length === 0)
             return;
-        // tick_id -> tick name, and the flat id list.
-        let idToTick = {};
-        let allIds   = [];
-        for(let tick of tickList){
-            let id = tickers[tick];
-            idToTick[id] = tick;
-            allIds.push(id);
+        for(let offset = 0; offset < names.length; offset += SANITY_TICK_BATCH_SIZE){
+            let tickers  = {};
+            let decimals = {};
+            await supplyCheck.namedTicks(this,
+                names.slice(offset, offset + SANITY_TICK_BATCH_SIZE), tickers, decimals);
+            await supplyCheck.checkTickSet(this, tickers, decimals);
         }
-        // Ledger components (action-scoped) and total components (unjoined).
-        let creditsById       = await supplyCheck.sumByTick(this, allIds, 'credits', true);
-        let debitsById        = await supplyCheck.sumByTick(this, allIds, 'debits',  true);
-        let escrowsLedgerById = await supplyCheck.sumByTick(this, allIds, 'escrows', true);
-        let balancesById      = await supplyCheck.sumByTick(this, allIds, 'balances', false);
-        let escrowsTotalById  = await supplyCheck.sumByTick(this, allIds, 'escrows',  false);
-        // tokens.supply per touched tick (raw string, no CAST - matches getTokenSupplyToken).
-        let tokenById = await supplyCheck.tokenSupplies(this, allIds);
-        // Loop through the tickers and validate token supply match credits/debits/balances info
-        let sums = { creditsById, debitsById, escrowsLedgerById, balancesById, escrowsTotalById, tokenById };
-        for(let tick in tickers)
-            supplyCheck.compareTick(this, tick, tickers[tick], decimals, sums);
     },
 
 };
 
-// The steps of sanityCheck, kept off the exported object so Database.prototype gains no
-// method. Each takes the Database instance as `db`; they run in the order sanityCheck
-// calls them, so the statements reach doQuery in the same sequence as one inline body.
+// The steps of the supply checks, kept off the exported object so Database.prototype gains
+// only the two intentional entry points. Each takes the Database instance as `db`.
 const supplyCheck = {
+
+    // Compare every resolved tick through the same aggregate queries and mismatch rules.
+    async checkTickSet(db, tickers, decimals){
+        let tickList = Object.keys(tickers);
+        if(tickList.length === 0)
+            return;
+        let allIds = tickList.map(tick => tickers[tick]);
+        // Ledger components (action-scoped) and total components (unjoined).
+        let creditsById       = await supplyCheck.sumByTick(db, allIds, 'credits', true);
+        let debitsById        = await supplyCheck.sumByTick(db, allIds, 'debits',  true);
+        let escrowsLedgerById = await supplyCheck.sumByTick(db, allIds, 'escrows', true);
+        let balancesById      = await supplyCheck.sumByTick(db, allIds, 'balances', false);
+        let escrowsTotalById  = await supplyCheck.sumByTick(db, allIds, 'escrows',  false);
+        // tokens.supply per touched tick (raw string, no CAST - matches getTokenSupplyToken).
+        let tokenById = await supplyCheck.tokenSupplies(db, allIds);
+        // Loop through the tickers and validate token supply match credits/debits/balances info
+        let sums = { creditsById, debitsById, escrowsLedgerById, balancesById, escrowsTotalById, tokenById };
+        for(let tick in tickers)
+            supplyCheck.compareTick(db, tick, tickers[tick], decimals, sums);
+    },
+
+    // Resolve a rollback's collected tick names with one read-only query. Names whose
+    // token or ticker row was itself rolled back disappear through the INNER JOINs.
+    async namedTicks(db, names, tickers, decimals){
+        let placeholders = names.map(() => '?').join(', ');
+        let rows = await db.doQuery(
+            'SELECT t1.tick_id, t2.tick, t1.decimals FROM tokens t1 ' +
+            'INNER JOIN index_tickers t2 ON (t2.id=t1.tick_id) ' +
+            'WHERE t2.tick IN (' + placeholders + ') ORDER BY t2.tick ASC', names);
+        for(let row of rows){
+            tickers[row.tick]  = Number(row.tick_id);
+            decimals[row.tick] = row.decimals;
+        }
+    },
 
     // Fill `tickers` (tick -> tick_id) and `decimals` (tick -> decimals) with every tick the
     // block's credits, debits and escrows touched.

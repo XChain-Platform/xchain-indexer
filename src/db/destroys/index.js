@@ -19,6 +19,8 @@
  *
  ********************************************************************/
 
+const { NEXT_LEG_ORDINAL_SQL } = require('../leg_ordinal.js');
+
 module.exports = {
 
     // Create/Update record in `destroys` table
@@ -70,7 +72,7 @@ module.exports = {
             // createSend: the ordinal is the count of legs already stored for this
             // action, computed inside the statement, and the UPDATE branch leaves it
             // alone so a re-parse cannot reorder an already-indexed action.
-            query = `INSERT INTO destroys (tick_id, amount, memo_id, status_id, action_index, leg_ordinal) SELECT ?, ?, ?, ?, ?, COALESCE(MAX(leg_ordinal) + 1, 0) FROM destroys WHERE action_index=?`;
+            query = `INSERT INTO destroys (tick_id, amount, memo_id, status_id, action_index, leg_ordinal) SELECT ?, ?, ?, ?, ?, ${NEXT_LEG_ORDINAL_SQL} FROM destroys WHERE action_index=?`;
             args  = [tick_id, amount, memo_id, status_id, action_index, action_index];
         }
         results = await this.doQuery(query, args);

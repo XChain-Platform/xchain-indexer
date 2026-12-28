@@ -140,7 +140,7 @@ class Deposit {
     async validateTokenAndBalance(data, error){
 
         // Get information on token
-        let tokenInfo = await this.indexerDb.getTokenInfo(data['TICK'], data['BLOCK_INDEX'], data['ACTION_INDEX']);
+        let tokenInfo = await this.indexerDb.getTokenInfo(data['TICK'], data['BLOCK_INDEX'], data['ACTION_INDEX'], { supply: false });
 
         // Verify TICK exists
         if(!error && !tokenInfo)

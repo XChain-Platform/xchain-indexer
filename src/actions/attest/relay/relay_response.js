@@ -25,6 +25,7 @@ const crypto  = require('crypto');
 // The relay flag day is a registry row read by literal key (W5); it keys on the
 // BTC-anchored SNAPSHOT_BLOCK, never a local height.
 const gateRegistry = require('../../../consensus/gate_registry');
+const refusedV0SlotGate = require('../gates/refused_v0_slot_gate.js');
 const ATTEST_RELAY_KEY = 'attest_relay_activation.ATTEST_RELAY_ACTIVATION';
 const RELAY_RESPONSE_DEADLINE_KEY = 'attest_relay_response_deadline_activation.ATTEST_RELAY_RESPONSE_DEADLINE_ACTIVATION';
 const { rethrowIfInfraFault } = require('../../../consensus/fault_guard.js');
@@ -167,7 +168,8 @@ module.exports = {
         // a request the federation was never asked to service.
         let request = null;
         if(!error){
-            request = await this.indexerDb.getAttestationRequestById(requestId);
+            request = await this.indexerDb.getAttestationRequestById(requestId,
+                refusedV0SlotGate.activeAt(this.config, data['BLOCK_INDEX']));
             if(!request)
                 error = 'invalid: REQUEST_ID (no matching request)';
             else if(String(request.origin_chain || '') !== String(this.config['COIN']))
@@ -208,7 +210,10 @@ module.exports = {
     // The terminal flip, the origin-side fee settle and the contract callback.
     async settleRelayResponse(request, data, requestId, responseStatus, validSigners){
         let newRequestStatus = (responseStatus === 'ok') ? 'fulfilled' : 'errored';
-        await this.indexerDb.updateAttestationRequestStatus(requestId, newRequestStatus, data['BLOCK_INDEX']);
+        const targetAction = refusedV0SlotGate.activeAt(this.config, data['BLOCK_INDEX'])
+            ? request.action_index : null;
+        await this.indexerDb.updateAttestationRequestStatus(
+            requestId, newRequestStatus, data['BLOCK_INDEX'], targetAction);
 
         await this.settleRequestFee(request, data, newRequestStatus, validSigners);
 

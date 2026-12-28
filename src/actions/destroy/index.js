@@ -67,14 +67,14 @@ async function processLeg(ctx, idx){
     error = validate.validateLegTick.call(this, destroy, tokenInfo, error);
     error = await validate.validateLegRules.call(this, destroy, tokenInfo, ctx.balances, ctx.data, error);
 
-    let guard = await controllerGuard.runLegGuard.call(this, destroy, tokenInfo, idx, ctx.gas, error);
+    let guard = await controllerGuard.runLegGuard.call(this, destroy, tokenInfo, idx, ctx.gas, error, ctx);
     error = guard.error;
 
     // Adjust balances to reduce by DESTROY AMOUNT
     if(!error)
         ctx.balances = this.util.debitBalances(ctx.balances, tokenInfo['TICK_ID'], destroy['AMOUNT']);
 
-    await settle.recordLeg.call(this, ctx.data, destroy, error, guard.guardFee, ctx.gas, ctx.debits);
+    await settle.recordLeg.call(this, ctx.data, destroy, error, guard.guardFee, ctx.gas, ctx.debits, ctx);
 }
 
 class Destroy {

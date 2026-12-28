@@ -24,7 +24,8 @@ const path    = require('path');
 // '<COIN>:<network>' so the coin goes with the height.
 const gateRegistry = require('../../consensus/gate_registry');
 const { getListHeadIndex } = require('./head_resolution');
-const { listItemId } = require('./membership');
+const { listItemId, getUnionMemberRoots } = require('./membership');
+const bulkIds = require('./bulk_ids');
 const { getUnionResolution, readUnionMembers, readListItemIds } = require('./union');
 const LIST_EDIT_RESOLUTION_KEY = 'list_edit_resolution_activation.LIST_EDIT_RESOLUTION_ACTIVATION';
 const LIST_REFERENCE_VALIDITY_KEY = 'list_reference_validity_activation.LIST_REFERENCE_REQUIRES_VALID_LIST';
@@ -36,13 +37,24 @@ const LIST_BULK_TABLES = {
     list_items_invalid: { withStatus: true, select: 'SELECT item_id FROM list_items_invalid WHERE action_index=? AND status_id=?', insert: 'INSERT INTO list_items_invalid (action_index, item_id, status_id) values ' },
 };
 
+// The id of every item, assigned in input order: Map of item => id or null.
+async function listItemIds(db, type, items){
+    if(type==2 && items.length > 1 && bulkIds.canReadInBulk(db))
+        return bulkIds.createAddressIds(db, items);
+    let ids = new Map();
+    for(let item of items)
+        ids.set(item, await listItemId(db, type, item));
+    return ids;
+}
+
 // Resolve an item => status map to [item_id, status_id] tuples in input order.
 async function statusRows(db, data, byItem){
+    let items = [];
+    for(let item in byItem) items.push(item);
+    let ids  = await listItemIds(db, data['TYPE'], items);
     let rows = [];
-    for(let item in byItem){
-        let status_id = await db.createStatus(byItem[item]);
-        rows.push([await listItemId(db, data['TYPE'], item), status_id]);
-    }
+    for(let item of items)
+        rows.push([ids.get(item), await db.createStatus(byItem[item])]);
     return rows;
 }
 
@@ -141,9 +153,35 @@ async function queryListMembers(db, type, resolved){
     return results.map(row => row['item']);
 }
 
+async function hasListItemId(db, actionIndex, blockIndex, itemId, seen){
+    let resolution = {};
+    let type = await db.getListType(actionIndex, blockIndex, resolution);
+    if(type !== 2) return false;
+    let resolved = await resolveListReadIndex(db, actionIndex, blockIndex);
+    let key = String(resolved);
+    if(seen.has(key)) return false;
+    seen.add(key);
+    if(resolution.union){
+        let roots = await getUnionMemberRoots(db, resolved);
+        for(let root of roots)
+            if(await hasListItemId(db, root, blockIndex, itemId, seen)) return true;
+        return false;
+    }
+    let rows = await db.doQuery(
+        'SELECT 1 AS found FROM list_items WHERE action_index=? AND item_id=? LIMIT 1',
+        [resolved, itemId]);
+    return rows.length > 0;
+}
+
 module.exports = {
 
     getListHeadIndex,
+
+    // Point membership for contract-emitted token-policy checks. Direct lists use the
+    // composite (action_index, item_id) index; union members are followed recursively.
+    async hasListItemId(action_index, block_index, item_id){
+        return hasListItemId(this, action_index, block_index, item_id, new Set());
+    },
 
     // Return a list type given an action index. Once the validity gate is active,
     // only a LIST action with a valid verdict can supply a reference type.
@@ -386,10 +424,9 @@ module.exports = {
     },
 
     async createListItems(data, items){
-        let rows = [];
-        for(let item of items)
-            rows.push([await listItemId(this, data['TYPE'], item)]);
-        await bulkInsertListRows(this, 'list_items', data['ACTION_INDEX'], rows);
+        let ids = await listItemIds(this, data['TYPE'], items);
+        await bulkInsertListRows(this, 'list_items', data['ACTION_INDEX'],
+            items.map((item) => [ids.get(item)]));
     },
 
     async createListItemsInvalid(data, invalid){

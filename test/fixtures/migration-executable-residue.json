@@ -518,5 +518,33 @@
   "2026-12-19-anchor-root-row-mirror.sql": {
     "residue": "6fa5e2ae325d36c3413b13fe63fc4148ab9de6b511c9f80fcb2158a11a144499",
     "sha256": "347d0975710a0c3ec340b57ae2278bf420edc5fbdd81297d25be50e0de0af415"
+  },
+  "2026-12-23-anchor-actions-supersession-marker.sql": {
+    "residue": "44eb218b586ab1f0f603d8648fd959e560278592a71b0771ea98d125d863fbcf",
+    "sha256": "24476ee1daa4f37f15ba34a574155c6bd913e4ae3608bc79d3eb7289b1f65665"
+  },
+  "2026-12-23-coinpay-statuses-composite-idx.sql": {
+    "residue": "58bf9c37224be9091d4333de2a465bf7a9ca50b60d148d1984b7cf2f83a8b61c",
+    "sha256": "23a640812de09064424e38975f1dbad347580df027a0bbb86af4bc43621a9d64"
+  },
+  "2026-12-26-index-tickers-lower-index.sql": {
+    "residue": "bd21af41b70ff243b47965c9c0262d7adaa12f8f12c24942c04e54d86fe836e8",
+    "sha256": "1d19e8cfaf69e4054b5f853a52a7e4a5c78c92d45021ec26c35a8d4f5045f4c5"
+  },
+  "2026-12-26-ledger-address-action-index.sql": {
+    "residue": "6335c3a408c23954bfe5c5a8c6c7b5740e24746cedf48ecd87bf867d78ce3563",
+    "sha256": "c2b310e4ce7930ee9bf3bb4f0ff8491bae9376c2a25471154db8e6245541c2b8"
+  },
+  "2026-12-26-list-items-action-item-index.sql": {
+    "residue": "9ee5ce60154b507be340ab7fb8502cc47a9f9dbe69f39b91a0bb4e1ced5b8d27",
+    "sha256": "6766afffaf88e7a4b577b77b8ebee0d317e859a0f602da2cecfa326072fa0967"
+  },
+  "2026-12-26-orders-match-book-index.sql": {
+    "residue": "54786bb4534447d9a46addfed042ae4e0090f8b3037709bc2903f372ce6173dd",
+    "sha256": "d514aae60389756973157a1bd5846a4036e14b8c0f1bc331ad23aff67e5c26ac"
+  },
+  "2026-12-26-swap-match-book-indexes.sql": {
+    "residue": "fa78a4bf0cba34108404f32037c806c27b050c6cea2efa6c2328b68f6d997443",
+    "sha256": "10fe4b017280846fc9343b4566613bf8348a6fce1f9285595ab4ac420a42d0aa"
   }
 }

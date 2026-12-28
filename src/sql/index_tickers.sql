@@ -20,10 +20,15 @@ CREATE TABLE index_tickers (
     -- column on index_addresses). A wire ^<id> ticker reference resolves through
     -- this id, so rollback must delete ids created in orphaned blocks and the
     -- explicit dense counter (db.getNextTickerId) reproduces them on reapply.
-    block_index BIGINT NULL
+    block_index BIGINT NULL,
+    -- Indexed form of the historical LOWER(tick)=? name lookup. The explicit
+    -- binary collation preserves its case, punctuation and PAD SPACE answers.
+    tick_lower  TEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_bin
+                GENERATED ALWAYS AS (LOWER(tick)) VIRTUAL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
 
 CREATE UNIQUE INDEX tick on index_tickers (tick(250));
+CREATE INDEX tick_lower on index_tickers (tick_lower(250), id);
 -- Secondary index on block_index, mirroring index_addresses.sql. Declared here (not
 -- only in the dated migration that added it out of band) so reconcileTableIndexes can
 -- parse it and the definition path self-heals: without this line the index exists as a

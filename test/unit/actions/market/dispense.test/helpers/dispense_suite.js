@@ -82,11 +82,13 @@ function freshDispenseSuite() {
 
     // Default: getDispenserInfo returns the canonical dispenser
     indexer.indexerDb.getDispenserInfo.resolves(makeDispenserInfo());
+    indexer.indexerDb.getTokenEscrow = sinon.stub().resolves(10);
 
     // Default: token info for GIVE and GET ticks
     indexer.indexerDb.getTokenInfo
         .withArgs('JDOG', sinon.match.any, sinon.match.any)
-        .resolves(createTokenInfo({ TICK: 'JDOG', TICK_ID: 10, ALLOW_LIST: null, BLOCK_LIST: null }));
+        .resolves(createTokenInfo({ TICK: 'JDOG', TICK_ID: 10, OWNER: OWNER_ADDR,
+            ALLOW_LIST: null, BLOCK_LIST: null }));
     indexer.indexerDb.getTokenInfo
         .withArgs(null, sinon.match.any, sinon.match.any)
         .resolves(null);

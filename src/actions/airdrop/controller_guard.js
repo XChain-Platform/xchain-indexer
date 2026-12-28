@@ -45,9 +45,19 @@ module.exports = {
             });
             if(result.error){
                 error = 'invalid: ' + result.error;
-            } else if(this.util.bcgt(result.guardFee, 0)){
+            } else {
                 guardFee = result.guardFee;
-                if(ctx.gasInfo)
+                let address = await this.util.maybeRunFullControlAddressGuard(this.actions, this.indexerDb, {
+                    actionType: 'AIRDROP', actionClass: 'transfer', tick: airdrop['TICK'],
+                    from: data['SOURCE'], to: '', amount: airdrop['DEBIT'], data: airdrop,
+                    gasInfo: ctx.gasInfo, gasBalances: legBalances, priorGuardFee: guardFee,
+                    seq: parseInt(idx) || 0
+                });
+                if(address.error)
+                    error = 'invalid: ' + address.error;
+                else
+                    guardFee = this.util.bcadd(guardFee, address.guardFee, 8);
+                if(!error && ctx.gasInfo && this.util.bcgt(guardFee, 0))
                     legBalances = this.util.debitBalances(legBalances, ctx.gasInfo['TICK_ID'], guardFee);
             }
         }

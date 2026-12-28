@@ -23,7 +23,7 @@ function databaseHarness(){
     const connection = {
         query: sinon.stub().callsFake(async (sql, args = []) => {
             queries.push({ sql, args });
-            if(/SELECT id FROM index_tickers WHERE LOWER\(tick\)=\?/.test(sql)){
+            if(/SELECT id FROM index_tickers WHERE tick_lower=\?/.test(sql)){
                 const row = rows.tickers.find(item => item.tick.toLowerCase() === String(args[0]).toLowerCase());
                 return row ? [{ id: row.id }] : [];
             }

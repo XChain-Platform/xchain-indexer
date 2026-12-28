@@ -29,8 +29,11 @@ const swq     = require('../stake_weighted_quorum.js');
 const eq      = require('../equivocation_header.js');
 const { anchorMatched } = require('../bridge_checkpoint_check/anchor_match.js');
 const gateRegistry = require('../gate_registry');
-const { supersedeSuffix } = require('../retroactive/checkpoint_supersede.js');
+const { supersedeSuffix, supersededBySeq } = require('../retroactive/checkpoint_supersede.js');
 const { assertNotSuperseded } = require('../retroactive/checkpoint_trust_root.js');
+const { BridgeProofUnavailableError, PROOF_STALL_REASON } = require('./stall.js');
+const { getLogger } = require('../../observability/index.js');
+const { logField } = require('../../util/log_field.js');
 
 // The ANCHOR wire version that carries a checkpoint SECTION in its own right. Version 1 is the
 // archive head, which carries its WRAPPER checkpoint's identity rather than being one, and
@@ -49,10 +52,16 @@ const ANCHOR_SECTION_VERSION = 0;
 // importers, and the getanchoraction read keeps its own CHECKPOINT_SECTION_VERSIONS.
 const V3_SECTION_KEY = 'bridge_checkpoint_v3_section_activation.BRIDGE_CHECKPOINT_V3_SECTION_ACTIVATION';
 const CHECKPOINT_SUPERSEDE_KEY = 'checkpoint_supersede_activation.CHECKPOINT_SUPERSEDE_ACTIVATION';
+const SUPERSEDER_QUORUM_KEY = 'checkpoint_superseder_quorum_activation.CHECKPOINT_SUPERSEDER_QUORUM_ACTIVATION';
+const ANCHORED_MARKER_KEY =
+    'anchor_supersession_marker_activation.ANCHOR_SUPERSESSION_MARKER_ACTIVATION';
 const SECTION_VERSIONS_BELOW = Object.freeze([ANCHOR_SECTION_VERSION]);
 const SECTION_VERSIONS_FROM_V3 = Object.freeze([ANCHOR_SECTION_VERSION, 3]);
+const SECTION_VERSIONS_FROM_MARKER = Object.freeze([ANCHOR_SECTION_VERSION, 3, 4]);
 
-function sectionVersions(ctx){
+function sectionVersions(ctx, btcHeight){
+    if(gateRegistry.activeAt(ANCHORED_MARKER_KEY, ctx.network, 'BTC', btcHeight, null))
+        return SECTION_VERSIONS_FROM_MARKER;
     return gateRegistry.activeAt(V3_SECTION_KEY, ctx.network, ctx.coin, ctx.blockIndex, null)
         ? SECTION_VERSIONS_FROM_V3
         : SECTION_VERSIONS_BELOW;
@@ -121,37 +130,36 @@ function supersedeFieldsRefused(cp){
 }
 
 /**
- * Re-verify a mirrored checkpoint's own quorum against the capability snapshot at ITS OWN
+ * Classify a mirrored checkpoint's quorum against the capability snapshot at ITS OWN
  * snapshot_block. The CROSS_SETTLE rule verbatim, on the `oracle_publish` capability (the set
  * that signs checkpoints, not the `cross_chain` set that signs transfers): a signature counts
  * only if its pubkey is in the set AND verifies, a pubkey enters the seen-set only AFTER its
  * signature verifies, stake-weighted source-deduped two-thirds at or above
  * STAKE_WEIGHTED_QUORUM_ACTIVATION and 2f+1 below it.
  *
- * An ABSENT capability snapshot or refused supersede-field shape returns false, which drops
- * the row from the candidate set and therefore STALLS rather than refuses. That direction
- * matters: treating an unreadable roster or canonical as a pass would hand
- * bridge_checkpoint_check an unverified root.
+ * An ABSENT capability snapshot is distinct from a checked failure, so marker callers can
+ * defer rather than drop a marker whose validity this node cannot establish. A refused
+ * supersede-field shape and every other signature failure are checked failures.
  *
  * @param {Object} cp - a state_checkpoints row
  * @param {Object} indexerDb
- * @returns {Promise<boolean>}
+ * @returns {Promise<'verified'|'failed'|'unverifiable'>}
  */
-async function verifyCheckpointQuorum(cp, indexerDb){
+async function checkpointQuorumStatus(cp, indexerDb){
     const snapshotBlock = height(cp.snapshot_block);
-    if(snapshotBlock === null) return false;
-    if(supersedeFieldsRefused(cp)) return false;
+    if(snapshotBlock === null) return 'failed';
+    if(supersedeFieldsRefused(cp)) return 'failed';
     const weighted = swq.isStakeWeightedQuorumActive(snapshotBlock, cp.network);
     const validators = weighted
         ? await indexerDb.getStakeWeightsByCapability('oracle_publish', snapshotBlock)
         : await indexerDb.getValidatorsByCapability('oracle_publish', snapshotBlock);
     const N = (validators && validators.length) ? validators.length : 0;
-    if(N === 0) return false;
+    if(N === 0) return 'unverifiable';
 
     let sigs;
     try { sigs = JSON.parse(cp.validator_signatures || '[]'); }
     catch(_){ sigs = []; }
-    if(!Array.isArray(sigs)) return false;
+    if(!Array.isArray(sigs)) return 'failed';
 
     const canonical   = checkpointCanonical(cp);
     const snapPubkeys = new Set(validators.map(v => String(v.pubkey).toLowerCase()));
@@ -166,15 +174,71 @@ async function verifyCheckpointQuorum(cp, indexerDb){
         seen.add(pk);
         validSigners.push(pk);
     }
-    return weighted
+    const met = weighted
         ? swq.meetsStakeThreshold(validators, validSigners)
         : (validSigners.length >= ((N <= 1) ? 1 : Math.max(2 * Math.floor((N - 1) / 3) + 1, Math.ceil((N + 1) / 2))));
+    return met ? 'verified' : 'failed';
 }
 
-async function assertCheckpointNotSuperseded(cp, heldRows, indexerDb){
+// Keep the exported candidate verifier's boolean contract for its existing callers.
+async function verifyCheckpointQuorum(cp, indexerDb){
+    return await checkpointQuorumStatus(cp, indexerDb) === 'verified';
+}
+
+// Admit only quorum-established markers to the refusal rule. A missing roster defers
+// instead of dropping a marker whose validity this node cannot determine.
+async function verifiedSuperseders(cp, rows, indexerDb, transferId){
+    const markers = [], seen = new Set();
+    for(const marker of rows){
+        if(marker.supersedes_from == null) continue;
+        const key = String(marker.checkpoint_seq) + ':' + String(marker.block_index);
+        if(seen.has(key)) continue;
+        seen.add(key);
+        const status = await checkpointQuorumStatus(marker, indexerDb);
+        if(status === 'verified') markers.push(marker);
+        else if(status === 'unverifiable')
+            throw new BridgeProofUnavailableError(transferId, PROOF_STALL_REASON.MARKER_ROSTER);
+        else
+            getLogger().warn('Ignored checkpoint supersession marker without quorum: chain=' +
+                logField(marker.chain) + ' network=' + logField(marker.network) +
+                ' checkpoint_seq=' + logField(marker.checkpoint_seq));
+    }
+    return markers;
+}
+
+async function assertCheckpointNotSuperseded(cp, heldRows, indexerDb, transferId, verifyMarkers){
     const superseders = await indexerDb.getMirroredCheckpointSuperseders(
         cp.chain, cp.network, cp.checkpoint_seq, cp.block_index);
-    assertNotSuperseded(cp, heldRows.concat(superseders || []));
+    const rows = heldRows.concat(superseders || []);
+    const trusted = verifyMarkers
+        ? await verifiedSuperseders(cp, rows, indexerDb, transferId)
+        : rows;
+    assertNotSuperseded(cp, trusted);
+}
+
+function checkpointCandidate(row, source){
+    return {
+        chain: row.chain, network: row.network, block_index: height(row.block_index),
+        checkpoint_seq: height(row.checkpoint_seq), snapshot_block: height(row.snapshot_block),
+        state_root: row.state_root, state_root_version: row.state_root_version,
+        supersedes_from: row.supersedes_from, rules_digest: row.rules_digest, source,
+    };
+}
+
+async function firstVerifiedMirror(rows, db, transferId, anchoredMarkersActive, verifyMarkers){
+    for(const row of rows){
+        if(anchoredMarkersActive){
+            if(!await verifyCheckpointQuorum(row, db)) continue;
+        } else if(verifyMarkers){
+            if(!await verifyCheckpointQuorum(row, db)) continue;
+            await assertCheckpointNotSuperseded(row, rows, db, transferId, true);
+        } else {
+            await assertCheckpointNotSuperseded(row, rows, db, transferId, false);
+            if(!await verifyCheckpointQuorum(row, db)) continue;
+        }
+        return checkpointCandidate(row, 'state_checkpoints');
+    }
+    return null;
 }
 
 /**
@@ -226,6 +290,14 @@ async function selectCheckpoint(row, ctx){
     const db = ctx.indexerDb;
     const candidates = [];
     const onAnchor = anchorMatched(chain, ctx);
+    const verifyMarkers = gateRegistry.activeAt(SUPERSEDER_QUORUM_KEY,
+        ctx.network, ctx.coin, ctx.blockIndex, null);
+    const anchoredMarkersActive = gateRegistry.activeAt(ANCHORED_MARKER_KEY,
+        ctx.network, 'BTC', atOrAfter, null) &&
+        typeof db.getValidAnchorCheckpointSuperseders === 'function';
+    const anchoredMarkers = anchoredMarkersActive
+        ? await db.getValidAnchorCheckpointSuperseders(chain, network, ctx.blockIndex)
+        : [];
 
     // Source 1: locally parsed ANCHOR checkpoint sections (v0, and v3 from its flag day) whose quorum this node verified at parse
     // time. status 'valid' ONLY: 'unverified' means this node had no capability snapshot and
@@ -234,15 +306,11 @@ async function selectCheckpoint(row, ctx){
     // Only a SUCCESSFUL empty read is an absence, which stalls. A read fault propagates, the
     // block is not committed and is retried, so a fault on one source never shrinks the
     // candidate set into a pick a healthy peer holding the same rows would not make.
-    const versions = sectionVersions(ctx);
+    const versions = sectionVersions(ctx, atOrAfter);
     const anchors = onAnchor
         ? await db.getEarliestValidAnchorCheckpointAfterAnchor(versions, chain, network, atOrAfter)
         : await db.getEarliestValidAnchorCheckpoint(versions, chain, network, atOrAfter);
-    for(const a of anchors)
-        candidates.push({ chain: a.chain, network: a.network, block_index: height(a.block_index),
-                          checkpoint_seq: height(a.checkpoint_seq), snapshot_block: height(a.snapshot_block),
-                          state_root: a.state_root, state_root_version: a.state_root_version,
-                          source: 'anchor_actions' });
+    for(const a of anchors) candidates.push(checkpointCandidate(a, 'anchor_actions'));
 
     // Source 2: the hub-mirrored state_checkpoints copy, re-verified here. More than one row is
     // read because the LOWEST qualifying height is what the rule wants and a row at that height
@@ -252,20 +320,15 @@ async function selectCheckpoint(row, ctx){
     const mirrored = onAnchor
         ? await db.getMirroredStateCheckpointCandidatesAfterAnchor(chain, network, atOrAfter)
         : await db.getMirroredStateCheckpointCandidates(chain, network, atOrAfter);
-    for(const m of mirrored){
-        await assertCheckpointNotSuperseded(m, mirrored, db);
-        if(!await verifyCheckpointQuorum(m, db)) continue;
-        candidates.push({ chain: m.chain, network: m.network, block_index: height(m.block_index),
-                          checkpoint_seq: height(m.checkpoint_seq), snapshot_block: height(m.snapshot_block),
-                          state_root: m.state_root, state_root_version: m.state_root_version,
-                          source: 'state_checkpoints' });
-        // One verified mirrored candidate at the lowest qualifying height is all the rule can
-        // use; the rows are already ordered, so the first that verifies is that height's pick.
-        break;
-    }
+    // One verified mirrored candidate at the lowest qualifying height is all the rule can
+    // use; the rows are already ordered, so the first that verifies is that height's pick.
+    const mirror = await firstVerifiedMirror(mirrored, db, row.transfer_id,
+        anchoredMarkersActive, verifyMarkers);
+    if(mirror) candidates.push(mirror);
 
     const usable = candidates.filter(c => c.block_index !== null && c.checkpoint_seq !== null &&
-                                          (!onAnchor || c.snapshot_block !== null));
+                                          (!onAnchor || c.snapshot_block !== null) &&
+                                          (!anchoredMarkersActive || supersededBySeq(c, anchoredMarkers) === null));
     if(usable.length === 0) return null;
     if(onAnchor)
         usable.sort((a, b) => (a.snapshot_block - b.snapshot_block) || (b.checkpoint_seq - a.checkpoint_seq));
@@ -274,5 +337,6 @@ async function selectCheckpoint(row, ctx){
     return usable[0];
 }
 
-module.exports = { ANCHOR_SECTION_VERSION, V3_SECTION_KEY, CHECKPOINT_SUPERSEDE_KEY,
+module.exports = { ANCHOR_SECTION_VERSION, V3_SECTION_KEY, CHECKPOINT_SUPERSEDE_KEY, SUPERSEDER_QUORUM_KEY,
+                   ANCHORED_MARKER_KEY,
                    height, checkpointCanonical, verifyCheckpointQuorum, selectCheckpoint };

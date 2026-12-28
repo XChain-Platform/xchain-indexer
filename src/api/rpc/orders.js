@@ -25,6 +25,7 @@ const { tipBlockTime }   = require('../tip_block_time');            // expiry fi
 const { getLogger } = require('../../observability/index.js');
 const gateRegistry = require('../../protocol_changes.js');
 const rpcParams = require('./params.js');
+const { crossChainOffersClosed } = require('../../consensus/cross_chain/offers_closed.js');
 
 const OFFER_LIST_EXPORT_KEY = 'cross_chain_offer_list_export_activation.CROSS_CHAIN_OFFER_LIST_EXPORT';
 
@@ -79,7 +80,9 @@ function openCrossChainOrdersRpc({ indexer }){
                 // (price-time partial fills) drawn in one UNION ALL so a single global
                 // LIMIT + keyset cursor bounds the whole book. Each offer is tagged `kind`; the
                 // returned array carries .truncated + .next_cursor out-of-band.
-                let merged = await db.getOpenCrossChainOffers(max, cursor.value, coin.value, blockTime);
+                // Closed offers leave this list, so no hub signs a new match on one opened earlier.
+                let merged = crossChainOffersClosed(indexer.config, latest)
+                    ? [] : await db.getOpenCrossChainOffers(max, cursor.value, coin.value, blockTime);
                 let truncated = await shapeOpenOffers(indexer, db, merged, { max, latest, pushGeneration });
                 return openOrdersResult(indexer, merged, latest, truncated);
             } catch (err) {

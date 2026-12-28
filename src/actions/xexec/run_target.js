@@ -47,7 +47,9 @@ async function runTargetExecution(c, actionParams, executionData, executeActionI
         if(status === 'valid'){
             resultStatus = 'ok';
             let rv = executionData['VM_RETURN_VALUE'];
-            if(rv != null){
+            if(executionData['VM_RETURN_OVERSIZE'] === true){
+                resultStatus = 'payload_too_large';
+            } else if(rv != null){
                 let bytes = Buffer.from(String(rv), 'utf8');
                 if(bytes.length > XCALL_MAX_RETURN_BYTES){
                     // Deterministic truncation rule: oversize returns become a

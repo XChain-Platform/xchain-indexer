@@ -79,6 +79,19 @@ class FakeDb {
                     seen.set(r.address + '' + r.tick, { address: r.address, tick: r.tick });
             return Array.from(seen.values());
         }
+        if(sql.indexOf('wanted_ordinal') !== -1){
+            const out = [];
+            for(let i = 0; i < args.length; i += 2){
+                let best = null;
+                for(const r of this.rows){
+                    if(r.address !== args[i] || r.tick !== args[i + 1]) continue;
+                    if(!best || r.id > best.id) best = r;
+                }
+                out.push({ wanted_ordinal: i / 2,
+                    locked_amount: best ? best.locked_amount : null });
+            }
+            return out;
+        }
         if(sql.indexOf('ORDER BY j.id DESC LIMIT 1') !== -1){
             const bounded = (args.length === 3);
             let best = null;

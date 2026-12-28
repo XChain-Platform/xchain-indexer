@@ -26,6 +26,9 @@
 
 'use strict';
 
+const U64_MAX = '18446744073709551615';
+const { controllerLoadError } = require('../contract_load_budget.js');
+
 // Verify CONTROLLER references an existing, active contract on this chain.
 // The bound contract's `guard` method is consulted before guarded native
 // actions on this token settle (see
@@ -45,6 +48,8 @@ async function validateControllerContract(ctx){
             let controllerStatus = await this.indexerDb.getStatusString(controllerInfo.status_id);
             if(controllerStatus !== 'valid')
                 error = 'invalid: CONTROLLER (not active)';
+            else
+                ctx.controllerInfo = controllerInfo;
         }
     }
 
@@ -93,7 +98,18 @@ async function validateControllerBinding(ctx){
         }
     }
 
+    if(!error && format === 6 && String(data['UNBIND']) !== '1' && ctx.controllerInfo)
+        error = await controllerLoadError(this, data, ctx.controllerInfo);
+
     ctx.error = error;
+}
+
+// The lookup reads leading digits of text the column refuses, so this validator refuses the bind.
+// It runs after every bind rule.
+function validateStoredController(ctx){
+    if(!ctx.error && ctx.format === 6 && String(ctx.data['UNBIND']) !== '1' &&
+       !this.util.storesInIntegerColumn(ctx.issue['CONTROLLER'], '0', U64_MAX))
+        ctx.error = 'invalid: CONTROLLER (format)';
 }
 
 // Programmable policy layer: append the token controller bind/unbind event (format 6).
@@ -129,4 +145,4 @@ async function recordControllerEvent(ctx){
     }
 }
 
-module.exports = { validateControllerContract, validateControllerBinding, recordControllerEvent };
+module.exports = { validateControllerContract, validateControllerBinding, validateStoredController, recordControllerEvent };

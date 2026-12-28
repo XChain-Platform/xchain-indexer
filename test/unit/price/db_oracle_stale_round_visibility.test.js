@@ -45,6 +45,7 @@ const Utility           = require('../../../src/utility');
 const Database          = require('../../../src/db');
 const gateRegistry      = require('../../../src/consensus/gate_registry');
 const STALE_ROW         = 'oracle_stale_round_visibility_activation.ORACLE_STALE_ROUND_VISIBILITY_ACTIVATION';
+const ACTIVE_HEIGHT     = 966500;
 
 const PAIR      = 'BTC/USD';
 const BLOCK_TS  = 1700000000;
@@ -102,9 +103,9 @@ describe('VM oracle stale-round visibility gate (getOracleDataForVM) @regression
                 'below the armed height a stale tip must not appear in prices at all');
         });
 
-        it('regtest (genesis-armed) keeps the stale tip with its PRICE WITHHELD', async function () {
-            const db   = dbFor('regtest', 'BTC', STALE_TIP);
-            const snap = await db.getOracleDataForVM(500, BLOCK_TS, MAX_AGE);
+        it('an active pre-contract mainnet height keeps the stale tip with its PRICE WITHHELD', async function () {
+            const db   = dbFor('mainnet', 'BTC', STALE_TIP);
+            const snap = await db.getOracleDataForVM(ACTIVE_HEIGHT, BLOCK_TS, MAX_AGE);
             const tip  = snap.prices[PAIR];
             assert.ok(tip, 'active: the stale tip must still be visible as a round');
             assert.strictEqual(tip.price, null, 'the stale PRICE VALUE stays unreadable');
@@ -134,7 +135,8 @@ describe('VM oracle stale-round visibility gate (getOracleDataForVM) @regression
             assert.ok(before === null || before.timestamp < settleTime,
                 'legacy: the void guard passes, so the loser can void a decided bet');
 
-            const gated = await dbFor('regtest', 'BTC', STALE_TIP).getOracleDataForVM(500, BLOCK_TS, MAX_AGE);
+            const gated = await dbFor('mainnet', 'BTC', STALE_TIP)
+                .getOracleDataForVM(ACTIVE_HEIGHT, BLOCK_TS, MAX_AGE);
             const after = gated.prices[PAIR] || null;
             assert.ok(after !== null && after.timestamp >= settleTime,
                 'gated: the void guard fails, so settle() is the only remaining transition');
@@ -147,7 +149,8 @@ describe('VM oracle stale-round visibility gate (getOracleDataForVM) @regression
 
         it('a FRESH tip is identical inert vs active (price present, no marker)', async function () {
             const inert  = await dbFor('mainnet', 'BTC', FRESH_TIP).getOracleDataForVM(500, BLOCK_TS, MAX_AGE);
-            const active = await dbFor('regtest', 'BTC', FRESH_TIP).getOracleDataForVM(500, BLOCK_TS, MAX_AGE);
+            const active = await dbFor('mainnet', 'BTC', FRESH_TIP)
+                .getOracleDataForVM(ACTIVE_HEIGHT, BLOCK_TS, MAX_AGE);
             assert.deepStrictEqual(inert.prices[PAIR], {
                 price: '61000.00000000', roundNumber: 42, timestamp: FRESH_TIP
             });
@@ -157,7 +160,8 @@ describe('VM oracle stale-round visibility gate (getOracleDataForVM) @regression
         });
 
         it('the guard is disabled by maxAgeSeconds <= 0 in both states', async function () {
-            const active = await dbFor('regtest', 'BTC', STALE_TIP).getOracleDataForVM(500, BLOCK_TS, 0);
+            const active = await dbFor('mainnet', 'BTC', STALE_TIP)
+                .getOracleDataForVM(ACTIVE_HEIGHT, BLOCK_TS, 0);
             assert.strictEqual(active.prices[PAIR].price, '61000.00000000',
                 'no max age configured -> nothing is stale -> the price is readable');
             assert.ok(!('stale' in active.prices[PAIR]));
@@ -167,7 +171,8 @@ describe('VM oracle stale-round visibility gate (getOracleDataForVM) @regression
     describe('history is never row-filtered by staleness', function () {
 
         it('rounds older than the max age stay readable when the gate is ACTIVE', async function () {
-            const snap = await dbFor('regtest', 'BTC', STALE_TIP).getOracleDataForVM(500, BLOCK_TS, MAX_AGE);
+            const snap = await dbFor('mainnet', 'BTC', STALE_TIP)
+                .getOracleDataForVM(ACTIVE_HEIGHT, BLOCK_TS, MAX_AGE);
             // 41 and 40 are a day and two days old: a row-level staleness filter
             // would erase them, emptying getPriceAtRound and handing every
             // round-number bet a universal void.
@@ -179,7 +184,8 @@ describe('VM oracle stale-round visibility gate (getOracleDataForVM) @regression
 
         it('history is identical inert vs active', async function () {
             const inert  = await dbFor('mainnet', 'BTC', STALE_TIP).getOracleDataForVM(500, BLOCK_TS, MAX_AGE);
-            const active = await dbFor('regtest', 'BTC', STALE_TIP).getOracleDataForVM(500, BLOCK_TS, MAX_AGE);
+            const active = await dbFor('mainnet', 'BTC', STALE_TIP)
+                .getOracleDataForVM(ACTIVE_HEIGHT, BLOCK_TS, MAX_AGE);
             assert.deepStrictEqual(active.rounds, inert.rounds);
         });
     });

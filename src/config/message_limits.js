@@ -56,6 +56,11 @@ function applyMessageAndPollLimits(config){
     // refunded on quorum / forfeited to DONATE1 on failed_quorum). '0' = no
     // deposit required (the deposit is optional until a deployment raises this).
     config['POLL_DEPOSIT_MIN'] = '0';
+
+    // CONSENSUS INPUT. The most blocks past its creation block a VOTE v0 poll carrying
+    // DECIDE_THRESHOLD may set END_BLOCK, because every such poll is tallied until it closes.
+    // 90 days at each chain's target block time: 10 min, 2.5 min and 1 min.
+    config['MAX_DECIDE_POLL_BLOCKS'] = { BTC: 12960, LTC: 51840, DOGE: 129600 };
 }
 
 module.exports = { applyFileAndBroadcastLimits, applyMessageMethods, applyMessageAndPollLimits };

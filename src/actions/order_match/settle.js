@@ -1,5 +1,6 @@
 const { getLogger } = require('../../observability/index.js');
 const { logField } = require('../../util/log_field.js');
+const residualRefund = require('../../consensus/order_residual_refund_gate.js');
 /*********************************************************************
  *
  * Copyright © 2025–2026 Dankest, LLC
@@ -21,6 +22,17 @@ const { logField } = require('../../util/log_field.js');
  * completed (instant settlement only) and balances refreshed.
  *
  ********************************************************************/
+
+function appendResidualRefund(handler, data, info, remaining, credits, escrows){
+    if(!residualRefund.active(handler.config, data) || Number(info['GIVE_OWNERSHIP']||0) === 1 ||
+       handler.util.isNull(info['GIVE_TICK']) || !handler.util.bcgt(remaining['GIVE_REMAINING'], 0) ||
+       !handler.util.bclte(remaining['GET_REMAINING'], 0))
+        return;
+    let amount = remaining['GIVE_REMAINING'];
+    escrows.push([info['GIVE_TICK'], handler.util.bcsub(0, amount, 64), info['SOURCE']]);
+    credits.push([info['GIVE_TICK'], amount, info['SOURCE']]);
+    handler.util.addAddressTicker(info['SOURCE'], info['GIVE_TICK']);
+}
 
 // Installed onto Order_Match.prototype by index.js; each method runs with `this`
 // bound to the handler, exactly as the class method it was.
@@ -51,6 +63,8 @@ module.exports = {
             // tokens.owner_id via a synthetic ISSUE+TRANSFER.
             await this.settleOrderGiveSide(data, orderInfo, matchInfo, fill, credits, escrows);
             await this.settleMatchGiveSide(data, orderInfo, matchInfo, fill, credits, escrows);
+            appendResidualRefund(this, data, orderInfo, order, credits, escrows);
+            appendResidualRefund(this, data, matchInfo, match, credits, escrows);
         }
 
         // Process any transaction ledger changes (credits / debits / escrows)
@@ -202,7 +216,7 @@ module.exports = {
             escrows.push([matchInfo['GET_TICK'], this.util.bcsub(0, give_amount, giveDecimals), matchInfo['GET_ADDRESS']]);
             let mDec = 0;
             if(!this.util.isNull(matchInfo['PAYOUT_LEGS'])){
-                let mInfo = await this.indexerDb.getTokenInfo(matchInfo['GET_TICK'], data['BLOCK_INDEX'], data['ACTION_INDEX']);
+                let mInfo = await this.indexerDb.getTokenInfo(matchInfo['GET_TICK'], data['BLOCK_INDEX'], data['ACTION_INDEX'], { supply: false });
                 mDec = (mInfo && !this.util.isNull(mInfo['DECIMALS'])) ? parseInt(mInfo['DECIMALS']) : 0;
             }
             for(let c of this.util.applyProceedsSplit(matchInfo['GET_TICK'], give_amount, matchInfo['GET_ADDRESS'], matchInfo['PAYOUT_LEGS'], mDec)){
@@ -223,7 +237,7 @@ module.exports = {
             escrows.push([orderInfo['GET_TICK'], this.util.bcsub(0, get_amount, getDecimals), orderInfo['GET_ADDRESS']]);
             let oDec = 0;
             if(!this.util.isNull(orderInfo['PAYOUT_LEGS'])){
-                let oInfo = await this.indexerDb.getTokenInfo(orderInfo['GET_TICK'], data['BLOCK_INDEX'], data['ACTION_INDEX']);
+                let oInfo = await this.indexerDb.getTokenInfo(orderInfo['GET_TICK'], data['BLOCK_INDEX'], data['ACTION_INDEX'], { supply: false });
                 oDec = (oInfo && !this.util.isNull(oInfo['DECIMALS'])) ? parseInt(oInfo['DECIMALS']) : 0;
             }
             for(let c of this.util.applyProceedsSplit(orderInfo['GET_TICK'], get_amount, orderInfo['GET_ADDRESS'], orderInfo['PAYOUT_LEGS'], oDec)){

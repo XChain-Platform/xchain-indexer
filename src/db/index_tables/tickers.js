@@ -210,7 +210,10 @@ module.exports = {
         if(this.util.isNull(id)){
             // Case variants may coexist once exact-case interning is armed, so the lowest
             // matching id is the deterministic answer every node returns.
-            let query   = "SELECT id FROM index_tickers WHERE LOWER(tick)=? ORDER BY id ASC LIMIT 1";
+            // tick_lower is generated as LOWER(tick), with the same binary PAD SPACE
+            // collation this expression had before it was indexed. Keep lowering the bind
+            // in JavaScript too: changing either side would change Unicode case answers.
+            let query   = "SELECT id FROM index_tickers WHERE tick_lower=? ORDER BY id ASC LIMIT 1";
             let args    = [lc];
             let results = await this.doQuery(query, args);
             if(results.length > 0)

@@ -36,7 +36,7 @@ const sinon  = require('sinon');
 
 const { DISPATCHED_ACTIONS } = require('../../../src/actions/actions_class/dispatch.js');
 const { buildWorld, runWire } = require('./helpers/hostile_world.js');
-const { HOSTILE, declaredFormats, handlerNames, wire } = require('./helpers/wire_vectors.js');
+const { HOSTILE, baselineFor, declaredFormats, handlerNames, wire } = require('./helpers/wire_vectors.js');
 const { deepestBaseline, wireOf } = require('./helpers/baseline_search.js');
 const { FORMATLESS, NEVER_VALID } = require('./helpers/valid_reach.js');
 const { MAX_LINE, withLineCap } = require('./helpers/line_cap.js');
@@ -46,13 +46,6 @@ const GROUP_MAX = 6;
 // Instances this guard finds that are still open, each with its reason. An entry names the
 // action, version, field, hostile value and failure it covers; anything else fails.
 const OPEN_INSTANCES = [
-    // A contract call's parameter text is stored whole in contract_executions.input_params
-    // (TEXT). An envelope carrier admits a payload far past 65535 bytes, so the strict insert
-    // refuses it. Refusing the action needs placement after every earlier EXECUTE and DEPLOY
-    // check, and a stored NULL would change the constructor params a deferred chunked deploy
-    // reads back, so the fix is deferred rather than taken at the writer.
-    { re: /^(EXECUTE v0 (PARAMS\.\.\.|slot \d+ after a \d+-wide group)|DEPLOY v[0-4] CONSTRUCTOR_PARAMS) text_70000 column misfit: contract_executions\.input_params /,
-      why: 'deferred: EXECUTE and DEPLOY refusal placement' },
     // Below an armed amount-representability threshold the legacy format check accepts
     // '1.+5' and a raw debit parses it: send/controller_guard.js runSendGuards (gas-tick
     // SEND), destroy/index.js processLeg and mint/validate.js validateSupplyCaps. Mainnet arms
@@ -72,6 +65,7 @@ const OPEN_INSTANCES = [
 const INERT_FORMATS = {
     'BATCH v0':    'sub-commands are dispatched as their own actions, which this guard drives directly',
     'VOTE v2':     'system-synthesized only; a wire VOTE v2 is refused whole',
+    'ATTEST v0':   'VM-emitted only; a wire ATTEST v0 is refused whole and stores no row once the refused-slot rule is active',
     'ATTEST v2':   'system-synthesized only; a wire ATTEST v2 is refused whole',
     'XCALL v2':    'system-synthesized only; a wire XCALL v2 is refused whole',
     'ATTEST v4':   'relay response accepted on its origin chain only; the wire form settles nothing here',
@@ -219,6 +213,26 @@ async function checkEnumeration(world){
     assert.strictEqual(result.status, 'valid', 'a registered handler must be driven past refusal paths');
 }
 
+// Numeric text worth 1 whose leading digits parseInt reads as Infinity. An integer column
+// stores it, so it stays out of HOSTILE and only a bind that is not a finite number fails.
+const LEADING_INFINITY = '1' + '0'.repeat(400) + 'e-400';
+
+async function checkLeadingInfinity(world){
+    const halts = []; let fields = 0; let seq = 800000;
+    for(const f of declaredFormats(world.actions, DISPATCHED_ACTIONS)){
+        for(let i = 1; i < f.fields.length; i++){
+            const base = f.fields.map((field) => baselineFor(field, f.version, world.destination, f.action));
+            const r = await runWire(world, wireOf(f.action, base, i, LEADING_INFINITY), null, seq++);
+            fields++;
+            if(r.thrown) halts.push(finding(f, f.fields[i], '', 'throws: ' + String(r.thrown.message).slice(0, 120)));
+            for(const h of r.hits.filter((x) => /non-finite bind|method throws/.test(x.error)))
+                halts.push(finding(f, f.fields[i], '', h.error.slice(0, 120) + ' (' + h.method + ')'));
+        }
+    }
+    assert.ok(fields > 400, 'fields driven: ' + fields);
+    assert.deepStrictEqual(halts, [], 'a lookup is bound a number that is not finite');
+}
+
 async function checkFormatless(world){
     const named = handlerNames(world.actions, DISPATCHED_ACTIONS);
     const formatless = [...DISPATCHED_ACTIONS].filter((a) =>
@@ -253,6 +267,12 @@ describe('security pattern: one crafted transaction halts every indexer @regress
     it('caps every line a hostile wire echoes, so a CI runner keeps draining the output', async function(){
         await withWorld('regtest', checkLineCap);
     });
+
+    for(const profile of ['regtest', 'mainnet', 'regtest_doge']){
+        it('binds no lookup an infinite number from any field (' + profile + ')', async function(){
+            await withWorld(profile, checkLeadingInfinity);
+        });
+    }
 
     const ran = new Set(); const matched = new Set(); const reach = {};
     for(const profile of PROFILE_NAMES){

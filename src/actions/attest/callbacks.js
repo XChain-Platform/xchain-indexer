@@ -26,6 +26,7 @@ const gateRegistry = require('../../consensus/gate_registry');
 const { callbackParamsOf } = require('../callback_params.js');
 const { getLogger } = require('../../observability/index.js');
 const { logField } = require('../../util/log_field.js');
+const contractWork = require('../../consensus/contract_work_limit.js');
 
 const CALLBACK_BATCH_POSITION_GATE =
     'attest_callback_batch_position_activation.ATTEST_CALLBACK_BATCH_POSITION_ACTIVATION';
@@ -125,7 +126,10 @@ module.exports = {
             synthTag:      SYNTH_TAGS.ATTEST_EXPIRE_CALLBACK,
             synthId:       request.request_id,
             includeTxHash: synthActive,
-            callback:      true
+            callback:      true,
+            extra: {
+                [contractWork.ATTEST_EXPIRY_CALLBACK]: true
+            }
         });
 
         // Unique per injected callback (the savepoint note lives on runCallbackSavepoint).

@@ -44,3 +44,4 @@ CREATE        INDEX memo_id        ON swaps (memo_id);
 CREATE        INDEX status_id      ON swaps (status_id);
 CREATE        INDEX give_ownership ON swaps (give_ownership);
 CREATE        INDEX get_ownership  ON swaps (get_ownership);
+CREATE        INDEX match_book     ON swaps (get_coin_id, get_tick_id, give_coin_id, give_tick_id, action_index);

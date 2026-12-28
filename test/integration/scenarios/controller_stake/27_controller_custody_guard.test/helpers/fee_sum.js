@@ -10,10 +10,12 @@
 
 'use strict';
 
+// Fees carry eight decimals, so they are added as whole units and stay exact.
 function sumMeteredFees(executions) {
-    return executions.reduce(function (sum, row) {
-        return sum + Number(row.metered_fee);
+    const units = executions.reduce(function (sum, row) {
+        return sum + Math.round(Number(row.metered_fee) * 1e8);
     }, 0);
+    return units / 1e8;
 }
 
 module.exports = { sumMeteredFees };

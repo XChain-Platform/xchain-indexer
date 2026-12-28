@@ -71,11 +71,19 @@ describe('SEND legs with a missing DESTINATION @regression @tier1', function () 
     beforeEach(function () { sinon.stub(getLogger(), 'info'); });
     afterEach(function () { sinon.restore(); });
 
-    it('arms the required-fields gate at genesis on regtest and leaves mainnet and testnet unarmed', function () {
+    it('arms at the v1.0.13 public heights and at regtest genesis', function () {
+        const heights = {
+            mainnet: { BTC: 982272, LTC: 3238988, DOGE: 6520420 },
+            testnet: { BTC: 169121, LTC: 5206175, DOGE: 68219171 },
+        };
         assert.strictEqual(gateRegistry.activeAt(GATE, 'regtest', 'BTC', 0, null), true);
-        for(const network of ['mainnet', 'testnet'])
-            for(const coin of ['BTC', 'LTC', 'DOGE'])
-                assert.strictEqual(gateRegistry.activeAt(GATE, network, coin, 99999999, null), false, network + ' ' + coin);
+        for(const [network, coins] of Object.entries(heights))
+            for(const [coin, height] of Object.entries(coins)){
+                assert.strictEqual(gateRegistry.activeAt(GATE, network, coin, height - 1, null), false,
+                    network + ' ' + coin + ' below');
+                assert.strictEqual(gateRegistry.activeAt(GATE, network, coin, height, null), true,
+                    network + ' ' + coin + ' at');
+            }
     });
 
     for(const shape of SHAPES){
@@ -138,7 +146,7 @@ describe('SEND legs with a missing DESTINATION below the required-fields gate @r
         assert.deepStrictEqual((await world.runSend(['0', 'NOPE', '1', ''], 0)).legs, ['invalid: TICK (unknown)']);
     });
 
-    it('refuses the empty shape on BTC mainnet, where the gate is unarmed', async function () {
+    it('refuses the empty shape below the BTC mainnet gate', async function () {
         sinon.restore();
         sinon.stub(getLogger(), 'info');
         const world = makeLedgerWorld({ network: 'mainnet', height: 981500 });
@@ -155,10 +163,10 @@ describe('SEND legs emitted by a contract with an empty DESTINATION @regression 
     beforeEach(function () { sinon.stub(getLogger(), 'info'); });
     afterEach(function () { sinon.restore(); });
 
-    for(const network of ['testnet', 'mainnet']){
+    for(const [network, height] of Object.entries({ testnet: 169120, mainnet: 982271 })){
         it('keeps the legacy verdict for an emitted leg below the gate on BTC ' + network, async function () {
-            const world = makeLedgerWorld({ network, height: 990000 });
-            assert.strictEqual(gateRegistry.activeAt(GATE, network, 'BTC', 990000, null), false);
+            const world = makeLedgerWorld({ network, height });
+            assert.strictEqual(gateRegistry.activeAt(GATE, network, 'BTC', height, null), false);
             const { legs } = await world.runSend(['0', 'FOO', '1', '', ''], 0, { IS_EMISSION: true });
             assert.deepStrictEqual(legs, ['valid']);
             assert.deepStrictEqual(world.credits(), [{ address: null, tick_id: 7, amount: '1' }]);
@@ -174,7 +182,7 @@ describe('SEND legs emitted by a contract with an empty DESTINATION @regression 
     });
 
     it('refuses a wire leg of the same shape below the gate', async function () {
-        const world = makeLedgerWorld({ network: 'testnet', height: 990000 });
+        const world = makeLedgerWorld({ network: 'testnet', height: 169120 });
         const { legs } = await world.runSend(['0', 'FOO', '1', '', ''], 0);
         assert.deepStrictEqual(legs, [REFUSED]);
         await assertNothingWritten(world, false);

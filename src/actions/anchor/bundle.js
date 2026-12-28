@@ -34,7 +34,7 @@ const CHECKPOINT_SEQ_BIND_GATE =
 // publisher tail. No length cap on SECTION_COUNT is needed: a forged count runs
 // out of params on the first section it cannot fill, which fails the shape checks
 // below and stops the walk.
-function walkSections(handler, params, data, checkpointSeqBind, error){
+function walkSections(handler, params, data, checkpointSeqBind, markerWire, error){
     let sections = [];
     let cursor   = 4;
     let prevChain = null;
@@ -47,7 +47,8 @@ function walkSections(handler, params, data, checkpointSeqBind, error){
     let seenChains = new Set();
     if(!error){
         for(let i = 0; i < Number(data['SECTION_COUNT']); i++){
-            let s = validate.readSection(params, cursor, i, data['NETWORK']);
+            const fixedFields = markerWire ? validate.MARKER_SECTION_FIXED_FIELDS : validate.SECTION_FIXED_FIELDS;
+            let s = validate.readSection(params, cursor, i, data['NETWORK'], markerWire ? 4 : 0);
             let reason = handler.validateSectionShape(s, seenChains);
             let bindReason = checkpointSeqBind && validate.checkpointSeqBindReason(s);
             if(!reason) reason = bindReason;
@@ -57,13 +58,13 @@ function walkSections(handler, params, data, checkpointSeqBind, error){
             seenChains.add(s.CHAIN);
             prevChain = s.CHAIN;
 
-            let sectionSigs = validate.parseSectionSigs(params, cursor, i);
+            let sectionSigs = validate.parseSectionSigs(params, cursor, i, fixedFields);
             if(sectionSigs.error){ error = sectionSigs.error; break; }
             reason = enforceOrder && validate.sigOrderReason(sectionSigs.sigs);
             if(reason){ error = 'invalid: SECTION ' + i + ' ' + reason; break; }
             s.SIGS = sectionSigs.sigs;
             sections.push(s);
-            cursor += validate.SECTION_FIXED_FIELDS + 2 * sectionSigs.sigCount;
+            cursor += fixedFields + 2 * sectionSigs.sigCount;
         }
     }
     return { error, sections, cursor };
@@ -103,7 +104,7 @@ async function recordBundle(handler, data, sections, publisherSigs, error){
     data['PUBLISHER_ATTESTATIONS'] = (publisherSigs.length > 0) ? JSON.stringify(publisherSigs) : null;
     if(!data['STATUS']) data['STATUS'] = (error) ? error : 'valid';
 
-    getLogger().info("\t ANCHOR v0 : " + logField(data['NETWORK']) + ' @ snapshot ' + logField(data['SNAPSHOT_BLOCK']) +
+    getLogger().info("\t ANCHOR v" + logField(data['FORMAT']) + ' : ' + logField(data['NETWORK']) + ' @ snapshot ' + logField(data['SNAPSHOT_BLOCK']) +
                 ' (' + logField(sections.length) + ' section(s): ' + logField(sections.map(s => s.CHAIN).join(',')) + ')' +
                 ' : ' + logField(data['STATUS']));
 
@@ -115,7 +116,7 @@ async function recordBundle(handler, data, sections, publisherSigs, error){
             chain:          sections.map(s => s.CHAIN).join(','),
             reason:         data['STATUS'],
             network:        data['NETWORK'],
-            version:        0,
+            version:        Number(data['FORMAT']),
             snapshot_block: data['SNAPSHOT_BLOCK'],
             block_index:    data['BLOCK_INDEX']
         });
@@ -158,13 +159,13 @@ async function recordBundle(handler, data, sections, publisherSigs, error){
 // denormalized network, publisher and publisher_attestations. The PK is
 // (action_index, section_index), so rollback's generic `action_index >= ?` delete
 // still drops a bundle's rows together.
-async function parseBundleAction(handler, params, data, error){
+async function parseBundleAction(handler, params, data, error, markerWire = false){
     error = validate.validateBundleHeader(handler.config, params, data, error);
 
     let checkpointSeqBind = gateRegistry.activeAt(CHECKPOINT_SEQ_BIND_GATE,
         handler.config['NETWORK'], handler.config['COIN'], Number(data['BLOCK_INDEX']), null);
 
-    let walk = walkSections(handler, params, data, checkpointSeqBind, error);
+    let walk = walkSections(handler, params, data, checkpointSeqBind, markerWire, error);
     let sections = walk.sections;
     error = walk.error;
 
@@ -183,6 +184,8 @@ async function parseBundleAction(handler, params, data, error){
     error = tail.error;
 
     error = await checkSectionSeqs(handler, data, sections, checkpointSeqBind, error);
+    if(!error && markerWire && !sections.some(section => section.SUPERSEDES_FROM !== ''))
+        error = 'invalid: ANCHOR v4 carries no supersession marker';
 
     let oracleSetFor = quorum.makeOracleSetResolver(handler);
     let verdict = await quorum.verifySections(handler, data, sections, oracleSetFor, error);

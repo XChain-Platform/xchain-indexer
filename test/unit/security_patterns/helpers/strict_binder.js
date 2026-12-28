@@ -40,6 +40,11 @@ function normalizeArgs(args){
 }
 
 function intFits(col, text){
+    // A short plain fraction stores rounded half away from zero.
+    if(/^-?\d{0,15}\.\d+$/.test(text)){
+        const n = Number(text);
+        return intFits(col, String(Math.sign(n) * Math.round(Math.abs(n))));
+    }
     if(!/^-?\d+$/.test(text)) return false;
     const [min, max, umax] = INT_RANGES[col.type];
     const v = BigInt(text);
@@ -56,7 +61,11 @@ function misfit(col, value){
     if(value === null || value === undefined || typeof value === 'boolean' || Buffer.isBuffer(value)) return null;
     if(col.kind === 'int' || col.kind === 'decimal'){
         const text = typeof value === 'number' ? (Number.isInteger(value) ? BigInt(value).toString() : String(value)) : String(value).trim();
-        if(col.kind === 'int' && typeof value === 'number' && !Number.isInteger(value)) return null;
+        // A number binds as a decimal literal, whose sign an unsigned column reads before rounding.
+        if(col.kind === 'int' && typeof value === 'number' && !Number.isInteger(value)){
+            if(/e/.test(text)) return null;
+            return (col.unsigned && value < 0) || !intFits(col, text) ? 'out of range or not numeric' : null;
+        }
         return (col.kind === 'int' ? intFits(col, text) : decimalFits(col, text)) ? null : 'out of range or not numeric';
     }
     const s = String(value);

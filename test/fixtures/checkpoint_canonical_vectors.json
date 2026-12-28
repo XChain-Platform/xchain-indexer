@@ -188,7 +188,7 @@
       "expected": "EQUIV|XCHECKPOINT|BTC|testnet|500|7|0||XCHECKPOINT|BTC|testnet|500|bh|lh|ah|ch|7|158557|d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4|1|e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5|2|SUPERSEDE|400|abababababababababababababababababababababababababababababababab"
     },
     {
-      "name": "supersession fields below activation are rejected",
+      "name": "mainnet supersession fields are canonical",
       "checkpoint": {
         "chain": "BTC",
         "network": "mainnet",
@@ -206,7 +206,7 @@
         "supersedes_from": "400",
         "rules_digest": "ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB"
       },
-      "throws": true
+      "expected": "EQUIV|XCHECKPOINT|BTC|mainnet|961000|7|0||XCHECKPOINT|BTC|mainnet|961000|bh|lh|ah|ch|7|961000|d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4|1|e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5|2|SUPERSEDE|400|abababababababababababababababababababababababababababababababab"
     },
 
     {

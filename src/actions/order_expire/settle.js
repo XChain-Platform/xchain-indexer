@@ -18,6 +18,8 @@
  *
  ********************************************************************/
 
+const ownershipEscrow = require('../../consensus/ownership_escrow_gate.js');
+
 // Installed onto Order_Expire.prototype by index.js; each method runs with `this`
 // bound to the handler, exactly as the class method it was.
 module.exports = {
@@ -42,7 +44,8 @@ module.exports = {
             // No pending obligations; expire immediately.
             if(orderInfo['GIVE_OWNERSHIP']==1){
                 // Release ownership escrow back to the seller (tokens.owner_id is unchanged)
-                await this.indexerDb.clearTokenEscrow(orderInfo['GIVE_TICK']);
+                await ownershipEscrow.clearForOffer(this.indexerDb, this.config, data,
+                    orderInfo['GIVE_TICK'], orderInfo['ACTION_INDEX']);
             } else if(!this.util.isNull(orderInfo['GIVE_TICK'])){
                 // Debit GIVE_TICK from escrows and credit it to the SOURCE address (skip for native coin GIVE).
                 // Negate in BigNumber space, not JS unary minus: the float round-trip truncates

@@ -104,6 +104,9 @@ function buildActionData(tx, action, format, coin, isGenesis){
     // emissionContext) and every nested EXECUTE shares one tally rather than a copy.
     // Below the flag nothing reads it and nothing writes it.
     data['ISSUANCE_LIMIT_LEDGER'] = { topLevel: 0 };
+    // Shared by every VM root and nested emission in this transaction. The
+    // contract-work gate consumes it only after its activation height.
+    data['EMISSION_LIMIT_LEDGER'] = { count: 0, dryRun: data['DRY_RUN'] === true };
     return data;
 }
 

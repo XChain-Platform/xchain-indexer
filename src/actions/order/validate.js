@@ -223,7 +223,9 @@ async function validateGeneral(handler, st){
         error = 'invalid: MEMO (length)';
 
     // Verify TICK action is allowed from SOURCE (allow/block lists); skip for native coin
-    if(!error && format==0 && !isNativeCoinGive && await handler.indexerDb.isActionAllowed(data['SOURCE'], data['GIVE_TICK'], data['BLOCK_INDEX']) == false)
+    if(!error && format==0 && !isNativeCoinGive && await handler.indexerDb.isActionAllowed(
+        data['SOURCE'], data['GIVE_TICK'], data['BLOCK_INDEX'],
+        data['CONTRACT_POLICY_POINT_MEMBERSHIP'] === true) == false)
         error = 'invalid: SOURCE (not authorized)';
 
     // Below ORDER_SWAP_PAYOUT_POLICY_PER_TOKEN check each legacy policy; at or above
@@ -232,9 +234,13 @@ async function validateGeneral(handler, st){
         gateRegistry.activeAt(MAKER_POLICY_ADMISSION_KEY, handler.config['NETWORK'], handler.config['COIN'], data['BLOCK_INDEX'], null);
     let perTokenPayoutPolicy = checkMakerPolicy &&
         gateRegistry.activeAt(PAYOUT_POLICY_KEY, handler.config['NETWORK'], handler.config['COIN'], data['BLOCK_INDEX'], null);
-    if(checkMakerPolicy && !perTokenPayoutPolicy && !isNativeCoinGive && await handler.indexerDb.isActionAllowed(data['GET_ADDRESS'], data['GIVE_TICK'], data['BLOCK_INDEX']) == false)
+    if(checkMakerPolicy && !perTokenPayoutPolicy && !isNativeCoinGive && await handler.indexerDb.isActionAllowed(
+        data['GET_ADDRESS'], data['GIVE_TICK'], data['BLOCK_INDEX'],
+        data['CONTRACT_POLICY_POINT_MEMBERSHIP'] === true) == false)
         error = 'invalid: GET_ADDRESS (not authorized for GIVE_TICK)';
-    if(!error && checkMakerPolicy && !isNativeCoinGet && await handler.indexerDb.isActionAllowed(data['GET_ADDRESS'], data['GET_TICK'], data['BLOCK_INDEX']) == false)
+    if(!error && checkMakerPolicy && !isNativeCoinGet && await handler.indexerDb.isActionAllowed(
+        data['GET_ADDRESS'], data['GET_TICK'], data['BLOCK_INDEX'],
+        data['CONTRACT_POLICY_POINT_MEMBERSHIP'] === true) == false)
         error = 'invalid: GET_ADDRESS (not authorized for GET_TICK)';
 
     // Refuse an ORDER_ACTION_INDEX that stores as NULL: the order_cancels and order_edits

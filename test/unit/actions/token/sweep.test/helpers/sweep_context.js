@@ -13,7 +13,7 @@
 // and handler; each block calls it from its own beforeEach.
 
 const sinon = require('sinon');
-const { createMockIndexer } = require('../../../../../fixtures/mocks');
+const { createMockIndexer, createTokenInfo } = require('../../../../../fixtures/mocks');
 
 const Sweep = require('../../../../../../src/actions/sweep/index.js');
 
@@ -26,6 +26,10 @@ function makeSweepContext() {
 
     // getAddressEscrows is not in the default mock; add it here
     indexer.indexerDb.getAddressEscrows = sinon.stub().resolves([]);
+    indexer.indexerDb.getTokenEscrow = sinon.stub().resolves(10);
+    indexer.indexerDb.getTokenInfo
+        .withArgs('TEST', sinon.match.any, sinon.match.any)
+        .resolves(createTokenInfo({ TICK: 'TEST', OWNER: SOURCE }));
 
     const actionsCtx = {
         config:          indexer.config,

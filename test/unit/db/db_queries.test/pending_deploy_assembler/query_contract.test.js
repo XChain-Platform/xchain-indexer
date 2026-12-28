@@ -46,6 +46,8 @@ describe('Database.getPendingDeployAssembler() @regression @tier1', function () 
         const [sql, params] = query.firstCall.args;
         assert.ok(sql.includes('AND s.status=?'));
         assert.ok(!sql.includes(PENDING_ASSEMBLY_STATUS));
+        // The block's own row is written last, so a join on it would hide an assembler of the same block.
+        assert.ok(!sql.includes('JOIN blocks'));
         assert.deepStrictEqual(params, [17, 'hash', 10, PENDING_ASSEMBLY_STATUS]);
     });
 

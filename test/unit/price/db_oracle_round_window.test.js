@@ -75,6 +75,8 @@ function priceRow(pair, round) {
  */
 function dbFor({ distinctRounds, history }) {
     const config = getTestConfig();
+    config.NETWORK = 'mainnet';
+    config.COIN = 'BTC';
     const util   = new Utility();
     sinon.stub(util, 'logError');
     const db = new Database('127.0.0.1', 3306, 'xchain_btc_regtest', 'u', 'p', { config, util });

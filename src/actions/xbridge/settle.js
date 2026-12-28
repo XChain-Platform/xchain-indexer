@@ -101,6 +101,11 @@ async function applyValidEffect(data, ctx, fees, format){
 
     [credits, debits] = await this.util.processTransactionFees(this.indexerDb, credits, debits, fees);
 
+    if(this.util.bcgt(ctx.guardFee || 0, 0)){
+        this.util.billGuardGas(debits, this.config['GAS'], ctx.guardFee, data['SOURCE'], data);
+        this.util.addAddressTicker(data['SOURCE'], this.config['GAS']);
+    }
+
     await this.util.processTransactionLedgerChanges(this.indexerDb, data, credits, debits);
 
     let tickers   = this.util.getTickersList(),

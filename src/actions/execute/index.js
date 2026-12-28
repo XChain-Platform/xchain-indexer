@@ -81,6 +81,7 @@ const settle          = require('./settle.js');
 const controllerGuard = require('./controller_guard.js');
 const emissionRouter  = require('./emission.js');
 const actionParams    = require('./action_params.js');
+const contractWork    = require('../../consensus/contract_work_limit.js');
 
 class Execute {
 
@@ -96,10 +97,13 @@ class Execute {
 
         // Per-provider deadline windows injected into the VM gateway so a contract's
         // attestation.request() rejects an over-limit deadlineBlocks at call time rather
-        // than landing on-chain and being silently rejected here by the DEADLINE check.
+        // than reaching the host check and failing the whole EXECUTE.
         // Built from the CONFIGURED registry, the same construction actions/attest/index.js uses, so the
         // VM cap and the host cap cannot drift under a config.ATTESTATION.PROVIDERS overlay.
         this.providerDeadlineWindows = new ProviderRegistry(this.config).getDeadlineWindows();
+        // Request byte limits use the same configured registry so the VM gate and
+        // the host structural check cannot disagree about a provider envelope.
+        this.providerRequestByteLimits = new ProviderRegistry(this.config).getRequestByteLimits();
 
         // Monotonic per-instance ordinal appended to each controller-guard
         // savepoint name so every guard invocation gets a globally-unique name
@@ -154,8 +158,13 @@ class Execute {
         await validate.validateExecute.call(this, ctx, params);
         await fees.chargeGasFee.call(this, ctx, LIMITS);
         await validate.validateSourceAwake.call(this, ctx);
+        ctx.workTicket = contractWork.beginRootRun(this, ctx.data);
+        if(!ctx.error && ctx.contractInfo && !contractWork.ticketAdmitted(this, ctx.workTicket))
+            ctx.error = contractWork.BLOCK_LIMIT_STATUS;
         await runVm.runVmExecution.call(this, ctx, LIMITS);
         await settle.settleExecution.call(this, ctx);
+        if(ctx.vmRan)
+            contractWork.finishRootRun(this, ctx.data, ctx.workTicket, ctx.gasBilled);
     }
 
     /*****************************************************************

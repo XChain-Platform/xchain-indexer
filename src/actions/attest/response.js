@@ -28,8 +28,10 @@ const avr     = require('./attest_response_verify.js');
 // read by literal key (W5). utility/attest_mirror/attest_mirror_select.js reads the same row for the
 // applier pass's selection.
 const gateRegistry = require('../../consensus/gate_registry');
+const refusedV0SlotGate = require('./gates/refused_v0_slot_gate.js');
 const RESPONSE_MIRROR_KEY = 'attest_response_mirror_activation.ATTEST_RESPONSE_MIRROR_ACTIVATION';
 const CHAIN_RESPONSE_KEY = 'attest_chain_response_activation.ATTEST_CHAIN_RESPONSE_ACTIVATION';
+const CHAIN_RESPONSE_END_KEY = 'attest_chain_response_activation.ATTEST_CHAIN_RESPONSE_END';
 const { rethrowIfInfraFault } = require('../../consensus/fault_guard.js');
 const { getLogger } = require('../../observability/index.js');
 const { logField } = require('../../util/log_field.js');
@@ -106,8 +108,9 @@ function parseResponseSigs(params, error){
 function chainEra(request){
     if(!request) return false;
     if(String(this.config['COIN'] || '').toUpperCase() !== 'BTC') return false;
-    return gateRegistry.activeAt(
-        CHAIN_RESPONSE_KEY, this.config['NETWORK'], 'BTC', request.block_index, null);
+    const network = this.config['NETWORK'];
+    return gateRegistry.activeAt(CHAIN_RESPONSE_KEY, network, 'BTC', request.block_index, null)
+        && !gateRegistry.activeAt(CHAIN_RESPONSE_END_KEY, network, 'BTC', request.block_index, null);
 }
 
 module.exports = {
@@ -180,7 +183,8 @@ module.exports = {
         // Look up the original request
         let request = null;
         if(!error){
-            request = await this.indexerDb.getAttestationRequestById(requestId);
+            request = await this.indexerDb.getAttestationRequestById(requestId,
+                refusedV0SlotGate.activeAt(this.config, data['BLOCK_INDEX']));
             if(!request){
                 error = 'invalid: REQUEST_ID (no matching request)';
             } else if(requireChainEra && !this.chainEra(request)){
@@ -294,7 +298,10 @@ module.exports = {
         // Flip request status to its terminal value (resolved_block anchors
         // the flip for the reorg-rollback reset)
         let newRequestStatus = (responseStatus === 'ok') ? 'fulfilled' : 'errored';
-        await this.indexerDb.updateAttestationRequestStatus(data['REQUEST_ID'], newRequestStatus, data['BLOCK_INDEX']);
+        const targetAction = refusedV0SlotGate.activeAt(this.config, data['BLOCK_INDEX'])
+            ? request.action_index : null;
+        await this.indexerDb.updateAttestationRequestStatus(
+            data['REQUEST_ID'], newRequestStatus, data['BLOCK_INDEX'], targetAction);
 
         // Fee disposition. Release/refund rows are written at THIS
         // v1 action_index, so a reorg of the v1 removes them generically

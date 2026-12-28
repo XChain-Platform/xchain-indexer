@@ -7,6 +7,7 @@ const assert = require('assert');
 const sinon = require('sinon');
 const registry = require('../../../../src/consensus/gate_registry');
 const pricing = require('../../../../src/actions/actions_class/fee_pricing');
+const { sourceGas } = require('xchain-vm/src/metering/source_price.js');
 const fs = require('fs');
 const path = require('path');
 const { makeMigrationDb, toSqlite } = require('../../../helpers/sqlMigrationDb');
@@ -14,6 +15,8 @@ const { CODE, HASH, B64, carrierChunk, assemblerRow, buildHarness, assemblerData
     require('./deploy_deferred.test/helpers/harness.js');
 
 const GATE = 'deploy_chunk_group_activation.DEPLOY_CHUNK_GROUP_ACTIVATION';
+const BUDGET_GATE = 'vm_allocation_meter_activation.VM_ALLOCATION_METER_ACTIVATION';
+const REFUSED = 'invalid: CODE_HASH (native-paid constructor needs every chunk first)';
 
 function harness(active = true, options = {}){
     const h = buildHarness({ chunkRows: [carrierChunk({ action_index: 10 })], ctorGas: 0, ...options });
@@ -41,6 +44,11 @@ async function assemble(h, overrides = {}){
 function byteFee(h){
     return h.indexer.util.bcmul(Buffer.byteLength(CODE) * h.indexer.config.GAS_SCHEDULE.VM_DEPLOY_PER_BYTE,
         h.indexer.config.GAS_PRICE, 8);
+}
+
+// The load check runs in the VM too, so count only the calls of the constructor.
+function constructorRuns(h){
+    return h.ctx.vm.execute.getCalls().filter(c => c.args[0].method === 'initialize').length;
 }
 
 function debits(h){ return h.ledgerWrites.flatMap(w => w.debits); }
@@ -155,14 +163,23 @@ describe('DEPLOY chunk group activation @regression @tier2', function () {
             'invalid: CODE_HASH (chunk group consumed)');
     });
 
-    it('accepts a zero-GAS immediate native payer paying base only', async function () {
+    it('accepts a zero-GAS immediate native payer paying base and source gas', async function () {
         const h = harness(true, { balance: '0' });
-        native(h, '1');
+        const manifestRead = await h.ctx.vm.readManifest();
+        h.ctx.vm.readManifest.resolves({ ...manifestRead, sourceGas: sourceGas(CODE) });
+        h.ctx.vm.readManifest.resetHistory();
+        const execution = await h.ctx.vm.execute();
+        h.ctx.vm.execute.resolves({ ...execution, gasUsed: sourceGas(CODE) });
+        h.ctx.vm.execute.resetHistory();
+        const expectedFee = String(h.indexer.util.bcadd('1',
+            h.indexer.util.bcmul(sourceGas(CODE), h.indexer.config.GAS_PRICE, 8), 8));
+        native(h, expectedFee);
         const debit = sinon.spy(h.indexer.util, 'debitBalances');
         const data = await assemble(h, { BATCH_FEE_LEDGER: { nativeFeeConsumed: '0' } });
         assert.strictEqual(data.STATUS, 'valid');
-        assert.strictEqual(String(h.indexer.util.validateNativeCoinFee.firstCall.args[1].AMOUNT), '1');
-        assert.strictEqual(h.db.createContractExecution.firstCall.args[0].GAS_USED, 100000);
+        assert.strictEqual(String(h.indexer.util.validateNativeCoinFee.firstCall.args[1].AMOUNT), expectedFee);
+        assert.strictEqual(h.db.createContractExecution.firstCall.args[0].GAS_USED,
+            100000 + sourceGas(CODE));
         assert.strictEqual(h.db.createContractExecution.firstCall.args[0].FEE_PAYMENT_MODE, 1);
         assert.strictEqual(debit.callCount, 0);
         assert.deepStrictEqual(debits(h), []);
@@ -186,7 +203,7 @@ describe('DEPLOY chunk group activation @regression @tier2', function () {
         assert.deepStrictEqual(debits(h), []);
     });
 
-    it('accepts a zero-GAS deferred native payer without a byte supplement and consumes the group', async function () {
+    it('gives a base-only deferred native payer no free constructor work and consumes the group', async function () {
         const h = harness(true, { balance: '0', chunkRows: [carrierChunk()],
             pendingAssembler: assemblerRow({ fee_payment_mode: 1 }), ctorGas: 5000 });
         native(h);
@@ -194,9 +211,10 @@ describe('DEPLOY chunk group activation @regression @tier2', function () {
         const debit = sinon.spy(h.indexer.util, 'debitBalances');
         await h.handler.parse(['4', HASH, '0', '1', B64],
             carrierData({ BATCH_FEE_LEDGER: { nativeFeeConsumed: '0' } }), null);
-        assert.strictEqual(h.db.createContract.firstCall.args[0].STATUS, 'valid');
+        assert.strictEqual(h.db.createContract.firstCall.args[0].STATUS, REFUSED);
         assert.strictEqual(h.db.createContractExecution.firstCall.args[0].FEE_PAYMENT_MODE, 1);
-        assert.strictEqual(h.db.createContractExecution.firstCall.args[0].GAS_USED, 5000);
+        assert.strictEqual(h.db.createContractExecution.firstCall.args[0].GAS_USED, 0);
+        assert.strictEqual(constructorRuns(h), 0);
         assert.strictEqual(h.indexer.util.validateNativeCoinFee.callCount, 1);
         assert.strictEqual(debit.callCount, 0);
         assert.deepStrictEqual(debits(h), []);
@@ -204,15 +222,57 @@ describe('DEPLOY chunk group activation @regression @tier2', function () {
             'invalid: CODE_HASH (chunk group consumed)');
     });
 
+    // The code alone decides at the last carrier: this group names no parameters.
+    it('refuses a deferred native constructor at the last chunk without reading a price', async function () {
+        const h = harness(true, { chunkRows: [carrierChunk()],
+            pendingAssembler: assemblerRow({ fee_payment_mode: 1, input_params: '' }) });
+        h.indexer.util.getFeeOraclePrices = sinon.stub().rejects(new Error('no price may be read here'));
+        const carrier = carrierData();
+        await h.handler.parse(['4', HASH, '0', '1', B64], carrier, null);
+        assert.strictEqual(carrier.STATUS, 'valid', 'the chunk itself stays stored');
+        assert.strictEqual(h.db.createContract.firstCall.args[0].STATUS, REFUSED);
+        assert.strictEqual(h.db.createAddress.callCount, 0);
+        assert.strictEqual(constructorRuns(h), 0);
+    });
+
+    it('refuses a native-paid assembler with parameters while chunks are missing', async function () {
+        const h = harness(true, { chunkRows: [] });
+        native(h);
+        const data = await assemble(h, { BATCH_FEE_LEDGER: { nativeFeeConsumed: '0' } });
+        assert.strictEqual(data.STATUS, REFUSED);
+        const row = h.db.createContractExecution.firstCall.args[0];
+        assert.strictEqual(row.ASSEMBLER_ACTION_INDEX, null, 'the group stays free for a new assembler');
+        assert.deepStrictEqual(debits(h), []);
+    });
+
+    it('runs a deferred native constructor as before below the constructor budget height', async function () {
+        const h = harness(true, { chunkRows: [carrierChunk()],
+            pendingAssembler: assemblerRow({ fee_payment_mode: 1 }) });
+        const live = registry.activeAt;
+        registry.activeAt.restore();
+        sinon.stub(registry, 'activeAt').callsFake((key, ...args) => key !== BUDGET_GATE && live(key, ...args));
+        await h.handler.parse(['4', HASH, '0', '1', B64], carrierData(), null);
+        assert.strictEqual(h.db.createContract.firstCall.args[0].STATUS, 'valid');
+        assert.strictEqual(constructorRuns(h), 1);
+    });
+
     for(const format of ['2', '3']){
         it('quotes decoded bytes from the source and hash for activated format ' + format, async function () {
             const h = harness();
+            const manifestRead = await h.ctx.vm.readManifest();
+            h.ctx.vm.readManifest.resolves({ ...manifestRead, sourceGas: sourceGas(CODE) });
+            h.ctx.vm.readManifest.resetHistory();
+            const execution = await h.ctx.vm.execute();
+            h.ctx.vm.execute.resolves({ ...execution, gasUsed: sourceGas(CODE) });
+            h.ctx.vm.execute.resetHistory();
             const view = { getDeployChunksForAssembly: h.db.getDeployChunksForAssembly };
             h.ctx.indexerDb = { apiView: sinon.stub().returns(view) };
             h.ctx.gasTokenPresent = sinon.stub().resolves(true);
             const quote = await pricing.staticProtocolFee.call(h.ctx, 'DEPLOY', [format, HASH], 100, assemblerData().SOURCE);
-            const fullFee = h.indexer.util.bcadd('1', byteFee(h), 8);
+            const sourceFee = h.indexer.util.bcmul(sourceGas(CODE), h.indexer.config.GAS_PRICE, 8);
+            const fullFee = h.indexer.util.bcadd(h.indexer.util.bcadd('1', byteFee(h), 8), sourceFee, 8);
             assert.strictEqual(String(quote.xchainFee), String(fullFee));
+            assert.strictEqual(quote.sourceGas, sourceGas(CODE));
             assert.strictEqual(h.db.getDeployChunksForAssembly.firstCall.args[0], assemblerData().SOURCE);
             assert.strictEqual(h.db.getDeployChunksForAssembly.firstCall.args[1], HASH);
             assert.strictEqual((await assemble(h)).STATUS, 'valid');
@@ -221,12 +281,15 @@ describe('DEPLOY chunk group activation @regression @tier2', function () {
         });
     }
 
-    it('quotes base only below activation without reading stored chunks', async function () {
+    it('quotes source but no byte supplement below chunk activation', async function () {
         const h = harness(false);
+        h.ctx.indexerDb = { apiView: () => ({ getDeployChunksForAssembly: h.db.getDeployChunksForAssembly }) };
         h.ctx.gasTokenPresent = sinon.stub().resolves(true);
-        const quote = await pricing.staticProtocolFee.call(h.ctx, 'DEPLOY', ['2', HASH], 100);
-        assert.strictEqual(String(quote.xchainFee), '1');
-        assert.strictEqual(h.db.getDeployChunksForAssembly.callCount, 0);
+        const quote = await pricing.staticProtocolFee.call(h.ctx, 'DEPLOY', ['2', HASH], 100, assemblerData().SOURCE);
+        assert.strictEqual(String(quote.xchainFee),
+            String(h.indexer.util.bcadd('1', h.indexer.util.bcmul(sourceGas(CODE), h.indexer.config.GAS_PRICE, 8), 8)));
+        assert.strictEqual(quote.sourceGas, sourceGas(CODE));
+        assert.strictEqual(h.db.getDeployChunksForAssembly.callCount, 1);
     });
 
     it('refuses an activated chunk quote without a source instead of quoting too little', async function () {
@@ -262,12 +325,13 @@ describe('DEPLOY chunk group activation @regression @tier2', function () {
             'invalid: CODE_HASH (chunk group consumed)');
     });
 
-    it('checks deferred reserves including bytes before VM admission', async function () {
+    it('buys the deferred constructor ceiling from the balance left after decoded bytes', async function () {
         const h = harness(true, { balance: '1.01', chunkRows: [carrierChunk()], pendingAssembler: assemblerRow() });
         await h.handler.parse(['4', HASH, '0', '1', B64], carrierData(), null);
-        assert.strictEqual(h.db.createContract.firstCall.args[0].STATUS, 'invalid: insufficient funds (GAS)');
-        assert.strictEqual(h.ctx.vm.validateSyntax.callCount, 0);
-        assert.strictEqual(debits(h).length, 1);
+        assert.strictEqual(h.db.createContract.firstCall.args[0].STATUS, 'valid');
+        assert.strictEqual(h.ctx.vm.validateSyntax.callCount, 1);
+        assert.strictEqual(h.ctx.vm.execute.lastCall.args[0].gasCeiling, 99620);
+        assert.strictEqual(debits(h).length, 2);
     });
 
     it('preserves replay, base-only pricing and marker bytes below activation', async function () {
@@ -317,7 +381,11 @@ describe('DEPLOY chunk group activation @regression @tier2', function () {
             assert.strictEqual(debit.calledBefore(h.ctx.vm.validateSyntax), active);
             assert.strictEqual(debit.calledBefore(h.ctx.vm.readManifest), active);
             assert.strictEqual(debit.callCount, 1);
-            assert.strictEqual(String((await h.db.getAddressBalances())[1]), '998.9942');
+            const inlineGas = h.indexer.util.vmGasCost(h.indexer.config.GAS_SCHEDULE,
+                'DEPLOY_INLINE', Buffer.byteLength(CODE)) + sourceGas(CODE);
+            assert.strictEqual(String((await h.db.getAddressBalances())[1]),
+                String(h.indexer.util.bcsub('1000',
+                    h.indexer.util.bcmul(inlineGas, h.indexer.config.GAS_PRICE, 8), 8)));
         });
 
         it('orders manifest and fee failures with activation=' + active, async function () {

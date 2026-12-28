@@ -23,28 +23,27 @@
  ********************************************************************/
 
 'use strict';
-
 const crypto = require('crypto');
 const { executionVm } = require('../actions_class/dry_run_vm.js');
 const gateRegistry = require('../../consensus/gate_registry.js');
 const { boundedAt, bankUnusedGas } = require('./nested_gas_sum.js');
 const { meterStakeSnapshot } = require('./stake_snapshot_meter.js');
 const { stateValueTexts } = require('./state_value_text.js');
-
 // Per-root discriminator for the ATTEST request_id / XCALL call_id preimages. One
 // helper for all three root-bearing sites here (top-level EXECUTE, controller guard,
 // emission propagation) plus deploy.js, so they cannot drift into deriving different
 // ids for the same emission.
 const { resolveRootDiscriminator } = require('../../consensus/batch_root_discriminator.js');
-
 const { rethrowIfInfraFault } = require('../../consensus/fault_guard.js');
+const { vmPlainData } = require('../../consensus/vm_plain_data.js');
 const { maxPriceAgeSecondsAt } = require('../../utility/price_age/oracle_price_age.js');
+const { contractGasCeilingAt } = require('./native_metered_gas.js');
+const contractWork = require('../../consensus/contract_work_limit.js');
 
 const VM_BALANCE_SNAPSHOT_FIXED_NOTATION =
     'vm_balance_snapshot_fixed_notation.VM_BALANCE_SNAPSHOT_FIXED_NOTATION';
 const TRANSACTION_PAYMENT_ACTIVATION =
     'transaction_payment_activation.TRANSACTION_PAYMENT_ACTIVATION';
-
 function renderVmBalances(util, balances){
     for(let address of Object.keys(balances)){
         for(let tick of Object.keys(balances[address]))
@@ -80,8 +79,9 @@ async function loadContractStakeSnapshot(ctx, snapshot){
         ctx.stakeSnapshotExhausted = true;
         return false;
     }
-    snapshot.contractStakeData = await this.indexerDb.getContractStakeDataForVM(
-        data['CONTRACT_ACTION_INDEX'], data['BLOCK_INDEX'], slashWindowActive, decimalStringsActive);
+    // Below the decimal-string activation the amounts are bignumbers, so hand over their plain form.
+    snapshot.contractStakeData = vmPlainData(await this.indexerDb.getContractStakeDataForVM(
+        data['CONTRACT_ACTION_INDEX'], data['BLOCK_INDEX'], slashWindowActive, decimalStringsActive));
     return true;
 }
 
@@ -162,7 +162,11 @@ function buildVmOptions(ctx, snapshot, blockHash, rootDiscrim){
                           : (data['METHOD_PARAMS'] ? data['METHOD_PARAMS'].split('|') : []),
         caller:           data['SOURCE'],
         contractAddress:  'C:' + this.config['CHAIN'] + ':' + data['CONTRACT_ACTION_INDEX'],
-        contractIndex:    data['CONTRACT_ACTION_INDEX'],
+        // Normalize only with native depth active; below its height the VM must
+        // receive the historical value unchanged for replay compatibility.
+        contractIndex:    gateRegistry.activeAt('vm_native_depth_activation.VM_NATIVE_DEPTH_ACTIVATION',
+            this.config['NETWORK'], this.config['COIN'], Number(data['BLOCK_INDEX']), null)
+            ? Number(data['CONTRACT_ACTION_INDEX']) : data['CONTRACT_ACTION_INDEX'],
         txHash:           data['TX_HASH'],   // needed for deterministic attestation request_id
         blockContext: {
             height:    data['BLOCK_INDEX'],
@@ -210,7 +214,8 @@ function buildVmOptions(ctx, snapshot, blockHash, rootDiscrim){
         pollData:          snapshot.pollData,
         attestationData:   snapshot.attestationData, // null pre-flag; populated at/after VM_ATTESTATION_GETRESPONSE
         contractStakeData: snapshot.contractStakeData,
-        providerDeadlines: this.providerDeadlineWindows
+        providerDeadlines: this.providerDeadlineWindows,
+        providerRequestBytes: this.providerRequestByteLimits
     };
 }
 
@@ -270,6 +275,8 @@ async function applyVmEmissions(ctx, vmResult, slashLedger){
         // the generic emission router (no decoder/parser exists for them).
         // Handled inline: deduct stake, credit destination, write event log.
         if(emission.action === 'SLASH'){
+            contractWork.refuseBlockedEmission(this, data, emission.action);
+            contractWork.reserveEmission(this, data);
             await this.processSlashEmission(emission, data, i, slashLedger);
         } else {
             await this.processEmission(emission, data, i);
@@ -333,20 +340,20 @@ async function commitVmEffects(ctx, vmResult){
 
 function initializeVmRun(ctx, limits){
     let data = ctx.data;
+    let contractCeiling = contractGasCeilingAt(this.config, data['BLOCK_INDEX']);
     ctx.gasUsed = ctx.gasCost;
     ctx.emittedCount = 0;
     ctx.vmError = null;
     ctx.vmReturnValue = null;
-
+    ctx.vmReturnOversize = false;
     // Per-call gas ceiling. A cross-contract callee (reached via emit.execute)
     // runs against its caller-funded reservation (VM_GAS_LIMIT, validated in
     // processEmission); activated native-paid top-level calls use their paid
     // budget, while every other top-level call and system callback uses the protocol ceiling.
     ctx.execCeiling = (data['IS_EMISSION'] && Number.isInteger(data['VM_GAS_LIMIT']))
-        ? data['VM_GAS_LIMIT']
+        ? Math.min(data['VM_GAS_LIMIT'], contractCeiling)
         : (Number.isInteger(ctx.paidGasCeiling)
-            ? Math.min(ctx.paidGasCeiling, limits.GAS_CEILING) : limits.GAS_CEILING);
-
+            ? Math.min(ctx.paidGasCeiling, contractCeiling) : contractCeiling);
     // Unused cross-contract gas reservations accumulated from this run's
     // emitted EXECUTEs (each callee's gasLimit minus what it was billed).
     // Refunded at the fee settlement below; zeroed if the emission savepoint
@@ -355,11 +362,12 @@ function initializeVmRun(ctx, limits){
     ctx.stakeSnapshotGasCost = 0;
     ctx.stakeSnapshotExhausted = false;
     ctx.vmCeiling = ctx.execCeiling;
+    ctx.vmRan = false;
 }
 
 async function runVmExecution(ctx, limits){
-    initializeVmRun(ctx, limits);
-
+    let data = ctx.data;
+    initializeVmRun.call(this, ctx, limits);
     // Fail CLOSED when the VM executor is unavailable, exactly as DEPLOY
     // (deploy.js: EXECUTOR_UNAVAILABLE) and the controller guard below
     // (runControllerGuard throws the same code) already do. Without this, a node whose
@@ -380,6 +388,7 @@ async function runVmExecution(ctx, limits){
     }
 
     if(!ctx.error && this.actions.vm && ctx.contractInfo){
+        ctx.vmRan = true;
         let snapshot = await loadVmSnapshot.call(this, ctx);
         if(ctx.stakeSnapshotExhausted){
             ctx.gasUsed = ctx.execCeiling;
@@ -392,6 +401,12 @@ async function runVmExecution(ctx, limits){
             ? vmResult.gasUsed : ctx.stakeSnapshotGasCost + Number(vmResult.gasUsed);
         ctx.emittedCount = vmResult.emittedActions.length;
         ctx.vmReturnValue = vmResult.success ? vmResult.returnValue : null;
+        ctx.vmReturnOversize = vmResult.success && vmResult.returnOversize === true;
+
+        // The root VM already reserved nested EXECUTE gas in this figure. Record
+        // it once before any emitted action can write.
+        if((Number(data['CALL_DEPTH']) || 0) === 0)
+            contractWork.noteCallGas(this, data, ctx.gasUsed);
 
         if(!vmResult.success)
             ctx.vmError = vmResult.error;

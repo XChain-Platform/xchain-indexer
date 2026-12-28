@@ -40,7 +40,7 @@ function makeDb(heights) {
                 .map(h => ({ block_time: db.blocks.get(h) }));
         return [];
     };
-    for (const step of ['updateBalances', 'updateTokens', 'sanityCheck', 'updateMarketInfo']) sinon.stub(db, step).resolves();
+    for (const step of ['updateBalances', 'updateTokens', 'sanityCheckTicks', 'updateMarketInfo']) sinon.stub(db, step).resolves();
     sinon.stub(db, 'getMarketId').resolves(1);
     sinon.stub(db, 'getMarketInfo').callsFake(async (market_id, block_time) => ({ market_id, last_updated: block_time }));
     // No market was stamped by an orphaned block here, so the refresh covers the given pair only.

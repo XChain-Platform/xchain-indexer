@@ -15,14 +15,29 @@
 
 const assert = require('assert');
 
+const CONFIG_PATH = require.resolve('../../../src/config.js');
+const COIN_CONFIG_PATH = require.resolve('../../../src/coins/to_indexer_config.js');
+
+function loadCoinConfig(coin) {
+    process.env.INDEXER_COIN = coin;
+    process.env.INDEXER_NETWORK = 'regtest';
+    const saved = [CONFIG_PATH, COIN_CONFIG_PATH].map(path => [path, require.cache[path]]);
+    for(const [path] of saved) delete require.cache[path];
+    try {
+        return require(CONFIG_PATH).getConfig();
+    } finally {
+        for(const [path, entry] of saved){
+            if(entry === undefined) delete require.cache[path];
+            else require.cache[path] = entry;
+        }
+    }
+}
+
 // A fresh BTC regtest getConfig(), loaded the way the 'getConfig() - BTC' before hook
 // always has: env set, config.js purged from the require cache, then required again.
 // Each of the four sibling BTC blocks calls it, so all four read the same config.
 function loadBtcConfig() {
-    process.env.INDEXER_COIN = 'BTC';
-    process.env.INDEXER_NETWORK = 'regtest';
-    delete require.cache[require.resolve('../../../src/config.js')];
-    return require('../../../src/config.js').getConfig();
+    return loadCoinConfig('BTC');
 }
 
 describe('Config @regression @tier3', function () {
@@ -227,12 +242,7 @@ describe('Config @regression @tier3', function () {
         let config;
 
         before(function () {
-            process.env.INDEXER_COIN = 'LTC';
-            process.env.INDEXER_NETWORK = 'regtest';
-            delete require.cache[require.resolve('../../../src/config.js')];
-            // Also clear the coin config cache
-            try { delete require.cache[require.resolve('../../../src/coins/to_indexer_config.js')]; } catch (e) {}
-            config = require('../../../src/config.js').getConfig();
+            config = loadCoinConfig('LTC');
         });
 
         it('should set COIN to LTC', function () {
@@ -261,11 +271,7 @@ describe('Config @regression @tier3', function () {
         let config;
 
         before(function () {
-            process.env.INDEXER_COIN = 'DOGE';
-            process.env.INDEXER_NETWORK = 'regtest';
-            delete require.cache[require.resolve('../../../src/config.js')];
-            try { delete require.cache[require.resolve('../../../src/coins/to_indexer_config.js')]; } catch (e) {}
-            config = require('../../../src/config.js').getConfig();
+            config = loadCoinConfig('DOGE');
         });
 
         it('should set COIN to DOGE', function () {
@@ -295,10 +301,7 @@ describe('Config @regression @tier3', function () {
         });
 
         it('should throw for missing coin config file', function () {
-            process.env.INDEXER_COIN = 'ETH';
-            process.env.INDEXER_NETWORK = 'regtest';
-            delete require.cache[require.resolve('../../../src/config.js')];
-            assert.throws(() => require('../../../src/config.js').getConfig(), /Missing COIN config/);
+            assert.throws(() => loadCoinConfig('ETH'), /Missing COIN config/);
         });
     });
 });

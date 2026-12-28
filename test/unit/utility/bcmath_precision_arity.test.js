@@ -74,3 +74,27 @@ describe('@regression @tier1 explicit bcmath precision', function () {
             '\nPass precision explicitly: token decimals for amounts, or 0 for integer values. Omission rounds to 0 decimals.');
     });
 });
+
+const Utility = require('../../../src/utility.js');
+
+describe('bcmath results past the Number range @regression @tier1', function () {
+    const { bcadd, bcsub, bcmul, bcdiv, bcround, bcmulfloor, bcmuldivfloor } = Utility.prototype;
+    const util = new Utility();
+    const on = (method, ...args) => String(method.apply(util, args));
+
+    it('answers 0 for one just past the range, as its plain text read back', function () {
+        assert.strictEqual(on(bcdiv, '1', '1e-309', 64), '0');
+        assert.strictEqual(on(bcmul, '1e155', '1e154', 0), '0');
+        assert.strictEqual(on(bcadd, '9e308', '9e308', 0), '0');
+        assert.strictEqual(on(bcsub, '-9e308', '9e308', 0), '0');
+        assert.strictEqual(on(bcdiv, '1', '1e-308', 0), '1e+308', 'the largest power in range is unchanged');
+    });
+
+    it('answers the same for an exponent far past the range', function () {
+        assert.strictEqual(on(bcdiv, '1.5', '1e-600000000', 64), '0');
+        assert.strictEqual(on(bcmuldivfloor, '1', '1', '1e-600000000', 8), '0');
+        assert.strictEqual(on(bcmulfloor, '1e-600000000', '1', 8), '0');
+        assert.strictEqual(on(bcround, '1e-600000000', 8), '0');
+        assert.strictEqual(on(util.getPrice, '1.5', '1e-600000000'), '0');
+    });
+});

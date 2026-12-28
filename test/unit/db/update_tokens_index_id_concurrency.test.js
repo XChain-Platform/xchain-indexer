@@ -73,7 +73,7 @@ function makeDb(state, pauseMaxReads){
         assignments: [],
 
         async doQuery(sql, args = []){
-            if(/SELECT id FROM index_tickers WHERE LOWER\(tick\)=\? ORDER BY id ASC LIMIT 1/.test(sql)){
+            if(/SELECT id FROM index_tickers WHERE tick_lower=\? ORDER BY id ASC LIMIT 1/.test(sql)){
                 const wanted = String(args[0]).toLowerCase();
                 const row = state.rows.find(item => item.tick.toLowerCase() === wanted);
                 return row ? [{ id: row.id }] : [];

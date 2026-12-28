@@ -41,6 +41,7 @@ process.env.INDEXER_NETWORK = 'regtest';
 
 const assert = require('assert');
 const crypto = require('crypto');
+const path   = require('path');
 const sinon  = require('sinon');
 
 const { createMockIndexer, createBaseData } = require('../../fixtures/mocks');
@@ -67,10 +68,11 @@ const ARMED_MODULES = ['../../../src/consensus/gates/mirror_admission_gate.js', 
         .map(f => '../../../src/actions/price/' + f));
 // The hub's verifier twin, so the round trip is driven across the repo boundary the wire
 // actually crosses rather than inside one repo's own idea of the bytes.
+const HUB_ROOT = process.env.XCHAIN_HUB_DIR || path.resolve(__dirname, '../../../../xchain-hub');
 const HUB_MODULES = [
-    '../../../../xchain-hub/src/consensus/gates/mirror_admission_gate.js',
-    '../../../../xchain-hub/src/lib/admission_height.js',
-    '../../../../xchain-hub/src/oracle/price_aggregator.js'
+    path.join(HUB_ROOT, 'src/consensus/gates/mirror_admission_gate.js'),
+    path.join(HUB_ROOT, 'src/lib/admission_height.js'),
+    path.join(HUB_ROOT, 'src/oracle/price_aggregator.js')
 ];
 
 let armed = null;
@@ -99,7 +101,7 @@ function armTwins() {
     const act     = require('../../../src/consensus/gates/mirror_admission_gate.js');
     const ed      = require('../../../src/consensus/ed25519.js');
     const Price   = require('../../../src/actions/price/index.js');
-    const hubAgg  = hubPaths ? require('../../../../xchain-hub/src/oracle/price_aggregator.js') : null;
+    const hubAgg  = hubPaths ? require(HUB_MODULES[2]) : null;
 
     function restore() {
         for (const [p, mod] of saved) {

@@ -39,8 +39,13 @@ const CALL_ID = 'c'.repeat(64);
 
 // Run one EXECUTE through a real handler with CALLBACK_ARGS_EXACT on or off (every other
 // gate open, as the shared mock models regtest) and return what the VM was asked to run.
-async function runExecute(actionParams, context, gateOn) {
+async function runExecute(actionParams, context, gateOn, location = {}) {
     const ex = buildExecute();
+    Object.assign(ex.actionsCtx.config, {
+        NETWORK: location.network || ex.actionsCtx.config['NETWORK'],
+        COIN: location.coin || ex.actionsCtx.config['COIN'],
+        CHAIN: location.coin || ex.actionsCtx.config['CHAIN'],
+    });
     ex.actionsCtx.protocolChanges = {
         isDefined: () => true,
         isEnabled: async (name) => (name === CALLBACK_ARGS_EXACT ? gateOn : true),
@@ -48,17 +53,19 @@ async function runExecute(actionParams, context, gateOn) {
     const calls = [];
     ex.actionsCtx.vm = {
         execute: sinon.stub().callsFake(async (opts) => {
-            calls.push({ method: opts.method, params: opts.params.slice() });
+            calls.push({ method: opts.method, params: opts.params.slice(), contractIndex: opts.contractIndex });
             return { success: true, gasUsed: 100, stateChanges: [], stateDeletes: [], emittedActions: [] };
         }),
     };
-    const data = Object.assign(executeData(), context);
+    const data = Object.assign(executeData(), context,
+        location.blockIndex == null ? {} : { BLOCK_INDEX: location.blockIndex });
     await new Execute(ex.actionsCtx).parse(actionParams, data, null);
     assert.strictEqual(calls.length, 1, 'the VM ran the callback once');
     const ce = ex.indexer.indexerDb.createContractExecution;
     return {
         method: calls[0].method,
         params: calls[0].params,
+        contractIndex: calls[0].contractIndex,
         methodParams: data['METHOD_PARAMS'],
         stored: ce.called ? ce.firstCall.args[0].INPUT_PARAMS : undefined,
         status: data['STATUS'],
@@ -166,7 +173,16 @@ describe('CALLBACK_ARGS_EXACT: every callback injector marks its context, and on
             await xcallResultCallback(xf.makeRequestRow(), 'r'),
             await voteCallback('["c"]'),
         ];
-        for (const p of pairs) assert.strictEqual(p.context[FRAMEWORK_CALLBACK], true);
+        for (const p of pairs) {
+            assert.strictEqual(p.context[FRAMEWORK_CALLBACK], true);
+            const below = await runExecute(p.params, p.context, true,
+                { network: 'mainnet', coin: 'BTC', blockIndex: 982271 });
+            assert.deepStrictEqual(JSON.parse(JSON.stringify(below.contractIndex)),
+                { mathjs: 'BigNumber', value: '5' });
+            const active = await runExecute(p.params, p.context, true,
+                { network: 'mainnet', coin: 'BTC', blockIndex: 982272 });
+            assert.strictEqual(active.contractIndex, 5);
+        }
     });
 
     it('a user-broadcast EXECUTE keeps its "|" wire semantics with the gate on', async function () {

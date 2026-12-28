@@ -143,6 +143,10 @@ class Broadcast {
         if(!error && !this.util.isNull(data['BROADCAST_ACTION_INDEX']) && await this.indexerDb.isActionIndexValid(data['BROADCAST_ACTION_INDEX']) == false)
             error = 'invalid: BROADCAST_ACTION_INDEX (status)';
 
+        // Refuse a BROADCAST_ACTION_INDEX the broadcasts row would bind in a spelling the server refuses
+        if(!error && this.util.keepsPrefixedSpelling(data['BROADCAST_ACTION_INDEX'], this.config['INTEGER_FIELDS']['BROADCAST_ACTION_INDEX']))
+            error = 'invalid: BROADCAST_ACTION_INDEX (format)';
+
         // Verify MESSAGE is shorter than MAX_BROADCAST_MESSAGE_LENGTH
         if(!error && String(data['MESSAGE']).length > this.config['MAX_BROADCAST_MESSAGE_LENGTH'])
             error = 'invalid: MESSAGE (length)';

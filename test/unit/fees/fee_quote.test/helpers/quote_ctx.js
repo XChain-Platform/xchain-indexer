@@ -49,6 +49,7 @@ function makeDb({ prices = {}, blockIndex = 100, blockTime = 1000,
         suppressIndexIdCreation: false,
         getLatestBlockIndex: async () => blockIndex,
         getBlockTime:        async () => blockTime,
+        getDeployChunksForAssembly: async () => [],
         getTokenInfo:        async () => {
             if(tokenError) throw tokenError;
             return gasToken;
@@ -71,6 +72,11 @@ function makeCtx(util, indexerDb, { dryRun, base64CodeEra = true, actions = Acti
         config:    util.config,
         util:      util,
         indexerDb: indexerDb,
+        vm:         { execute: async () => { throw new Error('block VM used by fee quote'); } },
+        dryRunVm:   { execute: async () => ({
+            success: true, gasUsed: 1, returnValue: '{}',
+            stateChanges: [], stateDeletes: [], emittedActions: [],
+        }) },
         _calls:    calls,
         // DEPLOY_BASE64_CODE is the only flag-day the quote path reads (inline code decode).
         protocolChanges: { isEnabled: async (name) => (name === 'DEPLOY_BASE64_CODE' ? base64CodeEra : true) },

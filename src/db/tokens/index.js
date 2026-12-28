@@ -24,6 +24,7 @@ const path    = require('path');
 // back into the one method set db/index.js installs, at the position those methods held here.
 const tokenWriter = require('./token_writer.js');
 const sanityCheck = require('./sanity_check.js');
+const ownershipEscrowAudit = require('./ownership_escrow_audit.js');
 
 const { getLogger } = require('../../observability/index.js');
 module.exports = {
@@ -41,12 +42,13 @@ module.exports = {
     },
 
     ...tokenWriter,
+    ...ownershipEscrowAudit,
 
     // Handle updating token information (supply, price, etc)
     // @param {tickers} boolean Full update
     // @param {tickers} string  Ticker 
     // @param {tickers} array   Array of Tickers
-    async updateTokens(tickers, rollback){
+    async updateTokens(tickers, rollback, replayBlockIndex=null){
         let tokens = [];
         let type   = typeof tickers;
         if(type==='object'){
@@ -70,7 +72,7 @@ module.exports = {
         // is inserted before the next token reads the dense counter.
         const rebuildNow = rollback === true || (type === 'boolean' && tickers === true);
         for(const tick of tokens)
-            await this.updateTokenInfo(tick, rebuildNow);
+            await this.updateTokenInfo(tick, rebuildNow, replayBlockIndex);
     },
 
     // Mark a token's ownership as held in escrow by an ORDER/SWAP/DISPENSER action.
@@ -82,11 +84,16 @@ module.exports = {
         await this.doQuery(query, [action_index, tick_id]);
     },
 
-    // Release a token's ownership escrow.
-    async clearTokenEscrow(tick){
+    // Release a token's ownership escrow. When expected_action_index is supplied,
+    // the update is conditional so one offer cannot release another offer's gate.
+    async clearTokenEscrow(tick, expected_action_index){
         let tick_id = await this.createTicker(tick);
-        let query   = "UPDATE tokens SET escrow_action_index=NULL WHERE tick_id=?";
-        await this.doQuery(query, [tick_id]);
+        if(!this.util.isNull(expected_action_index)){
+            let query = "UPDATE tokens SET escrow_action_index=NULL WHERE tick_id=? AND escrow_action_index=?";
+            return await this.doQuery(query, [tick_id, expected_action_index]);
+        }
+        let query = "UPDATE tokens SET escrow_action_index=NULL WHERE tick_id=?";
+        return await this.doQuery(query, [tick_id]);
     },
 
     // Returns the action_index of the offer holding this tick's ownership in escrow, or null

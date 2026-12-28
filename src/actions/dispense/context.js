@@ -22,7 +22,10 @@
 'use strict';
 
 const divergenceMetrics = require('../../chain/dispenser_divergence_metrics.js');
+const contractWork = require('../../consensus/contract_work_limit.js');
 const tallyScaleActivation = require('./dispense_payment_tally_scale_gate.js');
+
+const DISPENSER_DETAIL_BATCH_SIZE = 100;
 
 // Installed onto Dispense.prototype by index.js; each method runs with `this`
 // bound to the handler, exactly as the inline code it was.
@@ -31,7 +34,14 @@ module.exports = {
     // Builds the ctx both loops thread: every local the one long scope held, so the
     // pricing pass and the settlement pass read and write the same values they did.
     async prepareDispenseContext(data){
-        let ctx = { data };
+        let ctx = {
+            data,
+            settlementOrdinal: 0,
+            tokenInfo: new Map(),
+            addressLists: new Map(),
+            addressIds: new Map(),
+        };
+        ctx.priceDb = this.createDispensePriceCache();
         await this.loadMatchingDispensers(ctx);
         await this.resolveBatchValueLedger(ctx);
         await this.resolveTransactionValueLedger(ctx);
@@ -56,7 +66,13 @@ module.exports = {
         let dispenserInfo = {}; 
 
         // Lookup any dispensers that are triggered by this action
-        let action_indexes = await this.indexerDb.findMatchingDispensers(data);
+        let rawLimit = contractWork.contractDispenserCandidateReadLimit(this, data);
+        let options = rawLimit === null ? undefined : { rawLimit };
+        let action_indexes = await this.indexerDb.findMatchingDispensers(data, options);
+        let rawCandidateCount = Number(action_indexes.rawCandidateCount);
+        if(!Number.isSafeInteger(rawCandidateCount) || rawCandidateCount < 0)
+            rawCandidateCount = action_indexes.length;
+        contractWork.chargeContractDispenserServices(this, data, rawCandidateCount);
 
         // If we found no valid dispensers, delete the action_index that we created for this DISPENSE
         if(action_indexes.length==0){
@@ -79,6 +95,39 @@ module.exports = {
     ctx.dispenses = dispenses;
     ctx.dispenserInfo = dispenserInfo;
     ctx.action_indexes = action_indexes;
+    },
+
+    async priceMatchingDispensers(ctx){
+        if(typeof this.indexerDb.getDispenserInfoPage !== 'function'){
+            for(let actionIndex of ctx.action_indexes)
+                await this.priceDispenseForDispenser(ctx, actionIndex);
+            return;
+        }
+        for(let offset = 0; offset < ctx.action_indexes.length;
+            offset += DISPENSER_DETAIL_BATCH_SIZE){
+            let actionIndexes = ctx.action_indexes.slice(
+                offset, offset + DISPENSER_DETAIL_BATCH_SIZE);
+            ctx.dispenserPage = await this.indexerDb.getDispenserInfoPage(
+                this.config['COIN'], actionIndexes, ctx.block_time, ctx.block_index);
+            for(let actionIndex of actionIndexes)
+                await this.priceDispenseForDispenser(ctx, actionIndex);
+        }
+        ctx.dispenserPage = null;
+    },
+
+    createDispensePriceCache(){
+        let db = this.indexerDb;
+        let cached = Object.create(db);
+        for(let method of ['getPricesInTimeRange', 'getOraclePricesInTimeRange']){
+            if(typeof db[method] !== 'function') continue;
+            let values = new Map();
+            cached[method] = (...args) => {
+                let key = JSON.stringify(args);
+                if(!values.has(key)) values.set(key, db[method](...args));
+                return values.get(key);
+            };
+        }
+        return cached;
     },
 
     // The batch-cumulative settlement-value tally, when this DISPENSE is a sub-command

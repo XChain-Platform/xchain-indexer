@@ -46,8 +46,8 @@ async function withMeterArmed(fn){
 // + "pay the fee in XCHAIN", which was unfollowable on LTC/DOGE (no XCHAIN fee lane) and
 // left both actions composable but unpayable.
 //
-// 1 code byte => 100000 + 10 = 100010 gas @ 0.00001 = 1.00010000 XCHAIN;
-// @ XCHAIN $1 / LTC $100 => 0.01000100 LTC (1000100 sats), min 0.00950095.
+// 1 code byte plus 1 source gas => 100000 + 10 + 1 = 100011 gas at 0.00001 =
+// 1.00011000 XCHAIN; at XCHAIN $1 / LTC $100 that is 0.01000110 LTC (1000110 sats).
 
 describe('native coin fee quote @regression @tier1', function () {
     describe('computeFeeQuote() [dry-run-backed default]', function () {
@@ -61,10 +61,11 @@ describe('native coin fee quote @regression @tier1', function () {
                 assert.strictEqual(q.staticQuote, true);
                 assert.strictEqual(q.validated, false);
                 assert.strictEqual(q.valid, null, 'a sized fee is not a validity verdict');
-                assert.strictEqual(q.gasCost, 100010);
-                assert.strictEqual(q.xchainFee, '1.00010000');
-                assert.strictEqual(q.requiredFeeNative, '0.01000100');
-                assert.strictEqual(q.requiredFeeSats, 1000100);
+                assert.strictEqual(q.gasCost, 100011);
+                assert.strictEqual(q.sourceGas, 1);
+                assert.strictEqual(q.xchainFee, '1.00011000');
+                assert.strictEqual(q.requiredFeeNative, '0.01000110');
+                assert.strictEqual(q.requiredFeeSats, 1000110);
                 assert.strictEqual(q.feeDestination, FEE_DEST);
                 assert.ok(/NOT pre-judged/.test(q.note), q.note);
             });
@@ -225,7 +226,7 @@ describe('native coin fee quote @regression @tier1', function () {
                 assert.strictEqual(metered, null, 'a base-only price is an underfunded metered EXECUTE');
             });
 
-            it('DEPLOY v2/v3 chunked: base only, the v4 carriers already paid per-byte', async function () {
+            it('DEPLOY v2/v3 chunked: base and source only, the v4 carriers already paid per-byte', async function () {
                 let util = makeUtil('LTC', FEE_DEST);
                 const original = registry.activeAt.bind(registry);
                 const gate = sinon.stub(registry, 'activeAt');
@@ -239,11 +240,15 @@ describe('native coin fee quote @regression @tier1', function () {
                             const { ctx } = makeCtx(util, db);
                             const price = sinon.spy(ctx, 'staticProtocolFee');
                             const q = await ctx.computeFeeQuote({ action: 'DEPLOY', params: [version, HASH, '500000', ''], source: 'src' });
-                            assert.strictEqual(q.gasCost, 100000, 'native v' + version + ' charges no per-byte component');
-                            assert.strictEqual(q.xchainFee, '1.00000000');
+                            assert.strictEqual(q.gasCost, 100002, 'native v' + version + ' charges no per-byte component');
+                            assert.strictEqual(q.xchainGasCost, active ? 100582 : undefined,
+                                'XCHAIN v' + version + ' includes assembled bytes after activation');
+                            assert.strictEqual(q.sourceGas, 2);
+                            assert.strictEqual(q.nativeFeeXchain, active ? '1.00002000' : undefined);
+                            assert.strictEqual(q.xchainFee, active ? '1.00582000' : '1.00002000');
                             assert.strictEqual(price.firstCall.args[3], 'src');
                             assert.strictEqual(price.firstCall.args[4], 'native');
-                            assert.strictEqual(db.getDeployChunksForAssembly.callCount, 0);
+                            assert.strictEqual(db.getDeployChunksForAssembly.callCount, 1);
                         }
                     }
                 } finally {
@@ -256,7 +261,7 @@ describe('native coin fee quote @regression @tier1', function () {
                 assert.strictEqual(free.requiredFeeSats, 0);
             });
 
-            it('activated chunk quotes without a source refuse GAS pricing but keep native base pricing', async function () {
+            it('activated chunk quotes without a source refuse both GAS and native pricing', async function () {
                 const original = registry.activeAt.bind(registry);
                 const gate = sinon.stub(registry, 'activeAt').callsFake((key, ...args) =>
                     key === 'deploy_chunk_group_activation.DEPLOY_CHUNK_GROUP_ACTIVATION' ? true : original(key, ...args));
@@ -265,9 +270,10 @@ describe('native coin fee quote @regression @tier1', function () {
                     const params = ['2', HASH, '500000', ''];
                     assert.strictEqual(await ctx.staticProtocolFee('DEPLOY', params, 100), null);
                     const quote = await ctx.computeFeeQuote({ action: 'DEPLOY', params });
-                    assert.strictEqual(quote.gasCost, 100000);
-                    assert.strictEqual(quote.xchainFee, '1.00000000');
-                    assert.strictEqual(quote.supported, true);
+                    assert.strictEqual(quote.gasCost, undefined);
+                    assert.strictEqual(quote.xchainFee, undefined);
+                    assert.strictEqual(quote.supported, false);
+                    assert.strictEqual(quote.denied, true);
                     assert.strictEqual(calls.dryRuns, 0);
                 } finally {
                     gate.restore();
@@ -292,7 +298,7 @@ describe('native coin fee quote @regression @tier1', function () {
                 let util = makeUtil('LTC', FEE_DEST);
                 let { ctx } = makeCtx(util, makeDb({ prices: LTC_PRICES }), { base64CodeEra: false });
                 let q = await ctx.computeFeeQuote.call(ctx, { action: 'DEPLOY', params: ['0', '78', '500000', ''], source: 'src' });
-                assert.strictEqual(q.gasCost, 100010, "hex '78' is the same 1 byte of source");
+                assert.strictEqual(q.gasCost, 100011, "hex '78' is the same 1 byte plus its source price");
             });
 
             it('non-canonical CODE_ENCODING rejects with the handler string, no fee sizing', async function () {
@@ -334,7 +340,7 @@ describe('native coin fee quote @regression @tier1', function () {
                 // At the band minimum it is payable again (and still verdict-free).
                 let ok = makeCtx(util, makeDb({ prices: LTC_PRICES }));
                 let q2 = await ok.ctx.computeFeeQuote.call(ok.ctx,
-                    { action: 'DEPLOY', params: ['0', CODE_B64, '500000', ''], source: 'src', feeOutputSats: 950095 });
+                    { action: 'DEPLOY', params: ['0', CODE_B64, '500000', ''], source: 'src', feeOutputSats: 950200 });
                 assert.strictEqual(q2.valid, null);
             });
 

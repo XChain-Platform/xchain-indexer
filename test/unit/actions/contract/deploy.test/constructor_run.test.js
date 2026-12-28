@@ -56,20 +56,55 @@ describe('Deploy (DEPLOY) @regression @tier2', function () {
 
             const data = deployData({ FORMAT: 0 });
             await handler.parse(['0', VALID_CODE_B64, '100000', 'initparam'], data, null);
-            assert.ok(vm.execute.calledOnce, 'vm.execute should be called for constructor');
+            assert.ok(vm.execute.calledTwice, 'load admission and constructor should run');
             assert.strictEqual(data['STATUS'], 'valid');
         });
 
-        it('passes an explicit gasCeiling matching the top-level EXECUTE ceiling (VM-EMIT-2)', async function () {
+        it('passes the smaller selected wire limit to the constructor', async function () {
             const vm = makeVm();
             actionsCtx.vm = vm;
             handler = new Deploy(actionsCtx);
 
             const data = deployData({ FORMAT: 0 });
             await handler.parse(['0', VALID_CODE_B64, '100000', 'initparam'], data, null);
-            assert.ok(vm.execute.calledOnce);
-            assert.strictEqual(vm.execute.firstCall.args[0].gasCeiling, 1000000,
-                'constructor VM run must carry the explicit 1,000,000 root gas ceiling');
+            assert.ok(vm.execute.calledTwice);
+            assert.strictEqual(vm.execute.lastCall.args[0].gasCeiling, 100000);
+        });
+    });
+
+    describe('the price of the source (VM_ALLOCATION_METER)', function () {
+        // The gas recorded for a deploy whose manifest read reports the given price.
+        async function recordedGas(sourceGas, hasInitialize, gasUsed) {
+            const vm = vmWithManifest(hasInitialize, { success: true, gasUsed, stateChanges: [], stateDeletes: [], emittedActions: [] });
+            if(sourceGas !== undefined)
+                vm.readManifest.resolves({ success: true, manifest: manifest(hasInitialize), error: null, sourceGas });
+            actionsCtx.vm = vm;
+            const data = deployData({ FORMAT: 0 });
+            await new Deploy(actionsCtx).parse(['0', VALID_CODE_B64, '100000', ''], data, null);
+            assert.strictEqual(data['STATUS'], 'valid');
+            return indexer.indexerDb.createContractExecution.lastCall.args[0].GAS_USED;
+        }
+
+        it('is billed to a deploy without a constructor', async function () {
+            assert.strictEqual(await recordedGas(272, false, 0) - await recordedGas(undefined, false, 0), 272);
+        });
+
+        it('is debited with the deploy fee, and never past the GAS the source holds', async function () {
+            const util = indexer.util;
+            indexer.config['GAS_PRICE'] = '0.00001';
+            async function debited(sourceGas, held) {
+                indexer.indexerDb.getAddressBalances.callsFake(async () => ({ 1: held }));
+                const ledger = sinon.stub(util, 'processTransactionLedgerChanges').resolves();
+                try { await recordedGas(sourceGas, false, 0); return util.bcstr(ledger.lastCall.args[3][0][1]); } finally { ledger.restore(); }
+            }
+            const base = await debited(undefined, '1000');
+            assert.strictEqual(util.bcstr(util.bcsub(await debited(50000, '1000'), base, 8)), '0.5');
+            const short = util.bcstr(util.bcadd(base, '0.2', 8));
+            assert.strictEqual(await debited(50000, short), short);
+        });
+
+        it('is billed once where a constructor runs, by its run', async function () {
+            assert.strictEqual(await recordedGas(272, true, 900), await recordedGas(undefined, true, 900));
         });
     });
 });
@@ -130,9 +165,9 @@ describe('Deploy (DEPLOY) @regression @tier2', function () {
 
             const data = deployData({ FORMAT: 0 });
             await handler.parse(['0', VALID_CODE_B64, '100000'], data, null);   // no CONSTRUCTOR_PARAMS field
-            assert.ok(vm.execute.calledOnce, 'constructor should run when the contract exports initialize');
-            assert.strictEqual(vm.execute.firstCall.args[0].method, 'initialize');
-            assert.deepStrictEqual(vm.execute.firstCall.args[0].params, [], 'empty CONSTRUCTOR_PARAMS => zero args, not [""]');
+            assert.ok(vm.execute.calledTwice, 'load admission and constructor should run');
+            assert.strictEqual(vm.execute.lastCall.args[0].method, 'initialize');
+            assert.deepStrictEqual(vm.execute.lastCall.args[0].params, [], 'empty CONSTRUCTOR_PARAMS => zero args, not [""]');
             assert.strictEqual(data['STATUS'], 'valid');
         });
 
@@ -146,7 +181,7 @@ describe('Deploy (DEPLOY) @regression @tier2', function () {
 
             const data = deployData({ FORMAT: 0 });
             await handler.parse(['0', VALID_CODE_B64, '100000'], data, null);
-            assert.ok(vm.execute.calledOnce);
+            assert.ok(vm.execute.calledTwice);
             assert.notStrictEqual(data['STATUS'], 'valid');    // no longer a silent uninitialised 'valid'
             assert.ok(indexer.indexerDb.deleteContract.calledOnce);
         });
@@ -161,7 +196,7 @@ describe('Deploy (DEPLOY) @regression @tier2', function () {
 
             const data = deployData({ FORMAT: 0 });
             await handler.parse(['0', VALID_CODE_B64, '100000'], data, null);
-            assert.ok(vm.execute.notCalled, 'below the flag-day a params-less deploy runs no constructor (legacy)');
+            assert.ok(vm.execute.calledOnce, 'below the flag-day only load admission runs');
             assert.strictEqual(data['STATUS'], 'valid');
         });
 
@@ -172,7 +207,7 @@ describe('Deploy (DEPLOY) @regression @tier2', function () {
 
             const data = deployData({ FORMAT: 0 });
             await handler.parse(['0', VALID_CODE_B64, '100000'], data, null);
-            assert.ok(vm.execute.notCalled, 'no constructor to run');
+            assert.ok(vm.execute.calledOnce, 'only load admission runs');
             assert.strictEqual(data['STATUS'], 'valid');
         });
     });
@@ -190,8 +225,8 @@ describe('Deploy (DEPLOY) @regression @tier2', function () {
 
             const data = deployData({ FORMAT: 0 });
             await handler.parse(['0', VALID_CODE_B64, '100000', 'a', 'b'], data, null);
-            assert.ok(vm.execute.calledOnce);
-            assert.deepStrictEqual(vm.execute.firstCall.args[0].params, ['a', 'b']);
+            assert.ok(vm.execute.calledTwice);
+            assert.deepStrictEqual(vm.execute.lastCall.args[0].params, ['a', 'b']);
             assert.strictEqual(data['STATUS'], 'valid');
         });
     });

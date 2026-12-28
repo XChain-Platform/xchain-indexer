@@ -33,6 +33,25 @@ describe('escrow journal writer: attribution vectors @regression', function(){
         }
     });
 
+    // VOTE and ATTEST lock and release under the payer's address, whoever the money then goes
+    // to, and their releases ride an action row of their own that carries no SOURCE to join.
+    for(const type of ['VOTE', 'ATTEST'])
+        it(type + ' locks and releases under the payer on the row, and the locked total returns to zero', async function(){
+            const db = makeDb({ escrows: [
+                esc(10, type, SO, T1, 1, '5', 100), esc(11, type, SM, T1, 1, '3', 100),
+                esc(12, type, SO, T1, 1, '-5', 101)
+            ] });
+            assert.strictEqual(await W.writeEscrowJournal(db, 100), 2);
+            assert.strictEqual(await W.writeEscrowJournal(db, 101), 1);
+            assert.deepStrictEqual(db.inserted.map(r => [r.address, r.block_index, r.locked_amount]), [
+                [SO, 100, M.canonicalAmount('5')], [SM, 100, M.canonicalAmount('3')], [SO, 101, null]
+            ]);
+            // The first journaled block replays the whole ledger to the same live set.
+            const arm = makeDb({ escrows: db.escrows });
+            assert.strictEqual(await W.writeEscrowJournal(arm, 200, { full: true }), 1);
+            assert.deepStrictEqual([arm.inserted[0].address, arm.inserted[0].locked_amount], [SM, M.canonicalAmount('3')]);
+        });
+
     // The one self-attributing family where row address and action SOURCE genuinely differ:
     // attributing to the source would drive the bounty submitter's key negative and strand a
     // permanent positive on the staker's.

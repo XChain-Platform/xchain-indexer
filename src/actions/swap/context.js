@@ -20,6 +20,8 @@
  *
  ********************************************************************/
 
+const { crossChainOffersClosed } = require('../../consensus/cross_chain/offers_closed.js');
+
 // Read the wire params under the VERSION format and start the parse state that every
 // later part reads and updates.
 async function readParams(handler, params, data, error){
@@ -80,7 +82,8 @@ async function detectSides(handler, st){
     // side still escrows locally; matching + settlement are driven by the validator
     // federation (mirror-delivered cross-chain match) rather than the local SWAP_MATCH path.
     let isCrossChain      = (format==0 && !handler.util.isNull(data['GET_COIN']) && data['GET_COIN']!=handler.config['COIN']);
-    let crossChainEnabled = isCrossChain ? await handler.actions.protocolChanges.isEnabled('CROSS_CHAIN_DEX', data['BLOCK_INDEX']) : false;
+    let crossChainEnabled = isCrossChain && !crossChainOffersClosed(handler.config, data['BLOCK_INDEX'])
+        ? await handler.actions.protocolChanges.isEnabled('CROSS_CHAIN_DEX', data['BLOCK_INDEX']) : false;
 
     // Default ownership flags to 0 when omitted; coerce to Number for downstream comparisons
     if(format==0){

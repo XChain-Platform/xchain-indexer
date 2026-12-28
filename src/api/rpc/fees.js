@@ -244,16 +244,26 @@ function oracleFeeQuoteRpc({ indexer }){
                 }
                 if(!Number.isFinite(ts) || ts <= 0)
                     return indexerNotReady('no indexed block to quote against');
-                let quote = await indexer.util.quoteOracleFee(ts, {
+                let feeDispenser = {
                     ORACLE_ADDRESS: parsed.oracleAddress,
                     GIVE_COIN:      parsed.giveCoin || indexer.config['COIN'],
                     GIVE_TICK:      parsed.giveTick,
                     FIAT_CODE:      parsed.fiatCode,
                     GET_COIN:       parsed.getCoin  || indexer.config['COIN'],
                     GIVE_ESCROW:    parsed.giveEscrow,
-                }, db);
+                };
+                let quote = await indexer.util.quoteOracleFee(ts, feeDispenser, db);
                 if(!quote.valid)
                     return { valid: false, error: quote.error };
+                let settlementGap = await indexer.util.findSettlementPriceGap({
+                    ORACLE_ADDRESS: feeDispenser.ORACLE_ADDRESS,
+                    GIVE_COIN:      feeDispenser.GIVE_COIN,
+                    GIVE_TICK:      feeDispenser.GIVE_TICK,
+                    FIAT:           feeDispenser.FIAT_CODE,
+                    GET_COIN:       feeDispenser.GET_COIN,
+                }, ts, Number(indexer.config['FIAT_DISPENSER_PRICE_WINDOW']) || 86400, db);
+                if(settlementGap)
+                    return { valid: false, error: settlementGap };
                 let native = indexer.util.bcformat(quote.expectedFee, 8);
                 let satsExact = indexer.util.bcformat(
                                     indexer.util.bcmul(quote.expectedFee, '100000000', 0), 0);

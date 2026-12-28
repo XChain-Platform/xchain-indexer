@@ -194,6 +194,7 @@ class Delegate {
             ' : tick=' + logField(data['TICK']) +
             ' : ' + logField(data['STATUS']));
 
+        await this.retirePreviousContractDelegation(data);
         await this.indexerDb.createContractDelegation(data);
 
         // Post the ledger changes against the staked TICK (delegate/settle.js)

@@ -26,10 +26,14 @@
 const { getLogger } = require('../../observability/index.js');
 const { logField } = require('../../util/log_field.js');
 const controllerBinding = require('./controller_binding.js');
+const { guardSourceOutflow, nextOwner } = require('./source_guard.js');
 
 // The final STATUS, the issues row and the address bookkeeping every ISSUE gets, valid
-// or not. Returns the status so the entry knows whether to settle.
+// or not. SOURCE's own address controller has the last word on that status, so its effects
+// never belong to an ISSUE another rule refuses. Returns the status so the entry knows
+// whether to settle.
 async function recordIssue(ctx){
+    await guardSourceOutflow.call(this, ctx);
     let { data, issue, error } = ctx;
 
     // Determine final status
@@ -70,7 +74,7 @@ async function settleValidIssue(ctx){
     [credits, debits] = await this.util.processTransactionFees(this.indexerDb, credits, debits, fees);
 
     // Support token ownership transfers
-    data['OWNER']  = (!this.util.isNull(data['TRANSFER'])) ? data['TRANSFER'] : data['SOURCE'];
+    data['OWNER']  = nextOwner.call(this, data);
 
     // A named owner is party to the ISSUE, so it joins the addresses list its History is read from
     if(data['OWNER'] !== data['SOURCE'])
@@ -90,6 +94,12 @@ async function settleValidIssue(ctx){
     if(data['MINT_SUPPLY'] && data['TRANSFER_SUPPLY']){
         debits.push([data['TICK'],  data['MINT_SUPPLY'], data['SOURCE']]);
         credits.push([data['TICK'], data['MINT_SUPPLY'], data['TRANSFER_SUPPLY']]);
+    }
+
+    // Bill SOURCE for the guard gas its own controller metered (0 when none ran)
+    if(this.util.bcgt(ctx.guardFee || 0, 0)){
+        this.util.billGuardGas(debits, this.config['GAS'], ctx.guardFee, data['SOURCE'], data);
+        this.util.addAddressTicker(data['SOURCE'], this.config['GAS']);
     }
 
     // Process any transaction ledger changes (credits / debits)

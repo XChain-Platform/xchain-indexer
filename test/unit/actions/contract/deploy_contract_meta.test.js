@@ -51,6 +51,12 @@ describe('DEPLOY meta verdicts (CONTRACT_META_REQUIRED) @regression @tier1', fun
             assert.strictEqual(status, V.READ_FAILED);
         });
 
+        it('row 1: an activated oversized manifest report is (manifest read failed)', async function () {
+            const read = { success: false, manifest: null, error: 'return payload too large', returnOversize: true };
+            const { status } = await deployWith(read);
+            assert.strictEqual(status, V.READ_FAILED);
+        });
+
         it('row 2: no meta export is (meta required)', async function () {
             const { status } = await deployWith(readOf(undefined));
             assert.strictEqual(status, V.REQUIRED);

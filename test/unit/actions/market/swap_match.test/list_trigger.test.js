@@ -124,7 +124,7 @@ describe('Swap_Match LIST trigger @regression @tier2', function () {
         );
         sinon.assert.calledOnceWithExactly(indexer.indexerDb.findSwapMatches, {
             ...restingSwap, BLOCK_INDEX: trigger.BLOCK_INDEX, BLOCK_TIME: trigger.BLOCK_TIME,
-        });
+        }, 0, 128);
         assert.notStrictEqual(indexer.indexerDb.findSwapMatches.firstCall.args[0], trigger);
         assertListBlockContext();
         sinon.assert.calledOnce(indexer.indexerDb.createSwapMatch);
@@ -155,7 +155,7 @@ describe('Swap_Match LIST trigger @regression @tier2', function () {
 
         sinon.assert.calledOnceWithExactly(indexer.indexerDb.findSwapMatches, {
             ...restingSwap, BLOCK_INDEX: trigger.BLOCK_INDEX, BLOCK_TIME: trigger.BLOCK_TIME,
-        });
+        }, 0, 128);
         sinon.assert.calledOnce(indexer.indexerDb.createSwapMatch);
         assert.strictEqual(indexer.indexerDb.createSwapMatch.firstCall.args[2], counterparty);
     });

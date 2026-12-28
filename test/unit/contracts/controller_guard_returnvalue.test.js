@@ -97,11 +97,51 @@ describe('runControllerGuard: guard returnValue parsing (royalty payoutLegs) @re
         assert.strictEqual(res.payoutLegs, null);
     });
 
+    it('denies an activated oversized guard return before committing effects', async function () {
+        const oversized = Object.assign(vmOk(null), { returnOversize: true });
+        const handler = buildHandler(oversized);
+        const res = await handler.runControllerGuard(opts());
+        assert.strictEqual(res.allow, false);
+        assert.strictEqual(res.reason, 'controller (return payload too large)');
+        assert.strictEqual(handler.indexerDb.createContractState.called, false);
+        assert.strictEqual(handler.indexerDb.createContractEmission.called, false);
+        assert.strictEqual(handler.indexerDb.createContractExecution.called, false);
+    });
+
     it('denies (fail-closed) on a malformed payout leg', async function () {
         const handler = buildHandler(vmOk(JSON.stringify({ payoutLegs: [{ to: 'not-an-address', bps: 250 }] })));
         const res = await handler.runControllerGuard(opts());
         assert.strictEqual(res.allow, false, 'a bad leg denies the action');
         assert.ok(/payout leg/.test(res.reason || ''), 'reason names the bad leg');
+    });
+
+    it('reads bps by the leading digits of its text form', async function () {
+        const read = [['250', 250], [250.5, 250], [2.5, 2], ['1e5', 1]];
+        for(const [bps, expected] of read){
+            for(const to of [ADDR, [ADDR]]){
+                const handler = buildHandler(vmOk(JSON.stringify({ payoutLegs: [{ to, bps }] })));
+                const res = await handler.runControllerGuard(opts());
+                assert.deepStrictEqual([res.allow, res.payoutLegs], [true, [{ to: ADDR, bps: expected }]], JSON.stringify(bps));
+            }
+        }
+    });
+
+    it('denies unreadable payout fields without throwing', async function () {
+        const noText = { toString: 1, valueOf: 1 };
+        const wrong = [
+            null,
+            { to: ADDR, bps: 'many' },
+            { to: ADDR, bps: -1 },
+            { to: ADDR, bps: noText },
+            { to: noText, bps: 250 },
+            { to: { value: ADDR }, bps: 250 },
+        ];
+        for(const leg of wrong){
+            const handler = buildHandler(vmOk(JSON.stringify({ payoutLegs: [leg] })));
+            const res = await handler.runControllerGuard(opts());
+            assert.strictEqual(res.allow, false, JSON.stringify(leg));
+            assert.strictEqual(res.reason, 'controller (bad payout leg)', JSON.stringify(leg));
+        }
     });
 
     it('denies when the total take exceeds CONTROLLER_MAX_TAKE_BPS', async function () {

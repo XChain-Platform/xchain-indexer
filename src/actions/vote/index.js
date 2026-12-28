@@ -102,6 +102,7 @@ class Vote {
         error = await validate.validateCreateSource.call(this, data, error);
         error = validate.validateCreatePollRules.call(this, data, error);
         error = validate.validateCreateThresholds.call(this, data, error);
+        error = validate.validateCreateDecideHorizon.call(this, data, error);
 
         let depositCheck = await validate.validateCreateDeposit.call(this, data, error);
         error = depositCheck.error;
@@ -126,7 +127,22 @@ class Vote {
         // The same rule for every other column the poll row and its finalize write, in the same position.
         error = columnFit.validateCreateStorable.call(this, data, error);
 
-        await settle.settleCreatePoll.call(this, data, error, depositCheck.deposit);
+        // The deposit and callback escrow leave the creator's balance; a poll holding neither
+        // gives up nothing and is not asked about.
+        let guardFee = 0;
+        let held = error ? 0 : this.util.bcadd(depositCheck.deposit, data['GAS_ESCROW'], 8);
+        if(!error && this.util.bcgt(held, 0)){
+            let address = await this.util.maybeRunFullControlAddressGuard(this.actions, this.indexerDb, {
+                actionType: 'VOTE', actionClass: 'stake', tick: this.config['GAS'],
+                from: data['SOURCE'], to: '', amount: held, data: data, gasSpend: held
+            });
+            if(address.error)
+                error = 'invalid: ' + address.error;
+            else
+                guardFee = address.guardFee;
+        }
+
+        await settle.settleCreatePoll.call(this, data, error, depositCheck.deposit, guardFee);
     }
 
     // VOTE v1 - cast ballot
@@ -227,8 +243,10 @@ class Vote {
     // callback EXECUTE injected exactly as the immediate path would have at
     // finalize (same EMITTER = the v2's action_index, same savepoint isolation).
     // Fires exactly once: the due query matches only callback_due_block = block,
-    // mirroring the immediate path's fire-once-at-v2 semantics. A deterministic
-    // callback failure is final on both paths; only a reorg re-fires, since rolling
+    // mirroring the immediate path's fire-once-at-v2 semantics. At the work-limit
+    // activation the callback is instead stamped with the fixed suppressed marker.
+    // A deterministic callback failure is final on both paths; only a reorg re-fires,
+    // since rolling
     // back the due block deletes the EXECUTE generically and rollback.js re-NULLs
     // callback_execute_action_index, so replaying the due block re-fires
     // deterministically.
@@ -251,6 +269,8 @@ class Vote {
                 ACTION_INDEX: poll.finalized_action_index,
                 IS_SYNTHETIC: true
             };
+            if(await bindingCallback.completeSuppressedCallback.call(this, poll, data))
+                continue;
             let cbIndex = await this.injectCallbackExecute(poll, data, result);
             if(cbIndex) await this.indexerDb.setPollCallbackIndex(poll.action_index, cbIndex);
         }
@@ -305,7 +325,7 @@ class Vote {
             if(this.util.isNull(data['TICK']))
                 error = 'invalid: TICK (missing)';
             else {
-                let tokenInfo = await this.indexerDb.getTokenInfo(data['TICK'], block_index, action_index);
+                let tokenInfo = await this.indexerDb.getTokenInfo(data['TICK'], block_index, action_index, { supply: false });
                 let requireExistingTick = gateRegistry.activeAt(VOTE_V3_TICK_EXISTENCE_KEY,
                     this.config['NETWORK'], this.config['COIN'], block_index, null);
                 if(requireExistingTick ? !tokenInfo : this.util.isNull(tokenInfo))

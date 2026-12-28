@@ -101,7 +101,7 @@ class Airdrop {
         // Load gas token info once before the loop: a controller-bound TICK's guard bills SOURCE
         // metered gas in GAS, reserved against `balances` so a denied/cheap guard can't drive GAS negative.
         let gasTick = this.config['GAS'];
-        let gasInfo = await this.indexerDb.getTokenInfo(gasTick, data['BLOCK_INDEX'], data['ACTION_INDEX']);
+        let gasInfo = await this.indexerDb.getTokenInfo(gasTick, data['BLOCK_INDEX'], data['ACTION_INDEX'], { supply: false });
 
         // Create the fees object
         let fees = await this.util.createFeesObject(this.indexerDb, data, preferences);

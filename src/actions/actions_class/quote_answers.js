@@ -26,11 +26,11 @@
 const { EMPTY_PART_ERROR } = require('../file_multipart_validate.js');
 
 // A FILE part's bytes ride in the transaction payload, which the synthetic dry-run
-// transaction never carries and no quote RPC accepts. Its only possible refusal for want of
-// them is the empty-part status, the last check the handler runs, so every earlier check
-// (source, hash, index) has already passed when it appears. That status says the dry-run
-// could not see the bytes, not that the chain would refuse the part, so the surfaces answer
-// it as unjudged instead of relaying a refusal no caller can act on.
+// transaction never carries and no quote RPC accepts. Empty-part is the last check in
+// validateMultipartFields, so every earlier source, hash and index check passed. For a
+// top-level FILE no later batch rule can refuse the part, so that status says only that the
+// dry-run could not see the bytes. A FILE inside BATCH is different: recordSubVerdict resolves
+// the later checkMultipartBatch result before exposing the row.
 const PAYLOAD_UNJUDGED_NOTE = 'FILE part bytes are not sent to a dry-run, so the payload is not judged: ' +
     'every other check passed.';
 
@@ -44,10 +44,9 @@ function payloadUnjudgedFields(action, status){
     return { valid: null, status: null, error: null, payloadUnjudged: true, note: PAYLOAD_UNJUDGED_NOTE };
 }
 
-// Normalize exactly as processTransaction will before dispatch: trim then uppercase,
-// then resolve ACTION aliases. Otherwise a whitespace-padded or aliased name would
-// classify differently here than at dispatch, letting a caller skip the denylist and
-// still reach the real VM-compute pre-flight.
+// Normalize for classification and routing: trim then uppercase, then resolve ACTION
+// aliases. Wire admission is exact, so quote surfaces separately refuse spellings the
+// decoder would never dispatch.
 function normalizeQuoteRequest(aliases, action, params){
     action = String(action || '').trim().toUpperCase();
     for(var alias in aliases){
@@ -59,12 +58,34 @@ function normalizeQuoteRequest(aliases, action, params){
     return { action, params };
 }
 
-// The caller's literal wire for a BATCH request, or null for any other action. The batch
-// handler splits the RAW TX_DATA and strips its `BATCH|<version>|` prefix byte for byte, so a
-// normalized rebuild could parse where the chain does not; every other handler reads the
-// params dispatch has already trimmed, uppercased and de-aliased.
-function batchRequestWire(action, rawAction, rawParams){
-    if(action !== 'BATCH') return null;
+// Return the canonical spelling when the decoder would reject the raw action name.
+function nonCanonicalActionSpelling(aliases, rawAction, normalizedAction){
+    let raw = String(rawAction == null ? '' : rawAction);
+    if(raw === normalizedAction || (aliases && aliases[raw] === normalizedAction)) return null;
+    return normalizedAction;
+}
+
+function nonCanonicalActionAnswer(base, aliases, rawAction, normalizedAction){
+    if(!QUOTE_ACTION_NAME.test(normalizedAction)) return null;
+    let canonical = nonCanonicalActionSpelling(aliases, rawAction, normalizedAction);
+    if(canonical === null) return null;
+    return Object.assign(base, {
+        valid: false,
+        nonCanonicalAction: true,
+        canonicalAction: canonical,
+        error: "action must be encoded exactly as '" + canonical +
+            "' (or an exact alias); a transaction whose action is spelled '" +
+            String(rawAction == null ? '' : rawAction) + "' is not admitted on chain and would not run"
+    });
+}
+
+// Handlers that inspect raw TX_DATA must see the caller's literal wire in a dry-run. BATCH
+// strips its prefix byte for byte, while DISPENSER compares the literal VERSION token with
+// the parsed format. Every other handler reads the normalized dispatch params.
+const RAW_WIRE_ACTIONS = new Set(['BATCH', 'DISPENSER']);
+
+function rawRequestWire(action, rawAction, rawParams){
+    if(!RAW_WIRE_ACTIONS.has(action)) return null;
     let tail = Array.isArray(rawParams) ? rawParams.map(v => v == null ? '' : String(v)).join('|')
                                         : String(rawParams == null ? '' : rawParams);
     return String(rawAction == null ? '' : rawAction) + '|' + tail;
@@ -366,7 +387,10 @@ function preflightResult(actions, base, run, resolvedMode, feeTick){
 
 module.exports = {
     normalizeQuoteRequest,
-    batchRequestWire,
+    nonCanonicalActionSpelling,
+    nonCanonicalActionAnswer,
+    RAW_WIRE_ACTIONS,
+    rawRequestWire,
     QUOTE_ACTION_NAME,
     malformedActionAnswer,
     feeQuoteBase,
