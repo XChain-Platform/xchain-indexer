@@ -57,6 +57,8 @@ function makeCtx({ dryRun } = {}){
                                    subCommands: null, oracleFeesOwed: null,
                                    nativeFeeOwed: null, coinPaymentsOwed: null }, dryRun || {});
         },
+        // The issuing chain already holds XCHAIN, so these are VM admission checks.
+        gasTokenPresent: async () => true,
         nativeFeeMandatory: Actions.prototype.nativeFeeMandatory,
         batchProbeForbiddenSubAction: Actions.prototype.batchProbeForbiddenSubAction,
         computePreflight: Actions.prototype.computePreflight,

@@ -151,8 +151,8 @@ describe('token-SEND dispense affordability compare gate @regression @tier1', fu
             await legacy.findDispenserSends(7, 155000);
             const legacyQ = sendsQuery(legacy);
             sinon.restore();
-            const armed = dbFor('regtest');
-            await armed.findDispenserSends(7, 0);
+            const armed = dbFor('testnet');
+            await armed.findDispenserSends(7, 155001);
             const armedQ = sendsQuery(armed);
             // Everything except the one predicate must be identical; if the two
             // differ anywhere else, this splice has widened past its blast radius.

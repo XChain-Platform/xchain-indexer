@@ -23,6 +23,7 @@
  ********************************************************************/
 
 const gateRegistry = require('../../consensus/gate_registry.js');
+const xchainFeeLane = require('../../consensus/xchain_fee_lane.js');
 
 const DEPLOY_FAILED_RUN_FEE_GATE =
     'deploy_failed_run_fee_activation.DEPLOY_FAILED_RUN_FEE_ACTIVATION';
@@ -144,11 +145,11 @@ async function writeLedger(deploy, run){
     // pays its settled fee, capped at held GAS. Pre-VM rejections stay free because a
     // debit for GAS the source never had would desynchronize the supply projections.
     if((!run.error || run.landedPending) && run.tokenInfo && run.feePaymentMode === 2)
-        debits.push([gas, run.fee, data['SOURCE']]);
+        debits.push(xchainFeeLane.destroyedFee([gas, run.fee, data['SOURCE']]));
     else {
         let cappedFee = await failedRunFee(deploy, run);
         if(cappedFee !== null && deploy.util.bcgt(cappedFee, 0))
-            debits.push([gas, cappedFee, data['SOURCE']]);
+            debits.push(xchainFeeLane.destroyedFee([gas, cappedFee, data['SOURCE']]));
     }
 
     // Dry-run disclosure only: the GAS this action debits its source, carried pending debits

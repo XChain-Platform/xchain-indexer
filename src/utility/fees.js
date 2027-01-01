@@ -22,6 +22,7 @@
 'use strict';
 
 const config = require('../config.js');
+const xchainFeeLane = require('../consensus/xchain_fee_lane.js');
 
 // Installed onto Utility.prototype by ../utility.js, non-enumerable; each method runs with
 // `this` bound to the Utility instance, exactly as the class method it was.
@@ -40,6 +41,7 @@ module.exports = {
     async createFeesObject(db, data, preferences){
         let tick    = this.config['GAS'];
         let tick_id = await db.getTickerId(tick);
+        await xchainFeeLane.readFeeToken(this.config, db, data, tick_id);
         let fees = {
             ACTION_INDEX : data['ACTION_INDEX'],
             SOURCE       : data['SOURCE'],
@@ -96,18 +98,9 @@ module.exports = {
 
     // Is the controller-guard gas ceiling reserved against SOURCE's GAS balance on THIS chain?
     //
-    // Reserving an XCHAIN balance is a BTC-only rule today, but nothing states it: off BTC the
-    // reservation is skipped only because getTokenInfo('XCHAIN') returns null there, so the
-    // caller passes gasInfo = null and the comparison below never runs. The XCHAIN bridge
-    // creates a real XCHAIN row on LTC and DOGE the first time a transfer settles there, and
-    // from that block gasInfo is non-null: a controller-guarded ORDER, SEND or DISPENSER from
-    // a source holding no XCHAIN would flip from valid to 'invalid: insufficient funds (guard
-    // gas)' at the block the row appears, with no flag day naming the change. Key the rule on
-    // the coin instead of on the row's existence, so the row can be created without moving one
-    // verdict: the reservation is BTC-only until the XCHAIN_FEE_MODE_ALL_CHAINS flag
-    // day widens XCHAIN-balance fees to every chain, and this predicate is the one line that
-    // widens with it. Off BTC this is byte-identical to the behaviour before the bridge, so no
-    // replayed verdict moves on any chain and no pre-activation hash moves.
+    // Only BTC reserves it, at every height and however the protocol fee is paid. The other chains
+    // charge what the source holds (clampGuardFeeToBalance) and refuse nothing. Keyed on the coin,
+    // never on the XCHAIN row, so the bridge creating that row off BTC moves no verdict.
     // COIN resolution mirrors detectFeePaymentMode: the process config first, the action's own
     // stamped COIN as the fallback.
     isGuardGasReserved(data){
@@ -189,16 +182,14 @@ module.exports = {
     },
 
     // Detect fee payment mode from the transaction
-    // Returns: 'native' if fee output present, 'xchain' if absent on BTC, 'rejected' if absent on LTC/DOGE
+    // Returns: 'native' if a fee output is present. Without one, from XCHAIN_FEE_MODE_ALL_CHAINS:
+    // 'xchain' where XCHAIN exists and 'rejected' where it does not, on every chain alike. Below
+    // that height: 'xchain' on BTC, 'rejected' elsewhere.
     detectFeePaymentMode(data, decoderDb, txOutputs){
         // Emitted/synthesized actions (IS_EMISSION: VM emissions, XEXEC, ATTEST
         // responses) have no transaction of their own, so they can never carry a
         // native fee output. Their economic fee is paid from the emitting
-        // contract's XCHAIN balance on EVERY chain (including LTC/DOGE, where a
-        // top-level action with no fee output is rejected. Without this, a
-        // contract-emitted ISSUE (or any emitted economic-fee action) is
-        // unconditionally rejected on LTC/DOGE ('native coin output required'),
-        // which BTC masks via its own xchain fallback below.
+        // contract's XCHAIN balance on EVERY chain, at every height.
         if(data && data['IS_EMISSION']) return 'xchain';
 
         let feeDestination = this.config['ADDRESS'] ? this.config['ADDRESS']['FEE_DESTINATION'] : null;
@@ -222,14 +213,13 @@ module.exports = {
             return 'native'; // Fee output found: native coin payment
         }
 
-        // No fee output; implicit detection
-        let coin = this.config['COIN'] || data['COIN'];
-        if(coin === 'BTC'){
-            return 'xchain'; // BTC allows XCHAIN balance deduction as fallback
-        }
+        // No fee output: one rule for every chain from the activation height
+        if(xchainFeeLane.active(this.config, data))
+            return xchainFeeLane.payable(this.config, data) ? 'xchain' : 'rejected';
 
-        // LTC/DOGE: native coin is the only option; missing fee output = rejected
-        return 'rejected';
+        // Below it only BTC falls back to the XCHAIN balance
+        let coin = this.config['COIN'] || data['COIN'];
+        return coin === 'BTC' ? 'xchain' : 'rejected';
     },
 
     // Calculate expiration fee (legacy per-chain rate)

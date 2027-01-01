@@ -33,6 +33,7 @@ const { consumerTargetHeight } = require('../../consensus/gates/mirror_admission
 const { WATERMARK_STALL_CHECK_MS, watermarkStallVerdict, sanitizeHeights,
         heightsAdvanced } = require('./watermark_config.js');
 const { MIRRORED_TABLES } = require('./mirror_tables.js');
+const { noteHeightWait, clearHeightWait, reportHeightWaits } = require('./liveness/height_waits.js');
 
 module.exports = {
 
@@ -261,6 +262,7 @@ module.exports = {
         const chain = this.admissionChain();
         if (chain === null || this.publishedHeight(table, chain) === null) return false;
         delete this._heightShortfalls[table + '|' + chain];
+        clearHeightWait(this, table + '|' + chain);
         return true;
     },
 
@@ -280,9 +282,11 @@ module.exports = {
         const h = this.publishedHeight(table, chain);
         if (h === null || h < target) {
             if (!(this._heightShortfalls[key] >= target)) this._heightShortfalls[key] = target;
+            noteHeightWait(this, key);
             return false;
         }
         delete this._heightShortfalls[key];
+        clearHeightWait(this, key);
         return true;
     },
 
@@ -292,7 +296,10 @@ module.exports = {
         for (const key of Object.keys(this._heightShortfalls)) {
             const split = key.lastIndexOf('|');
             const h = this.publishedHeight(key.slice(0, split), key.slice(split + 1));
-            if (h !== null && h >= this._heightShortfalls[key]) delete this._heightShortfalls[key];
+            if (h !== null && h >= this._heightShortfalls[key]) {
+                delete this._heightShortfalls[key];
+                clearHeightWait(this, key);
+            }
         }
     },
 
@@ -319,6 +326,7 @@ module.exports = {
     checkWatermarkStall(now) {
         if (now === undefined) now = Date.now();
         if (!this.enabled || !this.running) return 'ok';
+        reportHeightWaits(this, now);
         if (this._watermarkStallPauseReasons.size > 0 && !this._bootstrapping) return 'paused';
 
         const verdict = watermarkStallVerdict({

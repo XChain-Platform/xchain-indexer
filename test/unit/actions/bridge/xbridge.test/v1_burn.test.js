@@ -18,6 +18,7 @@ process.env.INDEXER_NETWORK = 'regtest';
 
 const assert = require('assert');
 
+const { NEVER, withXchainFeeHeight } = require('../../../../helpers/xchain_fee_height.js');
 const { createTokenInfo } = require('../../../../fixtures/mocks');
 const { SOURCE, DEST, XCHAIN_TICK_ID, makeHandler, makeData, ledger } = require('./helpers/xbridge_context.js');
 
@@ -62,12 +63,26 @@ describe('XBRIDGE action handler @regression @tier3', function(){
             assert.strictEqual(data['STATUS'], 'invalid: TICK (unknown)');
         });
 
-        it('refuses off BTC when the protocol fee has no native coin output', async function(){
-            // detectFeePaymentMode rejects a missing fee output off BTC rather than falling
-            // back to an XCHAIN debit, which is what the XBRIDGE_BASE floor is sized for.
-            let { handler } = setup();
+        it('takes the protocol fee from the XCHAIN balance when there is no native coin output', async function(){
+            let { handler, indexerDb } = setup();
             let data = makeData(1, 'DOGE');
             await handler.parse(['1', DEST, '2', ''], data, null);
+            assert.strictEqual(data['STATUS'], 'valid');
+            assert.deepStrictEqual(ledger(indexerDb, 'debit'), [['XCHAIN', '2.05', SOURCE]]);
+        });
+
+        it('refuses to burn the whole balance, since the fee comes first', async function(){
+            let { handler, indexerDb } = setup({ balances: { [XCHAIN_TICK_ID]: '2' } });
+            let data = makeData(1, 'DOGE');
+            await handler.parse(['1', DEST, '2', ''], data, null);
+            assert.strictEqual(data['STATUS'], 'invalid: insufficient funds (FEE)');
+            assert.deepStrictEqual(ledger(indexerDb, 'debit'), []);
+        });
+
+        it('below the fee height refuses off BTC when the fee has no native coin output', async function(){
+            let { handler } = setup();
+            let data = makeData(1, 'DOGE');
+            await withXchainFeeHeight(NEVER, () => handler.parse(['1', DEST, '2', ''], data, null));
             assert.strictEqual(data['STATUS'], 'invalid: insufficient fee (native coin output required)');
         });
     });

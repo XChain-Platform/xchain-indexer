@@ -28,6 +28,14 @@ const path = require('path');
 const { SRC, modulePathFor } = require('../../../helpers/gate_modules.js');
 const ProtocolChanges = require(path.join(SRC, 'protocol_changes.js'));
 
+// Exercise the joined fee, name and dispenser rules even when no predicate module exists.
+const JOINED_GATES = [
+    'xchain_fee_mode_all_chains_activation.XCHAIN_FEE_MODE_ALL_CHAINS_ACTIVATION',
+    'xchain_name_reserved_activation.XCHAIN_NAME_RESERVED_ACTIVATION',
+    'contract_coin_fee_activation.CONTRACT_COIN_FEE_ACTIVATION',
+    'dispenser_send_legs_activation.DISPENSER_SEND_LEGS_ACTIVATION',
+];
+
 // [row key, the module's predicate, its argument order]. A token names what
 // each positional argument receives: the clock (height or time by the row's
 // unit), the network, or the coin. The rows whose predicate W4 (25) and W5
@@ -36,6 +44,7 @@ const ProtocolChanges = require(path.join(SRC, 'protocol_changes.js'));
 // them as REPLACED instead. The 13 W5 rows compared EQUAL here at the W4 tip
 // (c5f9ba85) before their modules went.
 const TABLE = [
+    ['contract_coin_fee_activation.CONTRACT_COIN_FEE_ACTIVATION', 'active', ['config', 'data']],
     ['amount_representability_activation.AMOUNT_REPRESENTABILITY_ACTIVATION', 'isAmountRepresentabilityActive', ['time', 'network', 'coin']],
     ['anchor_reward_activation.ANCHOR_ATTEST_BARRIER_ACTIVATION', 'isAnchorAttestBarrierHorizonActive', ['network', 'height']],
     ['anchor_reward_activation.ANCHOR_REWARD_ACTIVATION', 'isAnchorRewardActive', ['height', 'network']],
@@ -97,7 +106,11 @@ function clocksFor(table, network, coin) {
 }
 
 function callPredicate(fn, args, clock, network, coin) {
-    return fn(...args.map((a) => (a === 'network' ? network : a === 'coin' ? coin : clock)));
+    return fn(...args.map((arg) => {
+        if(arg === 'config') return { NETWORK: network, COIN: coin };
+        if(arg === 'data') return { BLOCK_INDEX: clock };
+        return arg === 'network' ? network : arg === 'coin' ? coin : clock;
+    }));
 }
 
 function unitOf(key) { return ProtocolChanges.registry.unitOf(key); }
@@ -120,7 +133,7 @@ function compareRow([key, predicate, args]) {
     if (typeof fn !== 'function') throw new Error(stem + ' does not export ' + predicate);
     const unit = unitOf(key);
     const table = ProtocolChanges.get(key);
-    const takesCoin = args.includes('coin');
+    const takesCoin = args.includes('coin') || args.includes('config');
     let inputs = 0;
     const flat = unit === 'ruleset' ? {} : table;
     for (const network of NETWORKS) {
@@ -148,4 +161,4 @@ function compareRow([key, predicate, args]) {
 
 function compareAll() { return TABLE.map(compareRow); }
 
-module.exports = { TABLE, compareRow, compareAll, NETWORKS, COINS };
+module.exports = { TABLE, compareRow, compareAll, NETWORKS, COINS, JOINED_GATES };

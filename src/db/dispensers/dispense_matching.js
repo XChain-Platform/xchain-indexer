@@ -27,6 +27,25 @@ const gateRegistry = require('../../consensus/gate_registry');
 const dispenserSendCompare = require('./dispenser_send_amount_compare_gate');
 const { fitsUtf8mb3 } = require('../utf8mb3.js');
 
+const SEND_LEGS_KEY = 'dispenser_send_legs_activation.DISPENSER_SEND_LEGS_ACTIVATION';
+
+// One row per SEND leg in wire order; several dispensers behind one address
+// still make a single row.
+const ONE_ROW_PER_LEG = `GROUP BY s1.action_index, s1.leg_ordinal, a2.address, a3.address, c1.coin, t2.tick, s1.amount
+                        ORDER BY s1.leg_ordinal ASC, a3.address ASC, t2.tick ASC, s1.amount ASC, c1.coin ASC`;
+
+// Below the activation: one row per action. Keep this statement unchanged,
+// so past blocks replay as they were.
+const ONE_ROW_PER_ACTION = 'GROUP BY s1.action_index';
+
+// A caller without a block height stays on the rule below the activation.
+function sendLegGrouping(config, block_index){
+    let height = parseInt(block_index);
+    return Number.isFinite(height) &&
+        gateRegistry.activeAt(SEND_LEGS_KEY, config['NETWORK'], config['COIN'], height, null)
+        ? ONE_ROW_PER_LEG : ONE_ROW_PER_ACTION;
+}
+
 // The findMatchingDispensers query: valid dispensers for a coin at an address whose
 // latest status is open or cancelling. `latestStatusCorrelate` is the column the
 // latest-status subquery correlates on and `where` the tick predicate, both chosen by
@@ -111,7 +130,7 @@ module.exports = {
                             s1.tick_id=d1.get_tick_id AND
                             ` + amountCompare + ` AND
                             s1.action_index=?
-                        GROUP BY s1.action_index`;
+                        ` + sendLegGrouping(this.config, block_index);
         let args = [action_index];
         let results = await this.doQuery(query, args);
         if(results.length > 0)

@@ -77,6 +77,7 @@
 //   ./fees.js               balances, preferences, fee object; issuance fee and payment
 //   ./tick_rules.js         TICK shape, parent, characters, length, reserved, GAS tick
 //   ./issuance_limits.js    tick-namespace floor and reserved roots; top-level budget
+//   ./tick_xchain_name.js   new names containing XCHAIN
 //   ./token_state.js        token row merge, field formats, owner, escrow, lock-once
 //   ./supply_rules.js       MAX_SUPPLY, DECIMALS, TRANSFER fields, MINT_SUPPLY caps
 //   ./edit_rules.js         locked edits, CALLBACK fields, lists, mint window, MEMO
@@ -88,6 +89,7 @@ const fees              = require('./fees.js');
 const tickRules         = require('./tick_rules.js');
 const issuanceLimits    = require('./issuance_limits.js');
 const tickCoinPrefix    = require('./tick_coin_prefix.js');
+const tickXchainName    = require('./tick_xchain_name.js');
 const tokenState        = require('./token_state.js');
 const supplyRules       = require('./supply_rules.js');
 const editRules         = require('./edit_rules.js');
@@ -246,6 +248,7 @@ class Issue {
         tickRules.validateGasTick.call(this, ctx);
         await issuanceLimits.validateTickNamespace.call(this, ctx);
         await tickCoinPrefix.validateTickCoinPrefix.call(this, ctx);
+        await tickXchainName.validateXchainName.call(this, ctx);
         await issuanceLimits.countTopLevelIssuance.call(this, ctx);
 
         // The existing token row, then the FORMAT and General validations against it

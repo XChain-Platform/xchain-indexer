@@ -238,6 +238,22 @@ describe('JSON-RPC input boundaries @regression @tier1', function () {
         assert.deepStrictEqual(calls, []);
     });
 
+    it('takes the outputs of a pre-flight in one shape only', async function(){
+        const { calls, rpc } = quoteRpc();
+        const ok = { address: 'a', value: '1' };
+        for(const feeOutputs of [{}, 'x', 7, Array(101).fill(ok), [null], ['x'], [[ok]], [{ address: 7, value: '1' }], [{ address: 'x'.repeat(129), value: '1' }],
+            [{ address: 'a' }], [{ address: 'a', value: -1 }], [{ address: 'a', value: '1e8' }], [{ address: 'a', value: 1e21 }], [{ address: 'a', value: '1'.repeat(33) }],
+            [{ address: 'a', value: ' 1' }], [{ address: 'a', value: null }], [{ address: 'a', value: NaN }]])
+            assert.match((await rpc.preflight({ action: 'SEND', feeOutputs })).error, /^feeOutputs must be an array/, JSON.stringify(feeOutputs));
+        assert.deepStrictEqual(calls, []);
+        await rpc.preflight({ action: 'SEND', feeOutputs: [{ address: 'a', value: 0.5, vout: 3 }, { value: '0', extra: 1 }, { address: null, value: 0 }] });
+        await rpc.preflight({ action: 'SEND', feeOutputs: [] });
+        await rpc.preflight({ action: 'SEND' });
+        await rpc.preflight({ action: 'SEND', feeOutputs: null });
+        assert.deepStrictEqual(calls.map(([, request]) => request.feeOutputs),
+            [[{ address: 'a', value: '0.5' }, { address: null, value: '0' }, { address: null, value: '0' }], [], undefined, undefined]);
+    });
+
     it('bounds quote source by UTF-8 bytes like the public proxy', async function () {
         const { calls, rpc } = quoteRpc();
         for(const method of ['feequote', 'preflight', 'feequotedryrun']){

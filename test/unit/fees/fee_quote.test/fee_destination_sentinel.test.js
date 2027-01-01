@@ -82,7 +82,9 @@ describe('fee destination sentinel : the fee views @regression @tier1', function
     function viewCtx(destination){
         const util = new Utility();
         const calls = { priced: 0 };
-        const db = { getLatestBlockIndex: async () => 100, getBlockTime: async () => 1000 };
+        // The destination check runs on an issuing chain that holds its fee token.
+        const db = { getLatestBlockIndex: async () => 100, getBlockTime: async () => 1000,
+            getTokenInfo: async () => ({ TICK_ID: 1 }) };
         db.apiView = () => db;
         const ctx = {
             util,

@@ -231,9 +231,10 @@ function dryRunVerdictQuote(actions, base, run, action){
 //   - `feeMode: 'native'`  injects the probe output (fee settles from a coin output).
 //   - `feeMode: 'xchain'`  injects nothing, so detectFeePaymentMode picks the XCHAIN
 //                          balance debit and the handler checks the payer's balance.
-//   - default: 'native' on a mandatory-native chain (LTC/DOGE, where no other mode
-//     exists), 'xchain' everywhere else - which is the mode a BTC wallet composes by
-//     default. A configured-but-unusable FEE_DESTINATION falls back to 'xchain'.
+//   - default: 'native' off BTC (nativeFeeMandatory), 'xchain' on BTC, the mode a BTC wallet
+//     composes by default. Shortly before the all-chains XCHAIN fee height and from it,
+//     preflight_fee_lane.js answers silence off BTC instead of this default.
+//     A configured-but-unusable FEE_DESTINATION falls back to 'xchain'.
 // The mode is part of the memo key, so the two answers can never be served for each other.
 // Native-fee OUTPUT SIZING is still out of scope here: this surface prices
 // nothing, and the SDK Tier-1 keeps native-fee-output aspects `unverified` regardless.

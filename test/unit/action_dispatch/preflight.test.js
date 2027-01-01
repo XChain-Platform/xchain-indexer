@@ -20,6 +20,21 @@ process.env.INDEXER_NETWORK = process.env.INDEXER_NETWORK || 'regtest';
 const Utility       = require('../../../src/utility.js');
 const Actions       = require('../../../src/actions/index.js');
 const PreflightMemo = require('../../../src/chain/preflight_memo.js');
+const { registry, UNARMED } = require('../../../src/consensus/gate_registry.js');
+const coinFee = require('../../../src/consensus/contract_coin_fee.js');
+
+// These classification cases precede coin-only activation; its notice has a dedicated suite.
+function preActivationHooks(){
+    let restoreFeeOverlay;
+    beforeEach(() => {
+        const prior = registry.getReadOverlay();
+        registry.setReadOverlay((key, value) => key === coinFee.GATE
+            ? { mainnet: UNARMED, testnet: UNARMED, regtest: UNARMED }
+            : (prior ? prior(key, value) : value));
+        restoreFeeOverlay = () => registry.setReadOverlay(prior || ((key, value) => value));
+    });
+    afterEach(() => restoreFeeOverlay());
+}
 
 const FEE_DEST    = 'feeDestinationAddr111111111111111';
 const PLACEHOLDER = 'XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX';
@@ -48,6 +63,7 @@ function makeCtx(util, { dryRun, blockIndex = 100 } = {}){
             return Object.assign({ blockIndex, blockTime: 1000, status: 'valid', error: null,
                                    xchainFee: '0', sourceFeeBalance: null }, dryRun || {});
         },
+        gasTokenPresent: async () => false,
         nativeFeeMandatory: Actions.prototype.nativeFeeMandatory,
         batchProbeForbiddenSubAction: Actions.prototype.batchProbeForbiddenSubAction,
         computePreflight: Actions.prototype.computePreflight
@@ -56,6 +72,7 @@ function makeCtx(util, { dryRun, blockIndex = 100 } = {}){
 }
 
 describe('public pre-flight (computePreflight) @regression @tier1', function () {
+    preActivationHooks();
 
     describe('classification', function () {
         it('quotable action returns a validity verdict', async function () {
@@ -116,6 +133,7 @@ describe('public pre-flight (computePreflight) @regression @tier1', function () 
 });
 
 describe('public pre-flight (computePreflight) @regression @tier1', function () {
+    preActivationHooks();
 
     describe('FEE_DESTINATION decoupling (the fix)', function () {
         it('reports a verdict even when no FEE_DESTINATION is configured', async function () {
@@ -147,6 +165,7 @@ describe('public pre-flight (computePreflight) @regression @tier1', function () 
 });
 
 describe('public pre-flight (computePreflight) @regression @tier1', function () {
+    preActivationHooks();
 
     describe('fee echo', function () {
         it('echoes the dry-run xchainFee, 8dp normalized, so no second round-trip is needed', async function () {
@@ -204,6 +223,7 @@ describe('public pre-flight (computePreflight) @regression @tier1', function () 
 });
 
 describe('public pre-flight (computePreflight) @regression @tier1', function () {
+    preActivationHooks();
 
     // the dry-run used to inject the probe fee output unconditionally, which put every
     // pre-flight in NATIVE settlement mode and so never debited the protocol fee against the
@@ -218,7 +238,7 @@ describe('public pre-flight (computePreflight) @regression @tier1', function () 
             assert.strictEqual(r.feeMode, 'xchain');
         });
 
-        it('a mandatory-native chain still probes (LTC/DOGE have no XCHAIN fee lane)', async function () {
+        it('a mandatory-native chain still probes while it holds no XCHAIN', async function () {
             for(const coin of ['LTC', 'DOGE']){
                 let { ctx, calls } = makeCtx(makeUtil(coin, FEE_DEST));
                 let r = await ctx.computePreflight({ action: 'ISSUE', params: '0|NEWTICK', source: 'payer' });
@@ -251,6 +271,7 @@ describe('public pre-flight (computePreflight) @regression @tier1', function () 
 });
 
 describe('public pre-flight (computePreflight) @regression @tier1', function () {
+    preActivationHooks();
 
     describe('fee settlement mode + payer balance', function () {
 
@@ -280,6 +301,7 @@ describe('public pre-flight (computePreflight) @regression @tier1', function () 
 });
 
 describe('public pre-flight (computePreflight) @regression @tier1', function () {
+    preActivationHooks();
 
     describe('fee settlement mode + payer balance', function () {
         it('reports the payer balance beside the fee, 8dp, with affordability', async function () {
@@ -339,6 +361,7 @@ describe('public pre-flight (computePreflight) @regression @tier1', function () 
 });
 
 describe('public pre-flight (computePreflight) @regression @tier1', function () {
+    preActivationHooks();
 
     describe('guardInert surfacing', function () {
         it('a controller-guard-refused verdict sets guardInert:true and valid:null', async function () {

@@ -22,6 +22,9 @@
 
 const { maxPriceAgeSecondsAt } = require('../../utility/price_age/oracle_price_age.js');
 const { isUsableFeeDestination } = require('../../config/fee_destination.js');
+const xchainFeeLane = require('../../consensus/xchain_fee_lane.js');
+const contractCoinFee = require('../../consensus/contract_coin_fee.js');
+const { feeNoticeHeight } = require('./preflight_fee_lane.js');
 const { normalizeQuoteRequest, nonCanonicalActionAnswer, rawRequestWire, isIncompleteDryRun,
         payloadUnjudgedFields } = require('./quote_answers.js');
 
@@ -49,6 +52,18 @@ function feePriceSource(actions){
         hubDb:    !!(priceDb && priceDb !== actions.indexerDb),
         database: (!mainnet && priceDb && priceDb.dbName) ? priceDb.dbName : null
     };
+}
+
+// True when a protocol fee may be paid from an XCHAIN balance at this height, by the same rule
+// detectFeePaymentMode applies to a transaction without a native fee output.
+async function xchainFeeOpen(actions, quoteDb, blockIndex){
+    let data = { BLOCK_INDEX: blockIndex, TX_OUTPUTS: [] };
+    if(xchainFeeLane.mirrors(actions.config, data) || contractCoinFee.active(actions.config, data)){
+        let token = await quoteDb.getTokenInfo(actions.config['GAS'], blockIndex, null, { supply: false });
+        if(!token && contractCoinFee.active(actions.config, data)) return false;
+        xchainFeeLane.noteFeeToken(actions.config, data, token);
+    }
+    return actions.util.detectFeePaymentMode(data, null, data['TX_OUTPUTS']) === 'xchain';
 }
 
 module.exports = {
@@ -118,6 +133,15 @@ module.exports = {
         if(run.subCommands) result.subCommands = run.subCommands;
         if(run.legs) result.legs = run.legs;
 
+        // Explain early contract price refusals without changing the handler's verdict.
+        let contractCall = action === 'EXECUTE' || action === 'DEPLOY' ||
+            (action === 'BATCH' && Array.isArray(run.subCommands) && run.subCommands.some(sub =>
+                sub.action === 'EXECUTE' && String(sub.status).includes('no current oracle price')));
+        let priceError = contractCoinFee.missingPriceError(this.config, run.blockIndex, result.error,
+            action === 'BATCH' ? 'EXECUTE share of the protocol fee' : undefined);
+        if(contractCall && priceError !== result.error && !await this.gasTokenPresent(run.blockIndex, null))
+            result.error = priceError;
+
         // Native-fee sizing for the extracted fee, merged without letting a pricing failure
         // (missing/stale oracle) overwrite the handler's validity verdict: on this raw surface
         // the handler verdict is the headline and sizing is best-effort.
@@ -181,10 +205,19 @@ module.exports = {
                 oracleRound: prices.oracleRound
               };
 
+        // Which ways to pay are open at the tip, so a client asks here instead of knowing the coin
+        let xchainFee = await xchainFeeOpen(this, quoteDb, blockIndex);
+
         return {
             coin:               coin,
             network:            this.config['NETWORK'],
             nativeFeeEnabled:   enabled,
+            xchainFeeAccepted:  xchainFee,
+            xchainFeeStartHeight: xchainFeeLane.startHeight(this.config),
+            contractCoinFeeStartHeight: contractCoinFee.startHeight(this.config),
+            // The first tip at which a pre-flight that names no way to pay is refused
+            feeModeRequiredHeight: feeNoticeHeight(this.config),
+            feeModes:           (enabled ? ['native'] : []).concat(xchainFee ? ['xchain'] : []),
             feeDestination:     enabled ? feeDestination : null,
             gasPrice:           this.config['GAS_PRICE'] || null,
             gasSchedule:        this.config['GAS_SCHEDULE'] || null,

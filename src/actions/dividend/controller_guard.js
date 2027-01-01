@@ -19,6 +19,8 @@
  *
  ********************************************************************/
 
+const xchainFeeLane = require('../../consensus/xchain_fee_lane.js');
+
 // Installed onto Dividend.prototype by index.js; each method runs with `this` bound to the
 // handler, exactly as the class method it was.
 module.exports = {
@@ -30,9 +32,10 @@ module.exports = {
     // over-debited by the guard fee (negative GAS -> sanityCheck halt). Flag-gated no-op pre-day.
     //
     // Returns { error, guardFee }; ctx.balances carries the reserved guard fee.
-    async runDividendGuard(data, dividend, ctx, error){
+    async runDividendGuard(data, dividend, fees, ctx, error){
         let guardFee = 0;
         if(!error && ctx.dividendTokenInfo){
+            let gasBalances = xchainFeeLane.guardBalances(this.util, this.config, data, fees, ctx.balances);
             let result = await this.util.maybeRunControllerGuard(this.actions, this.indexerDb, {
                 actionType:  'DIVIDEND',
                 tick:        data['DIVIDEND_TICK'],
@@ -41,7 +44,7 @@ module.exports = {
                 amount:      dividend['DEBIT'],
                 data:        data,
                 gasInfo:     ctx.gasInfo,
-                gasBalances: ctx.balances,
+                gasBalances: gasBalances,
                 seq:         0
             });
             if(result.error){
@@ -51,7 +54,7 @@ module.exports = {
                 let address = await this.util.maybeRunFullControlAddressGuard(this.actions, this.indexerDb, {
                     actionType: 'DIVIDEND', actionClass: 'transfer', tick: data['DIVIDEND_TICK'],
                     from: data['SOURCE'], to: '', amount: dividend['DEBIT'], data: data,
-                    gasInfo: ctx.gasInfo, gasBalances: ctx.balances, priorGuardFee: guardFee,
+                    gasInfo: ctx.gasInfo, gasBalances: gasBalances, priorGuardFee: guardFee,
                     seq: 0
                 });
                 if(address.error)

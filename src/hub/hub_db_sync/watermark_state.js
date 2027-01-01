@@ -138,6 +138,7 @@ function initHeightWatermarkState(sync) {
     // predicate itself because the hub publishes no admission tip of its own on any
     // carrier; cleared per entry the moment the published height reaches the target.
     sync._heightShortfalls      = {};
+    sync._heightWaits           = {};
     // The capability coverage advertisement and the hub's BTC tip, read off the ready frame
     // and every heartbeat. Neither clears on disconnect: the next frame replaces them, and a
     // tip is existence evidence, not delivery. The hold clock and the lapse latch bound a

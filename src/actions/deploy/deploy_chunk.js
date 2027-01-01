@@ -46,6 +46,7 @@ const MAX_DEPLOYCHUNK_PART_BYTES = PROTO.MAX_DEPLOYCHUNK_PART_BYTES;
 const { validateChunkFormat }               = require('./deploy_chunk/validate.js');
 const { priceCarrier }                      = require('./deploy_chunk/fees.js');
 const { recordCarrier, writeCarrierLedger } = require('./deploy_chunk/settle.js');
+const xchainFeeLane = require('../../consensus/xchain_fee_lane.js');
 
 class DeployChunk {
 
@@ -183,7 +184,7 @@ class DeployChunk {
         // (!error && feePaymentMode === 2) so a rejected chunk never burns gas the source
         // never had (which would trip the per-block supply SanityError).
         if(!error && tokenInfo && feePaymentMode === 2){
-            debits.push([gas, fee, data['SOURCE']]);
+            debits.push(xchainFeeLane.destroyedFee([gas, fee, data['SOURCE']]));
             if(data['DRY_RUN'] === true)
                 data['PROBE_SETTLED_GAS_FEE'] = String(fee);
         }

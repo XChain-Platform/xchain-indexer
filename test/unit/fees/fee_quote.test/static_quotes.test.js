@@ -92,8 +92,8 @@ describe('native coin fee quote @regression @tier1', function () {
                 let absent = makeCtx(util, makeDb({ prices: LTC_PRICES, gasToken: null }));
                 let free = await absent.ctx.computeFeeQuote.call(absent.ctx,
                     { action: 'EXECUTE', params: ['0', 'contract1', 'method'], source: 'src' });
-                assert.strictEqual(free.gasTokenAbsent, true);
-                assert.strictEqual(free.requiredFeeSats, 0);
+                assert.strictEqual(free.gasTokenAbsent, undefined);
+                assert.strictEqual(free.requiredFeeSats, q.requiredFeeSats);
                 assert.strictEqual(free.valid, null);
 
                 const fault = new Error('token read failed');
@@ -129,7 +129,7 @@ describe('native coin fee quote @regression @tier1', function () {
                 assert.strictEqual(q.requiredFeeSats, 600000);
 
                 let absent = makeCtx(util, makeDb({ prices: LTC_PRICES, gasToken: null }),
-                    { dryRun: { xchainFee: null } });
+                    { dryRun: { xchainFee: '0.50000000' } });
                 let free;
                 process.env[EXECUTE_METER_ENV] = '0';
                 try {
@@ -139,8 +139,8 @@ describe('native coin fee quote @regression @tier1', function () {
                     if(before === undefined) delete process.env[EXECUTE_METER_ENV];
                     else process.env[EXECUTE_METER_ENV] = before;
                 }
-                assert.strictEqual(free.gasTokenAbsent, true);
-                assert.strictEqual(free.requiredFeeSats, 0);
+                assert.strictEqual(free.gasTokenAbsent, undefined);
+                assert.strictEqual(free.requiredFeeSats, q.requiredFeeSats);
             });
 
             it('EXECUTE after activation: refuses to quote when the dry run is unavailable', async function () {
@@ -257,8 +257,8 @@ describe('native coin fee quote @regression @tier1', function () {
                 let absent = makeCtx(util, makeDb({ prices: LTC_PRICES, gasToken: null }));
                 let free = await absent.ctx.computeFeeQuote.call(absent.ctx,
                     { action: 'DEPLOY', params: ['2', 'a'.repeat(64), '500000', ''], source: 'src' });
-                assert.strictEqual(free.gasTokenAbsent, true);
-                assert.strictEqual(free.requiredFeeSats, 0);
+                assert.strictEqual(free.gasTokenAbsent, undefined);
+                assert.strictEqual(free.requiredFeeSats, 1000000);
             });
 
             it('activated chunk quotes without a source refuse both GAS and native pricing', async function () {

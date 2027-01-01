@@ -297,6 +297,20 @@ addGate('deploy_fee_cap_activation.DEPLOY_FEE_CAP_ACTIVATION', 'height', {
     regtest: 0,
 });
 
+// Accept the protocol fee from an XCHAIN balance wherever XCHAIN exists; 0 covers a chain added later.
+// Set each public boundary from the release start-block source.
+addGate('xchain_fee_mode_all_chains_activation.XCHAIN_FEE_MODE_ALL_CHAINS_ACTIVATION', 'height', {
+    mainnet: 0,
+    'BTC:mainnet': 982743,
+    'LTC:mainnet': 3240640,
+    'DOGE:mainnet': 6523921,
+    testnet: 0,
+    'BTC:testnet': 169647,
+    'LTC:testnet': 5207211,
+    'DOGE:testnet': 68227557,
+    regtest: 0,
+});
+
 // Share the running amount and guard-fee balance across SEND and DESTROY legs.
 addGate('guard_gas_single_view_activation.GUARD_GAS_SINGLE_VIEW_ACTIVATION', 'height', {
     mainnet: UNARMED, 'BTC:mainnet': 982272, 'LTC:mainnet': 3238988, 'DOGE:mainnet': 6520420,

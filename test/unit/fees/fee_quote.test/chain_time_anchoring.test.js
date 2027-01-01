@@ -30,6 +30,8 @@ const GATE = require('../../../../src/protocol_changes.js').NATIVE_FEE_PRICE_TIM
 function makePriceDb(rows, { blockIndex = 100, blockTime = null } = {}){
     let seen = { opts: [] };
     let db = {
+        // The price-source cases model the issuing chain with its fee token present.
+        getTokenInfo: async () => ({ TICK_ID: 1 }),
         getLatestBlockIndex: async () => blockIndex,
         getBlockTime:        async () => blockTime,
         getLatestPrice: async (pair, blockHeight, opts) => {

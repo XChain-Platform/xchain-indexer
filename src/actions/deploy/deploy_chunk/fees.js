@@ -22,6 +22,9 @@
  *
  ********************************************************************/
 
+const xchainFeeLane = require('../../../consensus/xchain_fee_lane.js');
+const contractCoinFee = require('../../../consensus/contract_coin_fee.js');
+
 /**
  * Price the carrier and validate its fee payment.
  *
@@ -50,12 +53,13 @@ async function priceCarrier(carrier, data, error){
     // Get source address balances (gas tick)
     let gas       = carrier.config['GAS'];
     let tokenInfo = await carrier.indexerDb.getTokenInfo(gas, data['BLOCK_INDEX'], data['ACTION_INDEX'], { supply: false });
+    xchainFeeLane.noteFeeToken(carrier.config, data, tokenInfo);
     let balances  = await carrier.indexerDb.getAddressBalances(data['SOURCE'], null, data['BLOCK_INDEX'], data['ACTION_INDEX']);
 
     // Validate gas fee payment (native coin or XCHAIN balance); mirrors deploy.js
     let feePaymentMode = 2; // default: xchain balance
     // Verify the gas fee is paid, either in native coin or the configured GAS token
-    if(!error && tokenInfo && carrier.util.bcgt(fee, 0)){
+    if(!error && contractCoinFee.chargeable(carrier.config, data, tokenInfo) && carrier.util.bcgt(fee, 0)){
         let pmMode = carrier.util.detectFeePaymentMode(data, carrier.decoderDb, data['TX_OUTPUTS']);
         if(pmMode === 'native'){
             let tempFees   = { AMOUNT: fee };
@@ -68,7 +72,7 @@ async function priceCarrier(carrier, data, error){
                 data['NATIVE_COIN']        = validation.nativeCoin;
                 data['ORACLE_ROUND']       = validation.oracleRound;
             }
-        } else if(pmMode === 'rejected'){
+        } else if(pmMode === 'rejected' || !tokenInfo){
             error = 'invalid: insufficient fee (native coin output required)';
         } else {
             if(!carrier.util.hasBalance(balances, tokenInfo['TICK_ID'], fee))

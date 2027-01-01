@@ -116,8 +116,11 @@ describe('armed_map/manifest: completeness guard', function () {
         for (const [stem, mod] of shimModules()) {
             for (const name of Object.keys(mod)) {
                 if (typeof mod[name] === 'function') continue;
-                exported.add(stem + '.' + name);
-                if (!keys.has(stem + '.' + name)) missing.push(stem + '.' + name);
+                // Resolve a helper's exported GATE key to its registry row instead of treating it as a table.
+                const key = name === 'GATE' && typeof mod[name] === 'string' && mod[name].startsWith(stem + '.')
+                    ? mod[name] : stem + '.' + name;
+                exported.add(key);
+                if (!keys.has(key)) missing.push(key);
             }
         }
         assert.deepStrictEqual(missing, [], 'exported data outside the v2 rows: ' + missing.join(', '));

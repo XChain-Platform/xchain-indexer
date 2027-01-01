@@ -21,6 +21,8 @@
 
 'use strict';
 
+const xchainFeeLane = require('../consensus/xchain_fee_lane.js');
+
 // The status a handler records when a bound controller's guard cannot run: the read-only
 // pre-flight surfaces (feequote / preflight, and a BATCH's per-sub-command verdicts) refuse to
 // enter a controller VM, so the action is UNJUDGED rather than rejected. Matched as a substring
@@ -60,7 +62,7 @@ module.exports = {
     },
 
     billGuardGas(debits, gasTick, guardFee, source, data){
-        debits.push([gasTick, guardFee, source]);
+        debits.push(xchainFeeLane.destroyedFee([gasTick, guardFee, source]));
         if(!data || data['DRY_RUN'] !== true) return;
         if(!this._guardGasTotals) this.resetGuardGasTotals();
         let key = String(source);

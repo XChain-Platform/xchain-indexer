@@ -26,6 +26,8 @@
 
 const { executeNativeMeteredGasActive } = require('./native_metered_gas.js');
 const contractWork = require('../../consensus/contract_work_limit.js');
+const xchainFeeLane = require('../../consensus/xchain_fee_lane.js');
+const contractCoinFee = require('../../consensus/contract_coin_fee.js');
 
 /*****************************************************************
  * Gas Fee Calculation
@@ -75,6 +77,7 @@ async function chargeGasFee(ctx, limits){
     ctx.gas = this.config['GAS'];
     ctx.tokenInfo = await this.indexerDb.getTokenInfo(
         ctx.gas, data['BLOCK_INDEX'], data['ACTION_INDEX'], { supply: false });
+    xchainFeeLane.noteFeeToken(this.config, data, ctx.tokenInfo);
     ctx.balances = await this.indexerDb.getAddressBalances(data['SOURCE'], null, data['BLOCK_INDEX'], data['ACTION_INDEX']);
 
     // Validate gas fee payment (native coin or XCHAIN balance).
@@ -84,12 +87,12 @@ async function chargeGasFee(ctx, limits){
     // from gas_escrow on the request row is not currently wired.
     ctx.feePaymentMode = 2; // default: xchain balance
     ctx.skipFee = Boolean(data['IS_EMISSION']);
-    if(!ctx.error && !ctx.skipFee && ctx.tokenInfo && this.util.bcgt(ctx.fee, 0)){
+    if(!ctx.error && !ctx.skipFee && contractCoinFee.chargeable(this.config, data, ctx.tokenInfo) && this.util.bcgt(ctx.fee, 0)){
         let pmMode = this.util.detectFeePaymentMode(data, this.decoderDb, data['TX_OUTPUTS']);
         if(pmMode === 'native'){
             let meteredNativeGas = executeNativeMeteredGasActive(this, data['BLOCK_INDEX']);
             await payFeeFromNativeCoin.call(this, ctx, limits, meteredNativeGas);
-        } else if(pmMode === 'rejected'){
+        } else if(pmMode === 'rejected' || !ctx.tokenInfo){
             ctx.error = 'invalid: insufficient fee (native coin output required)';
         } else {
             if(!this.util.hasBalance(ctx.balances, ctx.tokenInfo['TICK_ID'], ctx.fee)){

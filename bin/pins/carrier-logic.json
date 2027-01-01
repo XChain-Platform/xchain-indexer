@@ -147,7 +147,7 @@
     },
     "protocol_changes": {
       "path": "src/protocol_changes.js",
-      "hash": "979653ebcedcf83552afc7ff2b793c07796c2603f74661f91080c8f185e92601",
+      "hash": "96b3af6bde46df7f27d115a8527411e4558f9f44324857406a385a439bc74a96",
       "twins": [],
       "note": "ACTION_ADMISSION_DISPATCHED_ONLY coverage: dispatched-only ACTION admission @regression @tier1"
     },
@@ -2388,6 +2388,13 @@
       "to": "094e9dabc599f8958b061d47ba8d828357a9f11d9750c48d7232639210e4d750",
       "reason": "Disable contract oracle reads on every release chain",
       "date": "2026-12-26"
+    },
+    {
+      "id": "protocol_changes",
+      "from": "979653ebcedcf83552afc7ff2b793c07796c2603f74661f91080c8f185e92601",
+      "to": "96b3af6bde46df7f27d115a8527411e4558f9f44324857406a385a439bc74a96",
+      "reason": "Require existing contract coin fees when XCHAIN is absent",
+      "date": "2027-01-01"
     }
   ]
 }

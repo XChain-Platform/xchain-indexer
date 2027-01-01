@@ -26,7 +26,7 @@ const HubDbSync = require('../../../../../src/hub/hub_db_sync.js');
 function makeSync(coin, maxEff) {
     const doQuery = sinon.stub().callsFake(async (sql, args) => {
         if (/information_schema\.TABLES/i.test(sql)) return [{ TABLE_NAME: args[0] }];
-        if (/FROM policy_snapshots/.test(sql)) return [{ ts: maxEff }];
+        if (/FROM policy_snapshots/.test(sql)) return [{ ts: maxEff, foreign_ts: maxEff }];
         return [];
     });
     const sync = new HubDbSync({ doQuery }, { hubUrl: 'http://hub.test', coin: coin });
@@ -103,6 +103,8 @@ describe('list share barrier: empty-mirror path needs a drained connection @regr
         assert.strictEqual(sync.listShareSyncSatisfied(13), false,
             'a first list version written while the socket was down is not proved absent');
         sync._bootstrapDrained = true;
+        assert.strictEqual(sync.listShareSyncSatisfied(13), false);
+        sync.heightSatisfied.returns(true);
         assert.strictEqual(sync.listShareSyncSatisfied(13), true);
     });
 });

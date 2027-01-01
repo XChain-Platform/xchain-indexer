@@ -29,6 +29,7 @@ const { rethrowIfInfraFault } = require('../../consensus/fault_guard.js');
 const { runResolveOnly } = require('../../db/index_tables/resolve_only.js');
 // Requires only the gate registry, which loads no action module, so it cannot form the cycle either.
 const { tickMemo } = require('../send/tick_own_key.js');
+const xchainFeeLane = require('../../consensus/xchain_fee_lane.js');
 
 // What priceSubCommand answers when a sub-command carries no positive price evidence; the
 // gas pre-check then answers false for the whole batch. A Symbol, so no fee value a helper
@@ -302,6 +303,9 @@ async function nominalExecuteFee(data){
 async function isGasProvablyUnaffordable(commands, data, normalize, weightsActive = false){
     if(data['IS_GENESIS'] || data['IS_EMISSION'])
         return false;
+    // Without XCHAIN on this chain the fee is refused per sub-command, not for lack of gas
+    if(xchainFeeLane.mirrors(this.config, data))
+        xchainFeeLane.noteFeeToken(this.config, data, await this.probeTokenInfo(this.config['GAS'], data));
     if(this.util.detectFeePaymentMode(data, this.decoderDb, data['TX_OUTPUTS']) !== 'xchain')
         return false;
     if(await this.protocolChanges.isEnabled('ISSUANCE_FEE', data['BLOCK_INDEX']) == false)

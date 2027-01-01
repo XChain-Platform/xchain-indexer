@@ -246,17 +246,16 @@ describe('bridge sync barrier @regression @tier1', function () {
 });
 
 describe('policy sync barrier @regression @tier1', function () {
-    it('scopes the watermark to snapshots this chain can apply, by origin_chain', async function () {
-        // A policy snapshot names no destination (every chain holding a copy applies it), so
-        // there is no dest_chain to key on. The one set of rows this chain can never apply is
-        // the ones it originates: it already holds that policy natively.
+    it('includes native policies whose terminal refusals also book actions', async function () {
+        // Cover every policy row, including those refused on their origin chain.
+        // Keep native refusal actions at the same block on every follower.
         const { sync, calls } = makeSync({ coin: 'BTC' }, [{ ts: 321 }]);
 
         await sync.refreshPolicySyncTimestamp();
 
         const read = watermarkCalls(calls)[0];
         assert.match(read.sql, /FROM policy_snapshots/);
-        assert.match(read.sql, /origin_chain\s*<>\s*\?/i);
+        assert.ok(!/WHERE.*origin_chain\s*<>/.test(read.sql));
         assert.ok(!/dest_chain/.test(read.sql), 'a policy row has no destination to scope by');
         assert.deepStrictEqual(read.args, ['BTC']);
         assert.strictEqual(sync.policySyncTimestamp, 321);
@@ -298,7 +297,7 @@ describe('policy sync barrier @regression @tier1', function () {
 
     it('waitForPolicySync self-heals on timeout when the local mirror had caught up', async function () {
         // 4540 is the newest stamp that covers block 1000 across the 3540 s stamp spread.
-        const { sync } = makeSync({ coin: 'DOGE' }, [{ ts: 4540 }]);
+        const { sync } = makeSync({ coin: 'DOGE' }, [{ ts: 4540, foreign_ts: 4540 }]);
         sync.policyBootstrapped  = true;
         sync._bootstrapDrained   = true;
         sync.policySyncTimestamp = 500;

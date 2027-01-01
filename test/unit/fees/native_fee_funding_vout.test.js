@@ -14,6 +14,7 @@ process.env.INDEXER_COIN    = process.env.INDEXER_COIN    || 'BTC';
 process.env.INDEXER_NETWORK = process.env.INDEXER_NETWORK || 'regtest';
 
 const Utility = require('../../../src/utility.js');
+const { NEVER, setXchainFeeHeight } = require('../../helpers/xchain_fee_height.js');
 
 const FEE_DEST = 'feeDestinationAddr111111111111111';
 
@@ -58,8 +59,12 @@ describe('native fee funding vout @regression @tier1', function () {
         it(`applies the ${coin} fallback when the funding output has another address`, function () {
             let util = makeUtil(coin, FEE_DEST);
             let otherOutputs = [{ vout: 1000001, address: 'anotherAddress', value: '5.00000000' }];
-            let expected = coin === 'DOGE' ? 'rejected' : 'xchain';
-            assert.strictEqual(util.detectFeePaymentMode(data, null, otherOutputs), expected);
+            let below = coin === 'DOGE' ? 'rejected' : 'xchain';
+            for(let [height, expected] of [[NEVER, below], [data.BLOCK_INDEX, 'xchain']]){
+                let restore = setXchainFeeHeight(height);
+                try { assert.strictEqual(util.detectFeePaymentMode(data, null, otherOutputs), expected); }
+                finally { restore(); }
+            }
         });
     }
 });
