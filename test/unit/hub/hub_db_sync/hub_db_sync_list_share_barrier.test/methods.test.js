@@ -51,22 +51,24 @@ describe('list share sync barrier @regression @tier1', function () {
         assert.strictEqual(sync.listShareSyncSatisfied(100), false);
     });
 
-    it('opens for a bootstrapped empty mirror without a height entry', async function () {
+    it('waits for height coverage on a bootstrapped empty mirror', async function () {
         const { sync } = makeSync({ listRows: [] });
         sync._bootstrapDrained = true;
 
         await sync.refreshListShareSyncState();
 
         assert.strictEqual(sync.listShareMirrorEmpty, true);
+        assert.strictEqual(sync.listShareSyncSatisfied(100), false);
+        sync.noteHeights({ list_snapshots: { BTC: 96 } });
         assert.strictEqual(sync.listShareSyncSatisfied(100), true);
     });
 
-    it('closes after the first mirror row arrives until its height is published', async function () {
+    it('stays closed before and after the first row until its height is published', async function () {
         const options = { listRows: [] };
         const { sync } = makeSync(options);
         sync._bootstrapDrained = true;
         await sync.refreshListShareSyncState();
-        assert.strictEqual(sync.listShareSyncSatisfied(100), true);
+        assert.strictEqual(sync.listShareSyncSatisfied(100), false);
 
         options.listRows = [{ present: 1 }];
         await sync.refreshListShareSyncState();

@@ -122,9 +122,10 @@ module.exports = {
         const certified = this.bridgeBootstrapped &&
             this.tableCertifiedOnCurrentConnection('bridge_transfers');
         if (!certified) return false;
-        if (this.bridgeSyncTimestamp === null) return true;
         if (this.admissionActiveAt(blockHeight))
             return this.heightSatisfied('bridge_transfers', blockHeight);
+        // Require height coverage even before the first transfer arrives.
+        if (this.bridgeSyncTimestamp === null) return true;
         if (this.bridgeDestSyncTimestamp !== null && this.bridgeDestSyncTimestamp !== undefined &&
             this.bridgeDestSyncTimestamp >= blockTime) return true;
         // Stream watermark escape: a transfer is broadcast the moment the hub finalizes it,
@@ -194,35 +195,36 @@ module.exports = {
     // ── XPOLICY snapshot sync barrier (the bridge barrier, keyed on origin_chain) ──
 
     async refreshPolicySyncTimestamp(armBootstrap = this._bootstrapDrained) {
-        let ts = null;
+        let ts = null, foreignTs = null;
         // Same schema probe as the bridge barrier above, and for the same reason: the
         // policy table ships in the same migration, so a schema missing one is missing both.
         if (!await mirrorTablePresent(this, POLICY_TABLE)) return;
         try {
-            // Scoped on origin_chain ALONE, and that is the one place this barrier departs
-            // from the bridge barrier above. A policy snapshot names no destination: it is
-            // the origin issuer's membership lists, and every chain holding a copy of the
-            // tick applies it. There is therefore no dest_chain to scope by, and the only
-            // rows this chain can ignore are the ones it originates itself (it already holds
-            // that policy natively, from the local LIST/ISSUE/SLEEP actions, and re-applying
-            // a mirrored copy of its own state would inject actions on the origin chain).
+            // Include native policies: their terminal refusals also book actions.
             let where = "WHERE status = 'finalized'";
             let args  = [];
-            if (this.coin) { where += " AND origin_chain <> ?"; args = [this.coin]; }
+            let select = 'SELECT MAX(effective_time) AS ts';
+            // Preserve foreign-only clock coverage so native rows only add waiting.
+            if (this.coin) {
+                select += ', MAX(CASE WHEN origin_chain <> ? THEN effective_time END) AS foreign_ts';
+                args = [this.coin];
+            }
             let rows = await strictHubRead(this.hubDb,
-                "SELECT MAX(effective_time) AS ts FROM policy_snapshots " + where, args);
+                select + " FROM policy_snapshots " + where, args);
             if (rows.length > 0 && rows[0].ts !== null) ts = Number(rows[0].ts);
+            if (rows.length > 0 && rows[0].foreign_ts !== null && rows[0].foreign_ts !== undefined)
+                foreignTs = Number(rows[0].foreign_ts);
         } catch (e) {
             noteWatermarkReadFailure(this, POLICY_TABLE, e);     // barrier stays closed
             return;
         }
         this.policySyncTimestamp = ts;
-        this.policyCoveredTimestamp = this.policyContentCoverage(ts);
+        this.policyCoveredTimestamp = this.policyContentCoverage(this.coin ? foreignTs : ts);
         if (armBootstrap) this.policyBootstrapped = true;
         this.releasePolicyWaiters();
     },
 
-    // The block time through which every snapshot this chain reads is local, or null when
+    // The block time through which every foreign snapshot is local, or null when
     // nothing vouches for it. The newest local stamp was signed while every co-signer's clock
     // read at least that stamp minus RELAY_MAX_FUTURE_S, and a snapshot signed after it was
     // stamped at least RELAY_MIN_FUTURE_S past a later clock reading, so a snapshot still
@@ -261,9 +263,10 @@ module.exports = {
     policySyncSatisfied(blockTime, blockHeight = null) {
         const certified = this.policyBootstrapped &&
             this.tableCertifiedOnCurrentConnection('policy_snapshots');
-        if (certified && this.policySyncTimestamp === null) return true;
         if (this.admissionActiveAt(blockHeight))
             return certified && this.heightSatisfied('policy_snapshots', blockHeight);
+        // Require height coverage even before the first policy arrives.
+        if (certified && this.policySyncTimestamp === null) return true;
         if (certified &&
             this.policyCoveredTimestamp !== null && this.policyCoveredTimestamp !== undefined &&
             this.policyCoveredTimestamp >= blockTime) return true;
@@ -336,13 +339,11 @@ module.exports = {
         this.releaseListShareWaiters();
     },
 
-    // The empty-mirror fast path needs a drained connection, as at the bridge and policy
-    // barriers: listShareBootstrapped survives a socket close, and an empty table proves
-    // nothing about a first list version written while the socket was down.
+    // Require a drained connection and height coverage even for an empty list mirror.
+    // Keep the first list version from arriving after its admission block.
     listShareSyncSatisfied(blockHeight) {
         const certified = this.listShareBootstrapped &&
             this.tableCertifiedOnCurrentConnection(LIST_SHARE_TABLE);
-        if (certified && this.listShareMirrorEmpty) return true;
         return certified && this.heightSatisfied(LIST_SHARE_TABLE, blockHeight);
     },
 

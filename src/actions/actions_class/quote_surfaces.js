@@ -35,7 +35,10 @@ const { syntheticDryRunTx, sourceFeeBalanceOrNull, quietAbandonedRun, readDryRun
 const { launchGateAdmits, rollbackPreservingError, NOT_ADMITTED_BEFORE_LAUNCH } = dryRunSupport;
 const { normalizeQuoteRequest, nonCanonicalActionAnswer, rawRequestWire, feeQuoteBase, exemptFeeQuote, feeQuoteLockBusy, feeQuoteNoVerdict, isIncompleteDryRun, dryRunVerdictQuote } = quoteAnswers;
 const { malformedActionAnswer } = quoteAnswers;
-const { resolvePreflightFeeMode, preflightGateAnswer, preflightLockBusy, preflightNoVerdict, preflightResult } = quoteAnswers;
+const { preflightGateAnswer, preflightLockBusy, preflightNoVerdict, preflightResult } = quoteAnswers;
+const { preflightFeeLane, runPreflightLane, applyUnstatedFee, nameDeniedFee } = require('./preflight_fee_lane.js');
+
+const contractCoinFee = require('../../consensus/contract_coin_fee.js');
 
 const EXECUTE_QUOTE_GAS_SAFETY_MARGIN_PERCENT = 20;
 // The next-block target plus eleven blocks deliberately returns the higher amount
@@ -297,7 +300,7 @@ async function staticFeeQuote(policy, base, action, params, feeOutputSats, sourc
     let staticFee = await this.staticProtocolFee(
         action, params, pricingBlockIndex, source, 'native',
         action === 'DEPLOY' ? DEPLOY_RULE_QUOTE_LOOKAHEAD_BLOCKS : 0,
-        blockTime, cancellation);
+        blockTime, cancellation, false, blockIndex);
     dryRunVm.assertQuoteActive(cancellation);
     if(staticFee === null)
         return Object.assign(base, { supported: false, valid: false, denied: true,
@@ -381,6 +384,8 @@ async function staticFeeQuote(policy, base, action, params, feeOutputSats, sourc
         quote.note += ' The least amount covers deployment and source only; chosenLimit funds the requested constructor limit, and allCases covers the protocol ceiling.';
     if(quote.constructorRuleLookahead)
         quote.note += ' This is the higher post-activation amount quoted twelve tip blocks early: overpayment below activation is accepted, while underpayment at or above activation loses the fee.';
+    if(staticFee.contractCoinFeeStartHeight !== undefined)
+        contractCoinFee.discloseQuote(this.config, blockIndex, quote);
     return quote;
 }
 
@@ -566,9 +571,13 @@ async function computeFeeQuote(policy, { action, params, source, feeOutputSats }
 
     let verdictQuote = dryRunVerdictQuote(this, base, run, action);
     let quote;
-    let gasTokenPresent = true;
+    let tokenPresent = true;
     if(!verdictQuote && (batchNativeQuote || meteredExecuteQuote))
-        gasTokenPresent = await this.gasTokenPresent(run.blockIndex, null);
+        tokenPresent = await this.gasTokenPresent(run.blockIndex, null);
+    // Apply the contract notice only to EXECUTE shares, leaving other BATCH fees due today.
+    let contractCall = meteredExecuteQuote || (batchNativeQuote && Array.isArray(run.batchFees) &&
+        run.batchFees.some(leg => leg.action === 'EXECUTE'));
+    let gasTokenPresent = tokenPresent || (contractCall && contractCoinFee.quoteDue(this.config, run.blockIndex));
     if(!verdictQuote && batchNativeQuote){
         quote = await priceBatchFeeQuote(this, base, run, feeOutputSats, gasTokenPresent);
     } else if(!verdictQuote && meteredExecuteQuote){
@@ -590,6 +599,9 @@ async function computeFeeQuote(policy, { action, params, source, feeOutputSats }
     } else {
         quote = verdictQuote || await this.priceFeeQuote(base, run.xchainFee, feeOutputSats, run.nativeFeeLegs);
     }
+    if(!tokenPresent && contractCall)
+        contractCoinFee.discloseQuote(this.config, run.blockIndex, quote,
+            batchNativeQuote ? 'EXECUTE share of the quoted protocol fee' : undefined);
     // Disclose native payments the probe assumed, as the pre-flight does. The probe skips their
     // output checks, so valid:true alone hides additional native outputs the chain requires.
     if(run.status === 'valid' && run.oracleFeesOwed) quote.oracleFeesOwed = run.oracleFeesOwed;
@@ -644,12 +656,12 @@ function batchProbeForbiddenSubAction(policy, params, allowExecute, rawData){
 //
 // The fee settlement mode (probe output or XCHAIN balance debit) is chosen by
 // resolvePreflightFeeMode (actions_class/quote_answers.js), whose note says why the
-// verdict is only truthful when that mode matches the payer's real transaction.
-async function computePreflight(policy, { action, params, source, feeMode }){
+// verdict is only truthful when that mode matches the payer's real transaction. Where XCHAIN and
+// the coin can both pay, preflight_fee_lane.js also reads the caller's outputs and its silence.
+async function computePreflight(policy, { action, params, source, feeMode, feeOutputs }){
     let coin           = this.config['COIN'];
     let probeDest      = usableFeeDestination(this.config);
     let feeTick        = this.config['GAS'];
-    let resolvedMode   = resolvePreflightFeeMode(this, feeMode, probeDest);
     let rawAction      = action, rawParams = params;
     // Normalize for classification and routing; exact wire spelling is checked below.
     ({ action, params } = normalizeQuoteRequest(this.actionAliases, action, params));
@@ -664,13 +676,14 @@ async function computePreflight(policy, { action, params, source, feeMode }){
     // Same classification path as the fee-quote gate (deny-before-exempt).
     let feeClass = policy.classifyFeeQuoteAction(action);
     let refusal  = preflightGateAnswer(this, base, action, params, feeClass);
-    if(refusal) return refusal;
+    if(refusal) return await nameDeniedFee(this, refusal, { action, params, source, feeMode, feeOutputs, probeDest });
 
-    // Verdict memo keyed on (action, params, source, blockIndex, feeMode). A new tip
+    // Verdict memo keyed on (action, params, source, blockIndex, fee lane). A new tip
     // changes the key; so does the settlement mode, whose verdicts genuinely differ.
     let blockIndex = await this.indexerDb.apiView().getLatestBlockIndex();
+    let lane       = await preflightFeeLane(this, { feeMode, feeOutputs, probeDest }, blockIndex);
     // Keyed on the literal wire for raw-wire handlers, whose verdict depends on bytes normalization drops
-    let memoKey    = this._preflightMemo.key(action, (rawData === null) ? params : rawData, source, blockIndex, resolvedMode);
+    let memoKey    = this._preflightMemo.key(action, (rawData === null) ? params : rawData, source, blockIndex, lane.variant);
     let cached     = this._preflightMemo.get(memoKey);
     if(cached) return Object.assign({}, cached, { cached: true });
 
@@ -684,9 +697,9 @@ async function computePreflight(policy, { action, params, source, feeMode }){
     this._feeQuotePending = (this._feeQuotePending || 0) + 1;
     let run;
     try {
-        run = await this.dryRunAction({
+        run = await runPreflightLane(this, lane, action, probeDest, (settlement) => this.dryRunAction({
             action, params, source, rawData,
-            probeFeeDestination: (resolvedMode === 'native') ? probeDest : null,
+            ...settlement,
             timeoutMs: timeoutMs,
             acquireTimeoutMs: acquireMs,
             label: 'preflight ' + action,
@@ -696,7 +709,7 @@ async function computePreflight(policy, { action, params, source, feeMode }){
             // passes no probe output at all.
             feeProbe: true,
             feeBalanceTick: feeTick
-        });
+        }));
     } catch(e){
         // Same give-up as computeFeeQuote: block processing holds the mutex, so
         // answer busy-and-retryable in the budget rather than queueing behind the block.
@@ -712,11 +725,16 @@ async function computePreflight(policy, { action, params, source, feeMode }){
     if(isIncompleteDryRun(run))
         return preflightNoVerdict(base, run);
 
-    let result = preflightResult(this, base, run, resolvedMode, feeTick);
+    // A block committed during the wait can open the fee lane, or bring XCHAIN, under this run
+    if(run.blockIndex !== blockIndex &&
+       (await preflightFeeLane(this, { feeMode, feeOutputs, probeDest }, run.blockIndex)).variant !== lane.variant)
+        return preflightNoVerdict(base, Object.assign({}, run, { error: 'the fee rules changed with block ' + run.blockIndex }));
+
+    let result = applyUnstatedFee(this, lane, action, preflightResult(this, base, run, lane.mode, feeTick));
     // File it under the height the run read under the mutex, which a block committing
     // during the wait moves past the tip read above (that one only looks up the memo).
     this._preflightMemo.set(this._preflightMemo.key(action, (rawData === null) ? params : rawData,
-        source, run.blockIndex, resolvedMode), result);
+        source, run.blockIndex, lane.variant), result);
     return result;
 }
 

@@ -18,6 +18,8 @@
  *
  ********************************************************************/
 
+const xchainFeeLane = require('../../consensus/xchain_fee_lane.js');
+
 // Installed onto Airdrop.prototype by index.js; each method runs with `this` bound to the
 // handler, exactly as the class method it was.
 module.exports = {
@@ -32,6 +34,7 @@ module.exports = {
         let guardFee = 0;
 
         if(!error && tokenInfo){
+            let gasBalances = xchainFeeLane.guardBalances(this.util, this.config, data, ctx.fees, legBalances);
             let result = await this.util.maybeRunControllerGuard(this.actions, this.indexerDb, {
                 actionType:  'AIRDROP',
                 tick:        airdrop['TICK'],
@@ -40,7 +43,7 @@ module.exports = {
                 amount:      airdrop['DEBIT'],
                 data:        airdrop,
                 gasInfo:     ctx.gasInfo,
-                gasBalances: legBalances,
+                gasBalances: gasBalances,
                 seq:         parseInt(idx) || 0
             });
             if(result.error){
@@ -50,7 +53,7 @@ module.exports = {
                 let address = await this.util.maybeRunFullControlAddressGuard(this.actions, this.indexerDb, {
                     actionType: 'AIRDROP', actionClass: 'transfer', tick: airdrop['TICK'],
                     from: data['SOURCE'], to: '', amount: airdrop['DEBIT'], data: airdrop,
-                    gasInfo: ctx.gasInfo, gasBalances: legBalances, priorGuardFee: guardFee,
+                    gasInfo: ctx.gasInfo, gasBalances: gasBalances, priorGuardFee: guardFee,
                     seq: parseInt(idx) || 0
                 });
                 if(address.error)

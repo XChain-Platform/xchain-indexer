@@ -26,6 +26,8 @@
 const { getLogger } = require('../../observability/index.js');
 const { logField } = require('../../util/log_field.js');
 const gateRegistry = require('../../consensus/gate_registry');
+const xchainFeeLane = require('../../consensus/xchain_fee_lane.js');
+const contractCoinFee = require('../../consensus/contract_coin_fee.js');
 
 const EXECUTE_FEE_CAP_KEY = 'execute_fee_cap_activation.EXECUTE_FEE_CAP_ACTIVATION';
 
@@ -141,7 +143,8 @@ async function recordExecution(ctx){
 }
 
 function shouldRecordFee(ctx){
-    return !ctx.error && !ctx.skipFee && ctx.tokenInfo && this.util.bcgt(ctx.fee, 0);
+    return !ctx.error && !ctx.skipFee &&
+        contractCoinFee.chargeable(this.config, ctx.data, ctx.tokenInfo) && this.util.bcgt(ctx.fee, 0);
 }
 
 function executionFee(ctx){
@@ -183,14 +186,14 @@ async function applyLedgerChanges(ctx){
     // and must NOT record a ledger debit: burning gas the source never had drops
     // ledger supply while getAddressBalances (which only iterates credit ticks)
     // leaves the balances projection unchanged (balance = ledger + 1, SanityError).
-    if(!ctx.error && !ctx.skipFee && ctx.tokenInfo && data['DRY_RUN'] === true &&
+    if(!ctx.error && !ctx.skipFee && contractCoinFee.chargeable(this.config, data, ctx.tokenInfo) && data['DRY_RUN'] === true &&
        (ctx.feePaymentMode === 2 || data['FEE_PROBE'] === true))
         data['PROBE_SETTLED_GAS_FEE'] = String(ctx.fee);
     if(shouldRecordFee.call(this, ctx))
         [credits, debits] = await this.util.processTransactionFees(
             this.indexerDb, credits, debits, executionFee.call(this, ctx));
     else if(!ctx.error && !ctx.skipFee && ctx.tokenInfo && ctx.feePaymentMode === 2)
-        debits.push([ctx.gas, ctx.fee, data['SOURCE']]);
+        debits.push(xchainFeeLane.destroyedFee([ctx.gas, ctx.fee, data['SOURCE']]));
 
     // Process any transaction ledger changes (credits / debits)
     await this.util.processTransactionLedgerChanges(this.indexerDb, data, credits, debits);

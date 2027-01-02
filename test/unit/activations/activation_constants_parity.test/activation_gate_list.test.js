@@ -43,6 +43,7 @@ const NO_CANONICAL_MAP = new Set([
     'archive_rollback_author_scope_activation',
     'capability_min_stake_history',
     'caret_ref_strict_activation',
+    'contract_coin_fee_activation',
     'dispense_payment_tally_scale_activation',
     'dispenser_send_amount_compare_activation',
     'ledger_amount_precision_activation',

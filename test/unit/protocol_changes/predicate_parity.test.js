@@ -18,7 +18,7 @@ const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const ProtocolChanges = require('../../../src/protocol_changes.js');
-const { TABLE, compareAll } = require('./helpers/predicate_parity.js');
+const { TABLE, compareAll, JOINED_GATES } = require('./helpers/predicate_parity.js');
 const { SRC, REPLACED_STEMS, REGISTRY_ONLY_STEMS, modulePathFor } = require('../../helpers/gate_modules.js');
 
 const ANCHOR_ARCHIVE_FOLD_TERM = 'anchor_archive_fold_term_activation.ANCHOR_ARCHIVE_FOLD_TERM_ACTIVATION';
@@ -100,8 +100,14 @@ describe('protocol_changes/predicate_parity: every gate predicate against active
 
     it('every replaced row is still a registry row and has no module left in src/ to read it through', function () {
         assert.strictEqual(REPLACED.size, 30, 'the W4 census of 20 predicate-only shims plus the 11 predicate-only twins of W5');
-        assert.strictEqual(REGISTRY_ONLY.size, 167,
+        assert.strictEqual(REGISTRY_ONLY.size, 170,
             'the registry-only gate census counts the savepoint cache, capability coverage and later registry-only rows');
+        assert.ok(REGISTRY_ONLY.has('xchain_name_reserved_activation.XCHAIN_NAME_RESERVED_ACTIVATION'),
+            'the XCHAIN name reservation gate is registry-only');
+        assert.ok(REGISTRY_ONLY.has('dispenser_send_legs_activation.DISPENSER_SEND_LEGS_ACTIVATION'),
+            'the dispenser SEND legs gate is registry-only');
+        assert.ok(REGISTRY_ONLY.has('xchain_fee_mode_all_chains_activation.XCHAIN_FEE_MODE_ALL_CHAINS_ACTIVATION'),
+            'the all-chains XCHAIN fee gate is indexer-only');
         assert.ok(REGISTRY_ONLY.has('contract_work_limit_activation.CONTRACT_WORK_LIMIT_ACTIVATION'),
             'the contract-work limit gate is indexer-only');
         assert.ok(REGISTRY_ONLY.has('contract_bulk_emission_refusal_activation.CONTRACT_BULK_EMISSION_REFUSAL_ACTIVATION'),
@@ -203,4 +209,33 @@ describe('protocol_changes/predicate_parity: every gate predicate against active
         assert.strictEqual(ProtocolChanges.activeAt(ANCHOR_ARCHIVE_FOLD_TERM, 'mainnet', 'BTC', 0, null), true);
         assert.strictEqual(ProtocolChanges.activeAt(ANCHOR_ARCHIVE_FOLD_TERM, 'regtest', 'BTC', 0, null), true);
     });
+});
+
+describe('protocol_changes/predicate_parity: joined gate boundaries @regression @tier1', function () {
+    for (const key of JOINED_GATES) {
+        it(key + ' honors public sentinel heights and regtest genesis', function () {
+            for (const coin of ['BTC', 'LTC', 'DOGE']) {
+                for (const network of ['mainnet', 'testnet']) {
+                    const start = ProtocolChanges.get(key)[coin + ':' + network];
+                    const boundaries = [[start - 1, false], [start, true], [start + 1, true]];
+                    for (const [height, expected] of boundaries) {
+                        assert.strictEqual(ProtocolChanges.activeAt(key, network, coin, height, null), expected,
+                            key + ' has the wrong boundary on ' + coin + ':' + network + ' at ' + height);
+                    }
+                }
+                assert.strictEqual(ProtocolChanges.activeAt(key, 'regtest', coin, -1, null), false);
+                assert.strictEqual(ProtocolChanges.activeAt(key, 'regtest', coin, 0, null), true);
+                assert.strictEqual(ProtocolChanges.activeAt(key, 'regtest', coin, 1, null), true);
+                assert.strictEqual(ProtocolChanges.activeAt(key, 'unknown', coin, 0, null), false);
+            }
+            const stem = key.slice(0, key.lastIndexOf('.'));
+            if (stem === 'contract_coin_fee_activation') {
+                assert.strictEqual(modulePathFor(stem), path.join(SRC, 'consensus/contract_coin_fee.js'));
+                assert.ok(TABLE.some(([tabled]) => tabled === key), 'contract fee predicate is not compared');
+            } else {
+                assert.ok(REGISTRY_ONLY.has(key), key + ' is absent from the registry-only census');
+                assert.strictEqual(modulePathFor(stem), null);
+            }
+        });
+    }
 });

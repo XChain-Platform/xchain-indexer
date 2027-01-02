@@ -288,6 +288,9 @@ module.exports = {
     // behind one paid address can no longer each buy a full multiplier off the same SEND.
     // A future batched SEND therefore cannot reintroduce the defect: it would arrive here
     // exactly as an ordinary SEND does, and be tallied the same way.
+    //
+    // The legs of one multi-leg SEND are separate debits too, so from the SEND legs activation
+    // each leg is one DISPENSE below with a tally over its own amount.
     async processDispenserSends(actions, db, info){
         // BLOCK_INDEX is the block context the affordability flag-day is keyed on
         // (dispenser_send_amount_compare_activation.js); without it the query stays

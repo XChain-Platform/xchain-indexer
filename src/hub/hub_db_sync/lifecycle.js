@@ -33,6 +33,7 @@ const { CROSS_CHAIN_TABLES, HUB_STATE_TABLES, ROOT_ARCHIVE_TABLES, HEIGHT_MIRROR
         AUTO_INCREMENT_ID_TABLES } = require('./mirror_tables.js');
 const { WebSocket } = require('./transport.js');
 const failover = require('./failover/triggers.js');
+const { heightWaitStatus } = require('./liveness/height_waits.js');
 
 const SAME_HUB_RECONNECT_DELAY_MS = 5000;
 const FAILOVER_RECONNECT_DELAY_MS = 0;
@@ -361,6 +362,7 @@ module.exports = {
             // age means no heights map has ever been installed, which is a cold start on this
             // axis rather than a stall.
             heightShortfalls: Object.assign({}, this._heightShortfalls),
+            heightWaits: heightWaitStatus(this),
             heightsFrozenMs: (this._heightsLastAdvanceAt == null)
                 ? null : (Date.now() - this._heightsLastAdvanceAt),
             attestationCopyFailures: this._attestationCopies ? this._attestationCopies.failures : 0   // apply/attestation_copies.js

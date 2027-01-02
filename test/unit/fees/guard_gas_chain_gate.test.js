@@ -21,8 +21,8 @@
  * first time a transfer settles, and from that block gasInfo is non-null: a
  * controller-guarded action from a source holding no XCHAIN would flip from
  * valid to 'invalid: insufficient funds (guard gas)' with no flag day naming
- * the change. utility.isGuardGasReserved makes the rule explicit and BTC-only
- * until the XCHAIN_FEE_MODE_ALL_CHAINS flag day widens it.
+ * the change. utility.isGuardGasReserved makes the rule explicit and BTC-only,
+ * below the XCHAIN_FEE_MODE_ALL_CHAINS height and from it on.
  *
  * This file pins the predicate and the one reservation site that reads it.
  * The replay witness for the verdicts themselves is in

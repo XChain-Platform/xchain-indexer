@@ -23,6 +23,7 @@
 const deploy = require('../deploy/index.js');
 const DeployChunk = require('../deploy/deploy_chunk.js');
 const gateRegistry = require('../../consensus/gate_registry');
+const contractCoinFee = require('../../consensus/contract_coin_fee.js');
 const { DEPLOY_CHUNK_GROUP_HARDENING_GATE } = require('../deploy/constants.js');
 const { maxPriceAgeSecondsAt } = require('../../utility/price_age/oracle_price_age.js');
 const { usableFeeDestination } = require('../../config/fee_destination.js');
@@ -190,12 +191,11 @@ module.exports = {
         });
     },
 
-    // True when this chain has no XCHAIN fee lane, so a protocol fee can ONLY be paid with a
-    // native-coin output. Mirrors the runtime rule in utility.detectFeePaymentMode (BTC falls
-    // back to an XCHAIN balance debit when no fee output is present; every other coin rejects).
-    // test/unit/fees/fee_quote.test/native_fee_mode_parity.test.js fails when the two rules part.
-    // Quote side only (the pre-flight's default fee mode and refusal wording): nothing
-    // consensus-bearing reads this.
+    // True on every chain but BTC: there a fee quote prices the coin output, at every height. Below
+    // the all-chains activation it is also the runtime rule in utility.detectFeePaymentMode, which
+    // test/unit/fees/fee_quote.test/native_fee_mode_parity.test.js pins. From that height a
+    // transaction without the output pays in XCHAIN, and preflight_fee_lane.js answers silence.
+    // Quote side only: nothing consensus-bearing reads this.
     nativeFeeMandatory(){
         if(!usableFeeDestination(this.config)) return false;
         return this.config['COIN'] !== 'BTC';
@@ -261,9 +261,10 @@ module.exports = {
     // The arithmetic itself is NOT reproduced here: it is the single util.vmGasCost each of
     // those handlers calls, so a term added to one is added to this quote too.
     // Returns { gasCost, xchainFee }, { error } for an input the handler would reject outright,
-    // or null when the action has no statically knowable fee.
+    // or null when the action has no statically knowable fee. `skipLoadProbe` prices a DEPLOY
+    // without loading its module, for a caller that must not reach the VM.
     async staticProtocolFee(action, params, blockIndex, source, feeMode = 'xchain', ruleLookahead = 0,
-                            blockTime = 0, cancellation){
+                            blockTime = 0, cancellation, skipLoadProbe = false, quoteBlockIndex = blockIndex){
         let schedule = this.config['GAS_SCHEDULE'] || {};
         let gasCost  = null;
         let sourceGas = 0;
@@ -337,7 +338,7 @@ module.exports = {
 
         if(gasCost === null || !Number.isFinite(Number(gasCost)))
             return null;
-        if(loadCode !== null){
+        if(loadCode !== null && !skipLoadProbe){
             let loadError = await quotedDeployLoadError(
                 this, loadCode, ruleBlockIndex, blockTime, cancellation);
             assertQuoteActive(cancellation);
@@ -346,8 +347,9 @@ module.exports = {
         let priced = action === 'DEPLOY' ? { sourceGas: sourceGas } : {};
         let gasTokenPresent = await this.gasTokenPresent(blockIndex, null);
         assertQuoteActive(cancellation);
-        if(!gasTokenPresent)
+        if(!gasTokenPresent && !contractCoinFee.quoteDue(this.config, quoteBlockIndex))
             return Object.assign(priced, { gasCost: 0, xchainFee: '0.00000000', gasTokenAbsent: true });
+        if(!gasTokenPresent) priced.contractCoinFeeStartHeight = contractCoinFee.startHeight(this.config);
         // The displayed XCHAIN total uses the same lookahead as the native amount because
         // a transaction quoted now can confirm after the source-price rule starts.
         let xchainSettlementGasCost = gasCost +

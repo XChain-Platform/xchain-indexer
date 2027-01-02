@@ -7,6 +7,55 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.14] - 2027-01-01
+
+### Added
+
+- Gate existing contract coin fees on chains without XCHAIN and disclose native payment before signing.
+- From XCHAIN_FEE_MODE_ALL_CHAINS_ACTIVATION a protocol fee can be paid from an XCHAIN balance on every chain where XCHAIN exists.
+- The fee schedule reports xchainFeeAccepted, xchainFeeStartHeight and feeModes.
+- Off BTC, from that height, the preflight accepts the transaction's feeOutputs and lets them decide how the fee is paid.
+- The fee schedule reports feeModeRequiredHeight, the block from which a preflight must say how the fee is paid.
+
+### Changed
+
+- Armed XCHAIN_FEE_MODE_ALL_CHAINS_ACTIVATION on BTC:mainnet at 982743.
+- Armed XCHAIN_FEE_MODE_ALL_CHAINS_ACTIVATION on LTC:mainnet at 3240640.
+- Armed XCHAIN_FEE_MODE_ALL_CHAINS_ACTIVATION on DOGE:mainnet at 6523921.
+- Armed XCHAIN_FEE_MODE_ALL_CHAINS_ACTIVATION on BTC:testnet at 169647.
+- Armed XCHAIN_FEE_MODE_ALL_CHAINS_ACTIVATION on LTC:testnet at 5207211.
+- Armed XCHAIN_FEE_MODE_ALL_CHAINS_ACTIVATION on DOGE:testnet at 68227557.
+- Armed CONTRACT_COIN_FEE_ACTIVATION on BTC:mainnet at 982743.
+- Armed CONTRACT_COIN_FEE_ACTIVATION on LTC:mainnet at 3240640.
+- Armed CONTRACT_COIN_FEE_ACTIVATION on DOGE:mainnet at 6523921.
+- Armed CONTRACT_COIN_FEE_ACTIVATION on BTC:testnet at 169647.
+- Armed CONTRACT_COIN_FEE_ACTIVATION on LTC:testnet at 5207211.
+- Armed CONTRACT_COIN_FEE_ACTIVATION on DOGE:testnet at 68227557.
+- Armed XCHAIN_NAME_RESERVED_ACTIVATION on BTC:mainnet at 982743.
+- Armed XCHAIN_NAME_RESERVED_ACTIVATION on LTC:mainnet at 3240640.
+- Armed XCHAIN_NAME_RESERVED_ACTIVATION on DOGE:mainnet at 6523921.
+- Armed XCHAIN_NAME_RESERVED_ACTIVATION on BTC:testnet at 169647.
+- Armed XCHAIN_NAME_RESERVED_ACTIVATION on LTC:testnet at 5207211.
+- Armed XCHAIN_NAME_RESERVED_ACTIVATION on DOGE:testnet at 68227557.
+- Armed DISPENSER_SEND_LEGS_ACTIVATION on BTC:mainnet at 982743.
+- Armed DISPENSER_SEND_LEGS_ACTIVATION on LTC:mainnet at 3240640.
+- Armed DISPENSER_SEND_LEGS_ACTIVATION on DOGE:mainnet at 6523921.
+- Armed DISPENSER_SEND_LEGS_ACTIVATION on BTC:testnet at 169647.
+- Armed DISPENSER_SEND_LEGS_ACTIVATION on LTC:testnet at 5207211.
+- Armed DISPENSER_SEND_LEGS_ACTIVATION on DOGE:testnet at 68227557.
+- Contract fee quotes disclose the activation height during the notice window, limit batch notices to EXECUTE shares, and explain missing oracle prices.
+- Wait for policy, transfer and shared-list height coverage even on empty mirrors, and report prolonged table waits.
+- New token names containing XCHAIN are refused from a per-network activation height.
+- From the same height a destroyed fee off BTC is credited to the chain's burn address instead of leaving the supply.
+- Off BTC controller guard gas stays capped at what the holder has, also when the fee is paid in XCHAIN.
+- Off BTC, from that height, a preflight that names neither a fee mode nor outputs is refused with the XCHAIN fee it would cost.
+- Off BTC, from that height, a preflight in XCHAIN mode reports the whole fee, also when the balance is short.
+- Off BTC a preflight that names neither is refused about one hour of blocks before that height, with the height in the answer.
+- Off BTC, from then on, a preflight of a contract action, an upload part or a guarded token names the XCHAIN fee, and is refused when it names no fee mode.
+- A preflight with feeOutputs judges several fees of one transaction against what the earlier ones leave of the output.
+- From a per-network activation height one SEND that pays several token dispensers is served by each of them.
+- Refresh consensus and suite pins and cover every joined fee, name and dispenser gate.
+
 ## [1.0.13] - 2026-12-28
 
 ### Changed

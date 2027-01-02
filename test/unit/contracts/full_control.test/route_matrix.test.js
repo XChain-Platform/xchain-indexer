@@ -18,6 +18,7 @@ const assert = require('assert');
 const sinon  = require('sinon');
 
 const { ROUTES, SOURCE, DEST } = require('./helpers/outflow_routes.js');
+const { NEVER, withXchainFeeHeight } = require('../../../helpers/xchain_fee_height.js');
 const { REFUSE, bindAccountController, runRoute, debits, guardFeeDebits, guardRuns } = require('./helpers/account_controller.js');
 
 async function run(route, options){
@@ -61,7 +62,8 @@ describe('account controller over every outflow route', function () {
         });
 
         it(route.name + ' never consults the binding below the gate', async function () {
-            let result = await run(route, { active: false, verdict: REFUSE });
+            // From the fee height a route off BTC also asks whether XCHAIN exists, so count reads below it
+            let result = await withXchainFeeHeight(NEVER, () => run(route, { active: false, verdict: REFUSE }));
             assert.strictEqual(result.status, 'valid');
             assert.strictEqual(result.ctx.runs.length, 0);
             sinon.assert.notCalled(result.ctx.db.getEffectiveAddressControllerForGuard);

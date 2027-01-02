@@ -60,7 +60,7 @@ const METHOD_PARTS = [
 ];
 const HELPER_PARTS = [
     'apply/attestation_copies.js', 'apply/canonical_height.js', 'barriers/capability_proof_batch.js', 'barriers/mirror_table_probe.js', 'barriers/relay_margin.js', 'ensure_tables.js', 'env.js', 'failover/move_policy.js',
-    'failover/move_reset.js', 'failover/triggers.js', 'hub_selector.js', 'instance_state.js',
+    'failover/move_reset.js', 'failover/triggers.js', 'hub_selector.js', 'instance_state.js', 'liveness/height_waits.js',
     'mirror_bounds.js', 'mirror_tables.js', 'mirror_write.js', 'row_upserts.js', 'watermark_config.js',
     'schema_version_check.js', 'watermark_state.js',
 ];

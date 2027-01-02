@@ -86,8 +86,8 @@ function buildActionData(tx, action, format, coin, isGenesis){
     if(tx.batch_fee_quote === true) data['BATCH_FEE_QUOTE'] = true;
     // Require a separate marker from the API-key-gated exact quote at the dispatch guard.
     if(tx.batch_fee_quote_exact === true) data['BATCH_FEE_QUOTE_EXACT'] = true;
-    // Read-only disclosure marker. Synthetic dry-runs set it; decoded
-    // transactions do not. It never changes handler validation or settlement.
+    // Apply the contract fee notice window to synthetic dry-run payment checks.
+    // Keep decoded transactions on the booking height by leaving this marker absent.
     if(tx.dry_run === true) data['DRY_RUN'] = true;
 
     // Per-TRANSACTION top-level issuance budget (EMISSION_ISSUANCE_LIMITS).

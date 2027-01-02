@@ -30,6 +30,10 @@ const QUOTE_SOURCE_MAX_LENGTH = 4096;
 const QUOTE_PARAMS_MAX_BYTES = 390000;
 const FEE_MODE_MAX_LENGTH = 16;
 const FEE_OUTPUT_MAX_LENGTH = 32;
+const FEE_OUTPUTS_MAX = 100;
+const FEE_OUTPUT_ADDRESS_MAX_LENGTH = 128;
+const FEE_OUTPUTS_ERROR = 'feeOutputs must be an array of at most ' + FEE_OUTPUTS_MAX +
+    ' { address, value } objects, with value a decimal amount in coins';
 
 function indexerNotReady(message){
     return { error: message, code: 'INDEXER_NOT_READY', retryable: true };
@@ -67,6 +71,24 @@ function feeOutput(value){
        String(value).length > FEE_OUTPUT_MAX_LENGTH)
         return { error: 'feeOutputSats must be a string or number of at most 32 characters' };
     return { value };
+}
+
+// The outputs a caller says its transaction has, reduced to the two fields the chain reads.
+// An output without an address (OP_RETURN) is kept as one that pays nobody.
+function preflightFeeOutputs(value){
+    if(value === undefined || value === null) return { value: undefined };
+    if(!Array.isArray(value) || value.length > FEE_OUTPUTS_MAX) return { error: FEE_OUTPUTS_ERROR };
+    let outputs = [];
+    for(let output of value){
+        if(output === null || typeof output !== 'object' || Array.isArray(output)) return { error: FEE_OUTPUTS_ERROR };
+        let address = output.address === undefined ? null : output.address;
+        let amount  = ['string', 'number'].includes(typeof output.value) ? String(output.value) : '';
+        if((address !== null && (typeof address !== 'string' || address.length > FEE_OUTPUT_ADDRESS_MAX_LENGTH)) ||
+           amount.length > FEE_OUTPUT_MAX_LENGTH || !/^\d+(\.\d+)?$/.test(amount))
+            return { error: FEE_OUTPUTS_ERROR };
+        outputs.push({ address, value: amount });
+    }
+    return { value: outputs };
 }
 
 // A fee quote may still be resolving the tip time when rollback clears the block loop's
@@ -299,10 +321,13 @@ function preflightRpc({ indexer }){
         // feequotedryrun. Never persists.
         // `feeMode` ('xchain' | 'native', optional) says how the caller's real transaction will
         // settle the protocol fee, because the verdict differs: the XCHAIN mode debits
-        // the payer's balance and the native mode pays a coin output. Omitted, the indexer picks
-        // the mode the chain itself defaults to.
-        // Body: { action, params, source, feeMode? }
-        async preflight({action, params, source, feeMode}){
+        // the payer's balance and the native mode pays a coin output. Omitted, it is XCHAIN on BTC
+        // and the coin elsewhere, until shortly before the all-chains XCHAIN fee height
+        // (feeModeRequiredHeight in feeschedule). Off BTC, from there on, `feeOutputs`
+        // ([{ address, value }], value in coins) are the transaction's own outputs and decide
+        // instead, and a caller giving neither is refused (feeModeNeeded) where XCHAIN is due.
+        // Body: { action, params, source, feeMode?, feeOutputs? }
+        async preflight({action, params, source, feeMode, feeOutputs}){
             if(!action || typeof action !== 'string')
                 return { error: 'action is required' };
             let paramsError = invalidQuoteParams(params);
@@ -313,11 +338,14 @@ function preflightRpc({ indexer }){
                 name: 'feeMode', maxLength: FEE_MODE_MAX_LENGTH
             });
             if(parsedMode.error) return parsedMode;
+            let parsedOutputs = preflightFeeOutputs(feeOutputs);
+            if(parsedOutputs.error) return parsedOutputs;
             if(!indexer.indexerDb || !indexer.actions)
                 return indexerNotReady('indexer not ready');
             try {
                 return await indexer.actions.computePreflight({
-                    action, params, source: parsedSource.value, feeMode: parsedMode.value
+                    action, params, source: parsedSource.value, feeMode: parsedMode.value,
+                    feeOutputs: parsedOutputs.value
                 });
             } catch (err) {
                 getLogger().error('preflight error:', err);

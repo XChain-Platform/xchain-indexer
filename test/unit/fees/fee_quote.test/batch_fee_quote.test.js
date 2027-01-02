@@ -143,7 +143,7 @@ describe('mandatory-native BATCH fee quote @regression @tier1', function () {
         assert.match(outOfGas.quote.note, /standalone EXECUTE/);
 
         let absent = await quoteAt(100, run, undefined, null, true);
-        assert.strictEqual(absent.quote.xchainFee, '1.00000000');
+        assert.strictEqual(absent.quote.xchainFee, active.quote.xchainFee);
     });
 
     it('returns no-verdict for an incomplete whole-batch run', async function () {

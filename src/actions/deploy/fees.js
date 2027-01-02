@@ -25,6 +25,8 @@
 const { GAS_CEILING } = require('./constants.js');
 const gateRegistry = require('../../consensus/gate_registry.js');
 const contractWork = require('../../consensus/contract_work_limit.js');
+const xchainFeeLane = require('../../consensus/xchain_fee_lane.js');
+const contractCoinFee = require('../../consensus/contract_coin_fee.js');
 const { contractGasCeilingAt, constructorBudgetActive } =
     require('../execute/native_metered_gas.js');
 const { constructorRuns } = require('./constructor_run.js');
@@ -58,6 +60,11 @@ async function priceDeployment(deploy, run){
      * Gas Fee Calculation
      ****************************************************************/
 
+    // The GAS token decides which fee lanes are open, so it is read before the mode is detected
+    let gas = run.gas = deploy.config['GAS'];
+    run.tokenInfo = await deploy.indexerDb.getTokenInfo(gas, data['BLOCK_INDEX'], data['ACTION_INDEX'], { supply: false });
+    xchainFeeLane.noteFeeToken(deploy.config, data, run.tokenInfo);
+
     let schedule = deploy.config['GAS_SCHEDULE'];
     let codeBytes = Buffer.byteLength(run.code, 'utf8');
     run.gasCost = deploy.util.vmGasCost(schedule, run.isChunked ? 'DEPLOY_CHUNKED' : 'DEPLOY_INLINE', codeBytes);
@@ -77,8 +84,6 @@ async function priceDeployment(deploy, run){
     run.fee = deploy.util.bcmul(run.gasCost + run.upfrontSourceGas, deploy.config['GAS_PRICE'], 8);
 
     // Get source address balances
-    let gas = run.gas = deploy.config['GAS'];
-    run.tokenInfo = await deploy.indexerDb.getTokenInfo(gas, data['BLOCK_INDEX'], data['ACTION_INDEX'], { supply: false });
     run.balances = await deploy.indexerDb.getAddressBalances(data['SOURCE'], null, data['BLOCK_INDEX'], data['ACTION_INDEX']);
 
     // Debits this SAME action already owes. getAddressBalances bounds at
@@ -111,7 +116,7 @@ async function validateFeePayment(deploy, run){
     // outputs decided, and the mode governs whether constructor gas is debited below.
     run.feePaymentMode = run.paidFeePaymentMode === null ? 2 : Number(run.paidFeePaymentMode); // default: xchain balance
     // Verify the deployer can pay the gas fee, either in native coin or the configured GAS token
-    if(!run.error && !run.skipBaseFee && tokenInfo && deploy.util.bcgt(fee, 0)){
+    if(!run.error && !run.skipBaseFee && contractCoinFee.chargeable(deploy.config, data, tokenInfo) && deploy.util.bcgt(fee, 0)){
         let pmMode = run.detectedFeePaymentMode || deploy.util.detectFeePaymentMode(data, deploy.decoderDb, data['TX_OUTPUTS']);
         if(pmMode === 'native'){
             let tempFees = { AMOUNT: fee };
@@ -137,7 +142,7 @@ async function validateFeePayment(deploy, run){
                 data['ORACLE_ROUND']       = validation.oracleRound;
                 run.nativeFeePayment       = validation;
             }
-        } else if(pmMode === 'rejected'){
+        } else if(pmMode === 'rejected' || !tokenInfo){
             run.error = 'invalid: insufficient fee (native coin output required)';
         } else {
             if(!deploy.util.hasBalance(run.balances, tokenInfo['TICK_ID'], fee))

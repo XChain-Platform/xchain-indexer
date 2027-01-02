@@ -259,6 +259,7 @@ describe('hub_db_sync per-table connection certificates @regression @tier1', fun
         {
             name: 'list share', table: 'list_snapshots',
             arm(sync) { sync.listShareBootstrapped = true; sync.listShareMirrorEmpty = true; },
+            heights: { list_snapshots: { DOGE: 1000 } },
             satisfied(sync) { return sync.listShareSyncSatisfied(1000); }
         },
         {
@@ -276,7 +277,7 @@ describe('hub_db_sync per-table connection certificates @regression @tier1', fun
             sync._bootstrapping = true;
             testCase.arm(sync);
             certify(sync, testCase.table,
-                testCase.watermark ? testCase.watermark(sync) : 0);
+                testCase.watermark ? testCase.watermark(sync) : 0, testCase.heights);
             assert.strictEqual(testCase.satisfied(sync), true);
             assert.strictEqual(sync._bootstrapDrained, false, 'price_snapshots has not completed the full drain');
         });
@@ -286,7 +287,7 @@ describe('hub_db_sync per-table connection certificates @regression @tier1', fun
             sync._bootstrapDrained = false;
             testCase.arm(sync);
             certify(sync, testCase.table,
-                testCase.watermark ? testCase.watermark(sync) : 0);
+                testCase.watermark ? testCase.watermark(sync) : 0, testCase.heights);
             sync.resetOnSocketClose();
             assert.strictEqual(testCase.satisfied(sync), false);
         });
@@ -297,11 +298,11 @@ describe('hub_db_sync per-table connection certificates @regression @tier1', fun
             testCase.arm(sync);
             sync.adoptReadyFrame({}, { type: 'ready', hub_instance_id: 'hub-a', max_ids: {} });
             certify(sync, testCase.table,
-                testCase.watermark ? testCase.watermark(sync) : 0);
+                testCase.watermark ? testCase.watermark(sync) : 0, testCase.heights);
             sync.adoptReadyFrame({}, { type: 'ready', hub_instance_id: 'hub-b', max_ids: {} });
             assert.strictEqual(testCase.satisfied(sync), false, 'the old hub certificate was invalidated');
             certify(sync, testCase.table,
-                testCase.watermark ? testCase.watermark(sync) : 0);
+                testCase.watermark ? testCase.watermark(sync) : 0, testCase.heights);
             assert.strictEqual(testCase.satisfied(sync), true, 'the replacement hub drain certifies this table');
         });
     }

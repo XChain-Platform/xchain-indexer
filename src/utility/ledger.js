@@ -23,6 +23,7 @@
 'use strict';
 
 const gateRegistry = require('../consensus/gate_registry');
+const xchainFeeLane = require('../consensus/xchain_fee_lane.js');
 
 const LEDGER_KEY_MERGE_GATE = 'ledger_key_merge_activation.LEDGER_KEY_MERGE_ACTIVATION';
 
@@ -218,7 +219,8 @@ module.exports = {
                 // Just record the fee in the fees table
             } else {
                 // XCHAIN balance deduction mode (default / Track A)
-                debits.push([fees['TICK'], fees['AMOUNT'], fees['SOURCE']]);
+                let debit = [fees['TICK'], fees['AMOUNT'], fees['SOURCE']];
+                debits.push(fees['METHOD']>1 ? debit : xchainFeeLane.destroyedFee(debit));
                 // Handle using FEE according the the users ADDRESS preferences
                 if(fees['METHOD']>1){
                     let address = this.config['ADDRESS'];
@@ -342,6 +344,8 @@ module.exports = {
     // Process any transaction ledger changes (credits / debits / escrows)
     async processTransactionLedgerChanges(db, data, credits, debits, escrows){
         await this.assertControllerCompleteness(db, data, debits);
+        // Off the origin chain a destroyed fee is credited to the burn address
+        credits = xchainFeeLane.withBurnCredits(this, this.config, data, credits, debits);
         if(this.ledgerKeyMergeActive(db))
             return await this.writeLedgerChangesById(db, data['ACTION_INDEX'], credits, debits, escrows);
         // Consolidate the credit / debit / escrow records to write as few records as possible

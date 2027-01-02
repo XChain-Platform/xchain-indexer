@@ -104,7 +104,7 @@ class Dividend {
 
         // The controller guard on the aggregate distribution, then the fee payment
         let guardFee;
-        ({ error, guardFee } = await this.runDividendGuard(data, dividend, ctx, error));
+        ({ error, guardFee } = await this.runDividendGuard(data, dividend, fees, ctx, error));
         error = await this.validateDividendFeePayment(data, fees, ctx.balances, error);
 
         // Adjust balances to reduce by FEE AMOUNT (only for XCHAIN deduction mode)

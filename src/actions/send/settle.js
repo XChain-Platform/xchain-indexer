@@ -24,6 +24,7 @@ const { logField } = require('../../util/log_field.js');
 const { recordProbeLegVerdict } = require('./leg_verdicts.js');
 const { legOrdinal } = require('../../db/leg_ordinal.js');
 const ledgerPrecision = require('../../consensus/ledger_amount_precision_gate.js');
+const xchainFeeLane = require('../../consensus/xchain_fee_lane.js');
 const { isRepresentableAmount } = require('../../utility/validation/amount_representability_gate.js');
 
 const QUERY_CHUNK_SIZE = 500;
@@ -217,7 +218,12 @@ async function writeLedgerRows(handler, data, ctx){
         return false;
     }
 
-    let credits = ledgerRows(handler, ctx, ctx.credits, 1);
+    // Burned guard gas is credited here as the per-row writer does; no leg prefetched that address
+    let credited = xchainFeeLane.withBurnCredits(handler.util, handler.config, data, ctx.credits, ctx.debits);
+    for(const [, , address] of credited.slice(ctx.credits.length))
+        if(!ctx.addressIds.has(String(address)))
+            ctx.addressIds.set(String(address), await db.createAddress(address));
+    let credits = ledgerRows(handler, ctx, credited, 1);
     let debits = ledgerRows(handler, ctx, ctx.debits, -1);
     for(const chunk of chunks(credits))
         await db.doQuery('INSERT INTO credits (amount, action_index, address_id, tick_id) VALUES ' +
